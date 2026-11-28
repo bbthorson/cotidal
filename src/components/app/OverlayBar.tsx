@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { compass, explore, overlays as copy } from '@/lib/copy';
-import { DRINK_TYPES } from '@/lib/palate/overlays';
+import { DRINK_TYPES } from '@/lib/views/home-view';
 import type { Explore } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { cn } from '@/lib/utils';

@@ -1,0 +1,142 @@
+import { chart } from '@/lib/copy';
+import type { Drink } from '@/lib/drinks/data';
+import { matchDrink } from '@/lib/drinks/search';
+import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
+import type { RateRequest } from '@/lib/pours/pour-draft';
+import type { AxisBelief } from '@/lib/palate/belief-state';
+import type { SampledGround } from '@/lib/palate/overlays';
+
+export interface MapVenueSummary {
+  name: string | null;
+}
+
+export interface PourMoveSummary {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  drinkName: string;
+}
+
+export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
+  | { kind: 'quiz'; key: 'quiz' }
+  | { kind: 'rate'; key: 'rate' | 'moved'; request: RateRequest }
+  | { kind: 'drink'; key: string; drink: Drink }
+  | { kind: 'venue'; key: string; venue: V }
+  | { kind: 'region'; key: string; regionId: QuadrantId }
+  | { kind: 'pours'; key: 'pours' }
+  | { kind: 'cold'; key: 'home' }
+  | { kind: 'home'; key: 'home' };
+
+/**
+ * Resolves which screen the map's card shows, in strict priority order:
+ * quiz -> rating / moved reveal -> drink -> bar -> region -> pours -> cold -> home.
+ */
+export function resolveCardMode<V extends MapVenueSummary>(input: {
+  quizOpen: boolean;
+  rateRequest: RateRequest | null;
+  hasLastPour: boolean;
+  moved: boolean;
+  selectedDrink: Drink | null;
+  venue: V | null;
+  region: QuadrantId | null;
+  poursOpen: boolean;
+  cold: boolean;
+}): CardMode<V> {
+  if (input.quizOpen) return { kind: 'quiz', key: 'quiz' };
+  if (input.hasLastPour || input.rateRequest) {
+    return { kind: 'rate', key: input.moved ? 'moved' : 'rate', request: input.rateRequest ?? {} };
+  }
+  if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
+  if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
+  if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };
+  if (input.poursOpen && !input.cold) return { kind: 'pours', key: 'pours' };
+  if (input.cold) return { kind: 'cold', key: 'home' };
+  return { kind: 'home', key: 'home' };
+}
+
+export interface MapPointSpec {
+  x: number;
+  y: number;
+  label: string;
+  caption?: string;
+  tone: 'yours' | 'theirs';
+}
+
+export interface MapLayersView {
+  ground: SampledGround | null;
+  against: SampledGround | null;
+  shoal: { x: number; y: number; rx: number; ry: number } | null;
+  points: MapPointSpec[] | undefined;
+  trail: PourMoveSummary | null;
+  pins: { drink: Drink; rank: number }[] | null;
+  focus: ReadonlySet<string> | null;
+  emptyBar: boolean;
+  selected: string | null;
+  named: string[] | undefined;
+}
+
+/**
+ * Pure view model for every layer `PalateMap` draws on `/`, from the active
+ * quiz, reveal, bar, search, overlays, region, and home list state.
+ */
+export function resolveMapLayers(input: {
+  quizOpen: boolean;
+  quizGround: SampledGround | null;
+  quizShoal: { x: AxisBelief; y: AxisBelief } | null;
+  quizPoint: { x: number; y: number } | null;
+  moved: PourMoveSummary | null;
+  ground: SampledGround | null;
+  againstGround: SampledGround | null;
+  companionPoints: MapPointSpec[] | undefined;
+  venueOpen: boolean;
+  rankedDrinks: readonly Drink[];
+  searchFocus: ReadonlySet<string> | null;
+  searchShown: readonly Drink[];
+  overlayFocus: ReadonlySet<string> | null;
+  comparedNames: string[] | null | undefined;
+  region: QuadrantId | null;
+  regionFocus: ReadonlySet<string> | null;
+  regionShown: readonly Drink[];
+  selected: string | null;
+  cold: boolean;
+  homeMenuNames: string[];
+}): MapLayersView {
+  const reveal = !!input.moved;
+  const shoal =
+    input.quizShoal && !input.quizPoint
+      ? {
+          x: input.quizShoal.x.mean,
+          y: input.quizShoal.y.mean,
+          rx: Math.sqrt(input.quizShoal.x.variance),
+          ry: Math.sqrt(input.quizShoal.y.variance),
+        }
+      : null;
+
+  const points: MapPointSpec[] | undefined = input.quizPoint
+    ? [{ ...input.quizPoint, label: chart.youIn(quadrantFor(input.quizPoint.x, input.quizPoint.y).name), tone: 'yours' }]
+    : input.moved
+      ? [{ ...input.moved.to, label: chart.youNowIn(quadrantFor(input.moved.to.x, input.moved.to.y).name), tone: 'yours' }]
+      : input.companionPoints;
+
+  const pins = input.venueOpen ? input.rankedDrinks.map((drink, i) => ({ drink, rank: i + 1 })) : null;
+  const focus = !input.quizOpen && !reveal && !input.venueOpen ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
+  const selected = input.moved ? (matchDrink(input.moved.drinkName)?.name ?? null) : input.selected;
+  const named =
+    input.quizOpen || reveal || input.venueOpen
+      ? undefined
+      : input.searchFocus
+        ? input.searchShown.map((d) => d.name)
+        : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
+
+  return {
+    ground: input.quizOpen ? input.quizGround : input.ground,
+    against: !input.quizOpen && !reveal ? input.againstGround : null,
+    shoal,
+    points,
+    trail: input.moved,
+    pins,
+    focus,
+    emptyBar: input.venueOpen && input.rankedDrinks.length === 0,
+    selected,
+    named,
+  };
+}

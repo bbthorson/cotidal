@@ -203,7 +203,8 @@ export default [
     rules: { '@typescript-eslint/triple-slash-reference': 'off' },
   },
 
-  // Layer boundaries: lib -> hooks -> components, and server-only modules stay off the client.
+  // Layer boundaries: lib -> hooks -> components, view models in src/lib/views/ stay pure,
+  // and components draw view models rather than running ranking/terrain/comparison logic directly.
   {
     files: ['src/lib/**/*.{ts,tsx}'],
     rules: {
@@ -225,7 +226,37 @@ export default [
     },
   },
   {
-    files: ['src/hooks/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
+    files: ['src/lib/views/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'react', message: 'src/lib/views/ must be pure TypeScript — keep React in hooks and components.' },
+            { name: 'react-dom', message: 'src/lib/views/ must be pure TypeScript — keep React in hooks and components.' },
+            { name: '@/lib/device-store', message: 'src/lib/views/ must be pure and isomorphic — read device storage in hooks.' },
+          ],
+          patterns: [
+            {
+              group: ['@/hooks/*', '../hooks/*', '../../hooks/*'],
+              message: 'src/lib/views/ must not import from src/hooks/.',
+            },
+            {
+              group: ['@/components/*', '../components/*', '../../components/*'],
+              message: 'src/lib/views/ must not import from src/components/.',
+            },
+            {
+              group: ['**/*.server', '**/*.server.ts'],
+              message: 'src/lib/views/ must be isomorphic and must not import *.server.ts modules.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/hooks/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -234,6 +265,75 @@ export default [
             {
               name: '@/lib/atproto/records',
               message: 'Browser code may only import types from @/lib/atproto/records (use vocab.ts or elicitation-record.ts at runtime).',
+              allowTypeImports: true,
+            },
+          ],
+          patterns: [
+            {
+              group: ['**/*.server', '**/*.server.ts'],
+              message: 'Client hooks and components must not import *.server.ts modules.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@/lib/atproto/records',
+              message: 'Browser code may only import types from @/lib/atproto/records (use vocab.ts or elicitation-record.ts at runtime).',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/palate/terrain',
+              message: 'Compute terrain views in src/lib/views/ or hooks, not in components.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/palate/compare',
+              message: 'Compute comparisons in src/lib/views/ or hooks, not in components.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/palate/overlays',
+              message: 'Compute overlay rankings and filters in src/lib/views/ or hooks, not in components.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/palate/track',
+              message: 'Compute track views in src/lib/views/ or hooks, not in components.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/palate/palate-state',
+              message: 'Keep palate-state math out of components; compute in src/lib/views/ or hooks.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/palate/taste-reading',
+              message: 'Keep taste-reading logic out of components; compute in src/lib/views/ or hooks.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/drinks/menu-rank',
+              message: 'Rank menus in src/lib/views/ or hooks, not in components.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/drinks/menu-audit',
+              message: 'Compute menu coverage in src/lib/views/, not in components.',
+              allowTypeImports: true,
+            },
+            {
+              name: '@/lib/drinks/open-bar',
+              message: 'Compute open-bar state in src/lib/views/ or hooks, not in components.',
               allowTypeImports: true,
             },
           ],

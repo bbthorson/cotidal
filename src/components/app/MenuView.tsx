@@ -1,12 +1,11 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import { addMenuLine, addMenuLines, type MenuItem, type RankedDrink } from '@/lib/drinks/menu-rank';
-import { summarizeCoverage } from '@/lib/drinks/menu-audit';
+import type { MenuItem, RankedDrink } from '@/lib/drinks/menu-rank';
 import type { RisenDrink } from '@/lib/drinks/open-bar';
 import { chart, compass, explore, menu, overlays as overlayCopy, venuePage } from '@/lib/copy';
-import { osmPlaceHref } from '@/lib/drinks/osm';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
-import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } from '@/lib/palate/overlays';
+import type { DrinkType, TableMember } from '@/lib/palate/overlays';
+import { appendBarLine, appendBarLines, buildBarView } from '@/lib/views/bar-view';
 import type { Venue } from '@/hooks/useExplore';
 import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { questionsHref } from '@/lib/site-nav';
@@ -16,11 +15,9 @@ import { RankedList } from './RankedList';
 import { Empty, Notice, Readout, ScreenHeader, SectionTitle } from './ui';
 
 /**
- * A bar open on the map, in the card: a bar's menu, or one with no bar. Type,
- * paste or photograph what they pour (`MenuEntry`); each line is matched to
- * the map (`MenuLines`) and each placed drink becomes a numbered pin on your
- * map, ranked for you (`rankMenu`, or `rankForTable` when a friend or table
- * overlay is on); pick one.
+ * A bar open on the map, in the card: draws the `buildBarView` view model
+ * (typed/pasted/photographed lines, region footprint, ranked drinks, and pick
+ * action).
  */
 export function MenuView({
   venue,
@@ -70,16 +67,22 @@ export function MenuView({
   const [choice, setChoice] = useState<string | null>(null);
   const capture = useMenuCapture(isMember, register, setItems);
 
-  const bar = (venue.name ?? typedBar).trim() || null;
-  const isGroup = !!tableMembers && tableMembers.length >= 2;
-  const displayRanked = useMemo(() => {
-    const base = !isGroup || !tableMembers ? ranked.map((r) => r.drink) : rankForTable(tableMembers, ranked.map((r) => r.drink));
-    return filterDrinksByType(base, drinkType ?? null);
-  }, [isGroup, tableMembers, ranked, drinkType]);
-  const footprint = useMemo(() => summarizeCoverage(items), [items]);
-  const chosen = choice ?? displayRanked[0]?.name;
-
-  const placeHref = venue.osmId ? osmPlaceHref(venue.osmId) : null;
+  const view = useMemo(
+    () =>
+      buildBarView({
+        venueName: venue.name,
+        venueOsmId: venue.osmId,
+        typedBar,
+        items,
+        ranked,
+        ratings,
+        drinkType,
+        tableMembers,
+        reasonFor,
+      }),
+    [venue.name, venue.osmId, typedBar, items, ranked, ratings, drinkType, tableMembers, reasonFor]
+  );
+  const chosen = choice ?? view.displayRanked[0]?.name;
 
   return (
     <div className="pb-6 motion-safe:animate-in motion-safe:fade-in">
@@ -90,9 +93,9 @@ export function MenuView({
         title={venue.name ?? compass.atMenu.homeTitle}
         lede={compass.atMenu.body}
       />
-      {placeHref && (
+      {view.placeHref && (
         <a
-          href={placeHref}
+          href={view.placeHref}
           className="link-caps mt-2 inline-block text-secondary hover:underline hover:underline-offset-4"
         >
           {venuePage.placePageLabel} &rarr;
@@ -140,18 +143,18 @@ export function MenuView({
             capture={capture}
             signInEnabled={signInEnabled}
             onSignIn={onSignIn}
-            onAddLine={(line) => setItems((prev) => addMenuLine(prev, line, register))}
-            onAddLines={(text) => setItems((prev) => addMenuLines(prev, text, register))}
+            onAddLine={(line) => setItems((prev) => appendBarLine(prev, line, register))}
+            onAddLines={(text) => setItems((prev) => appendBarLines(prev, text, register))}
           />
 
           <MenuLines items={items} register={register} profile={profile} onRemove={(item) => setItems((prev) => prev.filter((i) => i !== item))} />
 
-          {footprint.placedCount >= 2 && (
+          {view.footprint.placedCount >= 2 && (
             <section className="mt-6" data-testid="bar-footprint">
               <SectionTitle
                 aside={
-                  footprint.blindSpots.length > 0
-                    ? overlayCopy.footprintBlindSpots(footprint.blindSpots.map((b) => b.name))
+                  view.footprint.blindSpots.length > 0
+                    ? overlayCopy.footprintBlindSpots(view.footprint.blindSpots.map((b) => b.name))
                     : overlayCopy.footprintBalanced
                 }
               >
@@ -159,21 +162,21 @@ export function MenuView({
               </SectionTitle>
               <Readout
                 className="border-t-0"
-                cells={footprint.coverage
+                cells={view.footprint.coverage
                   .filter((c) => c.count > 0)
                   .map((c) => ({ label: c.name, value: `${c.count} (${c.percent}%)`, figure: true }))}
               />
             </section>
           )}
 
-          {displayRanked.length > 0 && (
+          {view.rankedEntries.length > 0 && (
             <section className="mt-6">
-              <SectionTitle aside={isGroup && tableMembers ? overlayCopy.groupMenuNote(tableMembers.length) : undefined}>
-                {bar ? compass.atMenu.rankedAt(bar) : compass.atMenu.rankedHome}
+              <SectionTitle aside={view.isGroup && tableMembers ? overlayCopy.groupMenuNote(tableMembers.length) : undefined}>
+                {view.bar ? compass.atMenu.rankedAt(view.bar) : compass.atMenu.rankedHome}
               </SectionTitle>
               <p className="mt-2 text-meta text-muted-foreground">{compass.atMenu.rankedBody}</p>
               <RankedList
-                drinks={displayRanked.map((drink) => ({ name: drink.name, note: reasonFor(drink), rating: ratings?.get(drink.name) }))}
+                drinks={view.rankedEntries}
                 name={(n) => titleOf(register, n)}
                 selected={chosen}
                 onChoose={setChoice}

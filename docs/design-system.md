@@ -483,6 +483,12 @@ and `src/components/`:
   `title` or `alt`; strings live in `src/lib/copy/`. Not covered: a sentence
   built in a variable, and the quiz questions and prose, which keep words
   beside data on purpose.
+- View-model boundary: `src/components/` may only import types (never runtime
+  functions) from ranking, terrain, comparison, tracking, and menu-audit
+  modules (`src/lib/palate/{terrain,compare,overlays,track,palate-state,taste-reading}`,
+  `src/lib/drinks/{menu-rank,menu-audit,open-bar}`). Screen views are assembled
+  by pure, isomorphic functions in `src/lib/views/` (no React, no
+  `device-store`, no `*.server.ts`).
 
 **Static analysis** (`npm run check`): lint, `npm run lexicons`,
 `astro check`, `tsc --noEmit`, `knip`.

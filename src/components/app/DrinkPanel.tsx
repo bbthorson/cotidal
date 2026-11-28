@@ -1,14 +1,13 @@
-import { drinkDatabase, type Drink } from '@/lib/drinks/data';
+import type { Drink } from '@/lib/drinks/data';
 import type { PourRecord } from '@/lib/atproto/records';
-import { chart, compare as compareCopy, compass, drinks, explore, pour, quadrants } from '@/lib/copy';
-import { formatCoordinate } from '@/lib/map/coordinates';
-import { quadrantFor, regionPath, type QuadrantId } from '@/lib/map/coordinates';
+import { chart, compare as compareCopy, compass, drinks, explore, quadrants } from '@/lib/copy';
+import { formatCoordinate, regionPath, type QuadrantId } from '@/lib/map/coordinates';
 import { questionsHref } from '@/lib/site-nav';
 import type { Register } from '@/lib/drinks/register';
 import { usePrerendered } from '@/hooks/usePrerendered';
 import { drinkEntryPath, type DrinkEntryData } from '@/lib/drinks/drink-entry';
-import { compareWith, type Side } from '@/lib/palate/compare';
-import { neighboursOf } from '@/lib/map/map-draw';
+import type { Side } from '@/lib/palate/compare';
+import { buildDrinkView } from '@/lib/views/drink-view';
 import type { Venue } from '@/hooks/useExplore';
 import { Comparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
@@ -35,9 +34,8 @@ export interface DrinkPanelProps {
 }
 
 /**
- * A drink, opened in the card: where it sits, what put it where it stands for
- * you, your last pour of it, what shares its spot, and the two things to do —
- * rate it (in the card) or keep it as your pick.
+ * A drink, opened in the card: draws the `buildDrinkView` view model (position,
+ * comparison against your terrain, last pour, neighbours, and actions).
  */
 export function DrinkPanel({
   drink,
@@ -61,17 +59,7 @@ export function DrinkPanel({
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
   const regionLabel = regionOpen ? quadrants.find((q) => q.id === regionOpen) : null;
-  const neighbours = neighboursOf(drink, drinkDatabase, 5).map((n) => ({ ...n, title: name(n.name) }));
-  const region = quadrantFor(drink.x, drink.y);
-  const lastLine = lastPour
-    ? [
-        pour.scoreOf(lastPour.rating.hedonic),
-        lastPour.isHomePour ? pour.home : lastPour.venue?.entity?.name,
-        new Date(lastPour.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : null;
+  const { region, comparison, neighbours, lastLine } = buildDrinkView({ drink, side, lastPour, name });
 
   return (
     <div className="pt-1">
@@ -88,9 +76,9 @@ export function DrinkPanel({
         />
       </ScreenHeader>
 
-      {side && (
+      {comparison && (
         <Comparison
-          comparison={compareWith(side, { kind: 'drink', drink })}
+          comparison={comparison}
           whose={compareCopy.yours}
           who={compareCopy.you}
           reason={reason}
