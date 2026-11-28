@@ -36,12 +36,17 @@ the server with no directive, so there is one copy of the map.
   member, Sign in for a guest, Account on a prerendered page. Sign out is on
   `/settings` alone and lands on `/?signed_out=1`, where
   `AtprotoProvider` clears the device's palate but keeps remembered accounts.
-- **An app screen is a hook and a drawing.** Hooks in `src/hooks/`
-  (`useExplore`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
-  `usePourForm`, `useSignIn`) hold state and what a tap does; components only
-  draw it. Rules are plain functions in `src/lib/<domain>/`, tested in
-  `tests/unit/`. `src/lib/` imports nothing from `hooks/` or `components/`;
-  `hooks/` imports nothing from `components/`.
+- **An app screen is a hook, a view model, and a drawing.** Hooks in
+  `src/hooks/` (`useExplore`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
+  `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
+  view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
+  `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
+  screen views (shared across `/` and server pages); components only draw them.
+  Rules are plain functions in `src/lib/<domain>/`, tested in `tests/unit/`.
+  ESLint enforces the boundaries: `src/lib/` imports nothing from `hooks/` or
+  `components/`, `src/lib/views/` stays pure (no React, no `device-store`, no
+  `*.server.ts`), and `src/components/` cannot import ranking, terrain,
+  comparison, tracking, or menu-audit modules at runtime.
 - **Member API:** one bootstrap read, `GET /api/me` (`useMemberData`); writes
   at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`. A guest's
   palate and quiz run on the device. Server pages call `src/lib/` directly

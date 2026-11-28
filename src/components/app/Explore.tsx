@@ -1,17 +1,16 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { chart, compare as compareCopy, explore, taste } from '@/lib/copy';
-import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
-import { matchDrink } from '@/lib/drinks/search';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { compare as compareCopy, explore, mapPage, taste } from '@/lib/copy';
+import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
-import type { Drink } from '@/lib/drinks/data';
-import type { RateRequest } from '@/lib/pours/pour-draft';
-import { useExplore, type Venue } from '@/hooks/useExplore';
+import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
+import { useExplore } from '@/hooks/useExplore';
 import { useHomeLists } from '@/hooks/useHomeLists';
 import { useOverlays } from '@/hooks/useOverlays';
 import { useQuizOverlay } from '@/hooks/useQuizOverlay';
+import { useRatePour } from '@/hooks/useRatePour';
 import { useCardScroll } from '@/hooks/useCardScroll';
 import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
 import { ColdState } from './ColdState';
@@ -19,27 +18,21 @@ import { DrinkPanel } from './DrinkPanel';
 import { HomePanel } from './HomePanel';
 import { MapScreen } from './MapScreen';
 import { MenuView } from './MenuView';
+import { OverlayBar } from './OverlayBar';
 import { PalateMap } from './PalateMap';
 import { QuizCard } from './QuizCard';
 import { RatePanel, type PourMove } from './RatePanel';
 import { RegionPanel } from './RegionPanel';
 import { SearchBox } from './SearchBox';
-
-type CardMode =
-  | { kind: 'quiz'; key: 'quiz' }
-  | { kind: 'rate'; key: 'rate' | 'moved'; request: RateRequest }
-  | { kind: 'drink'; key: string; drink: Drink }
-  | { kind: 'venue'; key: string; venue: Venue }
-  | { kind: 'region'; key: string; regionId: QuadrantId }
-  | { kind: 'cold'; key: 'home' }
-  | { kind: 'home'; key: 'home' };
+import { WaitingPick } from './WaitingPick';
+import { YourPours } from './YourPours';
 
 /**
  * The app, on one screen: your map fixed in place as the background, the
  * search and overlay strip at the top of the card, and one card for everything
- * else. State and rules live in `useExplore`, `useOverlays`, `useQuizOverlay`,
- * and `useCardScroll`; this file resolves the active `CardMode` and composes
- * the map + card.
+ * else. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
+ * `useRatePour`, `useCardScroll`); screen and map-layer resolution live in
+ * `src/lib/views/map-screen-view.ts`.
  */
 function ExploreContent({
   register,
@@ -63,10 +56,23 @@ function ExploreContent({
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
 
-  // How a pour just moved you, while the reveal has the card: the map draws it (`RatePanel`).
-  const [moved, setMoved] = useState<PourMove | null>(null);
+  const ratePour = useRatePour({
+    request: e.rate.request,
+    isMember: e.isMember,
+    profile: e.profile,
+    setProfile: e.setProfile,
+    pours: e.pours,
+    start: e.start,
+    reload: e.reload,
+    barMenuFor: e.barMenuFor,
+  });
+
+  // How a pour just moved you, while the reveal has the card: the map draws it.
+  const moved: PourMove | null =
+    ratePour.reveal && ratePour.lastPour
+      ? { from: ratePour.lastPour.from, to: ratePour.to, drinkName: ratePour.lastPour.drinkName }
+      : null;
   const reveal = !!moved;
-  const onReveal = useCallback((m: PourMove | null) => setMoved(m), []);
 
   const quiz = useQuizOverlay(e.profile, e.forgetProfile);
   const ratings = useMemo(() => new Map([...e.lastPour].map(([n, p]) => [n, p.rating.hedonic])), [e.lastPour]);
@@ -80,29 +86,53 @@ function ExploreContent({
 
   const home = useHomeLists(e, overlays);
 
-  const mode: CardMode = quiz.open
-    ? { kind: 'quiz', key: 'quiz' }
-    : e.rate.request
-      ? { kind: 'rate', key: moved ? 'moved' : 'rate', request: e.rate.request }
-      : e.selectedDrink
-        ? { kind: 'drink', key: `drink:${e.selected}`, drink: e.selectedDrink }
-        : e.venue
-          ? { kind: 'venue', key: `bar:${e.venue.name ?? ''}`, venue: e.venue }
-          : e.region
-            ? { kind: 'region', key: `region:${e.region}`, regionId: e.region }
-            : e.cold
-              ? { kind: 'cold', key: 'home' }
-              : { kind: 'home', key: 'home' };
+  const mode = resolveCardMode({
+    quizOpen: quiz.open,
+    rateRequest: e.rate.request,
+    hasLastPour: !!ratePour.lastPour,
+    moved: reveal,
+    selectedDrink: e.selectedDrink,
+    venue: e.venue,
+    region: e.region,
+    poursOpen: e.poursOpen,
+    cold: e.cold,
+  });
+
+  const layers = resolveMapLayers({
+    quizOpen: quiz.open,
+    quizGround: quiz.ground,
+    quizShoal: quiz.shoal,
+    quizPoint: quiz.point,
+    moved,
+    ground: e.ground,
+    againstGround: overlays.againstGround,
+    companionPoints: overlays.companionPoints,
+    venueOpen: !!e.venue,
+    rankedDrinks: e.ranked.map((r) => r.drink),
+    searchFocus: e.searchFocus,
+    searchShown: e.searchShown,
+    overlayFocus: overlays.focusDrinks,
+    comparedNames: overlays.comparedNames,
+    region: e.region,
+    regionFocus: e.regionFocus,
+    regionShown: e.regionShown,
+    selected: e.selected,
+    cold: e.cold,
+    homeMenuNames: home.menu.map((d) => d.name),
+  });
 
   const cardUp = !moved && (e.up || mode.kind === 'rate');
   useCardScroll(mode.key, cardUp, card, body);
 
   const closeRate = () => {
+    const finished = ratePour.lastPour;
+    ratePour.reset();
     e.rate.close();
     e.setUp(false);
+    if (finished?.bar && !finished.keepPick) {
+      e.returnToBar(finished.bar, finished.barMenuBefore, finished.drinkName);
+    }
   };
-
-  const pins = e.venue ? e.ranked.map((r, i) => ({ drink: r.drink, rank: i + 1 })) : null;
 
   let content: ReactNode;
   switch (mode.kind) {
@@ -124,15 +154,11 @@ function ExploreContent({
       content = (
         <RatePanel
           request={mode.request}
+          ratePour={ratePour}
           onClose={closeRate}
           register={register}
-          member={member}
-          profile={e.profile}
+          isMember={e.isMember}
           setProfile={e.setProfile}
-          pours={e.pours}
-          start={e.start}
-          reload={e.reload}
-          onReveal={onReveal}
         />
       );
       break;
@@ -153,7 +179,13 @@ function ExploreContent({
           regionOpen={e.region}
           onClose={e.closeDrink}
           onChooseDrink={e.chooseDrink}
-          onRate={(drinkName) => e.rate.open({ drink: drinkName })}
+          onRate={(drinkName) =>
+            e.rate.open(
+              e.barName
+                ? { drink: drinkName, draft: { drink: drinkName, bar: e.barName, ...(e.venue?.at ? { at: e.venue.at } : {}) } }
+                : { drink: drinkName }
+            )
+          }
           onPick={e.pick}
           onQuiz={quiz.openQuiz}
         />
@@ -174,6 +206,9 @@ function ExploreContent({
           typedBar={e.typedBar}
           setTypedBar={e.setTypedBar}
           ranked={e.ranked}
+          barFeedback={e.barFeedback}
+          ratings={ratings}
+          drinkType={overlays.drinkType}
           reasonFor={e.reasonFor}
           tableMembers={overlays.tableMembers}
           onBack={() => {
@@ -197,6 +232,31 @@ function ExploreContent({
         />
       );
       break;
+    case 'pours':
+      content = (
+        <div className="pb-6 pt-2">
+          <button
+            type="button"
+            onClick={e.closePours}
+            className="link-caps mb-2 flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+          >
+            &larr; {explore.backToStart}
+          </button>
+          <YourPours
+            member={member}
+            isMember={e.isMember}
+            signInEnabled={isEnabled}
+            onSignIn={openSignIn}
+            register={e.register}
+            pours={e.pours}
+            history={e.history}
+            track={e.track}
+            startLabel={e.startLabel}
+            stats={e.stats}
+          />
+        </div>
+      );
+      break;
     case 'cold':
       content = (
         <ColdState
@@ -210,9 +270,7 @@ function ExploreContent({
       );
       break;
     case 'home':
-      content = (
-        <HomePanel e={e} overlays={overlays} home={home} member={member} signInEnabled={isEnabled} onSignIn={openSignIn} />
-      );
+      content = <HomePanel e={e} overlays={overlays} home={home} member={member} />;
       break;
   }
 
@@ -226,28 +284,18 @@ function ExploreContent({
       bodyRef={body}
       map={
         <PalateMap
-          ground={quiz.open ? quiz.ground : e.ground}
-          against={!quiz.open && !reveal ? overlays.againstGround : null}
-          shoal={
-            quiz.shoal && !quiz.point
-              ? { x: quiz.shoal.x.mean, y: quiz.shoal.y.mean, rx: Math.sqrt(quiz.shoal.x.variance), ry: Math.sqrt(quiz.shoal.y.variance) }
-              : null
-          }
-          points={
-            quiz.point
-              ? [{ ...quiz.point, label: chart.youIn(quadrantFor(quiz.point.x, quiz.point.y).name), tone: 'yours' }]
-              : moved
-                ? [{ ...moved.to, label: chart.youNowIn(quadrantFor(moved.to.x, moved.to.y).name), tone: 'yours' }]
-                : overlays.companionPoints
-          }
-          trail={moved}
+          ground={layers.ground}
+          against={layers.against}
+          shoal={layers.shoal}
+          points={layers.points}
+          trail={layers.trail}
           ratings={ratings}
-          pins={pins}
-          focus={!quiz.open && !reveal && !e.venue ? (e.searchFocus ?? overlays.focusDrinks ?? e.regionFocus) : null}
-          emptyBar={!!e.venue && e.ranked.length === 0}
-          selected={moved ? (matchDrink(moved.drinkName)?.name ?? null) : e.selected}
+          pins={layers.pins}
+          focus={layers.focus}
+          emptyBar={layers.emptyBar}
+          selected={layers.selected}
           region={e.region}
-          named={quiz.open || reveal || e.venue ? undefined : e.searchFocus ? e.searchShown.map((d) => d.name) : (overlays.comparedNames ?? (e.region ? e.regionShown.map((d) => d.name) : e.cold ? undefined : home.menu.map((d) => d.name)))}
+          named={layers.named}
           hover={e.hover}
           onSelect={e.chooseDrink}
           name={e.name}
@@ -268,6 +316,22 @@ function ExploreContent({
       {mode.kind !== 'quiz' && mode.kind !== 'rate' && !reveal && (
         <div className="pt-3">
           <SearchBox e={e} />
+          {mode.kind === 'home' && (
+            <>
+              <button type="button" onClick={() => e.rate.open()} className="btn btn-primary mt-3 hidden w-full lg:flex">
+                {mapPage.rateDrink}
+              </button>
+              <WaitingPick
+                displayName={e.name}
+                version={e.pickVersion}
+                submitting={ratePour.submitting}
+                error={ratePour.error}
+                onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
+                onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
+              />
+            </>
+          )}
+          {(mode.kind === 'home' || mode.kind === 'venue') && <OverlayBar overlays={overlays} e={e} />}
         </div>
       )}
       {content}
