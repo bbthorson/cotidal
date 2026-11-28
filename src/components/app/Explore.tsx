@@ -1,11 +1,13 @@
-import { useMemo, useRef, type ReactNode } from 'react';
-import { compare as compareCopy, explore, mapPage, taste } from '@/lib/copy';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { compare as compareCopy, explore, mapPage, overlays as overlayCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
+import { DRINK_TYPES } from '@/lib/views/home-view';
 import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
+import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
 import { useHomeLists } from '@/hooks/useHomeLists';
 import { useOverlays } from '@/hooks/useOverlays';
@@ -274,9 +276,70 @@ function ExploreContent({
       break;
   }
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const canFilter = mode.kind === 'home' || mode.kind === 'venue';
+  const showFilterBar = canFilter && (filtersOpen || overlays.drinkType !== null);
+
+  const filterTrigger = canFilter ? (
+    <button
+      type="button"
+      onClick={() => setFiltersOpen((v) => !v)}
+      aria-expanded={filtersOpen}
+      aria-label={overlayCopy.typeLabel}
+      data-testid="map-filter-toggle"
+      className={cn(
+        'relative flex h-11 w-11 items-center justify-center transition-colors hover:text-secondary',
+        filtersOpen || overlays.drinkType ? 'text-secondary' : 'text-foreground'
+      )}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="4" y1="7" x2="20" y2="7" />
+        <line x1="7" y1="12" x2="17" y2="12" />
+        <line x1="10" y1="17" x2="14" y2="17" />
+      </svg>
+      {overlays.drinkType && (
+        <span aria-hidden="true" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
+      )}
+    </button>
+  ) : undefined;
+
+  const filterBar = showFilterBar ? (
+    <div role="group" aria-label={overlayCopy.typeLabel} className="flex flex-wrap items-center gap-1.5">
+      {filtersOpen
+        ? DRINK_TYPES.map((type) => {
+            const active = overlays.drinkType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => overlays.setDrinkType(type)}
+                aria-pressed={active}
+                className={cn('chip', active && 'border-foreground bg-foreground text-card')}
+                data-testid={`overlay-type-${type.toLowerCase()}`}
+              >
+                {overlayCopy.types[type]}
+              </button>
+            );
+          })
+        : overlays.drinkType && (
+            <button
+              type="button"
+              onClick={() => overlays.setDrinkType(overlays.drinkType)}
+              aria-label={overlayCopy.remove(overlayCopy.types[overlays.drinkType])}
+              className="chip border-foreground bg-foreground text-card"
+              data-testid={`overlay-type-${overlays.drinkType.toLowerCase()}`}
+            >
+              {overlayCopy.types[overlays.drinkType]} &times;
+            </button>
+          )}
+    </div>
+  ) : undefined;
+
   return (
     <MapScreen
       bar={bar}
+      barAction={filterTrigger}
+      mapBar={filterBar}
       label={explore.cardLabel}
       tone={reveal || quiz.point ? 'reveal' : 'card'}
       rest={quiz.open ? 'quiz' : 'standard'}

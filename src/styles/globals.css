@@ -398,50 +398,58 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     display: flex;
     flex-direction: column;
   }
-  .map-screen > .map-region {
-    /* Drawn above the card, which comes first in reading order. */
-    order: -1;
+  .map-filter-bar {
     position: sticky;
-    top: 0;
-    height: min(100vw, calc(100svh - 17rem));
+    top: 3rem;
+  }
+  .map-workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .map-workspace > .map-region {
+    position: sticky;
+    top: 3rem;
+    height: min(100vw, calc(100svh - 20rem));
   }
   @media (max-width: 1023px) {
     /* The front door: the card at rest holds the lede and one action, so the map gives way. */
-    .map-screen[data-rest='tall'] > .map-region {
+    .map-screen[data-rest='tall'] .map-workspace > .map-region {
       height: min(100vw, calc(100svh - 24rem));
     }
-    /* The questions: a question and every plate on one screen, even an iPhone SE's
-       (tests/quiz-flow.spec.ts), so the map gives way further. */
-    .map-screen[data-rest='quiz'] > .map-region {
+    /* The questions: focus mode hides the top bar, so the map docks at top: 0 and gives way for every plate. */
+    .map-screen[data-rest='quiz'] .map-workspace > .map-region {
+      top: 0;
       height: min(100vw, calc(100svh - 28.5rem));
     }
   }
-  .map-screen > .map-card {
+  .map-workspace > .map-card {
     position: relative;
     min-height: calc(100svh - 3rem);
-  }
-  /* The app bar, stuck to the top of the screen once the card reaches it. */
-  .map-card > .map-bar {
-    position: sticky;
-    top: 0;
-    z-index: 10;
   }
 
   @media (min-width: 1024px) {
     .map-screen {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .map-filter-bar {
+      position: static;
+    }
+    .map-workspace {
       position: relative;
       flex: 1 1 0%;
       min-height: 0;
       overflow: hidden;
     }
-    .map-screen > .map-region {
+    .map-workspace > .map-region {
       position: absolute;
       inset: 0;
       height: auto;
       /* Clear of the panel: its width and the ground either side of it. */
       padding: 1rem 1rem 1rem 26rem;
     }
-    .map-screen > .map-card {
+    .map-workspace > .map-card {
       position: absolute;
       inset: 1rem auto 1rem 1rem;
       width: 24rem;

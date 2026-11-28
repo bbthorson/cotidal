@@ -21,17 +21,16 @@ test('Header: a server-rendered page says Sign in to a guest', async ({ request 
   expect(header).not.toContain('/logout');
 });
 
-test('Header: a phone gets wordmark · Menu on every page, app or reading', async ({ page }) => {
+test('Header: every page gets brand left and an account icon menu right', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/', appPath, '/drinks/negroni']) {
     await page.goto(path);
-    await expect(page.locator('header summary'), path).toHaveText(nav.menu);
     await expect(page.locator('header summary'), path).toBeVisible();
   }
-  // Menu holds the app (the map), the public reading pages, and the account last.
+  // Account menu holds the account control first, then the app and reading pages.
   await page.locator('header summary').click();
   const menuNav = page.getByRole('navigation', { name: a11y.mainNav });
-  await expect(menuNav.getByRole('link')).toHaveText([nav.map, nav.howItWorks, account.neutral]);
+  await expect(menuNav.getByRole('link')).toHaveText([account.neutral, nav.map, nav.howItWorks]);
 });
 
 test('Header: on an app page, Sign in opens the sheet there instead of leaving', async ({ request }) => {

@@ -27,6 +27,8 @@ export function MapScreen({
   bodyRef,
   rest = 'standard',
   bar,
+  barAction,
+  mapBar,
   children,
 }: {
   /**
@@ -36,11 +38,15 @@ export function MapScreen({
    */
   rest?: 'standard' | 'tall' | 'quiz';
   /**
-   * The app bar (`AppBar.astro`), at the top of the card, stuck to the top of
-   * the screen as the card scrolls up. Optional only to the type checker: an
-   * Astro page passes it as a named slot.
+   * The app bar (`AppBar.astro`), pinned to the top of the screen across mobile
+   * and desktop. Optional only to the type checker: an Astro page passes it as
+   * a named slot.
    */
   bar?: ReactNode;
+  /** Optional interactive action on the right of the top bar (e.g. filter trigger on `/`). */
+  barAction?: ReactNode;
+  /** Optional filter strip directly below the app bar and above the map (on `/`). */
+  mapBar?: ReactNode;
   /** The map (`PalateMap`). Optional only to the type checker, as `bar`. */
   map?: ReactNode;
   /** The card's accessible name. */
@@ -56,22 +62,33 @@ export function MapScreen({
   const ground = tone === 'reveal' ? 'bg-reveal text-reveal-foreground' : 'bg-card text-foreground';
   return (
     <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest}>
-      <section
-        ref={cardRef}
-        aria-label={label}
-        className={cn('map-card z-20 flex flex-col border-t border-foreground lg:border lg:shadow-mcm', ground)}
-      >
-        <span aria-hidden="true" className="mx-auto mt-1.5 block h-0.75 w-10 shrink-0 bg-border lg:hidden" />
-        {bar && (
-          <div data-site-chrome className={cn('map-bar shrink-0 px-4 pt-2 lg:px-5 lg:pt-4', ground)}>
-            {bar}
-          </div>
-        )}
-        <div ref={bodyRef} className="min-h-0 flex-1 px-4 pb-8 lg:overflow-y-auto lg:overscroll-contain lg:px-5">
-          {children}
+      {bar && (
+        <div
+          data-site-chrome
+          className="map-top-bar sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-foreground bg-card px-4 text-foreground lg:px-5"
+        >
+          <div className="min-w-0 flex-1">{bar}</div>
+          {barAction && <div className="shrink-0">{barAction}</div>}
         </div>
-      </section>
-      <div className="map-region">{map}</div>
+      )}
+      {mapBar && (
+        <div data-testid="map-filter-bar" className="map-filter-bar z-20 shrink-0 border-b border-border bg-background px-4 py-2 lg:px-5">
+          {mapBar}
+        </div>
+      )}
+      <div className="map-workspace">
+        <div className="map-region">{map}</div>
+        <section
+          ref={cardRef}
+          aria-label={label}
+          className={cn('map-card z-20 flex flex-col border-t border-foreground lg:border lg:shadow-mcm', ground)}
+        >
+          <span aria-hidden="true" className="mx-auto mt-1.5 block h-0.75 w-10 shrink-0 bg-border lg:hidden" />
+          <div ref={bodyRef} className="min-h-0 flex-1 px-4 pb-8 lg:overflow-y-auto lg:overscroll-contain lg:px-5">
+            {children}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

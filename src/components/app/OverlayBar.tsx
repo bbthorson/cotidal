@@ -1,6 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
 import { compass, explore, overlays as copy } from '@/lib/copy';
-import { DRINK_TYPES } from '@/lib/views/home-view';
 import type { Explore } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { cn } from '@/lib/utils';
@@ -9,13 +8,9 @@ import { NearList } from './Near';
 import { Notice, SectionTitle } from './ui';
 
 /**
- * One composable chip row (`Where × For whom × Lenses`) under `SearchBox` on `/`:
- * - **Where:** open bar chip (`Attaboy ×`) or `At a bar` picker listing Your bars,
- *   Bars near you, and Have a menu?
- * - **For whom:** active companion chips + `With someone` / `Add to table`
- * - **Lenses:** `Uncharted` and drink types
- *
- * Chips cross: a bar with a companion ranks that bar's menu for both (`MenuView`).
+ * Context chip row (`Where × For whom × Uncharted`) under `SearchBox` in the
+ * drawer on `/`. Drink-type filters live in the collapsible filter bar directly
+ * below the top app bar.
  */
 export function OverlayBar({
   overlays,
@@ -48,7 +43,7 @@ export function OverlayBar({
 
   return (
     <div aria-label={copy.barLabel} className="mt-2.5 flex flex-col gap-2" data-testid="overlay-bar">
-      {/* One chip row: Where + For whom + Lenses */}
+      {/* One chip row: Where + For whom + Uncharted */}
       <div className="flex flex-wrap items-center gap-1.5">
         {e.venue ? (
           <button
@@ -117,22 +112,6 @@ export function OverlayBar({
             {copy.exploreButton}
           </button>
         )}
-
-        {DRINK_TYPES.map((type) => {
-          const active = overlays.drinkType === type;
-          return (
-            <button
-              key={type}
-              type="button"
-              onClick={() => overlays.setDrinkType(type)}
-              aria-pressed={active}
-              className={cn('chip', active && 'border-foreground bg-foreground text-card')}
-              data-testid={`overlay-type-${type.toLowerCase()}`}
-            >
-              {copy.types[type]}
-            </button>
-          );
-        })}
       </div>
 
       {/* Inline bar picker: Your bars first, then Bars near you, then Have a menu? */}

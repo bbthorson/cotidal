@@ -74,9 +74,20 @@ test('Overlays: Uncharted lens and Wine type filter compose cleanly', async ({ p
   await expect(page).toHaveURL(/lens=explore/);
   await expect(page.getByTestId('overlay-explore-lists')).toBeVisible();
 
+  // Filter bar is collapsed until toggled, then expands with drink-type chips below the app bar.
+  await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
+  await page.getByTestId('map-filter-toggle').click();
+  await expect(page.getByTestId('map-filter-bar')).toBeVisible();
   await page.getByTestId('overlay-type-wine').click();
   await expect(page).toHaveURL(/type=wine/);
   await expect(page.getByTestId('overlay-explore-lists')).toBeVisible();
+
+  // Collapsing the filter bar keeps the active Wine chip visible and dismissible.
+  await page.getByTestId('map-filter-toggle').click();
+  await expect(page.getByTestId('map-filter-bar')).toBeVisible();
+  await expect(page.getByTestId('overlay-type-wine')).toBeVisible();
+  await page.getByTestId('overlay-type-wine').click();
+  await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
 });
 
 test('Overlays: Opening a bar menu shows its region footprint summary', async ({ page }) => {

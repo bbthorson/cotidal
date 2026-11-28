@@ -162,21 +162,24 @@ One list (`destinations` in `src/lib/site-nav.ts`) and one account control
 (`accountControl`) render every bar and footer, with no JavaScript (`/`'s
 phone Menu is a `<details>` opening the same `<nav>` via `peer-open`).
 
-1. **The app bar** (`AppBar.astro`) is the top of every page's card, since
-   the map has the top of the screen: mark · the page's name · Menu on a
-   phone; from `lg`, the account control and a row of tabs. Islands receive
-   it as a slot rendered on the server.
-2. **Destinations:** the map (`/`) in the bar; How it works
-   (`/?about=1#how-it-works`) and For Bars (`/bars`) in the footer (`footer: true`).
-   No Drinks or Regions items. `/` has no footer.
+1. **The app bar** (`AppBar.astro`) sits at the top of every page above the
+   map and card (sticky on phones, full-width on `lg`+): logo + brand name on
+   the left (with an optional page name after a middle dot), and on the right
+   an Account icon `<details>` menu (no JavaScript) holding the account
+   control and all site destinations (Map, How it works, For bars). On `/`, a
+   filter trigger button beside it expands the drink-type filter strip
+   (`Cocktails`, `Wine`, `Beer`, `Spirits`) directly below the app bar; when
+   collapsed with a type active, the active removable chip stays visible.
+2. **Destinations:** the map (`/`), How it works (`/?about=1#how-it-works`),
+   and For Bars (`/bars`), all inside the Account menu (and in the footer on
+   reading pages). No Drinks or Regions items. `/` has no footer.
 3. **The account control** says what the server knows (`accountFor`, read
-   once in `AppShell`): `@handle` → `/settings` for a member (on a phone,
-   Menu's last row, **Settings →**); **Sign in** for a guest; **Account** on
-   a prerendered page. On an app page Sign in opens the sign-in sheet in
-   place (`?signin=1`); elsewhere it goes to `/sign-in`. Sign out is on
-   `/settings` only, a plain form post.
-4. **Current page:** a tab (bold ink over a 3px rule) from `lg`, bold alone
-   in the phone's Menu.
+   once in `AppShell`): `@handle` → `/settings` for a member (showing
+   **Settings →**); **Sign in** for a guest; **Account** on a prerendered
+   page. On an app page Sign in opens the sign-in sheet in place (`?signin=1`);
+   elsewhere it goes to `/sign-in`. Sign out is on `/settings` only, a plain
+   form post.
+4. **Current page:** bold ink in the Account menu.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
 6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the
    bar and footer below `lg`, in CSS.
@@ -312,12 +315,14 @@ measured. Screen geometry is CSS (`.map-screen-*`), so nothing moves when the
 script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 
 **The card** opens with the search, followed by a waiting pick (when one is
-pending) and one composable chip row (`OverlayBar.tsx`: **Where** — the open
+pending) and the context chip row (`OverlayBar.tsx`: **Where** — the open
 bar chip with `×` or an **At a bar** picker listing your bars, bars near you,
-and **Have a menu?**; **For whom** — companions / table; **Lenses** —
-Uncharted and drink types). Chips cross: an open bar with a companion ranks
-that bar's menu for both (`rankForTable` in `MenuView`), and a drink-type
-chip narrows it too. It holds one of:
+and **Have a menu?**; **For whom** — companions / table; **Uncharted**).
+Drink-type filters (`Cocktails`, `Wine`, `Beer`, `Spirits`) live in the
+collapsible filter bar directly below the top app bar above the map (active
+chip stays visible when collapsed). Chips cross: an open bar with a companion
+ranks that bar's menu for both (`rankForTable` in `MenuView`), and a
+drink-type chip narrows it too. It holds one of:
 
 - **Where to next:** **Rate a drink**, the ranked lists chosen by the chip
   row (`useHomeLists`: **Again** — your highs, drinks rated `7+` — and
