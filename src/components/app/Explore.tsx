@@ -1,14 +1,12 @@
 import { useMemo, useRef, type ReactNode } from 'react';
-import { chart, compare as compareCopy, explore, mapPage, taste } from '@/lib/copy';
-import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
-import { matchDrink } from '@/lib/drinks/search';
+import { compare as compareCopy, explore, mapPage, taste } from '@/lib/copy';
+import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
-import type { Drink } from '@/lib/drinks/data';
-import type { RateRequest } from '@/lib/pours/pour-draft';
-import { useExplore, type Venue } from '@/hooks/useExplore';
+import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
+import { useExplore } from '@/hooks/useExplore';
 import { useHomeLists } from '@/hooks/useHomeLists';
 import { useOverlays } from '@/hooks/useOverlays';
 import { useQuizOverlay } from '@/hooks/useQuizOverlay';
@@ -29,22 +27,12 @@ import { SearchBox } from './SearchBox';
 import { WaitingPick } from './WaitingPick';
 import { YourPours } from './YourPours';
 
-type CardMode =
-  | { kind: 'quiz'; key: 'quiz' }
-  | { kind: 'rate'; key: 'rate' | 'moved'; request: RateRequest }
-  | { kind: 'drink'; key: string; drink: Drink }
-  | { kind: 'venue'; key: string; venue: Venue }
-  | { kind: 'region'; key: string; regionId: QuadrantId }
-  | { kind: 'pours'; key: 'pours' }
-  | { kind: 'cold'; key: 'home' }
-  | { kind: 'home'; key: 'home' };
-
 /**
  * The app, on one screen: your map fixed in place as the background, the
  * search and overlay strip at the top of the card, and one card for everything
- * else. State and rules live in `useExplore`, `useOverlays`, `useQuizOverlay`,
- * and `useCardScroll`; this file resolves the active `CardMode` and composes
- * the map + card.
+ * else. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
+ * `useRatePour`, `useCardScroll`); screen and map-layer resolution live in
+ * `src/lib/views/map-screen-view.ts`.
  */
 function ExploreContent({
   register,
@@ -98,21 +86,40 @@ function ExploreContent({
 
   const home = useHomeLists(e, overlays);
 
-  const mode: CardMode = quiz.open
-    ? { kind: 'quiz', key: 'quiz' }
-    : ratePour.lastPour || e.rate.request
-      ? { kind: 'rate', key: moved ? 'moved' : 'rate', request: e.rate.request ?? {} }
-      : e.selectedDrink
-        ? { kind: 'drink', key: `drink:${e.selected}`, drink: e.selectedDrink }
-        : e.venue
-          ? { kind: 'venue', key: `bar:${e.venue.name ?? ''}`, venue: e.venue }
-          : e.region
-            ? { kind: 'region', key: `region:${e.region}`, regionId: e.region }
-            : e.poursOpen && !e.cold
-              ? { kind: 'pours', key: 'pours' }
-              : e.cold
-                ? { kind: 'cold', key: 'home' }
-                : { kind: 'home', key: 'home' };
+  const mode = resolveCardMode({
+    quizOpen: quiz.open,
+    rateRequest: e.rate.request,
+    hasLastPour: !!ratePour.lastPour,
+    moved: reveal,
+    selectedDrink: e.selectedDrink,
+    venue: e.venue,
+    region: e.region,
+    poursOpen: e.poursOpen,
+    cold: e.cold,
+  });
+
+  const layers = resolveMapLayers({
+    quizOpen: quiz.open,
+    quizGround: quiz.ground,
+    quizShoal: quiz.shoal,
+    quizPoint: quiz.point,
+    moved,
+    ground: e.ground,
+    againstGround: overlays.againstGround,
+    companionPoints: overlays.companionPoints,
+    venueOpen: !!e.venue,
+    rankedDrinks: e.ranked.map((r) => r.drink),
+    searchFocus: e.searchFocus,
+    searchShown: e.searchShown,
+    overlayFocus: overlays.focusDrinks,
+    comparedNames: overlays.comparedNames,
+    region: e.region,
+    regionFocus: e.regionFocus,
+    regionShown: e.regionShown,
+    selected: e.selected,
+    cold: e.cold,
+    homeMenuNames: home.menu.map((d) => d.name),
+  });
 
   const cardUp = !moved && (e.up || mode.kind === 'rate');
   useCardScroll(mode.key, cardUp, card, body);
@@ -126,8 +133,6 @@ function ExploreContent({
       e.returnToBar(finished.bar, finished.barMenuBefore, finished.drinkName);
     }
   };
-
-  const pins = e.venue ? e.ranked.map((r, i) => ({ drink: r.drink, rank: i + 1 })) : null;
 
   let content: ReactNode;
   switch (mode.kind) {
@@ -279,28 +284,18 @@ function ExploreContent({
       bodyRef={body}
       map={
         <PalateMap
-          ground={quiz.open ? quiz.ground : e.ground}
-          against={!quiz.open && !reveal ? overlays.againstGround : null}
-          shoal={
-            quiz.shoal && !quiz.point
-              ? { x: quiz.shoal.x.mean, y: quiz.shoal.y.mean, rx: Math.sqrt(quiz.shoal.x.variance), ry: Math.sqrt(quiz.shoal.y.variance) }
-              : null
-          }
-          points={
-            quiz.point
-              ? [{ ...quiz.point, label: chart.youIn(quadrantFor(quiz.point.x, quiz.point.y).name), tone: 'yours' }]
-              : moved
-                ? [{ ...moved.to, label: chart.youNowIn(quadrantFor(moved.to.x, moved.to.y).name), tone: 'yours' }]
-                : overlays.companionPoints
-          }
-          trail={moved}
+          ground={layers.ground}
+          against={layers.against}
+          shoal={layers.shoal}
+          points={layers.points}
+          trail={layers.trail}
           ratings={ratings}
-          pins={pins}
-          focus={!quiz.open && !reveal && !e.venue ? (e.searchFocus ?? overlays.focusDrinks ?? e.regionFocus) : null}
-          emptyBar={!!e.venue && e.ranked.length === 0}
-          selected={moved ? (matchDrink(moved.drinkName)?.name ?? null) : e.selected}
+          pins={layers.pins}
+          focus={layers.focus}
+          emptyBar={layers.emptyBar}
+          selected={layers.selected}
           region={e.region}
-          named={quiz.open || reveal || e.venue ? undefined : e.searchFocus ? e.searchShown.map((d) => d.name) : (overlays.comparedNames ?? (e.region ? e.regionShown.map((d) => d.name) : e.cold ? undefined : home.menu.map((d) => d.name)))}
+          named={layers.named}
           hover={e.hover}
           onSelect={e.chooseDrink}
           name={e.name}

@@ -4,7 +4,7 @@ import { clearOpenBar, loadOpenBar, loadPick, saveOpenBar, savePick } from '@/li
 import { chart, compass, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
-import { barsFromPours, foldName, lastPourByDrink, logTotals } from '@/lib/pours/pour-history';
+import { barsFromPours, foldName, lastPourByDrink } from '@/lib/pours/pour-history';
 import { drinksAtSameSpot, namesMatching, searchLibrary, unlistedBar } from '@/lib/drinks/search';
 import { addMenuLines, rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
 import { isOpenBarFresh, risenDrink, type RisenDrink } from '@/lib/drinks/open-bar';
@@ -13,7 +13,7 @@ import type { Side } from '@/lib/palate/compare';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { buildTerrain, evidenceAt, kindOf, leanings, sampleTerrain, type TerrainStart } from '@/lib/palate/terrain';
-import { distanceRun } from '@/lib/palate/track';
+import { buildPourStats } from '@/lib/views/pours-view';
 import { useMemberData } from '@/hooks/useMemberData';
 import { useMenu } from '@/hooks/useMenu';
 import { useNearby } from '@/hooks/useNearby';
@@ -345,23 +345,7 @@ export function useExplore(
   };
 
   // What your pours add up to.
-  const totals = logTotals(history);
-  const stats =
-    totals.pours === 0
-      ? []
-      : [
-          { label: mapPage.stats.pours, value: String(totals.pours) },
-          { label: mapPage.stats.bars, value: String(totals.bars) },
-          ...(track && track.length > 1 ? [{ label: mapPage.stats.moved, value: String(distanceRun(track)) }] : []),
-          ...(totals.first
-            ? [
-                {
-                  label: mapPage.stats.since,
-                  value: new Date(totals.first.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }),
-                },
-              ]
-            : []),
-        ];
+  const stats = buildPourStats(history, track);
 
   // A region is a filter: the card lists all its drinks; the map draws as many as it can show (`capMarks`).
   const regionDrinks = useMemo(

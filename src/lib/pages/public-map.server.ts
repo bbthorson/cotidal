@@ -1,5 +1,5 @@
 import type { Drink } from '../drinks/data';
-import { compare as compareCopy, mapPage, publicMap, site, taste as taste_ } from '../copy';
+import { compare as compareCopy, publicMap, site, taste as taste_ } from '../copy';
 import { readPublicPalate, type PublicPalateResult } from '../atproto/public-read';
 import { getLatestElicitation, getPours } from '../atproto/publish';
 import { publicMapPath } from '../atproto/paths';
@@ -9,8 +9,8 @@ import type { MapPoint } from '../palate/overlap';
 import { compareWith } from '../palate/compare';
 import { leanings, sampleTerrain } from '../palate/terrain';
 import { evidenceFor, menuOf, ratingsOf, terrainOf } from '../palate/taste-reading';
-import { CENTRE_START, distanceRun, quizStart, replayTrack } from '../palate/track';
-import { logTotals } from '../pours/pour-history';
+import { CENTRE_START, quizStart, replayTrack } from '../palate/track';
+import { buildPourStats } from '../views/pours-view';
 import { loadRegister } from '../drinks/register.server';
 import { titleOf } from '../drinks/register';
 import { readMapView } from '../map/map-url';
@@ -139,23 +139,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     isSelf && subject
       ? replayTrack(selfStart ?? CENTRE_START, selfPours, { x: subject.x, y: subject.y }, 'record')
       : null;
-  const selfTotals = isSelf ? logTotals(selfPours) : null;
-  const selfStats =
-    !selfTotals || selfTotals.pours === 0
-      ? []
-      : [
-          { label: mapPage.stats.pours, value: String(selfTotals.pours) },
-          { label: mapPage.stats.bars, value: String(selfTotals.bars) },
-          ...(selfTrack && selfTrack.length > 1 ? [{ label: mapPage.stats.moved, value: String(distanceRun(selfTrack)) }] : []),
-          ...(selfTotals.first
-            ? [
-                {
-                  label: mapPage.stats.since,
-                  value: new Date(selfTotals.first.createdAt).toLocaleDateString('en', { month: 'short', year: 'numeric' }),
-                },
-              ]
-            : []),
-        ];
+  const selfStats = isSelf ? buildPourStats(selfPours, selfTrack, 'en') : [];
 
   return {
     result,
