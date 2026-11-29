@@ -213,6 +213,7 @@ function ExploreContent({
           drinkType={overlays.drinkType}
           reasonFor={e.reasonFor}
           tableMembers={overlays.tableMembers}
+          overlays={overlays}
           onBack={() => {
             e.leaveBar();
             e.setQuery('');

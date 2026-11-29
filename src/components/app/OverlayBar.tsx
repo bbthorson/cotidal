@@ -7,10 +7,120 @@ import { DrinkRow } from './DrinkRow';
 import { NearList } from './Near';
 import { Notice, SectionTitle } from './ui';
 
+type CompanionControls = Pick<OverlaysState, 'companions' | 'addCompanion' | 'loading' | 'error' | 'clearError'>;
+
+/** Inline `@handle` form for adding a friend or table member. */
+function CompanionForm({
+  overlays,
+  onClose,
+}: {
+  overlays: CompanionControls;
+  onClose: () => void;
+}) {
+  const [handle, setHandle] = useState('');
+
+  const submit = async (ev: SubmitEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const raw = handle.trim();
+    if (!raw) return;
+    const ok = await overlays.addCompanion(raw);
+    if (ok) {
+      setHandle('');
+      onClose();
+    }
+  };
+
+  const quickAdd = async (sample: string) => {
+    const ok = await overlays.addCompanion(sample);
+    if (ok) onClose();
+  };
+
+  return (
+    <div className="border-y border-border py-2.5">
+      <form onSubmit={submit} className="flex gap-2">
+        <input
+          type="text"
+          value={handle}
+          onChange={(ev) => {
+            setHandle(ev.target.value);
+            if (overlays.error) overlays.clearError();
+          }}
+          placeholder={copy.handlePlaceholder}
+          aria-label={copy.handleLabel}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="field min-h-10 flex-1"
+          data-testid="overlay-handle-input"
+        />
+        <button type="submit" disabled={overlays.loading} className="btn btn-outline shrink-0 px-3">
+          {overlays.loading ? copy.adding : copy.add}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            overlays.clearError();
+          }}
+          className="link-caps shrink-0 px-1 text-muted-foreground hover:text-foreground"
+        >
+          {copy.cancel}
+        </button>
+      </form>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
+        <span>{copy.trySample}</span>
+        <button type="button" onClick={() => void quickAdd(copy.sampleSurf)} className="link-inline">
+          {copy.sampleSurf}
+        </button>
+        <button type="button" onClick={() => void quickAdd(copy.sampleDeep)} className="link-inline">
+          {copy.sampleDeep}
+        </button>
+      </div>
+      {overlays.error && (
+        <Notice tone="alert" className="mt-2">
+          {overlays.error}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
 /**
- * Context chip row (`Where × For whom × Uncharted`) under `SearchBox` in the
- * drawer on `/`. Drink-type filters live in the collapsible filter bar directly
- * below the top app bar.
+ * Quiet secondary trigger at the bottom of the drawer for the occasional
+ * group/table decision (e.g. sharing a bottle of wine). Hidden once at least
+ * one companion is active — active chips live in `OverlayBar` at the top.
+ */
+export function WithSomeoneFooter({ overlays }: { overlays: CompanionControls }) {
+  const [open, setOpen] = useState(false);
+
+  if (overlays.companions.length > 0) return null;
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((v) => !v);
+          overlays.clearError();
+        }}
+        aria-expanded={open}
+        data-testid="overlay-with-btn"
+        className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+      >
+        {copy.withButton}
+      </button>
+      {open && <CompanionForm overlays={overlays} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/**
+ * Scope row under `SearchBox` in the drawer on `/`:
+ * - Always shows `At a bar` (or the active bar chip) to narrow options to a
+ *   bar's menu.
+ * - Shows removable `@handle ×` chips and `Add to table` only when a group
+ *   overlay is active; starting a group lives quietly in `WithSomeoneFooter`.
  */
 export function OverlayBar({
   overlays,
@@ -21,29 +131,11 @@ export function OverlayBar({
 }) {
   const [pickingBar, setPickingBar] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [handle, setHandle] = useState('');
-
-  const submit = async (ev: SubmitEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    const raw = handle.trim();
-    if (!raw) return;
-    const ok = await overlays.addCompanion(raw);
-    if (ok) {
-      setHandle('');
-      setAdding(false);
-    }
-  };
-
-  const quickAdd = async (sample: string) => {
-    const ok = await overlays.addCompanion(sample);
-    if (ok) setAdding(false);
-  };
 
   const activeBarLabel = e.barName ?? compass.atMenu.homeTitle;
 
   return (
     <div aria-label={copy.barLabel} className="mt-2.5 flex flex-col gap-2" data-testid="overlay-bar">
-      {/* One chip row: Where + For whom + Uncharted */}
       <div className="flex flex-wrap items-center gap-1.5">
         {e.venue ? (
           <button
@@ -87,29 +179,19 @@ export function OverlayBar({
           </button>
         ))}
 
-        <button
-          type="button"
-          onClick={() => {
-            setAdding((v) => !v);
-            setPickingBar(false);
-            overlays.clearError();
-          }}
-          aria-expanded={adding}
-          className={cn('chip', adding && 'border-foreground text-foreground')}
-          data-testid="overlay-with-btn"
-        >
-          {overlays.companions.length > 0 ? copy.addAnother : copy.withButton}
-        </button>
-
-        {!e.venue && (
+        {overlays.companions.length > 0 && (
           <button
             type="button"
-            onClick={overlays.toggleExplore}
-            aria-pressed={overlays.lens === 'explore'}
-            className={cn('chip', overlays.lens === 'explore' && 'border-secondary bg-secondary text-card')}
-            data-testid="overlay-explore-btn"
+            onClick={() => {
+              setAdding((v) => !v);
+              setPickingBar(false);
+              overlays.clearError();
+            }}
+            aria-expanded={adding}
+            className={cn('chip', adding && 'border-foreground text-foreground')}
+            data-testid="overlay-with-btn"
           >
-            {copy.exploreButton}
+            {copy.addAnother}
           </button>
         )}
       </div>
@@ -157,55 +239,8 @@ export function OverlayBar({
         </div>
       )}
 
-      {/* Inline handle form when adding a friend / table member */}
-      {adding && (
-        <div className="border-y border-border py-2.5">
-          <form onSubmit={submit} className="flex gap-2">
-            <input
-              type="text"
-              value={handle}
-              onChange={(e) => {
-                setHandle(e.target.value);
-                if (overlays.error) overlays.clearError();
-              }}
-              placeholder={copy.handlePlaceholder}
-              aria-label={copy.handleLabel}
-              autoComplete="off"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className="field min-h-10 flex-1"
-              data-testid="overlay-handle-input"
-            />
-            <button type="submit" disabled={overlays.loading} className="btn btn-outline shrink-0 px-3">
-              {overlays.loading ? copy.adding : copy.add}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(false);
-                overlays.clearError();
-              }}
-              className="link-caps shrink-0 px-1 text-muted-foreground hover:text-foreground"
-            >
-              {copy.cancel}
-            </button>
-          </form>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
-            <span>{copy.trySample}</span>
-            <button type="button" onClick={() => void quickAdd(copy.sampleSurf)} className="link-inline">
-              {copy.sampleSurf}
-            </button>
-            <button type="button" onClick={() => void quickAdd(copy.sampleDeep)} className="link-inline">
-              {copy.sampleDeep}
-            </button>
-          </div>
-          {overlays.error && (
-            <Notice tone="alert" className="mt-2">
-              {overlays.error}
-            </Notice>
-          )}
-        </div>
+      {adding && overlays.companions.length > 0 && (
+        <CompanionForm overlays={overlays} onClose={() => setAdding(false)} />
       )}
     </div>
   );

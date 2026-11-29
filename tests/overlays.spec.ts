@@ -66,13 +66,12 @@ test('Overlays: comparing with someone draws the comparison\'s drinks and the ta
   await expect(drawn('Mojito')).toHaveCount(1);
 });
 
-test('Overlays: Uncharted lens and Wine type filter compose cleanly', async ({ page }) => {
+test('Overlays: Wheelhouse and Worth a shot lanes compose with the Wine type filter', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
 
-  await page.getByTestId('overlay-explore-btn').click();
-  await expect(page).toHaveURL(/lens=explore/);
-  await expect(page.getByTestId('overlay-explore-lists')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Wheelhouse' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Worth a shot' })).toBeVisible();
 
   // Filter bar is collapsed until toggled, then expands with drink-type chips below the app bar.
   await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
@@ -80,7 +79,8 @@ test('Overlays: Uncharted lens and Wine type filter compose cleanly', async ({ p
   await expect(page.getByTestId('map-filter-bar')).toBeVisible();
   await page.getByTestId('overlay-type-wine').click();
   await expect(page).toHaveURL(/type=wine/);
-  await expect(page.getByTestId('overlay-explore-lists')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Wheelhouse · Wine' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Worth a shot · Wine' })).toBeVisible();
 
   // Collapsing the filter bar keeps the active Wine chip visible and dismissible.
   await page.getByTestId('map-filter-toggle').click();
@@ -126,9 +126,9 @@ test('Overlays: Where and With chips cross on an open bar, and rated drinks show
   );
   await page.goto(appPath);
 
-  // Again and New lanes split the home list, and Manhattan shows its rating ("Manhattan · 9").
-  await expect(page.getByRole('heading', { name: 'Again', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'New', exact: true })).toBeVisible();
+  // Wheelhouse and Worth a shot lanes split the home list, and Manhattan shows its rating ("Manhattan · 9").
+  await expect(page.getByRole('heading', { name: 'Wheelhouse', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Worth a shot', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Manhattan · 9/ }).first()).toBeVisible();
 
   // Open Attaboy from the Where chip picker (Your bars first).

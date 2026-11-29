@@ -13,10 +13,10 @@ export const compass = {
   lookUp: 'or look up a drink',
   menuTitle: 'Your menu',
   menuNote: 'And what put it there',
-  againTitle: 'Again',
-  againNote: 'Your highs',
-  newTitle: 'New',
-  newNote: 'Untried, ranked for you',
+  wheelhouseTitle: 'Wheelhouse',
+  wheelhouseNote: 'Safe bets for your taste',
+  worthAShotTitle: 'Worth a shot',
+  worthAShotNote: 'Untried, high upside — helps sharpen your map',
   findYours: 'Find your coordinate',
   searchLabel: 'Search drinks and bars',
   placeholder: 'Negroni, mezcal, Attaboy…',
@@ -440,13 +440,12 @@ export const publicMap = {
   compareSubmit: 'Compare',
 } as const;
 
-/** Unified map overlays (`Lens × Scope`): With someone, Table, Uncharted, Type filter, and Bar footprint. */
+/** Map overlays: At a bar, With someone / Table, Type filter, and Bar footprint. */
 export const overlays = {
   barLabel: 'Map overlays',
   whereButton: 'At a bar',
-  withButton: 'With someone',
+  withButton: 'Deciding with someone?',
   addAnother: 'Add to table',
-  exploreButton: 'Uncharted',
   handleLabel: 'Bluesky handle',
   handlePlaceholder: 'friend.bsky.social',
   add: 'Add',
@@ -457,7 +456,6 @@ export const overlays = {
   sampleDeep: 'deep.test',
   withChip: (handle: string) => `With @${handle}`,
   tableChip: (count: number) => `Table (${count})`,
-  exploreChip: 'Uncharted',
   remove: (label: string) => `Remove ${label}`,
   clearAll: 'Clear overlays',
   types: {
@@ -475,12 +473,6 @@ export const overlays = {
   tableNote: 'Best worst-case across everyone’s ground',
   tableEmpty: 'No drink on the map clears everyone’s limits.',
   tableContrast: 'Widest contrast',
-  /** Uncharted lens card headings. */
-  exploreNearTitle: 'Near your taste, untried',
-  exploreNearNote: 'High on your ground, never rated',
-  exploreEdgeTitle: 'Just past your edge',
-  exploreEdgeNote: 'A step beyond your usual ground',
-  exploreEmpty: 'Nothing untried fits here.',
   /** Bar footprint summary in MenuView. */
   footprintTitle: 'Bar footprint',
   footprintBlindSpots: (regions: string[]) => `Thin in ${regions.join(', ')}`,

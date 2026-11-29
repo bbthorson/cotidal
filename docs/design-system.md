@@ -315,21 +315,25 @@ measured. Screen geometry is CSS (`.map-screen-*`), so nothing moves when the
 script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 
 **The card** opens with the search, followed by a waiting pick (when one is
-pending) and the context chip row (`OverlayBar.tsx`: **Where** — the open
-bar chip with `×` or an **At a bar** picker listing your bars, bars near you,
-and **Have a menu?**; **For whom** — companions / table; **Uncharted**).
-Drink-type filters (`Cocktails`, `Wine`, `Beer`, `Spirits`) live in the
-collapsible filter bar directly below the top app bar above the map (active
-chip stays visible when collapsed). Chips cross: an open bar with a companion
-ranks that bar's menu for both (`rankForTable` in `MenuView`), and a
-drink-type chip narrows it too. It holds one of:
+pending) and the scope row (`OverlayBar.tsx`: **At a bar** — opening an inline
+picker with your bars, bars near you, and **Have a menu?** — or the active bar
+chip with `×`). Active companion chips (`@handle ×` and **Add to table**) only
+appear in this row when a group decision is active; starting one lives quietly
+at the foot of the card (**Deciding with someone?**). Drink-type filters
+(`Cocktails`, `Wine`, `Beer`, `Spirits`) live in the collapsible filter bar
+directly below the top app bar above the map (an active chip stays visible when
+collapsed). Controls cross: an open bar with a companion ranks that bar's menu
+for both (`rankForTable` in `MenuView`), and a drink-type chip narrows it too.
+It holds one of:
 
-- **Where to next:** **Rate a drink**, the ranked lists chosen by the chip
-  row (`useHomeLists`: **Again** — your highs, drinks rated `7+` — and
-  **New** — untried drinks ranked for you; or the table's picks; or
-  Uncharted), **Have a menu?**, and a quiet **Your pours** link at the foot.
-  In every ranked list (`RankedList`), a drink you have rated shows your
-  latest rating (`Manhattan · 9`). The cold state before a position.
+- **Where to next:** **Rate a drink**, two stacked solo lanes from
+  `useHomeLists` / `splitHomeLanes` (**Wheelhouse** — safe bets combining
+  proven favorites and high-confidence matches via `rating - 0.5 · sd` — and
+  **Worth a shot** — untried drinks with high uncertainty and plausible upside
+  via `rating + 1.0 · sd` that sharpen your map; or the table's picks when
+  deciding with others), and quiet **Deciding with someone?** and **Your pours**
+  links at the foot. In every ranked list (`RankedList`), a drink you have rated
+  shows your latest rating (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link
   (`/p/<handle>#yours`, reached from where to next or their handle via

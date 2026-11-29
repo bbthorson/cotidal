@@ -38,6 +38,7 @@ test('A menu: with no coordinate, it says what it needs', async ({ page }) => {
 test('A menu with a bar: pinned on the map, ranked in the card, picked — then the pick waits and rating opens a draft', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
+  await page.getByTestId('overlay-where-btn').click();
   await card(page).getByRole('button', { name: compass.haveMenu }).click();
 
   // A bar can still be named, and nothing is ranked until there is something to rank.
@@ -111,7 +112,7 @@ test('A bar typed in the header opens as a filter on the map, its name in the ov
   await expect(search(page)).toHaveAttribute('placeholder', explore.searchThisMenu);
   // Leaving the bar via the chip puts the whole map back.
   await page.getByRole('button', { name: explore.leave('Attaboy') }).click();
-  await expect(card(page).getByRole('heading', { name: compass.newTitle })).toBeVisible();
+  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
 });
 
 test('A bar never seen is offered by the name typed, and what is in a drink is not', async ({ page }) => {

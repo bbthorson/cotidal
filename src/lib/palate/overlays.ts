@@ -1,13 +1,13 @@
 import { drinkDatabase, type Drink } from '../drinks/data';
 import { compareTerrains, type MapPoint } from './overlap';
 import { DISLIKED_AT } from './scoring';
-import { avoids, nearestHilltop } from './taste-reading';
-import { drinkHeight, type Height, type Terrain } from './terrain';
+import { avoids } from './taste-reading';
+import { drinkHeight, SEA_LEVEL, type Height, type Terrain } from './terrain';
 
 /**
- * Pure domain math for `/`'s unified overlays (`Lens × Scope`):
+ * Pure domain math for `/`'s home lanes and overlays:
+ * - `splitHomeLanes` (Wheelhouse vs. Worth a shot, using GP `rating` and `sd`)
  * - `intersectGrounds` / `rankForTable` / `widestContrastPair` (Table lens, shared with `/mcp`)
- * - `exploreFrontier` (Uncharted lens, using GP uncertainty `sd`)
  * - `filterDrinksByType` (Drink-type scope filter)
  */
 
@@ -108,54 +108,65 @@ export function widestContrastPair(
   return widest;
 }
 
-export interface ExploreFrontier {
-  /** Unrated drinks high on your ground with meaningful GP uncertainty (`sd`). */
-  nearUntried: Drink[];
-  /** Unrated drinks 1.5–4.5 points past your nearest hilltop — a controlled stretch. */
-  pastEdge: Drink[];
+export interface HomeLanes {
+  /** Safe bets: proven favorites and high-confidence matches (`rating - 0.5 · sd`). */
+  wheelhouse: Drink[];
+  /** Untried drinks with high uncertainty (`sd`) and plausible upside (`rating >= 5`), ranked by `rating + 1.0 · sd`. */
+  worthAShot: Drink[];
 }
 
-const NEAR_UNTREATED_MIN_RATING = 6.2;
-const EDGE_MIN_DIST = 1.5;
-const EDGE_MAX_DIST = 4.5;
+const WHEELHOUSE_SD_WEIGHT = 0.5;
+const WORTH_A_SHOT_SD_WEIGHT = 1.0;
 
 /**
- * Uncharted exploration lens: surfaces drinks you haven't rated yet, split
- * between high-confidence/uncertain ground near your taste (`nearUntried`)
- * and a controlled stretch just past your nearest hilltop (`pastEdge`).
+ * Splits a drink pool into two ordering lanes using the GP terrain's expected
+ * `rating` and uncertainty `sd`:
+ * - **Wheelhouse**: conservative safe bets (`rating - 0.5 · sd`), combining
+ *   proven favorites and high-confidence untried drinks.
+ * - **Worth a shot**: untried drinks outside Wheelhouse with `rating >= 5` and
+ *   no aversions, ordered by uncertainty-weighted upside (`rating + 1.0 · sd`)
+ *   so trying one sharpens your map.
  */
-export function exploreFrontier(
+export function splitHomeLanes(
+  pool: readonly Drink[],
   terrain: Terrain,
   aversions: MapPoint['aversions'],
   rated: ReadonlyMap<string, number>,
-  point: { x: number; y: number },
-  pool: readonly Drink[] = drinkDatabase,
-  limit = 5
-): ExploreFrontier {
-  const unrated = pool.filter((d) => !rated.has(d.name) && !avoids(d, aversions));
+  limits: { wheelhouse?: number; worthAShot?: number } = {}
+): HomeLanes {
+  const wheelhouseLimit = limits.wheelhouse ?? 6;
+  const worthAShotLimit = limits.worthAShot ?? 5;
 
-  const scored = unrated.map((drink) => {
-    const { rating, sd } = drinkHeight(terrain, drink);
-    const hill = nearestHilltop(terrain, drink, point);
-    const dist = Math.hypot(drink.x - hill.x, drink.y - hill.y);
-    return { drink, rating, sd, dist };
-  });
+  const eligible = pool
+    .filter((d) => !avoids(d, aversions) && !((rated.get(d.name) ?? Infinity) <= DISLIKED_AT))
+    .map((drink, order) => {
+      const { rating, sd } = drinkHeight(terrain, drink);
+      return { drink, rating, sd, order };
+    });
 
-  const nearUntried = scored
-    .filter((s) => s.rating >= NEAR_UNTREATED_MIN_RATING)
-    .sort((a, b) => (b.rating + b.sd * 0.35) - (a.rating + a.sd * 0.35) || a.drink.name.localeCompare(b.drink.name))
-    .slice(0, limit)
+  const wheelhouse = [...eligible]
+    .sort(
+      (a, b) =>
+        b.rating - WHEELHOUSE_SD_WEIGHT * b.sd - (a.rating - WHEELHOUSE_SD_WEIGHT * a.sd) ||
+        a.order - b.order
+    )
+    .slice(0, wheelhouseLimit)
     .map((s) => s.drink);
 
-  const nearNames = new Set(nearUntried.map((d) => d.name));
+  const inWheelhouse = new Set(wheelhouse.map((d) => d.name));
 
-  const pastEdge = scored
-    .filter((s) => !nearNames.has(s.drink.name) && s.dist >= EDGE_MIN_DIST && s.dist <= EDGE_MAX_DIST && s.rating >= 5.0)
-    .sort((a, b) => b.rating - a.rating || a.dist - b.dist || a.drink.name.localeCompare(b.drink.name))
-    .slice(0, limit)
+  const worthAShot = eligible
+    .filter((s) => !rated.has(s.drink.name) && !inWheelhouse.has(s.drink.name) && s.rating >= SEA_LEVEL)
+    .sort(
+      (a, b) =>
+        b.rating + WORTH_A_SHOT_SD_WEIGHT * b.sd - (a.rating + WORTH_A_SHOT_SD_WEIGHT * a.sd) ||
+        b.sd - a.sd ||
+        a.order - b.order
+    )
+    .slice(0, worthAShotLimit)
     .map((s) => s.drink);
 
-  return { nearUntried, pastEdge };
+  return { wheelhouse, worthAShot };
 }
 
 /** Narrow a drink pool by `Drink['type']` (or return the full pool when `null`). */
