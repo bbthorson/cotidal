@@ -1,6 +1,6 @@
 ---
-summary: The entities and every app.cotidal.* record, unclaimed references and reconciliation, menus as signed posts, why ratings never attach to people, the namespace; venues (what bars get, claiming at two levels, the commercial model); and bars as atproto Spaces (app.cotidal.bar, what is built, what waits on the beta).
-read_when: Adding or changing a lexicon or record; referencing a venue, maker or recipe; working on /bars, /v/<handle> or venue verification; touching spaces.ts, the Spaces dev aliases or sharing a pour with a bar.
+summary: The entities and every app.cotidal.* record, unclaimed references and reconciliation, menus as signed posts, why ratings never attach to people, the namespace; venues (what bars get, claiming at two levels, the commercial model); and bars as atproto Spaces (app.cotidal.bar, what is built, what is left to wire).
+read_when: Adding or changing a lexicon or record; referencing a venue, maker or recipe; working on /bars, /v/<handle> or venue verification; touching spaces.ts or sharing a pour with a bar.
 ---
 
 # Data model
@@ -191,7 +191,7 @@ bar's host can read it. Never say "private" or "encrypted"; say "shared with
 | Space type | `app.cotidal.bar` (`"type": "space"`, `collections: [app.cotidal.pour]`) |
 | Authority | The venue's DID (holder of `app.cotidal.venue` at `self`) |
 | Key | `self`: one claimed venue, one space |
-| Ref | `at://{venueDid}/space/app.cotidal.bar/self` (`barSpace()`) |
+| Ref | `at:space/{venueDid}/app.cotidal.bar/self` (`barSpace()`) |
 | A shared pour | `…/self/{patronDid}/app.cotidal.pour/{rkey}` (`barPourUri()`) |
 | Policy | `com.atproto.memberspace.policy`: `publicWrite`, not `publicRead` (`BAR_SPACE_POLICY`) |
 
@@ -214,39 +214,42 @@ bar's host can read it. Never say "private" or "encrypted"; say "shared with
 
 ### Built
 
-- `app.cotidal.bar.json`, parsed by the Spaces alpha of `@atproto/lexicon`
-  in `npm run lexicons`, which also checks each collection is a record here.
-- `spaces.ts`: refs and URIs from parts checked by the released
-  `@atproto/syntax`; the policy; the staff entry; OAuth scopes for patron,
-  venue and staff.
-- `tests/unit/spaces.test.ts` holds URIs to the alpha's `@atproto/syntax`
-  and scopes to the alpha's `@atproto/oauth-scopes` (a patron may share and
-  read their own pours, never the whole space; a venue manages only its own).
+Spaces have been in public beta since December 1, 2026, and the released
+`@atproto/*` packages know them.
 
-The dev aliases `atproto-lexicon-spaces`, `atproto-syntax-spaces` and
-`atproto-oauth-scopes-spaces` are pinned exactly, for checking only.
-`npm run lexicons` fails once the released parser accepts a space lexicon,
-so they get removed.
+- `app.cotidal.bar.json`, parsed by `@atproto/lexicon` with every other
+  lexicon in `npm run lexicons`, which also checks each collection a space
+  lists is a record here.
+- `spaces.ts`: refs and URIs built and read by `@atproto/syntax`
+  (`SpaceRef`, `parseAtUriString`), with authority and author held to DIDs;
+  the policy; the staff entry; OAuth scopes for patron, venue and staff.
+- `tests/unit/spaces.test.ts` holds URIs to `@atproto/syntax` and scopes to
+  `@atproto/oauth-scopes` (a patron may share and read their own pours, never
+  the whole space; a venue manages only its own). The beta changed the URI
+  shape from the alpha's `at://{did}/space/…` to `at:space/{did}/…`; this
+  test is where a change like that shows up.
 
-### Waits on the beta (December 1, 2026)
+### Left to wire
 
-1. **Repoint or drop the aliases;** rerun the lexicon check and spaces tests.
-   Check `key: "literal:self"` is still accepted.
-2. **Space scopes at sign-in.** `auth.ts` asks for
+1. **Space scopes at sign-in.** `auth.ts` asks for
    `atproto transition:generic`. Add `PATRON_BAR_SCOPE` under
    `conditionalScopes` with
    `when: pdsServesMethod('com.atproto.space.createSpace')`, so only PDSes
    that serve spaces see it. `VENUE_BAR_SCOPE` belongs to a venue sign-in
    that doesn't exist yet.
-3. **Writes:** `logPour` gains a destination (public repo or
+2. **Writes:** `logPour` gains a destination (public repo or
    `com.atproto.space.createRecord`), after `pourBelongsInBarSpace` and
    `getSpace`. The order of writes in `tests/unit/log-pour.test.ts` holds.
-4. **The venue opens its space** (`createSpace`, `BAR_SPACE_POLICY`) when it
-   claims itself, and adds staff (`putMembers`).
-5. **Reads for the venue** (delegation tokens, signed requests, sync) are
+3. **The venue opens its space** (`createSpace`, `BAR_SPACE_POLICY`) when it
+   claims itself, and adds staff (`com.atproto.memberspace.putMembers`).
+4. **Reads for the venue** (delegation tokens, signed requests, sync) are
    `@atproto/space`'s job; don't hand-roll them. Add it with the first
    caller, and check it bundles for workerd. Key lookups belong with
    `@atproto/did`.
+
+The beta is not end to end encrypted, and revoking a member, PDS migration
+and consistency across clients are still open upstream; none of that changes
+the shape above, but recheck it before step 3.
 
 [refs]: https://blog.smokesignal.events/posts/3lvbownlrme2a-atprotocol-record-references-authoritative-vs-unauthoritative-patterns
 [proposal]: https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md

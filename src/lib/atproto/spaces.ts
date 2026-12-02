@@ -1,26 +1,22 @@
 /**
  * Bars as atproto Spaces: the addressing, policy and scopes for
  * `app.cotidal.bar`, and nothing that talks to a server yet. Why a bar is a
- * space, and what waits on the Spaces public beta, is docs/data-model.md (Bars as spaces).
+ * space, and what is left to wire now the Spaces beta is live, is
+ * docs/data-model.md (Bars as spaces).
  *
  * Everything here is derived, never stored: a venue's space is its DID plus
  * the space type plus `self`, so no record carries a space reference that
  * could disagree with the venue it names.
  *
- * URIs are put together from parts checked by `@atproto/syntax`, the
- * protocol's reference implementation; the released version does not parse
- * space URIs yet, so `tests/unit/spaces.test.ts` holds these functions equal to
- * the Spaces alpha of that package.
+ * Space URIs (`at:space/…`) are built and read by `@atproto/syntax`, the
+ * protocol's reference implementation, never by a copy of its grammar here.
  */
-import { isValidDid, isValidNsid, isValidRecordKey } from '@atproto/syntax';
+import { SpaceRef, isValidDid, isValidNsid, isValidRecordKey, parseAtUriString } from '@atproto/syntax';
+import type { SpaceRefString } from '@atproto/syntax';
 import { BAR_SPACE_KEY, BAR_SPACE_TYPE, POUR_COLLECTION } from './vocab.ts';
 import type { VenueRef } from './records.ts';
 
-/** The literal path segment that marks a URI as addressing a space. */
-const SPACE_MARKER = 'space';
-
-/** `at://{spaceDid}/space/{spaceType}/{skey}` */
-export type SpaceRefString = `at://${string}/space/${string}/${string}`;
+export type { SpaceRefString };
 
 export interface SpaceRefParts {
   spaceDid: string;
@@ -34,48 +30,39 @@ export interface SpaceRecordParts extends SpaceRefParts {
   rkey: string;
 }
 
-function checkRef({ spaceDid, spaceType, skey }: SpaceRefParts): void {
+function spaceRefOf({ spaceDid, spaceType, skey }: SpaceRefParts): SpaceRef {
   if (!isValidDid(spaceDid)) throw new Error(`space authority is not a DID: ${spaceDid}`);
   if (!isValidNsid(spaceType)) throw new Error(`space type is not an NSID: ${spaceType}`);
   if (!isValidRecordKey(skey)) throw new Error(`space key is not valid: ${skey}`);
+  return new SpaceRef(spaceDid, spaceType, skey);
 }
 
+/** `at:space/{spaceDid}/{spaceType}/{skey}` */
 export function formatSpaceRef(parts: SpaceRefParts): SpaceRefString {
-  checkRef(parts);
-  return `at://${parts.spaceDid}/${SPACE_MARKER}/${parts.spaceType}/${parts.skey}`;
+  return String(spaceRefOf(parts)) as SpaceRefString;
 }
 
+/** `at:space/{spaceDid}/{spaceType}/{skey}/{authorDid}/{collection}/{rkey}` */
 export function formatSpaceRecordUri(parts: SpaceRecordParts): string {
-  checkRef(parts);
+  const ref = spaceRefOf(parts);
   if (!isValidDid(parts.authorDid)) throw new Error(`record author is not a DID: ${parts.authorDid}`);
   if (!isValidNsid(parts.collection)) throw new Error(`collection is not an NSID: ${parts.collection}`);
   if (!isValidRecordKey(parts.rkey)) throw new Error(`record key is not valid: ${parts.rkey}`);
-  return `${formatSpaceRef(parts)}/${parts.authorDid}/${parts.collection}/${parts.rkey}`;
+  return String(ref.recordUri(parts.authorDid, parts.collection, parts.rkey));
 }
 
 /**
- * A space URI's parts, or null. Accepts a space ref (four segments after
- * `at://`) or a record within one (seven). Authority and author must be
- * DIDs — membership is keyed on them, so unlike a public URI neither may be a
- * handle. No query, fragment or trailing slash.
+ * A space URI's parts, or null: a space ref, or a record within one.
+ * Authority and author must be DIDs (membership is keyed on them, so unlike a
+ * public URI neither may be a handle); `@atproto/syntax` holds the rest.
  */
 export function parseSpaceUri(uri: string): SpaceRefParts | SpaceRecordParts | null {
-  if (!uri.startsWith('at://') || /[?#]/.test(uri)) return null;
-  const segments = uri.slice('at://'.length).split('/');
-  const [spaceDid, marker, spaceType, skey, authorDid, collection, rkey] = segments;
-  if (marker !== SPACE_MARKER || (segments.length !== 4 && segments.length !== 7)) return null;
-  const ref = { spaceDid, spaceType, skey };
-  try {
-    if (segments.length === 4) {
-      formatSpaceRef(ref);
-      return ref;
-    }
-    const record = { ...ref, authorDid, collection, rkey };
-    formatSpaceRecordUri(record);
-    return record;
-  } catch {
-    return null;
-  }
+  const parsed = parseAtUriString(uri, { type: 'space' });
+  if (!parsed.success) return null;
+  const { authority: spaceDid, spaceType, skey, authorDid, collection, rkey } = parsed.value;
+  if (authorDid === undefined) return { spaceDid, spaceType, skey };
+  if (collection === undefined || rkey === undefined) return null;
+  return { spaceDid, spaceType, skey, authorDid, collection, rkey };
 }
 
 // ---------------------------------------------------------------------------
@@ -155,7 +142,7 @@ export const BAR_STAFF_MEMBER = { read: true, write: true } as const;
 
 // ---------------------------------------------------------------------------
 // OAuth scopes (`space:<type>?…`). Not requested yet: sign-in asks for
-// `transition:generic`, and a PDS before the beta does not know these.
+// `transition:generic` (docs/data-model.md, Bars as spaces: what is left).
 // ---------------------------------------------------------------------------
 
 type SpaceAction = 'read_self' | 'read' | 'create' | 'update' | 'delete';
