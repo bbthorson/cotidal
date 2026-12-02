@@ -228,28 +228,32 @@ Spaces have been in public beta since December 1, 2026, and the released
   the whole space; a venue manages only its own). The beta changed the URI
   shape from the alpha's `at://{did}/space/…` to `at:space/{did}/…`; this
   test is where a change like that shows up.
+- **Space scopes at sign-in** (`auth.ts`): every sign-in asks for
+  `atproto transition:generic`; `PATRON_BAR_SCOPE` is a conditional scope,
+  asked for only when the member's PDS lists
+  `com.atproto.space.createRecord` in `community.lexicon.service.describe`
+  (`pdsServesMethod`), because a space scope asked of a PDS without spaces
+  fails the whole sign-in. Members signed in before this, or on a PDS that
+  doesn't describe itself, hold no space grant.
+  `VENUE_BAR_SCOPE` belongs to a venue sign-in that doesn't exist yet.
 
 ### Left to wire
 
-1. **Space scopes at sign-in.** `auth.ts` asks for
-   `atproto transition:generic`. Add `PATRON_BAR_SCOPE` under
-   `conditionalScopes` with
-   `when: pdsServesMethod('com.atproto.space.createSpace')`, so only PDSes
-   that serve spaces see it. `VENUE_BAR_SCOPE` belongs to a venue sign-in
-   that doesn't exist yet.
-2. **Writes:** `logPour` gains a destination (public repo or
+1. **Writes:** `logPour` gains a destination (public repo or
    `com.atproto.space.createRecord`), after `pourBelongsInBarSpace` and
-   `getSpace`. The order of writes in `tests/unit/log-pour.test.ts` holds.
-3. **The venue opens its space** (`createSpace`, `BAR_SPACE_POLICY`) when it
+   `getSpace`, and only when the session holds `PATRON_BAR_SCOPE`; without
+   it, sharing with the bar isn't offered. The order of writes in
+   `tests/unit/log-pour.test.ts` holds.
+2. **The venue opens its space** (`createSpace`, `BAR_SPACE_POLICY`) when it
    claims itself, and adds staff (`com.atproto.memberspace.putMembers`).
-4. **Reads for the venue** (delegation tokens, signed requests, sync) are
+3. **Reads for the venue** (delegation tokens, signed requests, sync) are
    `@atproto/space`'s job; don't hand-roll them. Add it with the first
    caller, and check it bundles for workerd. Key lookups belong with
    `@atproto/did`.
 
 The beta is not end to end encrypted, and revoking a member, PDS migration
 and consistency across clients are still open upstream; none of that changes
-the shape above, but recheck it before step 3.
+the shape above, but recheck it before step 2.
 
 [refs]: https://blog.smokesignal.events/posts/3lvbownlrme2a-atprotocol-record-references-authoritative-vs-unauthoritative-patterns
 [proposal]: https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md
