@@ -1,11 +1,10 @@
 import { compass, overlays as overlayCopy } from '@/lib/copy';
 import type { PourRecord } from '@/lib/atproto/records';
 import type { Drink } from '@/lib/drinks/data';
-import { DRINK_TYPES, type DrinkType, type exploreFrontier, type TableMember } from '@/lib/palate/overlays';
-import { LIKED_AT } from '@/lib/palate/scoring';
+import type { Side } from '@/lib/palate/compare';
+import { DRINK_TYPES, splitHomeLanes, type DrinkType, type TableMember } from '@/lib/palate/overlays';
 
 export { DRINK_TYPES };
-type Frontier = ReturnType<typeof exploreFrontier>;
 
 /** A drink in a ranked list: its name, what put it there, and optional latest 1–9 rating. */
 export interface RankedEntry {
@@ -25,7 +24,7 @@ export interface HomeList {
   lead: boolean;
 }
 
-export type HomeListsKind = 'table' | 'explore' | 'menu';
+export type HomeListsKind = 'table' | 'menu';
 
 export interface HomeListsView {
   kind: HomeListsKind;
@@ -34,32 +33,34 @@ export interface HomeListsView {
   menu: RankedEntry[];
 }
 
-const AGAIN_LIMIT = 5;
-const NEW_LIMIT = 8;
+const WHEELHOUSE_LIMIT = 6;
+const WORTH_A_SHOT_LIMIT = 5;
+const MENU_LIMIT = 8;
 
 /**
  * Pure view model for where to next's ranked lists: the table's picks
- * (with someone or a table), the edge of what you know (Uncharted), or two
- * lanes — Again (your highs, rated 7+) and New (untried, ranked for you),
- * narrowed to a drink type when one is chosen.
+ * (when deciding with others), or two stacked solo lanes — Wheelhouse
+ * (safe bets: proven favorites + high-confidence untried, `rating - 0.5 · sd`)
+ * and Worth a shot (untried, high uncertainty + plausible upside,
+ * `rating + 1.0 · sd`), narrowed to a drink type when one is chosen.
  */
 export function buildHomeLists({
   scored,
+  side,
   lastPour,
   lens,
   drinkType,
   tableMembers,
   tablePicks,
-  frontier,
   reasonFor,
 }: {
   scored: readonly Drink[];
+  side: Pick<Side, 'terrain' | 'aversions'> | null;
   lastPour: ReadonlyMap<string, PourRecord>;
-  lens: 'self' | 'with' | 'table' | 'explore';
+  lens: 'self' | 'with' | 'table';
   drinkType: DrinkType | null;
   tableMembers: readonly TableMember[];
   tablePicks: readonly Drink[];
-  frontier: Frontier | null;
   reasonFor: (drink: Drink) => string;
 }): HomeListsView {
   const pool = drinkType ? scored.filter((d) => d.type === drinkType) : scored;
@@ -69,20 +70,23 @@ export function buildHomeLists({
     rating: lastPour.get(d.name)?.rating.hedonic,
   });
 
-  const again = pool
-    .filter((d) => (lastPour.get(d.name)?.rating.hedonic ?? 0) >= LIKED_AT)
-    .slice(0, AGAIN_LIMIT)
-    .map(toEntry);
-  const fresh = pool
-    .filter((d) => !lastPour.has(d.name))
-    .slice(0, NEW_LIMIT)
-    .map(toEntry);
-  const menu = [...again, ...fresh].slice(0, NEW_LIMIT);
+  const rated = new Map<string, number>();
+  for (const [name, pour] of lastPour) {
+    rated.set(name, pour.rating.hedonic);
+  }
 
-  const kind: HomeListsKind =
-    lens === 'table' || lens === 'with' ? 'table' : lens === 'explore' && frontier ? 'explore' : 'menu';
+  const lanes = side
+    ? splitHomeLanes(pool, side.terrain, side.aversions, rated, {
+        wheelhouse: WHEELHOUSE_LIMIT,
+        worthAShot: WORTH_A_SHOT_LIMIT,
+      })
+    : { wheelhouse: pool.slice(0, WHEELHOUSE_LIMIT), worthAShot: [] };
 
-  const entries = (drinks: readonly Drink[]): RankedEntry[] => drinks.map(toEntry);
+  const wheelhouse = lanes.wheelhouse.map(toEntry);
+  const worthAShot = lanes.worthAShot.map(toEntry);
+  const menu = [...wheelhouse, ...worthAShot].slice(0, MENU_LIMIT);
+
+  const kind: HomeListsKind = lens === 'table' || lens === 'with' ? 'table' : 'menu';
 
   if (kind === 'table') {
     return {
@@ -92,33 +96,11 @@ export function buildHomeLists({
         {
           title: overlayCopy.tableTitle(tableMembers.length),
           aside: overlayCopy.tableNote,
-          drinks: entries(tablePicks),
+          drinks: tablePicks.map(toEntry),
           empty: overlayCopy.tableEmpty,
           lead: true,
         },
       ],
-    };
-  }
-
-  if (kind === 'explore' && frontier) {
-    return {
-      kind,
-      menu,
-      lists: [
-        {
-          title: overlayCopy.exploreNearTitle,
-          aside: overlayCopy.exploreNearNote,
-          drinks: entries(frontier.nearUntried),
-          empty: overlayCopy.exploreEmpty,
-          lead: true,
-        },
-        {
-          title: overlayCopy.exploreEdgeTitle,
-          aside: overlayCopy.exploreEdgeNote,
-          drinks: entries(frontier.pastEdge),
-          lead: false,
-        },
-      ].filter((l) => l.empty || l.drinks.length > 0),
     };
   }
 
@@ -128,17 +110,17 @@ export function buildHomeLists({
     menu,
     lists: [
       {
-        title: `${compass.againTitle}${suffix}`,
-        aside: compass.againNote,
-        drinks: again,
+        title: `${compass.wheelhouseTitle}${suffix}`,
+        aside: compass.wheelhouseNote,
+        drinks: wheelhouse,
+        empty: compass.noDrinks,
         lead: true,
       },
       {
-        title: `${compass.newTitle}${suffix}`,
-        aside: compass.newNote,
-        drinks: fresh,
-        empty: compass.noDrinks,
-        lead: again.length === 0,
+        title: `${compass.worthAShotTitle}${suffix}`,
+        aside: compass.worthAShotNote,
+        drinks: worthAShot,
+        lead: false,
       },
     ].filter((l) => l.empty || l.drinks.length > 0),
   };

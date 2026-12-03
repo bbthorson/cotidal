@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
-import { compare as compareCopy, compass, explore, mapPage, overlays as overlayCopy, publicMap } from '@/lib/copy';
+import { compare as compareCopy, explore, mapPage, overlays as overlayCopy, publicMap } from '@/lib/copy';
 import { publicMapPath } from '@/lib/atproto/paths';
 import { TOP } from '@/lib/palate/overlap';
 import type { Explore } from '@/hooks/useExplore';
 import type { HomeList, HomeLists } from '@/hooks/useHomeLists';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { Comparison } from './Comparison';
+import { WithSomeoneFooter } from './OverlayBar';
 import { RankedList } from './RankedList';
 import { Readout, SectionTitle } from './ui';
 
 /**
- * Where to next: Rate a drink, the ranked lists chosen by the chip row
- * (`useHomeLists`: Again & New, the table's picks, or Uncharted), and a quiet
- * link to Your pours (at the head of a member's own link, or in the card for a
- * guest). Your bars and Bars near you live in the Where chip picker.
+ * Where to next: stacked solo lanes (`Wheelhouse` and `Worth a shot` from
+ * `useHomeLists`), or the table's picks when deciding with others, plus quiet
+ * secondary actions (`Deciding with someone?` and `Your pours`) at the bottom.
  */
 export function HomePanel({
   e,
@@ -27,15 +27,6 @@ export function HomePanel({
   member: { did: string; handle: string | null } | null;
 }) {
   const openRate = () => e.rate.open();
-  const haveMenu = (
-    <button
-      type="button"
-      onClick={() => e.openBar({ name: null })}
-      className="link-caps mt-2 flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4"
-    >
-      {compass.haveMenu} &rarr;
-    </button>
-  );
   const list = (l: HomeList, after?: ReactNode) => (
     <>
       <SectionTitle aside={l.aside}>{l.title}</SectionTitle>
@@ -80,24 +71,17 @@ export function HomePanel({
               />
             )
           )}
-          {haveMenu}
         </section>
-      ) : home.kind === 'explore' ? (
-        <div className="mt-4 space-y-6" data-testid="overlay-explore-lists">
-          {home.lists.map((l) => (
-            <section key={l.title}>{list(l)}</section>
-          ))}
-        </div>
       ) : (
         <div className="mt-4 space-y-6">
           {home.lists.map((l) => (
             <section key={l.title}>{list(l)}</section>
           ))}
-          {haveMenu}
         </div>
       )}
 
       <div className="mt-6 border-t border-border pt-2">
+        <WithSomeoneFooter overlays={overlays} />
         {member ? (
           <a
             href={`${publicMapPath(member.handle ?? member.did)}#yours`}

@@ -5,7 +5,6 @@ import { overlays as copy } from '@/lib/copy';
 import { actorParam, readMapView, VIEW_PARAMS } from '@/lib/map/map-url';
 import { compareWith, type Side } from '@/lib/palate/compare';
 import {
-  exploreFrontier,
   filterDrinksByType,
   intersectGrounds,
   rankForTable,
@@ -30,16 +29,16 @@ export interface Companion {
   rated: Map<string, number>;
 }
 
-export type ActiveLens = 'self' | 'with' | 'table' | 'explore';
+export type ActiveLens = 'self' | 'with' | 'table';
 
 const MAX_COMPANIONS = 5;
 
 /**
- * Unified overlay state (`Lens × Scope`) for `/`:
- * - **Lens:** `self` | `with` (1 companion) | `table` (2–5 companions) | `explore` (uncharted frontier)
+ * Overlay state (`With someone / Table × Drink type`) for `/`:
+ * - **Lens:** `self` | `with` (1 companion) | `table` (2–5 companions)
  * - **Scope:** `drinkType` (`Cocktail` | `Wine` | `Beer` | `Spirit` | `null`), composing with bar menus and regions
  *
- * Syncs `?with=`, `?table=`, `?lens=explore`, and `?type=` with browser history.
+ * Syncs `?with=`, `?table=`, and `?type=` with browser history.
  */
 export function useOverlays({
   mySide,
@@ -53,13 +52,12 @@ export function useOverlays({
   myLabel: string;
 }) {
   const [companions, setCompanions] = useState<Companion[]>([]);
-  const [exploreMode, setExploreMode] = useState(false);
   const [drinkType, setDrinkTypeState] = useState<DrinkType | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const syncUrl = useCallback(
-    (nextCompanions: readonly Companion[], nextExplore: boolean, nextType: DrinkType | null) => {
+    (nextCompanions: readonly Companion[], nextType: DrinkType | null) => {
       if (typeof window === 'undefined') return;
       const url = new URL(window.location.href);
       if (url.searchParams.has('rate') || url.searchParams.get('draft') === '1') return;
@@ -74,9 +72,6 @@ export function useOverlays({
         url.searchParams.delete(VIEW_PARAMS.with);
         url.searchParams.delete(VIEW_PARAMS.table);
       }
-
-      if (nextExplore && nextCompanions.length === 0) url.searchParams.set(VIEW_PARAMS.lens, 'explore');
-      else url.searchParams.delete(VIEW_PARAMS.lens);
 
       if (nextType) url.searchParams.set(VIEW_PARAMS.type, nextType.toLowerCase());
       else url.searchParams.delete(VIEW_PARAMS.type);
@@ -117,7 +112,6 @@ export function useOverlays({
       const view = readMapView(new URLSearchParams(window.location.search));
       setDrinkTypeState(view.type);
       const actors = view.table.length > 0 ? view.table : view.with ? [view.with] : [];
-      setExploreMode(view.lens === 'explore' && actors.length === 0);
       if (actors.length === 0) {
         setCompanions([]);
         return;
@@ -165,8 +159,7 @@ export function useOverlays({
       }
       const next = [...companions, found];
       setCompanions(next);
-      setExploreMode(false);
-      syncUrl(next, false, drinkType);
+      syncUrl(next, drinkType);
       return true;
     },
     [companions, drinkType, loadCompanion, syncUrl]
@@ -177,50 +170,35 @@ export function useOverlays({
       const next = companions.filter((c) => c.did !== didOrHandle && c.handle !== didOrHandle);
       setCompanions(next);
       setError(null);
-      syncUrl(next, exploreMode && next.length === 0, drinkType);
+      syncUrl(next, drinkType);
     },
-    [companions, drinkType, exploreMode, syncUrl]
+    [companions, drinkType, syncUrl]
   );
 
   const clearCompanions = useCallback(() => {
     setCompanions([]);
     setError(null);
-    syncUrl([], exploreMode, drinkType);
-  }, [drinkType, exploreMode, syncUrl]);
-
-  const toggleExplore = useCallback(() => {
-    const next = !exploreMode;
-    setExploreMode(next);
-    if (next) setCompanions([]);
-    setError(null);
-    syncUrl(next ? [] : companions, next, drinkType);
-  }, [companions, drinkType, exploreMode, syncUrl]);
+    syncUrl([], drinkType);
+  }, [drinkType, syncUrl]);
 
   const setDrinkType = useCallback(
     (next: DrinkType | null) => {
       const resolved = drinkType === next ? null : next;
       setDrinkTypeState(resolved);
-      syncUrl(companions, exploreMode, resolved);
+      syncUrl(companions, resolved);
     },
-    [companions, drinkType, exploreMode, syncUrl]
+    [companions, drinkType, syncUrl]
   );
 
   const clearAll = useCallback(() => {
     setCompanions([]);
-    setExploreMode(false);
     setDrinkTypeState(null);
     setError(null);
-    syncUrl([], false, null);
+    syncUrl([], null);
   }, [syncUrl]);
 
   const lens: ActiveLens =
-    companions.length >= 2
-      ? 'table'
-      : companions.length === 1
-        ? 'with'
-        : exploreMode
-          ? 'explore'
-          : 'self';
+    companions.length >= 2 ? 'table' : companions.length === 1 ? 'with' : 'self';
 
   const filteredPool = useMemo(() => filterDrinksByType(drinkDatabase, drinkType), [drinkType]);
 
@@ -268,12 +246,6 @@ export function useOverlays({
     [lens, tableMembers]
   );
 
-  // Uncharted frontier when `lens === 'explore'`
-  const frontier = useMemo(() => {
-    if (lens !== 'explore' || !mySide) return null;
-    return exploreFrontier(mySide.terrain, mySide.aversions, myRated, mySide.point, filteredPool, 5);
-  }, [lens, mySide, myRated, filteredPool]);
-
   // Secondary contour layer for `PalateMap.against`
   const againstGround = useMemo(() => {
     if (lens === 'with' && companions[0]) return companions[0].ground;
@@ -303,19 +275,16 @@ export function useOverlays({
     [lens, comparison, tablePicks]
   );
 
-  // What `PalateMap` draws in place of the staples when comparing, a type filter or the explore lens is on.
+  // What `PalateMap` draws in place of the staples when comparing or a type filter is on.
   // A type can hold more drinks than the map shows: capped, highest on your ground kept.
   const focusDrinks = useMemo<ReadonlySet<string> | null>(() => {
     if (comparedNames) return new Set(comparedNames);
-    if (lens === 'explore' && frontier) {
-      return new Set([...frontier.nearUntried, ...frontier.pastEdge].map((d) => d.name));
-    }
     if (drinkType) {
       const ordered = mySide ? rankByTerrain(mySide.terrain, filteredPool).map((r) => r.drink) : filteredPool;
       return new Set(capMarks(ordered).map((d) => d.name));
     }
     return null;
-  }, [comparedNames, lens, frontier, drinkType, filteredPool, mySide]);
+  }, [comparedNames, drinkType, filteredPool, mySide]);
 
   return {
     lens,
@@ -325,7 +294,6 @@ export function useOverlays({
     addCompanion,
     removeCompanion,
     clearCompanions,
-    toggleExplore,
     clearAll,
     loading,
     error,
@@ -336,7 +304,6 @@ export function useOverlays({
     tableMembers,
     tablePicks,
     tableContrast,
-    frontier,
     againstGround,
     companionPoints,
     focusDrinks,

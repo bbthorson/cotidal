@@ -28,7 +28,7 @@ test('Map: one screen, the search in its card, and one action of its own', async
   await expect(header.getByRole('searchbox')).toHaveCount(0);
   await expect(header.getByTestId('page-name')).toHaveText(nav.map);
   await expect(card(page).getByRole('searchbox', { name: compass.searchLabel })).toBeVisible();
-  await expect(header.locator('summary')).toHaveText(nav.menu);
+  await expect(header.locator('summary')).toBeVisible();
   await expect(page.locator('footer')).toHaveCount(0);
   await expect(theMap(page)).toBeVisible();
   // The card's one action is rating; choosing a drink is the map's, the search's and the card's lists.
@@ -67,7 +67,7 @@ test('Map: the server draws the map whole, so it is there before any script runs
 test('Map: with no coordinate the card asks one thing, and the search still finds drinks', async ({ page }) => {
   await page.goto(appPath);
   await expect(card(page).getByText(coldState.title)).toBeVisible();
-  await expect(card(page).getByRole('heading', { name: compass.newTitle })).toHaveCount(0);
+  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toHaveCount(0);
   await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
   await expect(page.locator('[data-result]').first()).toContainText('Negroni');
   await page.keyboard.press('Escape');
@@ -80,7 +80,7 @@ test('Map: with no coordinate the card asks one thing, and the search still find
 test('Map: your menu says what put each drink there, and a drink opens in the card', async ({ page }) => {
   await page.addInitScript(seed, profile);
   await page.goto(appPath);
-  await expect(card(page).getByRole('heading', { name: compass.newTitle })).toBeVisible();
+  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
   // With nothing rated, it is where your answers put you; never a score, never a distance.
   expect(await card(page).getByText(chart.reason([]), { exact: true }).count()).toBeGreaterThan(1);
   await expect(page.getByLabel(/ away$/)).toHaveCount(0);
@@ -92,7 +92,7 @@ test('Map: your menu says what put each drink there, and a drink opens in the ca
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(theMap(page).getByRole('button', { name: 'Negroni', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
-  await expect(card(page).getByRole('heading', { name: compass.newTitle })).toBeVisible();
+  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
 });
 
 test('Map: rating happens in the card, and a guest’s pour is kept on the device', async ({ page }) => {
@@ -119,8 +119,8 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
 
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(rating(page)).toHaveCount(0);
-  // Rated drink appears in Again with its rating ("Negroni · 7"), and on the map.
-  await expect(card(page).getByRole('heading', { name: compass.againTitle })).toBeVisible();
+  // Rated drink appears in Wheelhouse with its rating ("Negroni · 7"), and on the map.
+  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
   await expect(card(page).getByText(explore.ratedMark('Negroni', 7))).toBeVisible();
   await expect(theMap(page).getByRole('button', { name: explore.ratedMark('Negroni', 7) })).toHaveCount(1);
   // Opening Your pours shows the ledger, and it persists across reloads.
@@ -167,11 +167,13 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(appPath);
-  await expect(card(page).getByRole('heading', { name: compass.newTitle })).toBeVisible();
+  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
   const [c, m] = [(await card(page).boundingBox())!, (await theMap(page).boundingBox())!];
   expect(c.x + c.width).toBeLessThan(m.x);
-  // The visible reading pages are in the header beside the search, since the map has no footer.
+  // The reading pages live inside the top bar's account menu, since the map has no footer.
+  await page.locator('header summary').click();
   await expect(page.locator('header a[href="/?about=1#how-it-works"]')).toBeVisible();
+  await page.locator('header summary').click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => {
@@ -179,12 +181,12 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
     return c2.y >= m2.y + m2.height - 1;
   }).toBe(true);
 
-  // As on every page, the card is the page's scroll: scrolling pulls it up over the map, and its app bar sticks to the top.
+  // As on every page, the card is the page's scroll: scrolling pulls it up over the map, under the sticky top app bar.
   const restTop = (await card(page).boundingBox())!.y;
   await page.mouse.wheel(0, 600);
   await expect.poll(async () => (await card(page).boundingBox())!.y).toBeLessThan(restTop - 300);
-  const barTop = async () => (await page.locator('header').first().boundingBox())!.y;
-  await expect.poll(barTop).toBeLessThan(16);
+  const barTop = async () => (await page.locator('.map-top-bar').first().boundingBox())!.y;
+  await expect.poll(barTop).toBeLessThan(2);
   const stuck = await barTop();
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(300);
@@ -197,9 +199,10 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
   await expect(card(page).getByRole('heading', { level: 1 })).toBeVisible();
 
-  // Rating needs the room: it scrolls the card up to the top of the screen.
+  // Rating needs the room: it scrolls the card up to dock right under the sticky top app bar.
+  const barBox = (await page.locator('.map-top-bar').first().boundingBox())!;
   await card(page).getByRole('button', { name: chart.logThis }).click();
-  await expect.poll(async () => Math.abs((await card(page).boundingBox())!.y)).toBeLessThan(2);
+  await expect.poll(async () => Math.abs((await card(page).boundingBox())!.y - (barBox.y + barBox.height))).toBeLessThan(2);
 });
 
 test('Map: Rate a drink floats at a phone\'s thumb on where to next, sits in the card\'s head from lg, and gives way to a drink\'s own', async ({ page }) => {

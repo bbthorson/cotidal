@@ -23,43 +23,46 @@ const makePour = (drink: string, hedonic: number, bar?: string): PourRecord => (
 });
 
 describe('buildHomeLists', () => {
-  it('splits rated highs into Again and untried drinks into New, carrying ratings', () => {
+  it('splits into Wheelhouse and Worth a shot using terrain rating and sd, carrying latest ratings', () => {
+    const pour = makePour(manhattan.name, 9, 'Attaboy');
+    const terrain = buildTerrain({ x: -5, y: -5 }, [pour]);
     const lastPour = new Map<string, PourRecord>([
-      [manhattan.name, makePour(manhattan.name, 9, 'Attaboy')],
+      [manhattan.name, pour],
       [daiquiri.name, makePour(daiquiri.name, 5, 'Attaboy')],
     ]);
     const view = buildHomeLists({
-      scored: [manhattan, negroni, daiquiri],
+      scored: drinkDatabase,
+      side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
       lastPour,
       lens: 'self',
       drinkType: null,
       tableMembers: [],
       tablePicks: [],
-      frontier: null,
       reasonFor: () => 'Because',
     });
 
     expect(view.kind).toBe('menu');
-    expect(view.lists.map((l) => l.title)).toEqual(['Again', 'New']);
-    expect(view.lists[0].drinks).toEqual([{ name: manhattan.name, note: 'Because', rating: 9 }]);
+    expect(view.lists.map((l) => l.title)).toEqual(['Wheelhouse', 'Worth a shot']);
     expect(view.lists[0].lead).toBe(true);
-    expect(view.lists[1].drinks).toEqual([{ name: negroni.name, note: 'Because', rating: undefined }]);
     expect(view.lists[1].lead).toBe(false);
+    expect(view.lists[0].drinks.find((d) => d.name === manhattan.name)?.rating).toBe(9);
+    expect(view.lists[1].drinks.every((d) => d.rating === undefined)).toBe(true);
   });
 
-  it('omits Again when there are no liked pours and leads with New', () => {
+  it('narrows both lanes when a drink type is selected', () => {
+    const terrain = buildTerrain({ x: -5, y: -5 }, []);
     const view = buildHomeLists({
-      scored: [manhattan, negroni],
+      scored: drinkDatabase,
+      side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
       lastPour: new Map(),
       lens: 'self',
-      drinkType: null,
+      drinkType: 'Wine',
       tableMembers: [],
       tablePicks: [],
-      frontier: null,
       reasonFor: () => 'From your answers',
     });
 
-    expect(view.lists.map((l) => l.title)).toEqual(['New']);
+    expect(view.lists.map((l) => l.title)).toEqual(['Wheelhouse · Wine', 'Worth a shot · Wine']);
     expect(view.lists[0].lead).toBe(true);
   });
 });

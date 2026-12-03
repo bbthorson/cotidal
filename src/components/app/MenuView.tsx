@@ -7,10 +7,12 @@ import type { UserProfile } from '@/lib/palate/profile';
 import type { DrinkType, TableMember } from '@/lib/palate/overlays';
 import { appendBarLine, appendBarLines, buildBarView } from '@/lib/views/bar-view';
 import type { Venue } from '@/hooks/useExplore';
+import type { OverlaysState } from '@/hooks/useOverlays';
 import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { questionsHref } from '@/lib/site-nav';
 import { MenuEntry } from './MenuEntry';
 import { MenuLines } from './MenuLines';
+import { WithSomeoneFooter } from './OverlayBar';
 import { RankedList } from './RankedList';
 import { Empty, Notice, Readout, ScreenHeader, SectionTitle } from './ui';
 
@@ -36,6 +38,7 @@ export function MenuView({
   drinkType,
   reasonFor,
   tableMembers,
+  overlays,
   onBack,
   onPick,
 }: {
@@ -61,6 +64,8 @@ export function MenuView({
   reasonFor: (drink: RankedDrink['drink']) => string;
   /** When a friend/table overlay is active, rank this bar's placed drinks for the group. */
   tableMembers?: TableMember[];
+  /** Companion controls for the quiet bottom trigger when no companions are active yet. */
+  overlays?: Pick<OverlaysState, 'companions' | 'addCompanion' | 'loading' | 'error' | 'clearError'>;
   onBack: () => void;
   onPick: (drinkName: string) => void;
 }) {
@@ -185,6 +190,12 @@ export function MenuView({
                 {chart.pickThis}
               </button>
             </section>
+          )}
+
+          {overlays && overlays.companions.length === 0 && (
+            <div className="mt-6 border-t border-border pt-2">
+              <WithSomeoneFooter overlays={overlays} />
+            </div>
           )}
         </>
       )}

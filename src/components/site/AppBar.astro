@@ -43,81 +43,71 @@ const visible = destinations.filter((d) => isVisibleDestination(d, account.kind)
 const caps = 'font-condensed uppercase tracking-label';
 ---
 
-<header class="flex flex-wrap items-center gap-x-2 border-b border-foreground pb-2">
-  <a href="/" class="group order-1 flex min-h-11 shrink-0 items-center gap-2.5">
-    <Monogram class="h-7 w-7 shrink-0 transition-transform group-hover:scale-105" />
+<header class="flex min-h-12 items-center justify-between gap-2">
+  <div class="flex min-w-0 items-center gap-2">
+    <a href="/" class="group flex min-h-11 shrink-0 items-center gap-2.5">
+      <Monogram class="h-7 w-7 shrink-0 transition-transform group-hover:scale-105" />
+      <span class="whitespace-nowrap font-serif text-ui font-bold uppercase leading-none tracking-wordmark text-foreground">{site.name}</span>
+    </a>
+
     {
-      !title ? (
-        <span class="whitespace-nowrap font-serif text-ui font-bold uppercase leading-none tracking-wordmark text-foreground">{site.name}</span>
-      ) : (
-        <span class="sr-only">{site.name}</span>
+      title && (
+        <div class="flex min-w-0 items-center gap-1.5">
+          <span aria-hidden="true" class="text-muted-foreground">&middot;</span>
+          {back && (
+            <a href={back.href} aria-label={back.label} class:list={['flex min-h-11 shrink-0 items-center px-1 text-meta text-secondary hover:text-foreground', caps]}>
+              &larr;
+            </a>
+          )}
+          <Title class:list={['min-w-0 truncate text-meta font-semibold text-muted-foreground', caps]} data-testid="page-name">
+            {title}
+          </Title>
+        </div>
       )
     }
-  </a>
+  </div>
 
-  {
-    title && (
-      <div class="order-1 flex min-w-0 flex-1 items-center gap-2">
-        {back && (
-          <a href={back.href} aria-label={back.label} class:list={['flex min-h-11 shrink-0 items-center px-1 text-meta text-secondary hover:text-foreground', caps]}>
-            &larr;
-          </a>
-        )}
-        <Title class:list={['min-w-0 truncate text-meta font-semibold text-foreground', caps]} data-testid="page-name">
-          {title}
-        </Title>
-      </div>
-    )
-  }
-
-  {!title && <span class="order-1 flex-1" />}
-
-  <details class="peer order-2 lg:hidden">
-    <summary class:list={['summary-plain flex min-h-11 cursor-pointer items-center px-1.5 text-meta font-semibold text-muted-foreground transition-colors hover:text-foreground', caps]}>
-      {nav.menu}
-    </summary>
-  </details>
-
-  <a
-    href={control.href}
-    aria-current={control.current ? 'page' : undefined}
-    class:list={[
-      'order-2 hidden min-w-0 items-center px-2.5 py-1.5 text-label text-foreground transition-colors lg:flex lg:border lg:border-foreground lg:hover:bg-secondary lg:hover:text-secondary-foreground',
-      caps,
-    ]}
-  >
-    <span class:list={['max-w-40 truncate', control.isHandle && 'normal-case tracking-normal']}>{control.label}</span>
-  </a>
-
-  <nav
-    aria-label={a11y.mainNav}
-    class="order-3 hidden basis-full flex-col border-t border-border peer-open:flex lg:mt-1 lg:flex lg:flex-row lg:gap-4 lg:border-t-0"
-  >
-    {
-      visible.map((item) => {
-        const active = isCurrent(currentPath, item.match);
-        return (
-          <a
-            href={item.href}
-            aria-current={active ? 'page' : undefined}
-            class:list={[
-              'flex min-h-11 items-center border-b border-border text-meta transition-colors lg:min-h-0 lg:border-b-3 lg:py-1 lg:text-label',
-              caps,
-              active ? 'font-bold text-foreground lg:border-foreground' : 'text-muted-foreground hover:text-foreground lg:border-transparent',
-            ]}
-          >
-            {item.label}
-          </a>
-        );
-      })
-    }
-    <a
-      href={control.href}
-      aria-current={control.current ? 'page' : undefined}
-      class:list={['flex min-h-11 items-center justify-between gap-4 border-t border-foreground text-meta text-foreground lg:hidden', caps, control.current && 'font-bold']}
+  <details class="relative shrink-0" data-testid="account-menu">
+    <summary
+      aria-label={control.label}
+      class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
     >
-      <span class:list={['truncate', control.isHandle && 'normal-case tracking-normal']}>{control.label}</span>
-      {control.opensSettings && <span class="shrink-0 text-label text-muted-foreground">{nav.settings} &rarr;</span>}
-    </a>
-  </nav>
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+      <span class="sr-only">{control.label}</span>
+    </summary>
+    <nav
+      aria-label={a11y.mainNav}
+      class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col border border-foreground bg-card shadow-mcm"
+    >
+      <a
+        href={control.href}
+        aria-current={control.current ? 'page' : undefined}
+        class:list={['flex min-h-11 items-center justify-between gap-3 border-b border-foreground px-3.5 text-meta text-foreground hover:bg-background', caps, control.current && 'font-bold']}
+      >
+        <span class:list={['truncate', control.isHandle && 'normal-case tracking-normal']}>{control.label}</span>
+        {control.opensSettings && <span class="shrink-0 text-label text-muted-foreground">{nav.settings} &rarr;</span>}
+      </a>
+      {
+        visible.map((item) => {
+          const active = isCurrent(currentPath, item.match);
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'flex min-h-11 items-center border-b border-border px-3.5 text-meta transition-colors last:border-b-0 hover:bg-background',
+                caps,
+                active ? 'font-bold text-foreground' : 'text-muted-foreground hover:text-foreground',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })
+      }
+    </nav>
+  </details>
 </header>

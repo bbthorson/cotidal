@@ -33,11 +33,9 @@ export const VIEW_PARAMS = {
   palate: 'palate',
   with: 'with',
   table: 'table',
-  lens: 'lens',
   type: 'type',
 } as const;
 
-export type LensParam = 'explore';
 export type DrinkTypeParam = Drink['type'];
 
 const DRINK_TYPE_MAP: Record<string, DrinkTypeParam> = {
@@ -58,8 +56,6 @@ export interface MapView {
   with: string | null;
   /** Additional companions for a Table overlay (up to 5 valid handles/DIDs). */
   table: string[];
-  /** Active lens overlay (`explore`), or null. */
-  lens: LensParam | null;
   /** Active drink-type filter, or null. */
   type: DrinkTypeParam | null;
 }
@@ -77,10 +73,6 @@ export function actorParam(value: string | null | undefined): string | null {
 export function regionParam(value: string | null | undefined): QuadrantId | null {
   const v = (value ?? '').trim().toLowerCase();
   return (QUADRANT_ORDER as readonly string[]).includes(v) ? (v as QuadrantId) : null;
-}
-
-export function lensParam(value: string | null | undefined): LensParam | null {
-  return (value ?? '').trim().toLowerCase() === 'explore' ? 'explore' : null;
 }
 
 export function drinkTypeParam(value: string | null | undefined): DrinkTypeParam | null {
@@ -113,7 +105,6 @@ export function readMapView(params: URLSearchParams): MapView {
     palate: actorParam(params.get(VIEW_PARAMS.palate)),
     with: actorParam(params.get(VIEW_PARAMS.with)),
     table: tableParam(params.get(VIEW_PARAMS.table)),
-    lens: lensParam(params.get(VIEW_PARAMS.lens)),
     type: drinkTypeParam(params.get(VIEW_PARAMS.type)),
   };
 }
@@ -131,7 +122,6 @@ export function viewHref(
     palate?: string | null;
     with?: string | null;
     table?: readonly string[] | null;
-    lens?: LensParam | null;
     type?: DrinkTypeParam | null;
   }
 ): string {
@@ -148,8 +138,6 @@ export function viewHref(
     const clean = tableParam(view.table.join(','));
     if (clean.length) params.set(VIEW_PARAMS.table, clean.join(','));
   }
-  const lens = lensParam(view.lens);
-  if (lens) params.set(VIEW_PARAMS.lens, lens);
   const type = drinkTypeParam(view.type);
   if (type) params.set(VIEW_PARAMS.type, type.toLowerCase());
   const query = params.toString();

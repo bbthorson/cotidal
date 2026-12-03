@@ -5,10 +5,10 @@ import { summarizeCoverage } from '@/lib/drinks/menu-audit';
 import { readMapView, viewHref } from '@/lib/map/map-url';
 import { buildTerrain, sampleTerrain } from '@/lib/palate/terrain';
 import {
-  exploreFrontier,
   filterDrinksByType,
   intersectGrounds,
   rankForTable,
+  splitHomeLanes,
   widestContrastPair,
   type TableMember,
 } from '@/lib/palate/overlays';
@@ -68,21 +68,27 @@ describe('rankForTable & widestContrastPair', () => {
   });
 });
 
-describe('exploreFrontier', () => {
-  test('excludes rated drinks and aversions, returning nearUntried and pastEdge', () => {
+describe('splitHomeLanes', () => {
+  test('separates Wheelhouse safe bets from untried high-uncertainty Worth a shot drinks, excluding aversions and dislikes', () => {
     const terrain = buildTerrain({ x: -5, y: -5 }, [
       { drink: { name: 'Negroni' }, rating: { hedonic: 9 } },
       { drink: { name: 'Manhattan' }, rating: { hedonic: 8 } },
+      { drink: { name: 'Boulevardier' }, rating: { hedonic: 2 } },
     ]);
     const rated = new Map([
       ['Negroni', 9],
       ['Manhattan', 8],
+      ['Boulevardier', 2],
     ]);
-    const frontier = exploreFrontier(terrain, { smoke: true, bitter: false, anise: false }, rated, { x: -5, y: -5 });
-    const all = [...frontier.nearUntried, ...frontier.pastEdge];
-    expect(all.length).toBeGreaterThan(0);
-    expect(all.every((d) => !rated.has(d.name))).toBe(true);
-    expect(all.every((d) => !d.hasSmoke)).toBe(true);
+    const lanes = splitHomeLanes(drinkDatabase, terrain, { smoke: true, bitter: false, anise: false }, rated);
+    const wheelhouseNames = new Set(lanes.wheelhouse.map((d) => d.name));
+
+    expect(lanes.wheelhouse.length).toBe(6);
+    expect(lanes.worthAShot.length).toBe(5);
+    expect(wheelhouseNames.has('Negroni')).toBe(true);
+    expect(wheelhouseNames.has('Boulevardier')).toBe(false);
+    expect(lanes.wheelhouse.every((d) => !d.hasSmoke)).toBe(true);
+    expect(lanes.worthAShot.every((d) => !d.hasSmoke && !rated.has(d.name) && !wheelhouseNames.has(d.name))).toBe(true);
   });
 });
 
@@ -104,18 +110,16 @@ describe('filterDrinksByType & summarizeCoverage', () => {
 });
 
 describe('map-url overlay params', () => {
-  test('round-trips table, lens, and type params cleanly', () => {
+  test('round-trips table and type params cleanly', () => {
     const href = viewHref('/', {
       with: 'surf.test',
       table: ['deep.test', 'both.test', 'not a handle'],
-      lens: 'explore',
       type: 'Wine',
     });
-    expect(href).toBe('/?with=surf.test&table=deep.test%2Cboth.test&lens=explore&type=wine');
+    expect(href).toBe('/?with=surf.test&table=deep.test%2Cboth.test&type=wine');
     const parsed = readMapView(new URL(href, 'https://cotidal.app').searchParams);
     expect(parsed.with).toBe('surf.test');
     expect(parsed.table).toEqual(['deep.test', 'both.test']);
-    expect(parsed.lens).toBe('explore');
     expect(parsed.type).toBe('Wine');
   });
 });

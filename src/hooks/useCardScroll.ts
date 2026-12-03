@@ -25,7 +25,9 @@ export function useCardScroll(
       return;
     }
     if (cardUp && cardRef.current) {
-      window.scrollTo({ top: window.scrollY + cardRef.current.getBoundingClientRect().top, behavior });
+      const topBar = document.querySelector<HTMLElement>('.map-top-bar');
+      const offset = topBar ? topBar.getBoundingClientRect().height : 0;
+      window.scrollTo({ top: Math.max(0, window.scrollY + cardRef.current.getBoundingClientRect().top - offset), behavior });
     } else {
       window.scrollTo({ top: 0, behavior });
     }

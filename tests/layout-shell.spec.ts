@@ -16,7 +16,7 @@ test('Layout: every page is the map and its card, with the app bar in the same p
   for (const route of routes) {
     await page.goto(route);
     await expect(page.locator('.map-plane').first(), route).toBeVisible();
-    const box = await page.locator('header').first().boundingBox();
+    const box = await page.locator('.map-top-bar').first().boundingBox();
     expect(box, `no app bar on ${route}`).not.toBeNull();
     const { x, y, width } = box!;
     reference ??= { x, y, width };
@@ -28,12 +28,13 @@ test('Layout: every page is the map and its card, with the app bar in the same p
 });
 
 test('Layout: one main landmark on every route, and one site footer on every route but the app screens', async ({ page }) => {
-  // The map is the app and has no footer: the app bar carries the reading pages.
+  // The map is the app and has no footer: the account menu carries the reading pages.
   const appScreens = [appPath, '/?region=deep'];
   for (const route of routes) {
     await page.goto(route);
     await expect(page.locator('main'), route).toHaveCount(1);
     await expect(page.locator('footer'), route).toHaveCount(appScreens.includes(route) ? 0 : 1);
+    await page.locator('header summary').click();
     await expect(page.getByRole('navigation', { name: 'Main navigation' }), route).toBeVisible();
   }
 });
