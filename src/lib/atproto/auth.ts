@@ -4,11 +4,9 @@ import {
   durableObjectLock,
   kvStore,
   memoryStore,
-  pdsServesMethod,
   type AtprotoAuth,
   type AuthStore,
   type ConditionalScope,
-  type PdsServesMethodOptions,
 } from '@bbthorson/atproto-cf-auth/server';
 import { AUTH_BASE_PATH } from './paths';
 import { PATRON_BAR_SCOPE } from './spaces';
@@ -30,16 +28,13 @@ import { d1Binding, durableObjectBinding, kvBinding, workersEnv } from '../runti
 export const SIGN_IN_SCOPE = 'atproto transition:generic';
 
 /**
- * Asked for only when the member's PDS serves spaces: a space scope asked of
- * a PDS without them fails the whole sign-in (`invalid_scope`), not just the
- * feature. The test is the method a patron's grant is for, sharing a pour
- * into a bar's space; a PDS that doesn't say it serves it signs in with
- * `SIGN_IN_SCOPE` alone. Published in the client metadata either way
- * (docs/data-model.md, Bars as spaces).
+ * Asked for at every sign-in, but optional: a PDS without spaces may refuse a
+ * space scope (`invalid_scope`), and then the package asks again with
+ * `SIGN_IN_SCOPE` alone. Whether a member holds it is read from their
+ * session's granted scope, never assumed. Published in the client metadata
+ * either way (docs/data-model.md, Bars as spaces).
  */
-export function signInConditionalScopes(options?: PdsServesMethodOptions): ConditionalScope[] {
-  return [{ scope: PATRON_BAR_SCOPE, when: pdsServesMethod('com.atproto.space.createRecord', options) }];
-}
+export const SIGN_IN_CONDITIONAL_SCOPES: ConditionalScope[] = [{ scope: PATRON_BAR_SCOPE }];
 
 /** The KV namespace for sessions, declared in `wrangler.toml`. */
 export const SESSION_KV_BINDING = 'ATPROTO_SESSIONS';
@@ -129,7 +124,7 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
     basePath: AUTH_BASE_PATH,
     redirectTo: '/',
     scope: SIGN_IN_SCOPE,
-    conditionalScopes: signInConditionalScopes(),
+    conditionalScopes: SIGN_IN_CONDITIONAL_SCOPES,
     metadata: {
       logo_uri: 'https://cotidal.app/apple-touch-icon.png',
     },

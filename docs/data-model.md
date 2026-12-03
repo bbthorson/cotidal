@@ -229,12 +229,11 @@ Spaces have been in public beta since December 1, 2026, and the released
   shape from the alpha's `at://{did}/space/…` to `at:space/{did}/…`; this
   test is where a change like that shows up.
 - **Space scopes at sign-in** (`auth.ts`): every sign-in asks for
-  `atproto transition:generic`; `PATRON_BAR_SCOPE` is a conditional scope,
-  asked for only when the member's PDS lists
-  `com.atproto.space.createRecord` in `community.lexicon.service.describe`
-  (`pdsServesMethod`), because a space scope asked of a PDS without spaces
-  fails the whole sign-in. Members signed in before this, or on a PDS that
-  doesn't describe itself, hold no space grant.
+  `atproto transition:generic` and, as a conditional scope,
+  `PATRON_BAR_SCOPE`. A PDS without spaces may refuse a space scope with
+  `invalid_scope`; `@bbthorson/atproto-cf-auth` then asks again without it,
+  so it never costs a sign-in. Members signed in before this, or whose PDS
+  refused it, hold no space grant: read it from the session's scope.
   `VENUE_BAR_SCOPE` belongs to a venue sign-in that doesn't exist yet.
 
 ### Left to wire

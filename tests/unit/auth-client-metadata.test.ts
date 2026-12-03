@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { SIGN_IN_SCOPE, _resetAuth, getAuth, signInConditionalScopes } from '../../src/lib/atproto/auth';
+import { SIGN_IN_CONDITIONAL_SCOPES, SIGN_IN_SCOPE, _resetAuth, getAuth } from '../../src/lib/atproto/auth';
 import { PATRON_BAR_SCOPE } from '../../src/lib/atproto/spaces';
 
 const origEnabled = process.env.ATPROTO_ENABLED;
@@ -42,22 +42,8 @@ describe('OAuth client metadata', () => {
 });
 
 describe('Space scopes at sign-in', () => {
-  const pdsInfo = { did: 'did:plc:44ybard66vv44zksje25o7dz', pds: new URL('https://pds.example'), issuer: 'https://pds.example' };
-  const describing = (body: unknown, status = 200): typeof fetch =>
-    (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
-  const asked = async (fetchImpl: typeof fetch) => {
-    const [bar] = signInConditionalScopes({ fetch: fetchImpl });
-    expect(bar.scope).toBe(PATRON_BAR_SCOPE);
-    return bar.when(pdsInfo);
-  };
-
-  it('asks a PDS that serves spaces for the patron’s bar-space grant', async () => {
-    expect(await asked(describing({ methods: ['com.atproto.space.createRecord', 'com.atproto.space.createSpace'] }))).toBe(true);
-  });
-
-  it('leaves it off a PDS that doesn’t serve spaces, doesn’t say, or doesn’t answer', async () => {
-    expect(await asked(describing({ methods: ['com.atproto.repo.createRecord'] }))).toBe(false);
-    expect(await asked(describing({ error: 'MethodNotImplemented' }, 501))).toBe(false);
-    expect(await asked((async () => { throw new TypeError('offline'); }) as typeof fetch)).toBe(false);
+  it('asks every member for the bar-space grant, with no test of their PDS', () => {
+    // A PDS that refuses it gets the sign-in again without it (atproto-cf-auth 0.6).
+    expect(SIGN_IN_CONDITIONAL_SCOPES).toEqual([{ scope: PATRON_BAR_SCOPE }]);
   });
 });
