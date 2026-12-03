@@ -1,5 +1,7 @@
 import { ScopePermissions } from '@atproto/oauth-scopes';
 import { isValidDid, type DidString } from '@atproto/syntax';
+
+type SpaceAuthorityParam = '*' | 'self' | DidString;
 import { BAR_SPACE_KEY, BAR_SPACE_TYPE, POUR_COLLECTION } from './vocab.ts';
 
 /**
@@ -19,10 +21,21 @@ export function canShareWithBar(grantedScope: string, venueDid: string): boolean
   );
 }
 
-/** May this session open its own bar space (`VENUE_BAR_SCOPE`)? */
-export function canOpenBarSpace(grantedScope: string): boolean {
-  return new ScopePermissions(grantedScope).allowsSpace(
-    { spaceType: BAR_SPACE_TYPE, authority: 'self', skey: BAR_SPACE_KEY },
-    { manage: 'create' },
+/**
+ * May this session manage its own bar space (`VENUE_BAR_SCOPE`)? `create`
+ * opens it, `update` changes it and its staff. A token may carry the grant
+ * as asked (`authority` absent, so `self`) or resolved to the account's DID
+ * at issuance, so both are read.
+ */
+export function canManageBarSpace(grantedScope: string, ownDid: string, op: 'create' | 'update'): boolean {
+  const permissions = new ScopePermissions(grantedScope);
+  const authorities: SpaceAuthorityParam[] = isValidDid(ownDid) ? ['self', ownDid as DidString] : ['self'];
+  return authorities.some((authority) =>
+    permissions.allowsSpace({ spaceType: BAR_SPACE_TYPE, authority, skey: BAR_SPACE_KEY }, { manage: op }),
   );
+}
+
+/** May this session open its own bar space? */
+export function canOpenBarSpace(grantedScope: string, ownDid: string): boolean {
+  return canManageBarSpace(grantedScope, ownDid, 'create');
 }
