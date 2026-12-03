@@ -256,18 +256,25 @@ Spaces have been in public beta since December 1, 2026, and the released
   `listRecords` in each bar space), so the map and the track move by every
   pour.
 
+- **Staff** (`bar-space.server.ts`, `/bars#space`): once the space is open,
+  the bar lists its staff (`com.atproto.memberspace.listMembers`), adds
+  someone by handle (`putMembers` with `BAR_STAFF_MEMBER`) and removes them
+  (`removeMembers`), behind `VENUE_BAR_SCOPE` (`manage=update`). A grant may
+  come back with `authority` resolved to the bar's DID, so `space-grants.ts`
+  reads both forms. The bar is the authority, never listed as staff.
+
 ### Left to wire
 
-1. **Staff:** the venue adds staff (`com.atproto.memberspace.putMembers`,
-   `BAR_STAFF_MEMBER`).
-2. **Reads for the venue** (delegation tokens, signed requests, sync) are
+1. **Reads for the venue and its staff** (delegation tokens, signed requests, sync) are
    `@atproto/space`'s job; don't hand-roll them. Add it with the first
    caller, and check it bundles for workerd. Key lookups belong with
-   `@atproto/did`.
+   `@atproto/did`. Staff reading from their own accounts need
+   `STAFF_BAR_SCOPE`, asked for then (an `extraScope`, as the venue's is),
+   never at every sign-in.
 
 The beta is not end to end encrypted, and revoking a member, PDS migration
 and consistency across clients are still open upstream; none of that changes
-the shape above, but recheck it before adding staff.
+the shape above, but recheck it before the venue's reads.
 
 [refs]: https://blog.smokesignal.events/posts/3lvbownlrme2a-atprotocol-record-references-authoritative-vs-unauthoritative-patterns
 [proposal]: https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md

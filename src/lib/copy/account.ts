@@ -193,6 +193,22 @@ export const barSpace = {
   unsupported: 'Your account’s server doesn’t host spaces yet, so it can’t accept shared pours. Nothing was changed.',
   failed: 'Could not open your space. Try again in a moment.',
   signInFailed: 'Could not start the sign-in. Try again in a moment.',
+  isOpen: 'Your bar takes shared pours.',
+  manageStaff: 'Manage staff',
+  staffTitle: 'Staff',
+  staffLede: 'People who work your bar can read what patrons share with it, from their own accounts. Patrons can’t read each other’s.',
+  noStaff: 'No staff yet: only your bar’s account reads shared pours.',
+  staffLabel: 'Add by Bluesky handle',
+  staffPlaceholder: 'alice.bsky.social',
+  addStaff: 'Add to staff',
+  removeStaff: 'Remove',
+  staffAdded: (who: string) => `${who} can now read pours shared with your bar.`,
+  staffRemoved: 'Removed. They can no longer read pours shared with your bar.',
+  staffNotFound: 'No account by that handle. Check the spelling, without the @ if it still fails.',
+  staffLookupFailed: 'Could not look up that handle right now. Try again in a moment.',
+  staffNeedsSpace: 'Open your space first, then add staff.',
+  staffRefused: 'Your account’s server refused that change. Nothing was changed.',
+  staffInvalid: 'That’s your bar’s own account: it already reads everything shared with it.',
 } as const;
 
 /** `/v/<handle>` & `/v/osm/<type>/<id>` — live AT Protocol and unclaimed OSM venue pages. */

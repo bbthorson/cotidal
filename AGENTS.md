@@ -263,7 +263,8 @@ its DID).
   read by `@atproto/syntax`, never by a copy here. A claimed bar opens its
   space on `/bars` (signing in again for `VENUE_BAR_SCOPE`); a patron shares
   a pour into it through `logPour` (`shareWithBar`), never falling back to a
-  public write. What is left (staff, the venue's reads) is
+  public write; the bar adds and removes staff there too. What is left (the
+  venue's and staff's reads) is
   `docs/data-model.md`, Bars as spaces.
 
 ## Conventions
@@ -300,8 +301,8 @@ Open work only; the reasoning for the order is `docs/routes.md`.
    bar, and decide a guest allowance (`docs/map-first.md`, Where a bar's
    menu comes from).
 3. **Venue claim.** Level 1 is built (`/bars`, `/v/<handle>`). Next: the
-   postcard check, the bar confirming sightings, its staff, and reading
-   what patrons share (`docs/data-model.md`, Venues and Bars as spaces).
+   postcard check, the bar confirming sightings, and the bar and its staff
+   reading what patrons share (`docs/data-model.md`, Venues and Bars as spaces).
 4. **Elicitation.** Swipes for breadth; fit `NOISE_LEVELS`,
    `EVIDENCE_SCALE` and `PAIR_NOISE_SCALE` from logged answers against
    pours. Never swipe on drink names: that measures familiarity.

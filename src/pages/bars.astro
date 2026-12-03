@@ -7,7 +7,8 @@ import { formatCoordinate } from '../lib/map/coordinates';
 import { exampleVenues } from '../lib/drinks/example-menus';
 import { accountFor, oauthSession } from '../lib/atproto/session';
 import { getAuth } from '../lib/atproto/auth';
-import { barSpaceStore, openBarSpace } from '../lib/atproto/bar-space.server';
+import { addStaff, barSpaceStore, openBarSpace, readBarSpace, removeStaff, type BarSpaceState } from '../lib/atproto/bar-space.server';
+import { parseActor, resolvePublicRepo } from '../lib/atproto/public-read';
 import { VENUE_BAR_SCOPE } from '../lib/atproto/spaces';
 import { publishVenueAndMenu } from '../lib/atproto/venue-publish';
 import { verifyVenueDomain } from '../lib/atproto/venue-verify';
@@ -28,6 +29,9 @@ import { barsHref, signIn } from '../lib/site-nav';
  * form on the same page (`intent=space`). Opening it needs `VENUE_BAR_SCOPE`,
  * which no sign-in asks for: the first time, the bar signs in again asking
  * for it (`extraScope`) and comes back here to press the button again.
+ * Once it is open, the same section lists the bar's staff (members who may
+ * read what patrons share) and adds or removes them by handle
+ * (`intent=staff-add`, `intent=staff-remove`), behind the same grant.
  */
 export const prerender = false;
 
@@ -49,37 +53,84 @@ let values = {
 };
 
 let spaceNotice: { tone: 'alert' | 'status'; text: string } | null = null;
+let staffInput = '';
 const form = Astro.request.method === 'POST' && account.kind === 'member' ? await Astro.request.formData() : null;
+const intent = String(form?.get('intent') ?? '');
 
-if (form && account.kind === 'member' && form.get('intent') === 'space') {
-  const session = await oauthSession(Astro.request);
-  if (!session) return Astro.redirect(signIn.href, 303);
+/** Off to sign in again asking for `VENUE_BAR_SCOPE`, then back to `#space`; `null` if it couldn't start. */
+async function stepUp(did: string): Promise<Response | null> {
+  const auth = await getAuth();
+  const started = auth
+    ? await auth.authorize(Astro.request, { handle: did, extraScope: VENUE_BAR_SCOPE, returnTo: `${barsHref}#space` })
+    : null;
+  if (started?.ok) {
+    const headers = new Headers({ Location: started.url });
+    for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
+    return new Response(null, { status: 303, headers });
+  }
+  if (started) console.error('Could not start the bar-scope sign-in:', started.error, started.cause);
+  spaceNotice = { tone: 'alert', text: spaceCopy.signInFailed };
+  return null;
+}
+
+const session = account.kind === 'member' ? await oauthSession(Astro.request) : null;
+const spaceStore = session ? barSpaceStore(session) : null;
+
+if (form && account.kind === 'member' && ['space', 'staff-add', 'staff-remove'].includes(intent)) {
+  if (!spaceStore) return Astro.redirect(signIn.href, 303);
   try {
-    const result = await openBarSpace(barSpaceStore(session));
-    if (result === 'no-grant') {
-      const auth = await getAuth();
-      const started = auth
-        ? await auth.authorize(Astro.request, {
-            handle: account.did,
-            extraScope: VENUE_BAR_SCOPE,
-            returnTo: `${barsHref}#space`,
-          })
-        : null;
-      if (started?.ok) {
-        const headers = new Headers({ Location: started.url });
-        for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
-        return new Response(null, { status: 303, headers });
+    if (intent === 'space') {
+      const result = await openBarSpace(spaceStore);
+      if (result === 'no-grant') {
+        const redirect = await stepUp(account.did);
+        if (redirect) return redirect;
+      } else {
+        spaceNotice =
+          result === 'opened'
+            ? { tone: 'status', text: spaceCopy.opened }
+            : { tone: 'alert', text: result === 'no-venue' ? spaceCopy.noVenue : spaceCopy.unsupported };
       }
-      if (started) console.error('Could not start the bar-scope sign-in:', started.error, started.cause);
-      spaceNotice = { tone: 'alert', text: spaceCopy.signInFailed };
     } else {
-      spaceNotice =
-        result === 'opened'
-          ? { tone: 'status', text: spaceCopy.opened }
-          : { tone: 'alert', text: result === 'no-venue' ? spaceCopy.noVenue : spaceCopy.unsupported };
+      let staffDid: string | null = null;
+      let staffLabel = '';
+      if (intent === 'staff-add') {
+        staffInput = String(form.get('staff') ?? '').trim().slice(0, 253);
+        const actor = parseActor(staffInput);
+        const found = actor ? await resolvePublicRepo(actor) : null;
+        if (found?.status === 'ok') {
+          staffDid = found.actor.did;
+          staffLabel = found.actor.handle ? `@${found.actor.handle}` : found.actor.did;
+        }
+        else spaceNotice = { tone: 'alert', text: found?.status === 'unavailable' ? spaceCopy.staffLookupFailed : spaceCopy.staffNotFound };
+      } else {
+        staffDid = String(form.get('did') ?? '').trim();
+      }
+      if (staffDid) {
+        const result = intent === 'staff-add' ? await addStaff(spaceStore, staffDid) : await removeStaff(spaceStore, staffDid);
+        if (result === 'no-grant') {
+          const redirect = await stepUp(account.did);
+          if (redirect) return redirect;
+        } else {
+          spaceNotice =
+            result === 'added'
+              ? { tone: 'status', text: spaceCopy.staffAdded(staffLabel) }
+              : result === 'removed'
+                ? { tone: 'status', text: spaceCopy.staffRemoved }
+                : {
+                    tone: 'alert',
+                    text:
+                      result === 'no-space'
+                        ? spaceCopy.staffNeedsSpace
+                        : result === 'refused'
+                          ? spaceCopy.staffRefused
+                          : spaceCopy.staffInvalid,
+                  };
+          if (result === 'added') staffInput = '';
+        }
+      }
     }
   } catch (e) {
-    console.error('Could not open the bar space:', e);
+    console.error('Could not change the bar space:', e);
     spaceNotice = { tone: 'alert', text: spaceCopy.failed };
   }
 } else if (form && account.kind === 'member') {
@@ -115,7 +166,6 @@ if (form && account.kind === 'member' && form.get('intent') === 'space') {
             ? copy.domainCheckFailed
             : copy.domainMismatch(check.domain ?? values.website, account.did);
     } else {
-      const session = await oauthSession(Astro.request);
       if (!session) return Astro.redirect(signIn.href, 303);
       try {
         await publishVenueAndMenu(session, {
@@ -143,6 +193,26 @@ if (form && account.kind === 'member' && form.get('intent') === 'space') {
     }
   }
 }
+
+// What the space section shows: read after any change above, so it shows the result.
+let spaceState: BarSpaceState | null = null;
+if (spaceStore) {
+  try {
+    spaceState = await readBarSpace(spaceStore);
+  } catch (e) {
+    console.error('Could not read the bar space:', e);
+  }
+}
+// Handles for the staff list, looked up the way a profile is; a DID stands in when one doesn't resolve.
+const staffRows =
+  spaceState?.status === 'open' && spaceState.manage
+    ? await Promise.all(
+        spaceState.staff.map(async (m) => {
+          const found = await resolvePublicRepo(m.did).catch(() => null);
+          return { did: m.did, label: found?.status === 'ok' && found.actor.handle ? `@${found.actor.handle}` : m.did };
+        })
+      )
+    : [];
 
 const actorLabel = account.kind === 'member' ? (account.handle ? `@${account.handle}` : account.did) : '';
 Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60, s-maxage=300');
@@ -299,11 +369,64 @@ Astro.response.headers.set('Vary', 'Cookie');
         <h2 class="section-title">{spaceCopy.title}</h2>
         <p class="text-meta text-muted-foreground">{spaceCopy.lede}</p>
         {spaceNotice && <Notice tone={spaceNotice.tone}>{spaceNotice.text}</Notice>}
-        <form method="POST" action={`${barsHref}#space`} class="space-y-3">
-          <input type="hidden" name="intent" value="space" />
-          <button type="submit" class="btn btn-outline w-full">{spaceCopy.submit}</button>
-          <p class="text-meta text-muted-foreground">{spaceCopy.scopeNote}</p>
-        </form>
+        {spaceState?.status === 'closed' && !spaceState.claimed ? (
+          <p class="text-meta text-muted-foreground">{spaceCopy.noVenue}</p>
+        ) : spaceState?.status === 'open' ? (
+          <>
+            <p class="text-ui text-foreground" data-testid="bar-space-open">{spaceCopy.isOpen}</p>
+            <h3 class="label-caps">{spaceCopy.staffTitle}</h3>
+            <p class="text-meta text-muted-foreground">{spaceCopy.staffLede}</p>
+            {spaceState.manage ? (
+              <>
+                {staffRows.length === 0 ? (
+                  <p class="text-meta text-muted-foreground">{spaceCopy.noStaff}</p>
+                ) : (
+                  <ul class="border-t border-border" data-testid="bar-staff">
+                    {staffRows.map((row) => (
+                      <li class="menu-row flex items-center justify-between gap-3 py-3">
+                        <span class="text-ui text-foreground break-all">{row.label}</span>
+                        <form method="POST" action={`${barsHref}#space`}>
+                          <input type="hidden" name="intent" value="staff-remove" />
+                          <input type="hidden" name="did" value={row.did} />
+                          <button type="submit" class="btn btn-outline">{spaceCopy.removeStaff}</button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+                  <input type="hidden" name="intent" value="staff-add" />
+                  <label class="flex flex-col gap-1.5">
+                    <span class="label-caps">{spaceCopy.staffLabel}</span>
+                    <input
+                      name="staff"
+                      value={staffInput}
+                      placeholder={spaceCopy.staffPlaceholder}
+                      required
+                      maxlength={253}
+                      autocapitalize="none"
+                      autocomplete="off"
+                      class="field min-h-11"
+                    />
+                  </label>
+                  <button type="submit" class="btn btn-outline w-full">{spaceCopy.addStaff}</button>
+                </form>
+              </>
+            ) : (
+              <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+                <input type="hidden" name="intent" value="space" />
+                <button type="submit" class="btn btn-outline w-full">{spaceCopy.manageStaff}</button>
+                <p class="text-meta text-muted-foreground">{spaceCopy.scopeNote}</p>
+              </form>
+            )}
+          </>
+        ) : (
+          <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+            <input type="hidden" name="intent" value="space" />
+            <button type="submit" class="btn btn-outline w-full">{spaceCopy.submit}</button>
+            <p class="text-meta text-muted-foreground">{spaceCopy.scopeNote}</p>
+          </form>
+        )}
       </section>
     )}
 
