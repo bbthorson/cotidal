@@ -197,6 +197,8 @@ export const barSpace = {
   manageStaff: 'Manage staff',
   staffTitle: 'Staff',
   staffLede: 'People who work your bar can read what patrons share with it, from their own accounts. Patrons can’t read each other’s.',
+  staffLinkLabel: 'Send your staff this link to read them:',
+  readShared: 'Read what patrons shared',
   noStaff: 'No staff yet: only your bar’s account reads shared pours.',
   staffLabel: 'Add by Bluesky handle',
   staffPlaceholder: 'alice.bsky.social',
@@ -209,6 +211,37 @@ export const barSpace = {
   staffNeedsSpace: 'Open your space first, then add staff.',
   staffRefused: 'Your account’s server refused that change. Nothing was changed.',
   staffInvalid: 'That’s your bar’s own account: it already reads everything shared with it.',
+} as const;
+
+/** `/bars/shared` — pours patrons shared with a bar, as the bar or its staff read them. */
+export const sharedPours = {
+  eyebrow: 'For bars',
+  title: 'Shared with your bar',
+  lede: 'Pours patrons chose to share with your bar only, read fresh from each patron’s own account. Other patrons can’t see them.',
+  signIn: 'Sign in as your bar, or as its staff',
+  barNotFound: 'No account by that handle.',
+  grantOwn: 'Reading what patrons shared needs one more permission from your account’s server. Sign in again once to grant it.',
+  grantStaff: (bar: string) =>
+    `To read what patrons shared with ${bar}, sign in again once to let Cotidal read bars you work at. ${bar} has to have added you as staff.`,
+  grantSubmit: 'Sign in to read',
+  grantRefused: 'Your account’s server wouldn’t vouch for this read. Sign out and in again, then try once more.',
+  signInFailed: 'Could not start the sign-in. Try again in a moment.',
+  notStaff: (bar: string) => `${bar} hasn’t added you as staff. Ask them to add your handle on their Cotidal bar page.`,
+  noSpaceOwn: 'Your bar isn’t taking shared pours yet. Open its space on the bar page first.',
+  noSpace: (bar: string) => `${bar} isn’t taking shared pours.`,
+  unavailable: 'A server didn’t answer. Try again in a moment.',
+  listTitle: (bar: string) => `Shared with ${bar}`,
+  count: (n: number) => (n === 1 ? '1 pour' : `${n} pours`),
+  none: 'Nothing shared yet. Patrons can share a pour when they open your bar from its page.',
+  rowNote: (patron: string, date: string) => `${patron} · ${date}`,
+  wouldOrderAgain: 'Would order again',
+  wouldNotOrderAgain: 'Wouldn’t order again',
+  unreadable: (n: number) =>
+    n === 1 ? 'One patron’s server didn’t answer; their pours are missing.' : `${n} patrons’ servers didn’t answer; their pours are missing.`,
+  barLabel: 'Read another bar you work at',
+  barPlaceholder: 'attaboy.nyc',
+  barSubmit: 'Read',
+  footnote: 'Shared pours stay in each patron’s own repository. Cotidal reads them when you open this page and keeps nothing.',
 } as const;
 
 /** `/v/<handle>` & `/v/osm/<type>/<id>` — live AT Protocol and unclaimed OSM venue pages. */

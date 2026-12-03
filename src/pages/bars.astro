@@ -12,7 +12,7 @@ import { parseActor, resolvePublicRepo } from '../lib/atproto/public-read';
 import { VENUE_BAR_SCOPE } from '../lib/atproto/spaces';
 import { publishVenueAndMenu } from '../lib/atproto/venue-publish';
 import { verifyVenueDomain } from '../lib/atproto/venue-verify';
-import { barsHref, signIn } from '../lib/site-nav';
+import { barsHref, sharedPoursHref, signIn } from '../lib/site-nav';
 
 /**
  * The supply side, as one page: what a bar can do on the protocol, then
@@ -214,6 +214,12 @@ const staffRows =
       )
     : [];
 
+// Staff name the bar they read; its handle if it has one.
+const staffLink =
+  account.kind === 'member' && spaceState?.status === 'open'
+    ? `${sharedPoursHref}?bar=${encodeURIComponent(account.handle ?? account.did)}`
+    : null;
+
 const actorLabel = account.kind === 'member' ? (account.handle ? `@${account.handle}` : account.did) : '';
 Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60, s-maxage=300');
 // Who is reading (the session) and whether they have a taste (the presence cookie) change the page.
@@ -374,8 +380,14 @@ Astro.response.headers.set('Vary', 'Cookie');
         ) : spaceState?.status === 'open' ? (
           <>
             <p class="text-ui text-foreground" data-testid="bar-space-open">{spaceCopy.isOpen}</p>
+            <a href={sharedPoursHref} class="btn btn-primary w-full">{spaceCopy.readShared}</a>
             <h3 class="label-caps">{spaceCopy.staffTitle}</h3>
             <p class="text-meta text-muted-foreground">{spaceCopy.staffLede}</p>
+            {staffLink && (
+              <p class="text-meta text-muted-foreground">
+                {spaceCopy.staffLinkLabel} <a href={staffLink} class="break-all text-foreground underline">{new URL(staffLink, Astro.url).toString()}</a>
+              </p>
+            )}
             {spaceState.manage ? (
               <>
                 {staffRows.length === 0 ? (

@@ -129,3 +129,14 @@ test('For bars: one page, the pitch then the claim — a guest is asked to sign 
   expect(claim).toContain('href="/sign-in"');
   expect(claim).not.toContain('name="website"');
 });
+
+test('Shared with your bar: a guest is asked to sign in, sees no pours and no form, and nothing is cached', async ({ request }) => {
+  const res = await request.get('/bars/shared?bar=attaboy.nyc');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['cache-control']).toBe('no-store');
+  const html = await res.text();
+  const page = html.slice(html.indexOf('data-testid="shared-pours"'));
+  expect(page).toContain('href="/sign-in"');
+  expect(page).not.toContain('name="bar"');
+  expect(page).not.toContain('method="POST"');
+});

@@ -35,6 +35,21 @@ export function canManageBarSpace(grantedScope: string, ownDid: string, op: 'cre
   );
 }
 
+/**
+ * May this session read the whole bar space of `venueDid` — as the bar
+ * itself (`VENUE_BAR_SCOPE`, `self`) or as staff (`STAFF_BAR_SCOPE`)? The
+ * grant is only what the reader's server needs to issue a delegation token;
+ * the bar's server still decides, by its member list.
+ */
+export function canReadBarSpace(grantedScope: string, readerDid: string, venueDid: string): boolean {
+  if (!isValidDid(venueDid)) return false;
+  const permissions = new ScopePermissions(grantedScope);
+  const authorities: SpaceAuthorityParam[] = readerDid === venueDid ? ['self', venueDid as DidString] : [venueDid as DidString];
+  return authorities.some((authority) =>
+    permissions.allowsSpace({ spaceType: BAR_SPACE_TYPE, authority, skey: BAR_SPACE_KEY }, { action: 'read' }),
+  );
+}
+
 /** May this session open its own bar space? */
 export function canOpenBarSpace(grantedScope: string, ownDid: string): boolean {
   return canManageBarSpace(grantedScope, ownDid, 'create');

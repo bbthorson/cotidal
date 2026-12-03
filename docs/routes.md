@@ -44,6 +44,7 @@ one earns promotion.
 | **Settings** | The account: sign out, your link, assistants, start over | Your handle |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
 | **For bars** (`/bars`, `/v/<handle>`) | Claiming a bar and publishing its menu; a claimed bar's menu as pins | Footer |
+| **Shared with your bar** (`/bars/shared`, `?bar=<handle>` for staff) | What patrons shared with a bar, read fresh; members only | `/bars#space`, the link a bar sends its staff |
 
 ## Destinations and gated actions
 
