@@ -6,8 +6,10 @@ import {
   memoryStore,
   type AtprotoAuth,
   type AuthStore,
+  type ConditionalScope,
 } from '@bbthorson/atproto-cf-auth/server';
 import { AUTH_BASE_PATH } from './paths';
+import { PATRON_BAR_SCOPE } from './spaces';
 import { movingStore } from './moving-store';
 import { d1Binding, durableObjectBinding, kvBinding, workersEnv } from '../runtime';
 
@@ -21,6 +23,18 @@ import { d1Binding, durableObjectBinding, kvBinding, workersEnv } from '../runti
  * each request's origin, so the same build serves workers.dev, a custom domain
  * and loopback with nothing to configure per environment.
  */
+
+/** Asked for at every sign-in. */
+export const SIGN_IN_SCOPE = 'atproto transition:generic';
+
+/**
+ * Asked for at every sign-in, but optional: a PDS without spaces may refuse a
+ * space scope (`invalid_scope`), and then the package asks again with
+ * `SIGN_IN_SCOPE` alone. Whether a member holds it is read from their
+ * session's granted scope, never assumed. Published in the client metadata
+ * either way (docs/data-model.md, Bars as spaces).
+ */
+export const SIGN_IN_CONDITIONAL_SCOPES: ConditionalScope[] = [{ scope: PATRON_BAR_SCOPE }];
 
 /** The KV namespace for sessions, declared in `wrangler.toml`. */
 export const SESSION_KV_BINDING = 'ATPROTO_SESSIONS';
@@ -109,7 +123,8 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
     appName: 'Cotidal',
     basePath: AUTH_BASE_PATH,
     redirectTo: '/',
-    scope: 'atproto transition:generic',
+    scope: SIGN_IN_SCOPE,
+    conditionalScopes: SIGN_IN_CONDITIONAL_SCOPES,
     metadata: {
       logo_uri: 'https://cotidal.app/apple-touch-icon.png',
     },

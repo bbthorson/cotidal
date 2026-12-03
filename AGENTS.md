@@ -257,11 +257,11 @@ its DID).
   in `copy/`.
 - **Records are never rewritten.** Reconciling an unclaimed reference to a
   later account is the app view's job.
-- **Spaces** (`app.cotidal.bar`, `spaces.ts`): prepared, not wired, until the
-  Spaces beta. Checked against the alpha via the dev aliases
-  `atproto-lexicon-spaces`, `atproto-syntax-spaces`,
-  `atproto-oauth-scopes-spaces`; `npm run lexicons` fails once the released
-  parser knows spaces, so the aliases get removed. `docs/data-model.md`, Bars as spaces.
+- **Spaces** (`app.cotidal.bar`, `spaces.ts`): the beta is live (December 1,
+  2026) and the released `@atproto/syntax`, `@atproto/lexicon` and
+  `@atproto/oauth-scopes` know it; space URIs (`at:space/…`) are built and
+  read by `@atproto/syntax`, never by a copy here. Prepared, not wired: what
+  is left is `docs/data-model.md`, Bars as spaces.
 
 ## Conventions
 
@@ -298,7 +298,7 @@ Open work only; the reasoning for the order is `docs/routes.md`.
    menu comes from).
 3. **Venue claim.** Level 1 is built (`/bars`, `/v/<handle>`). Next: the
    postcard check, the bar confirming sightings, and its space (waits on the
-   Spaces beta; `docs/data-model.md`, Venues and Bars as spaces).
+   Spaces wiring; `docs/data-model.md`, Venues and Bars as spaces).
 4. **Elicitation.** Swipes for breadth; fit `NOISE_LEVELS`,
    `EVIDENCE_SCALE` and `PAIR_NOISE_SCALE` from logged answers against
    pours. Never swipe on drink names: that measures familiarity.

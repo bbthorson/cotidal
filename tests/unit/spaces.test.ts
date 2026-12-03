@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SpaceRef, isSpaceRefString, isSpaceAtUriString, parseAtUriString } from 'atproto-syntax-spaces';
-import { SpacePermission } from 'atproto-oauth-scopes-spaces';
+import { SpaceRef, isSpaceRefString, isSpaceAtUriString } from '@atproto/syntax';
+import { SpacePermission } from '@atproto/oauth-scopes';
 import {
   BAR_SPACE_POLICY,
   PATRON_BAR_SCOPE,
@@ -18,9 +18,9 @@ import {
 import { BAR_SPACE_KEY, BAR_SPACE_TYPE, POUR_COLLECTION } from '../../src/lib/atproto/vocab';
 
 /*
- * The released @atproto/syntax cannot parse a space URI, so the Spaces alpha
- * of it (`atproto-syntax-spaces`) is the reference these are held to. When the
- * beta ships, repoint the alias; a change of URI shape fails here first.
+ * The protocol's reference implementation (`@atproto/syntax`,
+ * `@atproto/oauth-scopes`) is what these are held to: a change of URI or
+ * scope shape in a release fails here first.
  */
 
 const VENUE = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
@@ -52,24 +52,23 @@ test('Spaces: a shared pour’s URI is the reference implementation’s record U
   expect(barSpaceVenue(uri)).toBeNull();
 });
 
-test('Spaces: parsing refuses what the reference refuses', () => {
-  const cases = [
-    `at://${VENUE}/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}`,
-    `at://${VENUE}/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/${PATRON}/${POUR_COLLECTION}/${RKEY}`,
-    `at://attaboy.nyc/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}`, // handle authority
-    `at://${VENUE}/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/attaboy.nyc/${POUR_COLLECTION}/${RKEY}`,
-    `at://${VENUE}/space/notansid/${BAR_SPACE_KEY}`,
-    `at://${VENUE}/space/${BAR_SPACE_TYPE}`,
-    `at://${VENUE}/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/`,
-    `at://${VENUE}/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/${PATRON}/${POUR_COLLECTION}`,
+test('Spaces: parsing reads space URIs and nothing else', () => {
+  const accepted = [
+    `at:space/${VENUE}/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}`,
+    `at:space/${VENUE}/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/${PATRON}/${POUR_COLLECTION}/${RKEY}`,
+  ];
+  const refused = [
+    `at:space/attaboy.nyc/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}`, // handle authority
+    `at:space/${VENUE}/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/attaboy.nyc/${POUR_COLLECTION}/${RKEY}`,
+    `at:space/${VENUE}/notansid/${BAR_SPACE_KEY}`,
+    `at:space/${VENUE}/${BAR_SPACE_TYPE}`,
+    `at:space/${VENUE}/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/`,
+    `at:space/${VENUE}/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}/${PATRON}/${POUR_COLLECTION}`,
+    `at://${VENUE}/space/${BAR_SPACE_TYPE}/${BAR_SPACE_KEY}`, // the alpha's shape
     `at://${VENUE}/${POUR_COLLECTION}/${RKEY}`, // a public record
   ];
-  for (const uri of cases) {
-    const reference = parseAtUriString(uri);
-    const ours = parseSpaceUri(uri) !== null;
-    const theirs = reference.success && reference.value.isSpace;
-    expect(ours, uri).toBe(theirs);
-  }
+  for (const uri of accepted) expect(parseSpaceUri(uri), uri).not.toBeNull();
+  for (const uri of refused) expect(parseSpaceUri(uri), uri).toBeNull();
 });
 
 test('Spaces: only a pour that names the bar belongs in its space', () => {
@@ -82,7 +81,7 @@ test('Spaces: only a pour that names the bar belongs in its space', () => {
   expect(pourBelongsInBarSpace(elsewhere, space)).toBe(false);
   expect(pourBelongsInBarSpace(unclaimed, space)).toBe(false);
   expect(pourBelongsInBarSpace({}, space)).toBe(false);
-  expect(pourBelongsInBarSpace(here, `at://${VENUE}/space/app.example.other/self`)).toBe(false);
+  expect(pourBelongsInBarSpace(here, `at:space/${VENUE}/app.example.other/self`)).toBe(false);
 
   // An unclaimed bar has no space to share into.
   expect(candidateBarSpace(here.venue)).toBe(space);
@@ -114,8 +113,7 @@ test('Spaces: scopes are the grant format', () => {
 });
 
 test('Spaces: each scope parses in the reference implementation and grants what it should', () => {
-  // `atproto-oauth-scopes-spaces` is the Spaces alpha of @atproto/oauth-scopes,
-  // the code a PDS uses to decide what a token may do.
+  // @atproto/oauth-scopes is the code a PDS uses to decide what a token may do.
   const grant = (scope: string) => {
     const permission = SpacePermission.fromString(scope);
     expect(permission, scope).not.toBeNull();

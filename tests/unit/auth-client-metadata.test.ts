@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { _resetAuth, getAuth } from '../../src/lib/atproto/auth';
+import { SIGN_IN_CONDITIONAL_SCOPES, SIGN_IN_SCOPE, _resetAuth, getAuth } from '../../src/lib/atproto/auth';
+import { PATRON_BAR_SCOPE } from '../../src/lib/atproto/spaces';
 
 const origEnabled = process.env.ATPROTO_ENABLED;
 
@@ -29,5 +30,20 @@ describe('OAuth client metadata', () => {
     const body = (await res!.json()) as { logo_uri?: string; client_name?: string };
     expect(body.client_name).toBe('Cotidal');
     expect(body.logo_uri).toBe('https://cotidal.app/apple-touch-icon.png');
+  });
+
+  it('publishes the bar-space scope beside the one every sign-in asks for', async () => {
+    process.env.ATPROTO_ENABLED = 'true';
+    _resetAuth();
+    const auth = await getAuth();
+    const scopes = auth!.clientMetadata('https://cotidal.app').scope?.split(' ') ?? [];
+    expect(scopes).toEqual([...SIGN_IN_SCOPE.split(' '), PATRON_BAR_SCOPE]);
+  });
+});
+
+describe('Space scopes at sign-in', () => {
+  it('asks every member for the bar-space grant, with no test of their PDS', () => {
+    // A PDS that refuses it gets the sign-in again without it (atproto-cf-auth 0.6).
+    expect(SIGN_IN_CONDITIONAL_SCOPES).toEqual([{ scope: PATRON_BAR_SCOPE }]);
   });
 });

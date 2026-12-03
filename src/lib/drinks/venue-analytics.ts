@@ -6,7 +6,7 @@ import { quadrants } from '../copy';
 /**
  * Palate Intelligence for bars (`docs/data-model.md`, Venues and Bars as spaces):
  * aggregates anonymous patron pours (from public pours naming the bar or from
- * the bar's `app.cotidal.bar` Space once the Spaces beta launches) into
+ * the bar's `app.cotidal.bar` space once shared pours are written there) into
  * quadrant density, per-drink re-order rates (`wouldOrderAgain`), and top
  * "what was off" signals.
  */
