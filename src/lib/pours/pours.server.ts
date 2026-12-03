@@ -12,7 +12,10 @@ import {
   type Palate,
   type PourRecord,
 } from '@/lib/atproto/records';
-import { getPalateProfile, postToFeed, publishPour, publishRawPalateRecord } from '@/lib/atproto/publish';
+import { getPalateProfile, postToFeed, publishBarPour, publishPour, publishRawPalateRecord } from '@/lib/atproto/publish';
+import { candidateBarSpace, pourBelongsInBarSpace } from '@/lib/atproto/spaces';
+import { canShareWithBar } from '@/lib/atproto/space-grants';
+import { isValidDid } from '@atproto/syntax';
 import { publicMapPath } from '@/lib/atproto/paths';
 import { geoLocation } from '@/lib/atproto/location';
 import { apiErrors, feedPost, pour as pourCopy } from '@/lib/copy';
@@ -63,7 +66,9 @@ export type BuildResult = { ok: true; pour: BuiltPour } | { ok: false; error: st
  */
 function venueRef(venueName: string, venue: LogDrinkOptions['venue']) {
   const address = venue ? geoLocation(venue.lat, venue.lng, venueName) : null;
-  return { entity: { name: venueName }, ...(address ? { address } : {}) };
+  // The bar's account, when the pour came from its page: what makes it shareable with that bar.
+  const did = typeof venue?.did === 'string' && isValidDid(venue.did) ? venue.did : undefined;
+  return { entity: { name: venueName, ...(did ? { did } : {}) }, ...(address ? { address } : {}) };
 }
 
 /**
@@ -178,6 +183,10 @@ export interface PourStore {
   readPalate(): Promise<Palate | null>;
   writePalate(palate: Palate): Promise<unknown>;
   writePour(pour: PourRecord): Promise<{ uri: string }>;
+  /** The scope the member's session was granted, to know whether they may share with a bar. */
+  grantedScope(): Promise<string>;
+  /** Into the member's repo in `venueDid`'s bar space, for that bar alone. */
+  writeBarPour(venueDid: string, pour: PourRecord): Promise<{ uri: string }>;
   /** A post on the member's feed: `text`, then `url` as a link. */
   share(text: string, url: string): Promise<unknown>;
 }
@@ -188,6 +197,8 @@ export function sessionStore(session: OAuthSession): PourStore {
     readPalate: () => getPalateProfile(session),
     writePalate: (palate) => publishRawPalateRecord(session, palate),
     writePour: (pour) => publishPour(session, pour),
+    grantedScope: async () => (await session.getTokenInfo()).scope,
+    writeBarPour: (venueDid, pour) => publishBarPour(session, venueDid, pour),
     share: (text, url) => postToFeed(session, text, url),
   };
 }
@@ -209,12 +220,29 @@ export function pourPostText(pour: BuiltPour): string {
 
 export type LogPourResult =
   | { ok: true; profile: UserProfile; uri: string }
-  | { ok: false; status: 400 | 500; error: string };
+  | { ok: false; status: 400 | 403 | 409 | 500; error: string };
+
+/** An XRPC error's name, as `@atproto/api` throws it. */
+const xrpcError = (e: unknown) => {
+  const error = (e as { error?: unknown } | null)?.error;
+  return typeof error === 'string' ? error : undefined;
+};
+
+/** Errors meaning the bar's space can't take the pour, rather than a fault worth retrying. */
+const SPACE_UNAVAILABLE = new Set(['SpaceNotFound', 'MethodNotImplemented', 'XRPCNotSupported']);
 
 /**
  * Check, move, write. The pour is built and checked before anything is
  * written: the palate is written first, and a pour refused after it would
  * leave the map moved by a drink that was never logged.
+ *
+ * A pour shared with a bar (`shareWithBar`) goes into that bar's space and
+ * nowhere else: it must name the bar's account, and the member must hold the
+ * patron space scope, both checked before anything is written. It is written
+ * *before* the palate, since the bar's host is the likelier refusal
+ * (`SpaceNotFound`), and a refusal is returned, never retried in public. It
+ * still moves the palate, which is public: the palate says where a taste
+ * stands, never which pours moved it. It is never cross-posted.
  */
 export async function logPour(
   store: PourStore,
@@ -224,6 +252,34 @@ export async function logPour(
   const built = buildPour(options);
   if (!built.ok) return { ok: false, status: 400, error: built.error };
   const { pour } = built;
+
+  if (options?.shareWithBar === true) {
+    const space = candidateBarSpace(pour.record.venue);
+    const venueDid = pour.record.venue?.entity.did;
+    if (!space || !venueDid || pour.record.isHomePour || !pourBelongsInBarSpace(pour.record, space)) {
+      return { ok: false, status: 400, error: apiErrors.shareNeedsBar };
+    }
+    try {
+      if (!canShareWithBar(await store.grantedScope(), venueDid)) {
+        return { ok: false, status: 403, error: apiErrors.shareNotGranted };
+      }
+      const prior = await store.readPalate();
+      let written: { uri: string };
+      try {
+        written = await store.writeBarPour(venueDid, pour.record);
+      } catch (e) {
+        const name = xrpcError(e);
+        if (name && SPACE_UNAVAILABLE.has(name)) return { ok: false, status: 409, error: apiErrors.shareUnavailable };
+        throw e;
+      }
+      const palate = palateAfterPour(prior, pour);
+      await store.writePalate(palate);
+      return { ok: true, uri: written.uri, profile: profileFromPalate(palate) };
+    } catch (e) {
+      console.error('Failed to share a pour with a bar:', e);
+      return { ok: false, status: 500, error: apiErrors.logFailed };
+    }
+  }
 
   try {
     const palate = palateAfterPour(await store.readPalate(), pour);

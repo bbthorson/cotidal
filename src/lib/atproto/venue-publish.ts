@@ -77,6 +77,8 @@ export function buildVenueRecord(
     reservationsUrl?: string;
     menuStyle?: 'written' | 'bespoke';
     externalIds?: { osm?: string; fsq?: string };
+    /** Kept from the record being replaced: the form doesn't ask, the bar's space does. */
+    sharedPours?: boolean;
   },
   currentMenu?: { name: string; uri: string; cid?: string },
   now: Date = new Date()
@@ -95,6 +97,7 @@ export function buildVenueRecord(
     ...(input.menuStyle ? { menuStyle: input.menuStyle } : {}),
     ...(externalIds ? { externalIds } : {}),
     ...(currentMenu ? { currentMenu } : {}),
+    ...(input.sharedPours ? { sharedPours: true } : {}),
     createdAt: iso,
   });
 }
@@ -128,8 +131,15 @@ export async function publishVenueAndMenu(
     };
   }
 
+  // Re-publishing the form must not close the bar to shared pours.
+  const prior = await agent.com.atproto.repo
+    .getRecord({ repo: session.did, collection: VENUE_COLLECTION, rkey: VENUE_RKEY })
+    .then((r) => VenueRecordSchema.safeParse(r.data.value))
+    .catch(() => null);
+
   const venueRecord = buildVenueRecord(
     {
+      sharedPours: prior?.success === true && prior.data.sharedPours === true,
       name: input.name,
       description: input.description,
       website: input.website,

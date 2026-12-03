@@ -476,6 +476,8 @@ export const VenueRecordSchema = z.object({
   currentMenu: EntityRefSchema.optional(),
   /** Standard.site publication pointer (site.standard.publication at rkey self). */
   publication: EntityRefSchema.optional(),
+  /** Its `app.cotidal.bar` space is open to pours shared with it alone (docs/data-model.md, Bars as spaces). */
+  sharedPours: z.boolean().optional(),
   createdAt: datetime(),
 });
 export type VenueRecord = z.infer<typeof VenueRecordSchema>;

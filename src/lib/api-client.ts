@@ -11,7 +11,8 @@ export interface LogDrinkOptions {
   baseSpirit?: BaseSpirit;
   isHomePour?: boolean;
   location?: string;
-  venue?: { name: string; lat?: number; lng?: number };
+  /** `did`: the bar's account, when it was opened from its own page (`/v/<handle>`). */
+  venue?: { name: string; did?: string; lat?: number; lng?: number };
   perceivedIntensities?: PerceivedIntensities;
   cata?: string[];
   glassware?: Glassware;
@@ -21,6 +22,11 @@ export interface LogDrinkOptions {
   /** Only when the drinker was asked; never inferred from the rating. */
   wouldOrderAgain?: boolean;
   crosspostToFeed?: boolean;
+  /**
+   * Write it into `venue.did`'s bar space instead of the public repo, for
+   * that bar alone. Never falls back to a public write.
+   */
+  shareWithBar?: boolean;
 }
 
 export interface MemberSnapshot {

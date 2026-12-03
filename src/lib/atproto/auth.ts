@@ -9,7 +9,7 @@ import {
   type ConditionalScope,
 } from '@bbthorson/atproto-cf-auth/server';
 import { AUTH_BASE_PATH } from './paths';
-import { PATRON_BAR_SCOPE } from './spaces';
+import { PATRON_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
 import { movingStore } from './moving-store';
 import { d1Binding, durableObjectBinding, kvBinding, workersEnv } from '../runtime';
 
@@ -35,6 +35,13 @@ export const SIGN_IN_SCOPE = 'atproto transition:generic';
  * either way (docs/data-model.md, Bars as spaces).
  */
 export const SIGN_IN_CONDITIONAL_SCOPES: ConditionalScope[] = [{ scope: PATRON_BAR_SCOPE }];
+
+/**
+ * Asked for only when a bar opens its space (`/bars`), by signing in again
+ * with `authorize(…, { extraScope })`; a member is never asked for it.
+ * Published in the client metadata so the authorization server accepts it.
+ */
+export const SIGN_IN_EXTRA_SCOPES = [VENUE_BAR_SCOPE];
 
 /** The KV namespace for sessions, declared in `wrangler.toml`. */
 export const SESSION_KV_BINDING = 'ATPROTO_SESSIONS';
@@ -125,6 +132,7 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
     redirectTo: '/',
     scope: SIGN_IN_SCOPE,
     conditionalScopes: SIGN_IN_CONDITIONAL_SCOPES,
+    extraScopes: SIGN_IN_EXTRA_SCOPES,
     metadata: {
       logo_uri: 'https://cotidal.app/apple-touch-icon.png',
     },

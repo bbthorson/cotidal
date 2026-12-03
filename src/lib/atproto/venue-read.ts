@@ -28,6 +28,7 @@ const PublicVenueSchema = z.object({
     })
     .optional(),
   currentMenu: z.object({ uri: z.string() }).optional(),
+  sharedPours: z.boolean().optional(),
   createdAt: z.string().optional(),
 });
 
@@ -84,6 +85,8 @@ export interface PublicVenue {
   externalIds?: { osm?: string; fsq?: string } | null;
   /** True when the venue's website domain matches its bidirectionally verified AT Protocol handle. */
   domainVerified: boolean;
+  /** Its bar space is open: a patron may share a pour with it alone. */
+  sharedPours: boolean;
   menu: PublicMenu | null;
 }
 
@@ -167,6 +170,7 @@ export async function readPublicVenue(
         ...(parsedVenue.data.menuStyle ? { menuStyle: parsedVenue.data.menuStyle } : {}),
         ...(parsedVenue.data.externalIds ? { externalIds: parsedVenue.data.externalIds } : {}),
         domainVerified: domainMatchesHandle(website, repo.actor.handle),
+        sharedPours: parsedVenue.data.sharedPours === true,
         menu,
       },
     };

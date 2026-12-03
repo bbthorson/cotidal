@@ -2,7 +2,7 @@ import { GLMS_ANCHORS, type AskedIntensity, type BaseSpirit, type CataNote, type
 import type { PourRecord } from '@/lib/atproto/records';
 import { geoLocation, readGeo } from '@/lib/atproto/location';
 import type { LogDrinkOptions } from '@/lib/api-client';
-import type { PourDraft } from '@/lib/pours/pour-draft';
+import type { BarAccount, PourDraft } from '@/lib/pours/pour-draft';
 import { pour } from '@/lib/copy';
 
 /**
@@ -22,6 +22,8 @@ export interface PourEntry {
   cata?: CataNote[];
   note: string;
   crosspost: boolean;
+  /** For the bar's eyes alone, in its space (`venue` must be the bar the draft named). */
+  shareWithBar?: boolean;
   /** Only what the drinker set: an untouched field is absent, never a default. */
   detail?: {
     baseSpirit?: BaseSpirit;
@@ -42,6 +44,7 @@ export interface PourFields {
   cata: CataNote[];
   note: string;
   crosspost: boolean;
+  shareWithBar: boolean;
   baseSpirit: BaseSpirit | '';
   glassware: Glassware | '';
   garnish: string;
@@ -83,7 +86,9 @@ export function entryFromFields(
       deviations: fields.deviations,
       cata: fields.cata.length > 0 ? fields.cata : undefined,
       note: fields.note.trim(),
-      crosspost: isMember && fields.crosspost,
+      // A pour shared with a bar alone is never posted to the feed.
+      crosspost: isMember && fields.crosspost && !(fields.shareWithBar && !fields.isHomePour),
+      ...(isMember && fields.shareWithBar && !fields.isHomePour ? { shareWithBar: true } : {}),
       detail: isMember ? chosenDetail(fields) : undefined,
     },
   };
@@ -113,6 +118,37 @@ export function toLogOptions(entry: PourEntry): LogDrinkOptions {
     garnish: entry.detail?.garnish,
     perceivedIntensities: entry.detail?.intensities,
   };
+}
+
+/**
+ * The bar's account, from the map — only while the pour is still at the bar
+ * the draft named, as `barPointFor`. Typing another bar's name drops it.
+ */
+export function barAccountFor(entry: PourEntry, draft: PourDraft | undefined): BarAccount | null {
+  return !entry.isHomePour && draft?.account && draft.bar === entry.venue.trim() ? draft.account : null;
+}
+
+/**
+ * What the log route is sent, with the bar's account and point added when
+ * the pour is still at the bar the draft named. Sharing goes only with an
+ * account that accepts it; otherwise the request is dropped, not sent.
+ */
+export function logOptionsFor(entry: PourEntry, draft: PourDraft | undefined): LogDrinkOptions {
+  const options = toLogOptions(entry);
+  const at = barPointFor(entry, draft);
+  const account = barAccountFor(entry, draft);
+  if (options.venue) {
+    options.venue = {
+      ...options.venue,
+      ...(account ? { did: account.did } : {}),
+      ...(at ? { lat: at.lat, lng: at.lon } : {}),
+    };
+  }
+  if (entry.shareWithBar && account?.sharedPours) {
+    options.shareWithBar = true;
+    options.crosspostToFeed = false;
+  }
+  return options;
 }
 
 /** The gLMS word for a position on the scale: the highest anchor at or below it. */

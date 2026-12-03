@@ -101,6 +101,9 @@ const formatDate = (iso: string) => {
             {result.venue.menuStyle === 'bespoke' && (
               <span class="tag">{copy.bespokeTag}</span>
             )}
+            {result.venue.sharedPours && (
+              <span class="tag">{copy.sharedPoursTag}</span>
+            )}
           </div>
           {result.venue.hours && (
             <p class="text-meta text-muted-foreground">{result.venue.hours}</p>

@@ -141,8 +141,8 @@ export const BAR_SPACE_POLICY = {
 export const BAR_STAFF_MEMBER = { read: true, write: true } as const;
 
 // ---------------------------------------------------------------------------
-// OAuth scopes (`space:<type>?…`). Not requested yet: sign-in asks for
-// `transition:generic` (docs/data-model.md, Bars as spaces: what is left).
+// OAuth scopes (`space:<type>?…`). Every sign-in asks for the patron's,
+// optionally; a bar asks for its own when it opens its space (auth.ts).
 // ---------------------------------------------------------------------------
 
 type SpaceAction = 'read_self' | 'read' | 'create' | 'update' | 'delete';

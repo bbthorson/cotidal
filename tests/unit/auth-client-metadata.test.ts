@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_CONDITIONAL_SCOPES, SIGN_IN_SCOPE, _resetAuth, getAuth } from '../../src/lib/atproto/auth';
-import { PATRON_BAR_SCOPE } from '../../src/lib/atproto/spaces';
+import { PATRON_BAR_SCOPE, VENUE_BAR_SCOPE } from '../../src/lib/atproto/spaces';
 
 const origEnabled = process.env.ATPROTO_ENABLED;
 
@@ -32,12 +32,13 @@ describe('OAuth client metadata', () => {
     expect(body.logo_uri).toBe('https://cotidal.app/apple-touch-icon.png');
   });
 
-  it('publishes the bar-space scope beside the one every sign-in asks for', async () => {
+  it('publishes the patron and venue bar-space scopes beside the one every sign-in asks for', async () => {
     process.env.ATPROTO_ENABLED = 'true';
     _resetAuth();
     const auth = await getAuth();
     const scopes = auth!.clientMetadata('https://cotidal.app').scope?.split(' ') ?? [];
-    expect(scopes).toEqual([...SIGN_IN_SCOPE.split(' '), PATRON_BAR_SCOPE]);
+    // The venue's is published so a bar's second sign-in may ask for it; no member is asked for it.
+    expect(scopes).toEqual([...SIGN_IN_SCOPE.split(' '), PATRON_BAR_SCOPE, VENUE_BAR_SCOPE]);
   });
 });
 

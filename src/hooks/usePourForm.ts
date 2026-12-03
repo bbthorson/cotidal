@@ -39,6 +39,7 @@ export function usePourForm({
   const [cata, setCata] = useState<CataNote[]>(draft?.cata ?? []);
   const [note, setNote] = useState(draft?.note ?? '');
   const [crosspost, setCrosspost] = useState(false);
+  const [shareWithBar, setShareWithBar] = useState(false);
   const [baseSpirit, setBaseSpirit] = useState<BaseSpirit | ''>('');
   const [glassware, setGlassware] = useState<Glassware | ''>('');
   const [garnish, setGarnish] = useState('');
@@ -51,10 +52,14 @@ export function usePourForm({
     setMissing(null);
   }, [drinkName, isHomePour, venue, hedonic]);
 
+  // The bar the draft named, when it accepts shared pours and the pour is still there.
+  const shareableBar =
+    isMember && !isHomePour && draft?.account?.sharedPours && draft.bar && draft.bar === venue.trim() ? draft.bar : null;
+
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = entryFromFields(
-      { drinkName, isHomePour, venue, hedonic, deviations, cata, note, crosspost, baseSpirit, glassware, garnish, intensities },
+      { drinkName, isHomePour, venue, hedonic, deviations, cata, note, crosspost, shareWithBar: shareWithBar && !!shareableBar, baseSpirit, glassware, garnish, intensities },
       isMember
     );
     if ('error' in result) {
@@ -89,6 +94,9 @@ export function usePourForm({
     setNote,
     crosspost,
     setCrosspost,
+    shareableBar,
+    shareWithBar,
+    setShareWithBar,
     baseSpirit,
     setBaseSpirit,
     glassware,

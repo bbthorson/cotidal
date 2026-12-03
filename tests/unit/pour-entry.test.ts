@@ -4,6 +4,7 @@ import {
   entryFromFields,
   glmsWord,
   guestPourRecord,
+  logOptionsFor,
   menuChange,
   toLogOptions,
   type PourEntry,
@@ -12,6 +13,7 @@ import {
 import { catalogSlug } from '../../src/lib/drinks/register';
 import { GLMS_ANCHORS } from '../../src/lib/atproto/vocab';
 import { pour } from '../../src/lib/copy';
+import { cleanDraft, type PourDraft } from '../../src/lib/pours/pour-draft';
 
 /**
  * What the pour form sends is what the drinker said: a field they did not
@@ -70,6 +72,7 @@ const fields: PourFields = {
   cata: [],
   note: '  ',
   crosspost: true,
+  shareWithBar: false,
   baseSpirit: '',
   glassware: '',
   garnish: ' ',
@@ -139,4 +142,44 @@ test('Guest pour: the record a member would write, with nothing unset filled in'
 test('Menu change: the rated drink’s rank now, and a drink that joined', () => {
   expect(menuChange(['A', 'B', 'C'], ['B', 'a', 'D'], 'A')).toEqual({ rank: 2, newcomer: 'D' });
   expect(menuChange(['A', 'B'], ['A', 'B'], 'Z')).toEqual({ rank: null, newcomer: null });
+});
+
+const BAR = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
+const barDraft: PourDraft = { drink: 'Negroni', bar: 'Attaboy', account: { did: BAR, sharedPours: true } };
+
+test('Shared pours: sharing is a member’s, at a bar, and is never also posted to the feed', () => {
+  const shared = entryFromFields({ ...fields, shareWithBar: true }, true);
+  expect('entry' in shared && shared.entry).toMatchObject({ shareWithBar: true, crosspost: false });
+  const guest = entryFromFields({ ...fields, shareWithBar: true }, false);
+  expect('entry' in guest && guest.entry.shareWithBar).toBeUndefined();
+  const home = entryFromFields({ ...fields, shareWithBar: true, isHomePour: true }, true);
+  expect('entry' in home && home.entry.shareWithBar).toBeUndefined();
+});
+
+test('Shared pours: the bar’s account goes with the pour only while it is at that bar', () => {
+  const entry = { ...(entryFromFields({ ...fields, shareWithBar: true }, true) as { entry: PourEntry }).entry };
+  const options = logOptionsFor(entry, barDraft);
+  expect(options.venue).toEqual({ name: 'Attaboy', did: BAR });
+  expect(options.shareWithBar).toBe(true);
+  expect(options.crosspostToFeed).toBe(false);
+
+  const elsewhere = logOptionsFor({ ...entry, venue: 'Dante' }, barDraft);
+  expect(elsewhere.venue).toEqual({ name: 'Dante' });
+  expect(elsewhere.shareWithBar).toBeUndefined();
+});
+
+test('Shared pours: a bar that has not opened its space is named, but nothing is shared', () => {
+  const entry = { ...(entryFromFields({ ...fields, shareWithBar: true }, true) as { entry: PourEntry }).entry };
+  const options = logOptionsFor(entry, { ...barDraft, account: { did: BAR } });
+  expect(options.venue?.did).toBe(BAR);
+  expect(options.shareWithBar).toBeUndefined();
+});
+
+test('Shared pours: a draft keeps a bar account only with a bar and a DID that parses', () => {
+  expect(cleanDraft({ drink: 'Negroni', bar: 'Attaboy', account: { did: BAR, sharedPours: true } })?.account).toEqual({
+    did: BAR,
+    sharedPours: true,
+  });
+  expect(cleanDraft({ drink: 'Negroni', atHome: true, account: { did: BAR } })?.account).toBeUndefined();
+  expect(cleanDraft({ drink: 'Negroni', bar: 'Attaboy', account: { did: 'nope' } })?.account).toBeUndefined();
 });

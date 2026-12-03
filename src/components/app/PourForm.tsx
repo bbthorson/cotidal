@@ -359,7 +359,23 @@ export function PourForm({
         </details>
       )}
 
-      {isMember && (
+      {f.shareableBar && (
+        <div className="flex flex-col gap-1">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
+            <input
+              type="checkbox"
+              checked={f.shareWithBar}
+              onChange={(e) => f.setShareWithBar(e.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-secondary"
+              data-testid="share-with-bar"
+            />
+            {pour.shareWithBar(f.shareableBar)}
+          </label>
+          <p className="text-meta text-muted-foreground">{pour.shareWithBarNote}</p>
+        </div>
+      )}
+
+      {isMember && !(f.shareableBar && f.shareWithBar) && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
           <input
             type="checkbox"

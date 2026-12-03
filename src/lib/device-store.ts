@@ -1,6 +1,7 @@
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DynamicState, ElicitationRecord, PourRecord } from '@/lib/atproto/records';
 import { coordinateCookie } from '@/lib/device-presence';
+import type { BarAccount } from '@/lib/pours/pour-draft';
 
 /**
  * Everything the app keeps on this device, and the one place that names it.
@@ -90,6 +91,8 @@ export interface DrinkPick {
   atHome?: boolean;
   /** Where the bar is, when it was picked from the map. */
   at?: { lat: number; lon: number };
+  /** The bar's account, when it was picked from the bar's page. */
+  account?: BarAccount;
   pickedAt: string;
 }
 
@@ -101,6 +104,8 @@ export interface OpenBar {
   name: string | null;
   at?: { lat: number; lon: number };
   osmId?: string;
+  /** The bar's account, when opened from its page (`/v/<handle>`). */
+  account?: BarAccount;
   /** Raw menu lines entered for this bar, so reopening restores its ranked menu. */
   lines: string[];
   openedAt: string;

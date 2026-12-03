@@ -54,6 +54,10 @@
             "ref": "app.cotidal.defs#entityRef",
             "description": "Pointer to the venue's site.standard.publication record (rkey `self`), connecting the venue to its Standard.site web presence."
           },
+          "sharedPours": {
+            "type": "boolean",
+            "description": "The venue has opened its `app.cotidal.bar` space (key `self`), so a patron may share a pour with it alone. Absent: it hasn't, and a pour at this venue is public or stays on the device."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }
