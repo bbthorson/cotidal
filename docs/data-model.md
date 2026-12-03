@@ -263,18 +263,33 @@ Spaces have been in public beta since December 1, 2026, and the released
   come back with `authority` resolved to the bar's DID, so `space-grants.ts`
   reads both forms. The bar is the authority, never listed as staff.
 
+- **Reads for the venue and its staff** (`space-read.server.ts`,
+  `/bars/shared`): the reader's own server issues a one-use delegation token
+  (`getDelegationToken`); the bar's server exchanges it for a credential
+  bound to a P-256 key made for that one read (`authorizeSpaceSync`), and
+  refuses anyone its member list doesn't let read; then each request is
+  signed with `@atproto/space`'s `createSpaceSigHeaders`, for the bar
+  (`listWriters`) and for each patron on their own server (`listRecords`).
+  Only pours naming that bar are shown. Nothing is kept: every visit reads
+  fresh, at most `WRITERS_READ` patrons and `POURS_PER_WRITER` each. The
+  grant is the venue's own (`VENUE_BAR_SCOPE`, `action=read`) or the staff's
+  (`STAFF_BAR_SCOPE`), each an `extraScope` asked for on that page's first
+  read, never at an ordinary sign-in. `tests/unit/space-read.test.ts` checks
+  the signatures with `@atproto/space`'s own verifier.
+
 ### Left to wire
 
-1. **Reads for the venue and its staff** (delegation tokens, signed requests, sync) are
-   `@atproto/space`'s job; don't hand-roll them. Add it with the first
-   caller, and check it bundles for workerd. Key lookups belong with
-   `@atproto/did`. Staff reading from their own accounts need
-   `STAFF_BAR_SCOPE`, asked for then (an `extraScope`, as the venue's is),
-   never at every sign-in.
+1. **Verifying what is read.** Responses carry per-request MACs (a KEM
+   share in `Accept-Signature`, then `verifyRecord`/`verifyRepoStar`). They
+   matter to a syncer that keeps and re-serves records; Cotidal reads over
+   TLS and keeps nothing, so it doesn't ask for them. Add them with the
+   first thing that keeps a copy (an aggregate for the bar, say).
+2. **Aggregates for the bar** (Venues, Palate intelligence): built from these
+   reads, never stored per patron.
 
 The beta is not end to end encrypted, and revoking a member, PDS migration
 and consistency across clients are still open upstream; none of that changes
-the shape above, but recheck it before the venue's reads.
+the shape above, but recheck it before keeping anything read from a space.
 
 [refs]: https://blog.smokesignal.events/posts/3lvbownlrme2a-atprotocol-record-references-authoritative-vs-unauthoritative-patterns
 [proposal]: https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md

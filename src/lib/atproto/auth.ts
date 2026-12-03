@@ -9,7 +9,7 @@ import {
   type ConditionalScope,
 } from '@bbthorson/atproto-cf-auth/server';
 import { AUTH_BASE_PATH } from './paths';
-import { PATRON_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
+import { PATRON_BAR_SCOPE, STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
 import { movingStore } from './moving-store';
 import { d1Binding, durableObjectBinding, kvBinding, workersEnv } from '../runtime';
 
@@ -37,11 +37,13 @@ export const SIGN_IN_SCOPE = 'atproto transition:generic';
 export const SIGN_IN_CONDITIONAL_SCOPES: ConditionalScope[] = [{ scope: PATRON_BAR_SCOPE }];
 
 /**
- * Asked for only when a bar opens its space (`/bars`), by signing in again
- * with `authorize(…, { extraScope })`; a member is never asked for it.
- * Published in the client metadata so the authorization server accepts it.
+ * Asked for only by signing in again with `authorize(…, { extraScope })`,
+ * never at an ordinary sign-in: the venue's when a bar opens or reads its
+ * space (`/bars`), the staff's when someone reads a bar they work at
+ * (`/bars/shared`). Published in the client metadata so the authorization
+ * server accepts them.
  */
-export const SIGN_IN_EXTRA_SCOPES = [VENUE_BAR_SCOPE];
+export const SIGN_IN_EXTRA_SCOPES = [VENUE_BAR_SCOPE, STAFF_BAR_SCOPE];
 
 /** The KV namespace for sessions, declared in `wrangler.toml`. */
 export const SESSION_KV_BINDING = 'ATPROTO_SESSIONS';

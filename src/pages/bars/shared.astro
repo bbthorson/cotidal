@@ -1,0 +1,170 @@
+---
+import MapPage from '../../layouts/MapPage.astro';
+import { Notice, ScreenHeader, SectionTitle } from '../../components/app/ui';
+import { DrinkRow } from '../../components/app/DrinkRow';
+import { pour as pourCopy, sharedPours as copy, site } from '../../lib/copy';
+import { accountFor, oauthSession } from '../../lib/atproto/session';
+import { getAuth } from '../../lib/atproto/auth';
+import { parseActor, resolvePublicRepo } from '../../lib/atproto/public-read';
+import { canReadBarSpace } from '../../lib/atproto/space-grants';
+import { readBarPours, spaceReadDeps, type BarPoursResult } from '../../lib/atproto/space-read.server';
+import { STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from '../../lib/atproto/spaces';
+import { barsHref, sharedPoursHref, signIn } from '../../lib/site-nav';
+
+/**
+ * What patrons have shared with a bar, as the bar reads it or someone on its
+ * staff does (docs/data-model.md, Bars as spaces). The bar reads its own with
+ * no parameter; staff name the bar (`?bar=<handle>`). Each read is fresh:
+ * nothing shared is kept or cached here (`space-read.server.ts`).
+ *
+ * Reading needs a grant no ordinary sign-in asks for — the venue's own for the
+ * bar, the staff's for anyone else — so the first time, a plain POST form
+ * sends the reader to sign in again asking for it, and back here. The bar's
+ * server then decides whether this reader may read: being on its staff list
+ * (`/bars#space`) is what lets them.
+ */
+export const prerender = false;
+
+const account = await accountFor(Astro.request, false);
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+
+const barParam = (Astro.url.searchParams.get('bar') ?? '').trim().slice(0, 253);
+const returnTo = barParam ? `${sharedPoursHref}?bar=${encodeURIComponent(barParam)}` : sharedPoursHref;
+
+type View =
+  | { kind: 'guest' }
+  | { kind: 'no-bar' }
+  | { kind: 'bar-not-found' }
+  | { kind: 'grant'; own: boolean; label: string }
+  | { kind: 'read'; own: boolean; label: string; result: BarPoursResult };
+
+let view: View = { kind: 'guest' };
+let notice: string | null = null;
+
+if (account.kind === 'member') {
+  const session = await oauthSession(Astro.request);
+  if (!session) return Astro.redirect(signIn.href, 303);
+
+  // Whose space: the reader's own bar, or the one named.
+  let venue: { did: string; label: string } | null = null;
+  if (!barParam) {
+    venue = { did: account.did, label: account.handle ? `@${account.handle}` : account.did };
+  } else {
+    const actor = parseActor(barParam);
+    const found = actor ? await resolvePublicRepo(actor) : null;
+    if (found?.status === 'ok') venue = { did: found.actor.did, label: found.actor.handle ? `@${found.actor.handle}` : found.actor.did };
+    else view = { kind: 'bar-not-found' };
+  }
+
+  if (venue) {
+    const own = venue.did === account.did;
+    if (Astro.request.method === 'POST') {
+      // Sign in again, asking for the grant this read needs, and come back here.
+      const auth = await getAuth();
+      const started = auth
+        ? await auth.authorize(Astro.request, {
+            handle: account.did,
+            extraScope: own ? VENUE_BAR_SCOPE : STAFF_BAR_SCOPE,
+            returnTo,
+          })
+        : null;
+      if (started?.ok) {
+        const headers = new Headers({ Location: started.url });
+        for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
+        return new Response(null, { status: 303, headers });
+      }
+      if (started) console.error('Could not start the bar-read sign-in:', started.error, started.cause);
+      notice = copy.signInFailed;
+    }
+
+    const scope = (await session.getTokenInfo()).scope;
+    view = canReadBarSpace(scope, account.did, venue.did)
+      ? { kind: 'read', own, label: venue.label, result: await readBarPours(venue.did, spaceReadDeps(session)) }
+      : { kind: 'grant', own, label: venue.label };
+  }
+}
+
+const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+---
+
+<MapPage title={`${site.name} — ${copy.title}`} currentPath={barsHref} label={copy.title} eyebrow={copy.eyebrow} account={account}>
+  <div class="space-y-10" data-testid="shared-pours">
+    <ScreenHeader title={copy.title} gloss={copy.lede} />
+
+    {notice && <Notice tone="alert">{notice}</Notice>}
+
+    {view.kind === 'guest' && <a href={signIn.href} class="btn btn-primary w-full">{copy.signIn}</a>}
+
+    {view.kind === 'bar-not-found' && <Notice tone="alert">{copy.barNotFound}</Notice>}
+
+    {view.kind === 'grant' && (
+      <form method="POST" action={returnTo} class="space-y-3">
+        <p class="text-ui text-foreground">{view.own ? copy.grantOwn : copy.grantStaff(view.label)}</p>
+        <button type="submit" class="btn btn-primary w-full">{copy.grantSubmit}</button>
+      </form>
+    )}
+
+    {view.kind === 'read' && view.result.status !== 'ok' && (
+      <Notice tone="alert">
+        {view.result.status === 'not-staff'
+          ? copy.notStaff(view.label)
+          : view.result.status === 'no-space'
+            ? view.own ? copy.noSpaceOwn : copy.noSpace(view.label)
+            : view.result.status === 'no-grant'
+              ? copy.grantRefused
+              : copy.unavailable}
+      </Notice>
+    )}
+
+    {view.kind === 'read' && view.result.status === 'ok' && (
+      <section>
+        <SectionTitle aside={copy.count(view.result.pours.length)}>{copy.listTitle(view.label)}</SectionTitle>
+        {view.result.pours.length === 0 ? (
+          <p class="mt-3 text-ui text-muted-foreground">{copy.none}</p>
+        ) : (
+          <ul>
+            {view.result.pours.map(({ patron, pour }) => (
+              <DrinkRow
+                title={pour.drink.name}
+                figure={pourCopy.hedonic[pour.rating.hedonic - 1]}
+                note={copy.rowNote(patron.handle ? `@${patron.handle}` : patron.did, formatDate(pour.createdAt))}
+              >
+                {pour.rating.wouldOrderAgain !== undefined && (
+                  <span class="tag">{pour.rating.wouldOrderAgain ? copy.wouldOrderAgain : copy.wouldNotOrderAgain}</span>
+                )}
+                {pour.note && <p class="mt-1 text-ui text-foreground">{pour.note}</p>}
+              </DrinkRow>
+            ))}
+          </ul>
+        )}
+        {view.result.unreadable > 0 && (
+          <p class="mt-3 text-meta text-muted-foreground">{copy.unreadable(view.result.unreadable)}</p>
+        )}
+      </section>
+    )}
+
+    {account.kind === 'member' && (
+      <form method="GET" action={sharedPoursHref} class="space-y-3">
+        <label class="flex flex-col gap-1.5">
+          <span class="label-caps">{copy.barLabel}</span>
+          <input
+            name="bar"
+            value={barParam}
+            placeholder={copy.barPlaceholder}
+            maxlength={253}
+            autocapitalize="none"
+            autocomplete="off"
+            class="field min-h-11"
+          />
+        </label>
+        <button type="submit" class="btn btn-outline w-full">{copy.barSubmit}</button>
+      </form>
+    )}
+
+    <p class="text-meta text-muted-foreground">{copy.footnote}</p>
+  </div>
+</MapPage>

@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
-import { canManageBarSpace, canOpenBarSpace, canShareWithBar } from '../../src/lib/atproto/space-grants';
-import { PATRON_BAR_SCOPE, VENUE_BAR_SCOPE } from '../../src/lib/atproto/spaces';
+import { canManageBarSpace, canOpenBarSpace, canReadBarSpace, canShareWithBar } from '../../src/lib/atproto/space-grants';
+import { PATRON_BAR_SCOPE, STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from '../../src/lib/atproto/spaces';
 import { SIGN_IN_SCOPE } from '../../src/lib/atproto/auth';
 
 const VENUE = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
@@ -26,4 +26,12 @@ test('Space grants: a venue grant resolved to the bar’s DID counts, and only f
   const resolved = `${SIGN_IN_SCOPE} ${VENUE_BAR_SCOPE.replace('?', `?authority=${VENUE}&`)}`;
   expect(canManageBarSpace(resolved, VENUE, 'update')).toBe(true);
   expect(canManageBarSpace(resolved, 'did:plc:someoneelsealtogether', 'update')).toBe(false);
+});
+
+test('Space grants: the bar reads its own space; staff read any bar’s; a patron reads none whole', () => {
+  const STAFF = 'did:plc:staffstaffstaffstaffstaff';
+  expect(canReadBarSpace(`${SIGN_IN_SCOPE} ${VENUE_BAR_SCOPE}`, VENUE, VENUE)).toBe(true);
+  expect(canReadBarSpace(`${SIGN_IN_SCOPE} ${VENUE_BAR_SCOPE}`, STAFF, VENUE)).toBe(false);
+  expect(canReadBarSpace(`${SIGN_IN_SCOPE} ${STAFF_BAR_SCOPE}`, STAFF, VENUE)).toBe(true);
+  expect(canReadBarSpace(`${SIGN_IN_SCOPE} ${PATRON_BAR_SCOPE}`, STAFF, VENUE)).toBe(false);
 });

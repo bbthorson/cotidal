@@ -34,6 +34,8 @@ export const FRONT_DOOR_PARAM = 'about';
 export const frontDoorHref = `/?${FRONT_DOOR_PARAM}=1`;
 export const howItWorksHref = `${frontDoorHref}#how-it-works`;
 export const barsHref = '/bars';
+/** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
+export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */
 export const drinkMapHref = (slug: string) => viewHref(mapHref, { drink: slug });
 /** A drink's own page: its entry, prerendered and script-free, for search and for a link sent to someone. */
