@@ -1,6 +1,23 @@
 import { CATA, DEVIATIONS, type CataNote, type Deviation } from '../atproto/vocab';
 import { geoLocation } from '../atproto/location';
 import { RATE_LANDING_PATH, RATE_PARAM } from '../atproto/paths';
+import { isValidDid } from '@atproto/syntax';
+
+/**
+ * The bar's own account, when it was opened from its page (`/v/<handle>`):
+ * its DID, and whether it has opened its space to shared pours. Never read
+ * from a link: only the bar's published venue record says so.
+ */
+export interface BarAccount {
+  did: string;
+  sharedPours?: true;
+}
+
+/** The account as kept, or nothing when the DID doesn't parse. */
+export function cleanBarAccount(account: { did?: unknown; sharedPours?: unknown } | null | undefined): BarAccount | undefined {
+  if (!account || typeof account.did !== 'string' || !isValidDid(account.did)) return undefined;
+  return { did: account.did, ...(account.sharedPours === true ? { sharedPours: true as const } : {}) };
+}
 
 /**
  * A pour drafted somewhere else — a chat assistant, through `/mcp` — for the
@@ -22,6 +39,8 @@ export interface PourDraft {
   bar?: string;
   /** Where the bar is, when it came from a map (Compass, through a bar's menu). */
   at?: { lat: number; lon: number };
+  /** The bar's account, when it came from the bar's page. */
+  account?: BarAccount;
   deviations?: Deviation[];
   cata?: CataNote[];
   note?: string;
@@ -52,6 +71,7 @@ export function cleanDraft(input: {
   bar?: string | null;
   lat?: number;
   lon?: number;
+  account?: BarAccount;
   deviations?: string[];
   cata?: string[];
   note?: string | null;
@@ -64,11 +84,13 @@ export function cleanDraft(input: {
   const note = text(input.note, DRAFT_LIMITS.note);
   // A point only with a bar to belong to, and only one that parses.
   const at = bar && geoLocation(input.lat, input.lon) ? { lat: input.lat!, lon: input.lon! } : undefined;
+  const account = bar ? cleanBarAccount(input.account) : undefined;
   return {
     drink,
     ...(input.atHome ? { atHome: true } : {}),
     ...(bar ? { bar } : {}),
     ...(at ? { at } : {}),
+    ...(account ? { account } : {}),
     ...(deviations.length > 0 ? { deviations } : {}),
     ...(cata.length > 0 ? { cata } : {}),
     ...(note ? { note } : {}),

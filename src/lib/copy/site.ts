@@ -215,6 +215,12 @@ export const apiErrors = {
   publishFailed: 'Couldn’t save your coordinate. Try again.',
   publishAnswersFailed: 'Couldn’t save your answers. Try again.',
   logFailed: 'That pour did not save. Try again.',
+  /** Sharing with a bar needs the bar named, from its own page. */
+  shareNeedsBar: 'Only a pour at a bar that accepts shared pours can be shared with it.',
+  /** The member's sign-in doesn't hold the patron space scope. */
+  shareNotGranted: 'Sign out and in again to share pours with bars. Nothing was saved.',
+  /** The bar's space isn't there (or its host doesn't serve spaces). Never posted publicly instead. */
+  shareUnavailable: 'That bar isn’t accepting shared pours right now. Nothing was saved.',
 } as const;
 
 export const footer = {

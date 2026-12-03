@@ -7,6 +7,8 @@ import type { LogDrinkOptions } from '../../src/lib/api-client';
 import { calculateDistance } from '../../src/lib/palate/scoring';
 import { drinkDatabase } from '../../src/lib/drinks/data';
 import { apiErrors, pour as pourCopy } from '../../src/lib/copy';
+import { SIGN_IN_SCOPE } from '../../src/lib/atproto/auth';
+import { PATRON_BAR_SCOPE } from '../../src/lib/atproto/spaces';
 
 /**
  * Logging a pour — the one pipeline the page and (later) a chat assistant
@@ -24,11 +26,18 @@ const palate = (x: number, y: number): Palate => ({
   createdAt: '2026-10-01T00:00:00.000Z',
 });
 
-function fakeStore(prior: Palate | null, fail: Partial<Record<keyof PourStore, boolean>> = {}) {
+const MEMBER_SCOPE = `${SIGN_IN_SCOPE} ${PATRON_BAR_SCOPE}`;
+
+function fakeStore(
+  prior: Palate | null,
+  fail: Partial<Record<keyof PourStore, boolean | string>> = {},
+  scope = MEMBER_SCOPE
+) {
   const writes: string[] = [];
   const state = {
     palate: null as Palate | null,
     pour: null as PourRecord | null,
+    barPour: null as { venueDid: string; pour: PourRecord } | null,
     shared: null as { text: string; url: string } | null,
   };
   const store: PourStore = {
@@ -47,6 +56,16 @@ function fakeStore(prior: Palate | null, fail: Partial<Record<keyof PourStore, b
       writes.push('pour');
       state.pour = p;
       return { uri: 'at://did:plc:x/app.cotidal.pour/1' };
+    },
+    async grantedScope() {
+      return scope;
+    },
+    async writeBarPour(venueDid, p) {
+      if (typeof fail.writeBarPour === 'string') throw Object.assign(new Error(fail.writeBarPour), { error: fail.writeBarPour });
+      if (fail.writeBarPour) throw new Error('PDS down');
+      writes.push('barPour');
+      state.barPour = { venueDid, pour: p };
+      return { uri: `at:space/${venueDid}/app.cotidal.bar/self/did:plc:x/app.cotidal.pour/1` };
     },
     async share(text, url) {
       if (fail.share) throw new Error('feed down');
@@ -193,4 +212,58 @@ test('Feed post: the link facet counts bytes, not characters', () => {
   const bytes = new TextEncoder().encode(record.text);
   const { byteStart, byteEnd } = record.facets[0].index;
   expect(new TextDecoder().decode(bytes.slice(byteStart, byteEnd))).toBe(url);
+});
+
+// ---------------------------------------------------------------------------
+// Shared with one bar
+// ---------------------------------------------------------------------------
+
+const BAR = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
+const atBar = (extra: Partial<LogDrinkOptions> = {}): Partial<LogDrinkOptions> => ({
+  drinkName: 'Negroni',
+  rating: 8,
+  venue: { name: 'Attaboy', did: BAR },
+  shareWithBar: true,
+  ...extra,
+});
+
+test('Log pour: a pour from a bar’s page names its account', () => {
+  const built = buildPour({ drinkName: 'Negroni', venue: { name: 'Attaboy', did: BAR } });
+  expect(built.ok && built.pour.record.venue?.entity.did).toBe(BAR);
+  const bogus = buildPour({ drinkName: 'Negroni', venue: { name: 'Attaboy', did: 'not a did' } });
+  expect(bogus.ok && bogus.pour.record.venue?.entity).toEqual({ name: 'Attaboy' });
+});
+
+test('Log pour: a shared pour goes to the bar’s space alone, still moves the palate, and is never posted', async () => {
+  const { store, writes, state } = fakeStore(palate(0, 0));
+  const result = await logPour(store, atBar({ crosspostToFeed: true }), context);
+  expect(result.ok).toBe(true);
+  expect(writes).toEqual(['barPour', 'palate']);
+  expect(state.pour).toBeNull();
+  expect(state.barPour?.venueDid).toBe(BAR);
+  expect(state.barPour?.pour.venue?.entity.did).toBe(BAR);
+  expect(result.ok && result.uri.startsWith('at:space/')).toBe(true);
+});
+
+test('Log pour: sharing with no bar account, or at home, is refused before anything is written', async () => {
+  for (const options of [
+    atBar({ venue: { name: 'Attaboy' } }),
+    atBar({ isHomePour: true }),
+  ]) {
+    const { store, writes } = fakeStore(palate(0, 0));
+    expect(await logPour(store, options, context)).toEqual({ ok: false, status: 400, error: apiErrors.shareNeedsBar });
+    expect(writes).toEqual([]);
+  }
+});
+
+test('Log pour: without the patron space scope, nothing is written', async () => {
+  const { store, writes } = fakeStore(palate(0, 0), {}, SIGN_IN_SCOPE);
+  expect(await logPour(store, atBar(), context)).toEqual({ ok: false, status: 403, error: apiErrors.shareNotGranted });
+  expect(writes).toEqual([]);
+});
+
+test('Log pour: a bar whose space is gone refuses, and the pour is not written in public instead', async () => {
+  const { store, writes } = fakeStore(palate(0, 0), { writeBarPour: 'SpaceNotFound' });
+  expect(await logPour(store, atBar(), context)).toEqual({ ok: false, status: 409, error: apiErrors.shareUnavailable });
+  expect(writes).toEqual([]);
 });

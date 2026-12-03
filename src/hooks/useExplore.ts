@@ -18,6 +18,7 @@ import { useMemberData } from '@/hooks/useMemberData';
 import { useMenu } from '@/hooks/useMenu';
 import { useNearby } from '@/hooks/useNearby';
 import { useRateSheet } from '@/hooks/useRateSheet';
+import { cleanBarAccount, type BarAccount } from '@/lib/pours/pour-draft';
 import { useTrack } from '@/hooks/useTrack';
 
 /** A bar open on the map. No name means no bar named: a menu in hand, at home. `at` is where the bar is. */
@@ -28,6 +29,8 @@ export interface Venue {
   osmId?: string;
   /** Preloaded menu lines (from `/v/<handle>`). */
   initialLines?: string[];
+  /** The bar's account, when opened from its page (`/v/<handle>`). */
+  account?: BarAccount;
 }
 
 /**
@@ -136,6 +139,7 @@ export function useExplore(
       name: resolvedName,
       ...(venue.at ? { at: venue.at } : {}),
       ...(venue.osmId ? { osmId: venue.osmId } : {}),
+      ...(venue.account ? { account: venue.account } : {}),
       lines,
       openedAt: new Date().toISOString(),
     });
@@ -234,6 +238,7 @@ export function useExplore(
           name: saved.name,
           ...(saved.at ? { at: saved.at } : {}),
           ...(saved.osmId ? { osmId: saved.osmId } : {}),
+          ...(saved.account ? { account: saved.account } : {}),
         });
         setItems(nextItems);
         setTypedBar('');
@@ -289,14 +294,16 @@ export function useExplore(
           (
             data: {
               status?: string;
-              venue?: { name: string; menu?: { sections: { items: { name: string; description: string | null }[] }[] } | null };
+              actor?: { did?: string };
+              venue?: { name: string; sharedPours?: boolean; menu?: { sections: { items: { name: string; description: string | null }[] }[] } | null };
             } | null
           ) => {
             if (cancelled || !data || data.status !== 'ok' || !data.venue) return;
             const initialLines = (data.venue.menu?.sections ?? []).flatMap((s) =>
               s.items.map((item) => (item.description ? `${item.name} — ${item.description}` : item.name))
             );
-            openBar({ name: data.venue.name, initialLines });
+            const account = cleanBarAccount({ did: data.actor?.did, sharedPours: data.venue.sharedPours });
+            openBar({ name: data.venue.name, initialLines, ...(account ? { account } : {}) });
           }
         )
         .catch(() => {});
@@ -315,6 +322,7 @@ export function useExplore(
           name: saved.name,
           ...(saved.at ? { at: saved.at } : {}),
           ...(saved.osmId ? { osmId: saved.osmId } : {}),
+          ...(saved.account ? { account: saved.account } : {}),
           ...(saved.lines.length > 0 ? { initialLines: saved.lines } : {}),
         });
       }
@@ -334,6 +342,7 @@ export function useExplore(
       drink: drinkName,
       ...(barName ? { bar: barName } : venue ? { atHome: true } : {}),
       ...(barName && venue?.at && barName === venue.name ? { at: venue.at } : {}),
+      ...(barName && venue?.account && barName === venue.name ? { account: venue.account } : {}),
       pickedAt: new Date().toISOString(),
     });
     setPickVersion((v) => v + 1);

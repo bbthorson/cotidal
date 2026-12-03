@@ -170,6 +170,9 @@ export const pour = {
     'rich-velvet-body': 'Rich velvet body',
   },
   crosspost: 'Also post it to your Bluesky feed',
+  /** Offered only at a bar that has opened its space (docs/data-model.md, Bars as spaces). */
+  shareWithBar: (bar: string) => `Share with ${bar} only`,
+  shareWithBarNote: 'Not in your public pours and not posted anywhere. It still moves your map.',
   submit: 'Log it',
   submitting: 'Logging…',
   needDrink: 'Name the drink first.',

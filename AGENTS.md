@@ -53,7 +53,7 @@ the server with no directive, so there is one copy of the map.
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **Staged, unwired capabilities** (tested, no UI calls them yet):
   `src/pages/api/explain-drink.ts`, `src/lib/drinks/menu-audit.ts`,
-  `src/lib/drinks/venue-analytics.ts`, `src/lib/atproto/spaces.ts`.
+  `src/lib/drinks/venue-analytics.ts`.
 
 ## Single sources of truth
 
@@ -260,8 +260,11 @@ its DID).
 - **Spaces** (`app.cotidal.bar`, `spaces.ts`): the beta is live (December 1,
   2026) and the released `@atproto/syntax`, `@atproto/lexicon` and
   `@atproto/oauth-scopes` know it; space URIs (`at:space/…`) are built and
-  read by `@atproto/syntax`, never by a copy here. Prepared, not wired: what
-  is left is `docs/data-model.md`, Bars as spaces.
+  read by `@atproto/syntax`, never by a copy here. A claimed bar opens its
+  space on `/bars` (signing in again for `VENUE_BAR_SCOPE`); a patron shares
+  a pour into it through `logPour` (`shareWithBar`), never falling back to a
+  public write. What is left (staff, the venue's reads) is
+  `docs/data-model.md`, Bars as spaces.
 
 ## Conventions
 
@@ -297,8 +300,8 @@ Open work only; the reasoning for the order is `docs/routes.md`.
    bar, and decide a guest allowance (`docs/map-first.md`, Where a bar's
    menu comes from).
 3. **Venue claim.** Level 1 is built (`/bars`, `/v/<handle>`). Next: the
-   postcard check, the bar confirming sightings, and its space (waits on the
-   Spaces wiring; `docs/data-model.md`, Venues and Bars as spaces).
+   postcard check, the bar confirming sightings, its staff, and reading
+   what patrons share (`docs/data-model.md`, Venues and Bars as spaces).
 4. **Elicitation.** Swipes for breadth; fit `NOISE_LEVELS`,
    `EVIDENCE_SCALE` and `PAIR_NOISE_SCALE` from logged answers against
    pours. Never swipe on drink names: that measures familiarity.

@@ -233,26 +233,41 @@ Spaces have been in public beta since December 1, 2026, and the released
   `PATRON_BAR_SCOPE`. A PDS without spaces may refuse a space scope with
   `invalid_scope`; `@bbthorson/atproto-cf-auth` then asks again without it,
   so it never costs a sign-in. Members signed in before this, or whose PDS
-  refused it, hold no space grant: read it from the session's scope.
-  `VENUE_BAR_SCOPE` belongs to a venue sign-in that doesn't exist yet.
+  refused it, hold no space grant: read it from the session's scope
+  (`space-grants.ts`, which asks `@atproto/oauth-scopes`).
+- **The venue opens its space** (`bar-space.server.ts`, `/bars#space`):
+  `createSpace` with `BAR_SPACE_POLICY`, then `sharedPours: true` on its
+  `app.cotidal.venue`, in that order, so no patron is offered a space that
+  isn't there. It needs `VENUE_BAR_SCOPE`, which no sign-in asks for: the
+  first time, the bar signs in again with it (`extraScopes` /
+  `authorize({ extraScope })` in `@bbthorson/atproto-cf-auth`). Publishing
+  the claim form again keeps `sharedPours`.
+- **Patrons share a pour** (`logPour`, `shareWithBar`): offered in the rating
+  sheet only at a bar opened from its page (`/?venue=<handle>`, which carries
+  its DID) whose venue says `sharedPours`. The pour names the bar's DID in
+  `venue.entity.did`; `logPour` checks `pourBelongsInBarSpace` and the
+  patron's grant before anything is written, writes the pour with
+  `com.atproto.space.createRecord` *before* the palate (the bar's host is the
+  likelier refusal), and on `SpaceNotFound` refuses rather than writing it
+  in public. A patron can't call `getSpace`, so that refusal is the
+  existence check. The palate still moves: it says where a taste stands,
+  never which pours moved it. A shared pour is never cross-posted.
+- **Own pours include shared ones** (`getPours`: `listSpaces`, then
+  `listRecords` in each bar space), so the map and the track move by every
+  pour.
 
 ### Left to wire
 
-1. **Writes:** `logPour` gains a destination (public repo or
-   `com.atproto.space.createRecord`), after `pourBelongsInBarSpace` and
-   `getSpace`, and only when the session holds `PATRON_BAR_SCOPE`; without
-   it, sharing with the bar isn't offered. The order of writes in
-   `tests/unit/log-pour.test.ts` holds.
-2. **The venue opens its space** (`createSpace`, `BAR_SPACE_POLICY`) when it
-   claims itself, and adds staff (`com.atproto.memberspace.putMembers`).
-3. **Reads for the venue** (delegation tokens, signed requests, sync) are
+1. **Staff:** the venue adds staff (`com.atproto.memberspace.putMembers`,
+   `BAR_STAFF_MEMBER`).
+2. **Reads for the venue** (delegation tokens, signed requests, sync) are
    `@atproto/space`'s job; don't hand-roll them. Add it with the first
    caller, and check it bundles for workerd. Key lookups belong with
    `@atproto/did`.
 
 The beta is not end to end encrypted, and revoking a member, PDS migration
 and consistency across clients are still open upstream; none of that changes
-the shape above, but recheck it before step 2.
+the shape above, but recheck it before adding staff.
 
 [refs]: https://blog.smokesignal.events/posts/3lvbownlrme2a-atprotocol-record-references-authoritative-vs-unauthoritative-patterns
 [proposal]: https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md

@@ -8,7 +8,7 @@ import { recentBarNames } from '@/lib/pours/pour-history';
 import { userFromProfile, type UserProfile } from '@/lib/palate/profile';
 import { guestShift } from '@/lib/palate/guest-palate';
 import { closestDrinks } from '@/lib/drinks/search';
-import { barPointFor, guestPourRecord, menuChange, toLogOptions, type PourEntry } from '@/lib/pours/pour-entry';
+import { barPointFor, guestPourRecord, logOptionsFor, menuChange, type PourEntry } from '@/lib/pours/pour-entry';
 import type { PourDraft, RateRequest } from '@/lib/pours/pour-draft';
 import type { TrackStart } from '@/lib/palate/track';
 import { useMenu } from '@/hooks/useMenu';
@@ -96,9 +96,7 @@ export function useRatePour({
     const barMenuBefore = bar && barMenuFor ? barMenuFor(bar) : undefined;
     try {
       if (isMember) {
-        const options = toLogOptions(entry);
-        if (at && options.venue) options.venue = { ...options.venue, lat: at.lat, lng: at.lon };
-        const result = await logDrinkFeedback(options);
+        const result = await logDrinkFeedback(logOptionsFor(entry, activeDraft));
         if (!result.success || !result.profile) {
           setError(result.error || pour.failed);
           return;

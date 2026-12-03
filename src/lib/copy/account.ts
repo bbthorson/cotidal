@@ -182,6 +182,19 @@ export const barPublish = {
     'Later: a second step will mail a postcard with a one-time code to confirm you are at that address.',
 } as const;
 
+/** `/bars#space` — a claimed bar opening its space, so patrons can share pours with it alone. */
+export const barSpace = {
+  title: 'Pours shared with your bar',
+  lede: 'Let patrons share a pour with your bar only, instead of posting it publicly. Each one stays in the patron’s own repository; your account reads them, other patrons don’t.',
+  scopeNote: 'The first time, you sign in again so your server can grant Cotidal the right to open this one space. Patrons are never asked for it.',
+  submit: 'Accept shared pours',
+  opened: 'Your space is open. Patrons rating a drink here can now share it with your bar alone.',
+  noVenue: 'Claim your bar above first: patrons find your space through your venue record.',
+  unsupported: 'Your account’s server doesn’t host spaces yet, so it can’t accept shared pours. Nothing was changed.',
+  failed: 'Could not open your space. Try again in a moment.',
+  signInFailed: 'Could not start the sign-in. Try again in a moment.',
+} as const;
+
 /** `/v/<handle>` & `/v/osm/<type>/<id>` — live AT Protocol and unclaimed OSM venue pages. */
 export const venuePage = {
   eyebrow: 'Venue',
@@ -189,6 +202,7 @@ export const venuePage = {
   unclaimedTag: 'Unclaimed · OpenStreetMap',
   fsqTag: 'Foursquare linked',
   bespokeTag: 'Bespoke · no menu',
+  sharedPoursTag: 'Takes shared pours',
   placePageLabel: 'Place page',
   menuTitle: 'Current menu',
   noMenu: 'This venue has claimed its handle, but has not published a menu yet.',

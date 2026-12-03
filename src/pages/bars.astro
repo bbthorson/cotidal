@@ -2,10 +2,13 @@
 import MapPage from '../layouts/MapPage.astro';
 import { Notice, ScreenHeader } from '../components/app/ui';
 import { DrinkRow } from '../components/app/DrinkRow';
-import { barPublish as copy, site, venuesCopy } from '../lib/copy';
+import { barPublish as copy, barSpace as spaceCopy, site, venuesCopy } from '../lib/copy';
 import { formatCoordinate } from '../lib/map/coordinates';
 import { exampleVenues } from '../lib/drinks/example-menus';
 import { accountFor, oauthSession } from '../lib/atproto/session';
+import { getAuth } from '../lib/atproto/auth';
+import { barSpaceStore, openBarSpace } from '../lib/atproto/bar-space.server';
+import { VENUE_BAR_SCOPE } from '../lib/atproto/spaces';
 import { publishVenueAndMenu } from '../lib/atproto/venue-publish';
 import { verifyVenueDomain } from '../lib/atproto/venue-verify';
 import { barsHref, signIn } from '../lib/site-nav';
@@ -20,6 +23,11 @@ import { barsHref, signIn } from '../lib/site-nav';
  * Claiming verifies that the bar's website URL resolves to the signed-in
  * account's DID before writing `app.cotidal.venue` at `rkey: self`. A plain
  * POST form to this page, so it ships no client JavaScript.
+ *
+ * A claimed bar then opens its `app.cotidal.bar` space (`#space`), a second
+ * form on the same page (`intent=space`). Opening it needs `VENUE_BAR_SCOPE`,
+ * which no sign-in asks for: the first time, the bar signs in again asking
+ * for it (`extraScope`) and comes back here to press the button again.
  */
 export const prerender = false;
 
@@ -40,8 +48,41 @@ let values = {
   menuLines: '',
 };
 
-if (Astro.request.method === 'POST' && account.kind === 'member') {
-  const form = await Astro.request.formData();
+let spaceNotice: { tone: 'alert' | 'status'; text: string } | null = null;
+const form = Astro.request.method === 'POST' && account.kind === 'member' ? await Astro.request.formData() : null;
+
+if (form && account.kind === 'member' && form.get('intent') === 'space') {
+  const session = await oauthSession(Astro.request);
+  if (!session) return Astro.redirect(signIn.href, 303);
+  try {
+    const result = await openBarSpace(barSpaceStore(session));
+    if (result === 'no-grant') {
+      const auth = await getAuth();
+      const started = auth
+        ? await auth.authorize(Astro.request, {
+            handle: account.did,
+            extraScope: VENUE_BAR_SCOPE,
+            returnTo: `${barsHref}#space`,
+          })
+        : null;
+      if (started?.ok) {
+        const headers = new Headers({ Location: started.url });
+        for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
+        return new Response(null, { status: 303, headers });
+      }
+      if (started) console.error('Could not start the bar-scope sign-in:', started.error, started.cause);
+      spaceNotice = { tone: 'alert', text: spaceCopy.signInFailed };
+    } else {
+      spaceNotice =
+        result === 'opened'
+          ? { tone: 'status', text: spaceCopy.opened }
+          : { tone: 'alert', text: result === 'no-venue' ? spaceCopy.noVenue : spaceCopy.unsupported };
+    }
+  } catch (e) {
+    console.error('Could not open the bar space:', e);
+    spaceNotice = { tone: 'alert', text: spaceCopy.failed };
+  }
+} else if (form && account.kind === 'member') {
   const rawStyle = String(form.get('menuStyle') ?? 'written').trim();
   values = {
     name: String(form.get('name') ?? '').trim(),
@@ -252,6 +293,19 @@ Astro.response.headers.set('Vary', 'Cookie');
         )
       }
     </section>
+
+    {account.kind === 'member' && (
+      <section id="space" class="scroll-mt-4 space-y-6" data-testid="bar-space">
+        <h2 class="section-title">{spaceCopy.title}</h2>
+        <p class="text-meta text-muted-foreground">{spaceCopy.lede}</p>
+        {spaceNotice && <Notice tone={spaceNotice.tone}>{spaceNotice.text}</Notice>}
+        <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+          <input type="hidden" name="intent" value="space" />
+          <button type="submit" class="btn btn-outline w-full">{spaceCopy.submit}</button>
+          <p class="text-meta text-muted-foreground">{spaceCopy.scopeNote}</p>
+        </form>
+      </section>
+    )}
 
     {/* Ruled sections, not cards: a spec sheet reads down the page (docs/design-system.md, One sheet per screen). */}
     <section>
