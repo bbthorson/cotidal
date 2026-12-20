@@ -1,38 +1,37 @@
 import type { APIRoute } from 'astro';
 import type { LogDrinkOptions } from '@/lib/api-client';
 import { getPours } from '@/lib/atproto/publish';
-import { oauthSession } from '@/lib/atproto/session';
 import { apiErrors } from '@/lib/copy';
 import { logPour, sessionStore } from '@/lib/pours/pours.server';
-import { fail, json, readJson } from './_shared';
+import { accountLimit, accountReadFailed, accountSession, accountWriteFailed, fail, readJson, respond } from './_shared';
+
+const read = 'GET /api/me/pours';
+const write = 'POST /api/me/pours';
 
 export const GET: APIRoute = async ({ request, url }) => {
-  const session = await oauthSession(request);
-  const headers = { 'Cache-Control': 'private, no-store' };
-  if (!session) return json({ pours: [] }, 200, headers);
-
-  const rawLimit = Number(url.searchParams.get('limit'));
-  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, Math.floor(rawLimit)) : 50;
-
+  const auth = await accountSession(request);
+  if (auth.kind === 'signed-out') return respond(read, 'signed-out', 401, { status: 'signed-out', error: apiErrors.notConnected }, ['session']);
+  if (auth.kind !== 'ready') return accountReadFailed(read, ['session']);
   try {
-    return json({ pours: await getPours(session, limit) }, 200, headers);
-  } catch (e) {
-    console.error('Failed to get connected pours:', e);
-    return json({ pours: [] }, 200, headers);
+    const pours = await getPours(auth.session, accountLimit(url), true);
+    const status = pours.length ? 'ok' : 'empty';
+    return respond(read, status, 200, { status, pours });
+  } catch {
+    return accountReadFailed(read, ['pours']);
   }
 };
 
 export const POST: APIRoute = async ({ request }) => {
-  const body = await readJson<Partial<LogDrinkOptions>>(request);
+  const body = await readJson<Partial<LogDrinkOptions>>(request, write);
   if (!body.ok) return body.response;
 
-  const session = await oauthSession(request);
-  if (!session) return fail(apiErrors.notConnected, 401);
-
-  // Links in what we post for a member point back at this deployment: taken
-  // from the request itself rather than from anything the page claims.
+  const auth = await accountSession(request);
+  if (auth.kind !== 'ready') return accountWriteFailed(write, auth.kind);
   const appUrl = new URL(request.url).origin;
-  const result = await logPour(sessionStore(session), body.data, { appUrl });
-  if (!result.ok) return fail(result.error, result.status);
-  return json({ success: true, profile: result.profile, uri: result.uri, ...(result.crosspost ? { crosspost: result.crosspost } : {}) });
+  const result = await logPour(sessionStore(auth.session), body.data, { appUrl });
+  if (!result.ok) {
+    const outcome = result.status === 400 ? 'invalid' : result.status === 403 ? 'denied' : result.status === 409 ? 'conflict' : 'write-failed';
+    return fail(write, outcome, result.status, result.error);
+  }
+  return respond(write, 'ok', 200, { success: true, profile: result.profile, uri: result.uri, ...(result.crosspost ? { crosspost: result.crosspost } : {}) });
 };

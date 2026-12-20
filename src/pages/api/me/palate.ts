@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { publishPalateProfile } from '@/lib/atproto/publish';
-import { oauthSession } from '@/lib/atproto/session';
 import { apiErrors } from '@/lib/copy';
 import type { UserProfile } from '@/lib/palate/profile';
-import { fail, json, readJson } from './_shared';
+import { accountSession, accountWriteFailed, fail, readJson, respond } from './_shared';
+
+const route = 'POST /api/me/palate';
 
 const ProfileSchema = z.object({
   x: z.number().min(-10).max(10),
@@ -17,22 +18,22 @@ const ProfileSchema = z.object({
 });
 
 export const POST: APIRoute = async ({ request }) => {
-  const body = await readJson(request);
+  const body = await readJson(request, route);
   if (!body.ok) return body.response;
 
-  const session = await oauthSession(request);
-  if (!session) return fail(apiErrors.notConnected, 401);
+  const auth = await accountSession(request);
+  if (auth.kind !== 'ready') return accountWriteFailed(route, auth.kind);
+  const { session } = auth;
   const expectedAccount = request.headers.get('X-Cotidal-Account');
-  if (expectedAccount !== null && expectedAccount !== session.did) return fail(apiErrors.notConnected, 401);
+  if (expectedAccount !== null && expectedAccount !== session.did) return fail(route, 'account-mismatch', 401, apiErrors.notConnected);
 
   const parsed = ProfileSchema.safeParse(body.data);
-  if (!parsed.success) return fail(apiErrors.invalidProfile, 400);
+  if (!parsed.success) return fail(route, 'invalid', 400, apiErrors.invalidProfile);
 
   try {
     const result = await publishPalateProfile(session, parsed.data as UserProfile);
-    return json({ success: true, uri: result.uri });
-  } catch (e) {
-    console.error('Failed to publish palate:', e);
-    return fail(apiErrors.publishFailed, 500);
+    return respond(route, 'ok', 200, { success: true, uri: result.uri });
+  } catch {
+    return fail(route, 'write-failed', 500, apiErrors.publishFailed);
   }
 };
