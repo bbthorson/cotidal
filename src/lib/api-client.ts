@@ -77,27 +77,28 @@ export async function getConnectedPours(limit = 50): Promise<PourRecord[]> {
   }
 }
 
-export async function publishPalate(profile: UserProfile): Promise<{ success: boolean; uri?: string; error?: string }> {
+export async function publishPalate(profile: UserProfile, did?: string): Promise<{ success: boolean; uri?: string; error?: string }> {
   try {
     const res = await fetch('/api/me/palate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(did ? { 'X-Cotidal-Account': did } : {}) },
       body: JSON.stringify(profile),
     });
+    if (!res.ok) return { success: false, error: apiErrors.publishFailed };
     return await res.json();
   } catch {
     return { success: false, error: apiErrors.publishFailed };
   }
 }
 
-async function postElicitation(record: ElicitationRecord): Promise<boolean> {
+export async function postElicitation(record: ElicitationRecord, retry?: { did: string; id: string }): Promise<boolean> {
   try {
     const res = await fetch('/api/me/elicitation', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(retry ? { 'X-Cotidal-Account': retry.did, 'X-Cotidal-Quiz': retry.id } : {}) },
       body: JSON.stringify(record),
     });
-    return !!(await res.json())?.success;
+    return res.ok && (await res.json())?.success === true;
   } catch {
     return false;
   }
