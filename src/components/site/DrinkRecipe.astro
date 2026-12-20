@@ -82,6 +82,8 @@ const recipeJsonLd = {
   description={d.summary}
   image={cardImage}
   currentPath={drinkPagePath(entry.id)}
+  canonical={`${drinkPagePath(entry.id)}/`}
+  useBuildMetadata
   account={{ kind: 'unknown' }}
   asksForCoordinate
   label={d.title}
