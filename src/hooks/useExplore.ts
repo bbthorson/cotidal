@@ -6,7 +6,7 @@ import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
 import { barsFromPours, foldName, lastPourByDrink } from '@/lib/pours/pour-history';
 import { drinksAtSameSpot, namesMatching, searchLibrary, unlistedBar } from '@/lib/drinks/search';
-import { addMenuLines, rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
+import { addMenuLines, capturedMenuLines, publishedMenuLines, rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
 import { isOpenBarFresh, risenDrink, type RisenDrink } from '@/lib/drinks/open-bar';
 import { readMapView, readMenuHandoff, VIEW_PARAMS } from '@/lib/map/map-url';
 import type { Side } from '@/lib/palate/compare';
@@ -133,7 +133,7 @@ export function useExplore(
   useEffect(() => {
     if (!venue) return;
     const resolvedName = (venue.name ?? typedBar).trim() || null;
-    const lines = items.map((i) => (i.description ? `${i.label} — ${i.description}` : i.label));
+    const lines = capturedMenuLines(items);
     if (!resolvedName && lines.length === 0) return;
     saveOpenBar({
       name: resolvedName,
@@ -295,13 +295,11 @@ export function useExplore(
             data: {
               status?: string;
               actor?: { did?: string };
-              venue?: { name: string; sharedPours?: boolean; menu?: { sections: { items: { name: string; description: string | null }[] }[] } | null };
+              venue?: { name: string; sharedPours?: boolean; menu?: { sections: { name?: string | null; items: { name: string; description: string | null }[] }[] } | null };
             } | null
           ) => {
             if (cancelled || !data || data.status !== 'ok' || !data.venue) return;
-            const initialLines = (data.venue.menu?.sections ?? []).flatMap((s) =>
-              s.items.map((item) => (item.description ? `${item.name} — ${item.description}` : item.name))
-            );
+            const initialLines = publishedMenuLines(data.venue.menu?.sections ?? []);
             const account = cleanBarAccount({ did: data.actor?.did, sharedPours: data.venue.sharedPours });
             openBar({ name: data.venue.name, initialLines, ...(account ? { account } : {}) });
           }
