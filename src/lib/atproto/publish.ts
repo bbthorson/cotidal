@@ -1,7 +1,9 @@
-import { Agent } from '@atproto/api';
+import { Agent, AppBskyFeedPost } from '@atproto/api';
 import {
   ELICITATION_COLLECTION,
   ElicitationRecordSchema,
+  ElicitationWriteSchema,
+  PalateRecordSchema,
   type ElicitationRecord,
   PALATE_COLLECTION,
   PALATE_RKEY,
@@ -19,6 +21,8 @@ import { derivePalateRecord } from '../palate/sensory';
 import { feedPost } from '../copy';
 import { fitString, graphemeLength, utf8Length } from './lex-string';
 import { barSpace } from './spaces';
+import { preserveRecordFields, readRecordForUpdate } from './record-update';
+import { canWriteRepo, readGrantedScope, scopedConsentEnabled } from './consent';
 import { BAR_SPACE_TYPE } from './vocab';
 
 /** `app.bsky.feed.post#text`: 300 graphemes, 3000 bytes. */
@@ -42,14 +46,15 @@ export async function publishPalateProfile(
   const agent = new Agent(session);
 
   // Load the existing profile, if any, to preserve sensory updates.
-  const existing = await readOwnPalate(agent, session.did);
-
-  const record = encodePalate(derivePalateRecord(profile, existing));
+  const current = await readRecordForUpdate(agent, session.did, PALATE_COLLECTION, PALATE_RKEY);
+  const existing = decodePalate(current?.value);
+  const record = preserveRecordFields(current?.value, PalateRecordSchema.parse(encodePalate(derivePalateRecord(profile, existing))), Object.keys(PalateRecordSchema.shape));
 
   const response = await agent.com.atproto.repo.putRecord({
     repo: session.did,
     collection: PALATE_COLLECTION,
     rkey: PALATE_RKEY,
+    ...(current?.cid ? { swapRecord: current.cid } : {}),
     record,
   });
 
@@ -90,10 +95,16 @@ export async function postToFeed(
   text: string,
   url: string
 ): Promise<{ uri: string; cid: string }> {
+  if (await scopedConsentEnabled() && !canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create')) {
+    throw new Error('Bluesky posting permission was not granted');
+  }
+  const record = feedPostRecord(text, url);
+  const validation = AppBskyFeedPost.validateRecord(record);
+  if (!validation.success) throw validation.error;
   const response = await new Agent(session).com.atproto.repo.createRecord({
     repo: session.did,
     collection: 'app.bsky.feed.post',
-    record: feedPostRecord(text, url),
+    record,
   });
   return { uri: response.data.uri, cid: response.data.cid };
 }
@@ -123,11 +134,14 @@ export async function publishRawPalateRecord(
 ): Promise<{ uri: string; cid: string }> {
   const agent = new Agent(session);
 
+  const current = await readRecordForUpdate(agent, session.did, PALATE_COLLECTION, PALATE_RKEY);
+  const record = preserveRecordFields(current?.value, PalateRecordSchema.parse(encodePalate(palate)), Object.keys(PalateRecordSchema.shape));
   const response = await agent.com.atproto.repo.putRecord({
     repo: session.did,
     collection: PALATE_COLLECTION,
     rkey: PALATE_RKEY,
-    record: encodePalate(palate),
+    ...(current?.cid ? { swapRecord: current.cid } : {}),
+    record,
   });
 
   return { uri: response.data.uri, cid: response.data.cid };
@@ -256,7 +270,7 @@ export async function publishElicitation(
   const response = await agent.com.atproto.repo.createRecord({
     repo: session.did,
     collection: ELICITATION_COLLECTION,
-    record: { ...record, $type: ELICITATION_COLLECTION },
+    record: ElicitationWriteSchema.parse({ ...record, $type: ELICITATION_COLLECTION }),
   });
   return { uri: response.data.uri, cid: response.data.cid };
 }

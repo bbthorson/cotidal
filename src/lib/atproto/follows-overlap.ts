@@ -22,7 +22,7 @@ const CONCURRENCY = 6;
 
 export interface FollowedOverlap {
   did: string;
-  handle: string;
+  handle: string | null;
   displayName: string | null;
   /** Their taste in the axes' words (`leanings`): "crisp and sweet · rich and savory". */
   leans: string;
@@ -95,13 +95,13 @@ export async function readFollowedPalates(
     const batch = follows.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
       batch.map(async (f) => {
-        const actor = f.handle || f.did;
+        const actor = f.did;
         if (!actor || f.did === did) return null;
         const res = await readPalate(actor).catch(() => ({ status: 'unavailable' as const, actor: null }));
-        if (res.status !== 'ok') return null;
+        if (res.status !== 'ok' || res.actor.did !== f.did) return null;
         const terrain = terrainOf(res.taste?.start ?? null, res.palate, res.taste?.pours ?? []);
         const overlap = compareTerrains({ terrain, aversions: res.palate.aversions }, viewer);
-        const handle = res.actor.handle ?? f.handle ?? res.actor.did;
+        const handle = res.actor.handle;
         return {
           did: res.actor.did,
           handle,
@@ -111,12 +111,12 @@ export async function readFollowedPalates(
           theirs: overlap.firstOnly?.name ?? null,
           yours: overlap.secondOnly?.name ?? null,
           shared: overlap.shared?.name ?? null,
-          path: publicMapPath(handle),
+          path: publicMapPath(res.actor.did),
         } satisfies FollowedOverlap;
       })
     );
     for (const item of results) if (item) out.push(item);
   }
 
-  return out.sort((a, b) => b.inCommon - a.inCommon || a.handle.localeCompare(b.handle));
+  return out.sort((a, b) => b.inCommon - a.inCommon || (a.handle ?? a.did).localeCompare(b.handle ?? b.did));
 }

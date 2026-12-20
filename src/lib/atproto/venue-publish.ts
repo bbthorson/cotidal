@@ -1,3 +1,4 @@
+import { preserveRecordFields, readRecordForUpdate } from './record-update';
 import { Agent } from '@atproto/api';
 import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import {
@@ -132,10 +133,8 @@ export async function publishVenueAndMenu(
   }
 
   // Re-publishing the form must not close the bar to shared pours.
-  const prior = await agent.com.atproto.repo
-    .getRecord({ repo: session.did, collection: VENUE_COLLECTION, rkey: VENUE_RKEY })
-    .then((r) => VenueRecordSchema.safeParse(r.data.value))
-    .catch(() => null);
+  const current = await readRecordForUpdate(agent, session.did, VENUE_COLLECTION, VENUE_RKEY);
+  const prior = VenueRecordSchema.safeParse(current?.value);
 
   const venueRecord = buildVenueRecord(
     {
@@ -156,7 +155,8 @@ export async function publishVenueAndMenu(
     repo: session.did,
     collection: VENUE_COLLECTION,
     rkey: VENUE_RKEY,
-    record: venueRecord,
+    ...(current?.cid ? { swapRecord: current.cid } : {}),
+    record: preserveRecordFields(current?.value, venueRecord, Object.keys(VenueRecordSchema.shape)),
   });
 
   return { venueUri: venueRes.data.uri, menuUri: currentMenu?.uri ?? null };
