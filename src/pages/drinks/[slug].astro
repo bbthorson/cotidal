@@ -1,6 +1,5 @@
 ---
-import { getCollection } from 'astro:content';
-import type { GetStaticPaths } from 'astro';
+import { getEntry } from 'astro:content';
 import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../../components/app/PalateMap';
 import { Readout, ScreenHeader } from '../../components/app/ui';
@@ -16,6 +15,11 @@ import { neighboursOf } from '../../lib/map/map-draw';
 import { drinkMapHref, drinkPagePath, questionsForDrink } from '../../lib/site-nav';
 import { SHARE_IMAGES, shareImagePath } from '../../lib/share';
 import { DEFAULT_SITE_ORIGIN } from '../../lib/pages/sitemap';
+import { RATE_PARAM } from '../../lib/atproto/paths';
+import PublicPours from '../../components/site/PublicPours.astro';
+import { drinkPublicPours } from '../../lib/pours/public-feed.server';
+import { publicReportLink } from '../../lib/pages/public-report.server';
+import { publicPours } from '../../lib/copy';
 
 /**
  * A drink is a place on the map: the page is the map with the drink marked,
@@ -24,17 +28,13 @@ import { DEFAULT_SITE_ORIGIN } from '../../lib/pages/sitemap';
  * terrain is drawn: the page does not know who is reading, and a sample
  * palate behind a drink would read as a verdict on it.
  *
- * Static, like `/`. The map and the card are React rendered on the server
- * with no directive, so the page ships no client JavaScript.
+ * Server-rendered, with no client JavaScript. Editorial and recipe metadata
+ * remain the same whether there are any public pours or not.
  */
-export const prerender = true;
+export const prerender = false;
 
-export const getStaticPaths = (async () => {
-  const entries = await getCollection('drinks');
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
-}) satisfies GetStaticPaths;
-
-const { entry } = Astro.props;
+const entry = await getEntry('drinks', Astro.params.slug ?? '');
+if (!entry) return new Response(null, { status: 404 });
 const d = entry.data;
 
 /**
@@ -50,6 +50,12 @@ const cardImage = quadrant
 /** The drinks nearest it, named on the map and listed under the entry, linked where they have entries of their own. */
 const register = await loadRegister();
 const neighbours = drink ? neighboursOf(drink, drinkDatabase, 5) : [];
+const { pilot, rows } = await drinkPublicPours(entry.id);
+const feedReport = rows.length ? await publicReportLink(Astro.url.origin, drinkPagePath(entry.id)) : null;
+const rateHref = `/?${new URLSearchParams({ [RATE_PARAM]: d.name })}`;
+// Keep the public recipe identical for everyone. During the pilot a short-lived
+// same-isolate source cache, not an HTML cache, governs removing a feed row.
+Astro.response.headers.set('Cache-Control', pilot ? 'no-store' : 'public, max-age=300');
 
 /** Structured data for search and answer engines (SEO / AEO). */
 const recipeJsonLd = {
@@ -75,6 +81,8 @@ const recipeJsonLd = {
   description={d.summary}
   image={cardImage}
   currentPath={drinkPagePath(entry.id)}
+  account={{ kind: 'unknown' }}
+  asksForCoordinate
   label={d.title}
   eyebrow={`${copy.eyebrow} · ${d.family}`}
   back={{ href: drinkMapHref(entry.id), label: copy.backLabel }}
@@ -123,5 +131,7 @@ const recipeJsonLd = {
       entry={drinkEntryData(entry)}
       neighbours={neighbours.map((n) => ({ ...n, title: titleOf(register, n.name), href: register[n.name] ? drinkPagePath(register[n.name].slug) : undefined }))}
     />
+    {pilot && <p class="mt-6"><a class="btn btn-outline" href={rateHref}>{publicPours.rate}</a></p>}
   </article>
+  <PublicPours rows={rows} report={feedReport} />
 </MapPage>
