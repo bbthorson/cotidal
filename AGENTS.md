@@ -183,8 +183,8 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
 Content collections (`src/content.config.ts`), drawn by `DrinkEntry` and
 `RegionEntry`. A drink on the map opens its whole entry in the card
 (fetched prerendered as `/drinks/<slug>.json`); `/drinks/<slug>` is a
-script-free map page for SEO/AEO with `Recipe` JSON-LD and one link,
-`/?drink=<slug>&quiz=1`. There is no `/drinks` list. A region is a filter
+script-free server-rendered map page with `Recipe` JSON-LD. With the
+public pour pilot off, the drink CTA is `/?drink=<slug>&quiz=1`. There is no `/drinks` list. A region is a filter
 on the map (`/?region=<id>`, `RegionPanel`), not a page.
 
 - **Frontmatter carries no coordinates**: an entry joins `drinkDatabase` by
