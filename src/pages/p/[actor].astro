@@ -5,13 +5,17 @@ import { PourLedger } from '../../components/app/PourLedger';
 import { TrackFigure } from '../../components/app/TrackFigure';
 import { Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
-import { site, publicMap, coaster, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
+import { site, publicMap, publicSafety, coaster, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
 import { formatCoordinate } from '../../lib/map/coordinates';
 import { accountHref, mapHref, questionsHref } from '../../lib/site-nav';
 import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
 import { Comparison } from '../../components/app/Comparison';
 import { viewHref } from '../../lib/map/map-url';
+import { publicReportLink } from '../../lib/pages/public-report.server';
+import { quadrantFor } from '../../lib/map/coordinates';
+import { shareImagePath } from '../../lib/share';
+import { share } from '../../lib/copy';
 import { loadPublicMapPage } from '../../lib/pages/public-map.server';
 
 /**
@@ -35,6 +39,7 @@ const {
   otherWho,
   subjectWhose,
   follows,
+  lookedForFollows,
   register,
   selfPours,
   selfTrack,
@@ -66,12 +71,15 @@ if (httpStatus !== 200) {
 }
 Astro.response.headers.set('Cache-Control', cacheControl);
 
+const reportHref = canonical && !isSample ? await publicReportLink(Astro.url.origin, canonical) : null;
+const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : null;
 const ctaClass = 'btn btn-primary w-full';
 ---
 
 <MapPage
   title={pageTitle}
   description={description}
+  image={publicCard ? { path: shareImagePath(publicCard.id), alt: share.regionAlt(publicCard.name) } : undefined}
   canonical={canonical}
   noindex={isSample}
   currentPath="/p"
@@ -100,6 +108,7 @@ const ctaClass = 'btn btn-primary w-full';
   }
   {result.status === 'ok' && subject && name ? (
     <article class="space-y-10" data-testid="public-map">
+      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
       <ScreenHeader title={publicMap.title(name)}>
         {lean.length > 0 && (
           <p class="mt-2" data-testid="leanings">
@@ -211,6 +220,13 @@ const ctaClass = 'btn btn-primary w-full';
       {isSelf && (
         <section id="compare" class="scroll-mt-4 space-y-3" data-testid="compare">
           <h2 class="section-title">{publicMap.compareTitle}</h2>
+          {!lookedForFollows && (
+            <form action={canonical ?? '/p'} method="GET">
+              <input type="hidden" name="findFollows" value="1" />
+              <button class="btn btn-outline" type="submit">{publicSafety.findFollows}</button>
+            </form>
+          )}
+          {lookedForFollows && follows.length === 0 && <p role="status">{publicSafety.noFollows}</p>}
           {follows.length > 0 && (
             <>
               <p class="text-meta text-muted-foreground">{publicMap.followsLede}</p>
@@ -218,7 +234,7 @@ const ctaClass = 'btn btn-primary w-full';
                 {follows.map((f) => (
                   <DrinkRow
                     href={f.path}
-                    title={`@${f.handle}`}
+                    title={f.displayName ?? (f.handle ? `@${f.handle}` : publicSafety.unidentified)}
                     figure={publicMap.inCommon(f.inCommon, TOP)}
                     note={
                       <>
