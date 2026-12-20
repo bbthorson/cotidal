@@ -78,7 +78,7 @@ export function MenuEntry({
             data-testid="menu-scan-photo"
             className="link-caps text-secondary hover:underline hover:underline-offset-4 disabled:opacity-50"
           >
-            {capture.scanning ? compass.atMenu.scanningPhoto : compass.atMenu.scanPhoto}
+            {capture.scanning ? compass.atMenu.scanningPhoto : capture.requiresSignIn ? compass.atMenu.photoNeedsAccount : compass.atMenu.scanPhoto}
           </button>
           <input
             ref={capture.fileInput}

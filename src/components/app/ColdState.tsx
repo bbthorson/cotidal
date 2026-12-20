@@ -1,4 +1,4 @@
-import { coldState } from '@/lib/copy';
+import { coldState, compass } from '@/lib/copy';
 import { questionsHref } from '@/lib/site-nav';
 import { ScreenHeader } from './ui';
 
@@ -12,6 +12,7 @@ import { ScreenHeader } from './ui';
 export function ColdState({
   eyebrow,
   onQuiz,
+  onMenu,
   onSignIn,
   onGuest,
 }: {
@@ -19,6 +20,7 @@ export function ColdState({
   eyebrow?: string;
   /** Open the questions in place, on the map (`?quiz=1` is the same, as a link). */
   onQuiz?: () => void;
+  onMenu?: () => void;
   onSignIn: () => void;
   onGuest: () => void;
 }) {
@@ -38,6 +40,11 @@ export function ColdState({
       >
         {coldState.quizCta}
       </a>
+      {onMenu && (
+        <button type="button" onClick={onMenu} className="btn btn-outline mt-3 w-full">
+          {compass.atMenu.homeTitle}
+        </button>
+      )}
       <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-muted-foreground">
         <button type="button" onClick={onSignIn} className={quiet}>
           {coldState.signInCta}

@@ -20,11 +20,11 @@ export function MenuLines({
 }: {
   items: MenuItem[];
   register: Register;
-  profile: UserProfile;
+  profile: UserProfile | null;
   onRemove: (item: MenuItem) => void;
 }) {
   const aversions = useMemo(
-    () => ({ smoke: profile.dislikesSmoke ?? false, bitter: profile.dislikesBitter ?? false, anise: profile.dislikesAnise ?? false }),
+    () => ({ smoke: profile?.dislikesSmoke ?? false, bitter: profile?.dislikesBitter ?? false, anise: profile?.dislikesAnise ?? false }),
     [profile]
   );
   if (items.length === 0) return null;
