@@ -22,6 +22,8 @@ export interface LogDrinkOptions {
   /** Only when the drinker was asked; never inferred from the rating. */
   wouldOrderAgain?: boolean;
   crosspostToFeed?: boolean;
+  /** Separate per-pour opt-in to Cotidal featuring an already-public repo record. */
+  publicFeed?: boolean;
   /**
    * Write it into `venue.did`'s bar space instead of the public repo, for
    * that bar alone. Never falls back to a public write.
@@ -123,7 +125,7 @@ export async function flushPendingElicitation(record?: ElicitationRecord): Promi
 
 export async function logDrinkFeedback(
   options: LogDrinkOptions
-): Promise<{ success: boolean; profile?: UserProfile; uri?: string; error?: string; crosspost?: 'posted' | 'failed' | 'permission-needed' }> {
+): Promise<{ success: boolean; profile?: UserProfile; uri?: string; error?: string; publicFeedDrink?: string; crosspost?: 'posted' | 'failed' | 'permission-needed' }> {
   try {
     const res = await fetch('/api/me/pours', {
       method: 'POST',

@@ -40,7 +40,7 @@ export const barsHref = '/bars';
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */
 export const drinkMapHref = (slug: string) => viewHref(mapHref, { drink: slug });
-/** A drink's own page: its entry, prerendered and script-free, for search and for a link sent to someone. */
+/** A drink's own page: its entry, server-rendered and script-free, for search and for a link sent to someone. */
 export const drinkPagePath = (slug: string) => `/drinks/${slug}`;
 
 export const destinations = [
