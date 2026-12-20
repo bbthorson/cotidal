@@ -25,6 +25,8 @@ import { viewHref } from './map/map-url';
  */
 /** The app: the map and its card, at the one address (`src/pages/index.astro`). */
 export const mapHref = '/';
+/** An explicit Map menu choice opens the app even for a first-time guest. */
+export const mapMenuHref = `${mapHref}?q=`;
 /**
  * `/` is the front door for someone with nothing on the map, and the app for
  * everyone else; `?about=1` asks for the front door outright, so How it works
@@ -42,7 +44,7 @@ export const drinkMapHref = (slug: string) => viewHref(mapHref, { drink: slug })
 export const drinkPagePath = (slug: string) => `/drinks/${slug}`;
 
 export const destinations = [
-  { href: mapHref, label: nav.map, match: mapHref, app: true, header: true, menu: false, footer: false, memberOnly: false },
+  { href: mapMenuHref, label: nav.map, match: mapHref, app: true, header: true, menu: false, footer: false, memberOnly: false },
   // How it works is the front door's card, pulled up: an anchor there, never a page of its own, and never "current".
   { href: howItWorksHref, label: nav.howItWorks, match: '#how-it-works', app: false, header: false, menu: true, footer: true, memberOnly: false },
   { href: barsHref, label: nav.bars, match: barsHref, app: false, header: false, menu: false, footer: true, memberOnly: false },

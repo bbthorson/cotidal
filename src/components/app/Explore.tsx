@@ -44,6 +44,7 @@ function ExploreContent({
   initialDrink,
   initialRegion,
   bar,
+  barAccount,
 }: {
   register: Register;
   member: { did: string; handle: string | null } | null;
@@ -52,6 +53,7 @@ function ExploreContent({
   initialDrink: string | null;
   initialRegion: { id: QuadrantId; entry: RegionEntryData } | null;
   bar?: ReactNode;
+  barAccount?: ReactNode;
 }) {
   const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null);
   const { isEnabled, openSignIn } = useAtprotoContext();
@@ -354,6 +356,7 @@ function ExploreContent({
     <MapScreen
       bar={bar}
       barAction={filterTrigger}
+      barAccount={barAccount}
       mapBar={filterBar}
       label={explore.cardLabel}
       tone={reveal || quiz.point ? 'reveal' : 'card'}
@@ -436,6 +439,7 @@ export default function Explore({
   initialDrink = null,
   initialRegion = null,
   bar,
+  barAccount,
 }: {
   register: Register;
   signInEnabled: boolean;
@@ -449,8 +453,9 @@ export default function Explore({
   initialDrink?: string | null;
   /** The region the address narrows the map to (`?region=`), with its write-up, so the server draws its card. */
   initialRegion?: { id: QuadrantId; entry: RegionEntryData } | null;
-  /** The app bar (`AppBar`, with the search), passed by the page as a slot: the top of the card. */
+  /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
+  barAccount?: ReactNode;
 }) {
   return (
     <AtprotoProvider enabled={signInEnabled} member={member}>
@@ -462,6 +467,7 @@ export default function Explore({
         initialDrink={initialDrink}
         initialRegion={initialRegion}
         bar={bar}
+        barAccount={barAccount}
       />
     </AtprotoProvider>
   );

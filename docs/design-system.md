@@ -159,26 +159,23 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 ## Navigation
 
 One list (`destinations` in `src/lib/site-nav.ts`) and one account control
-(`accountControl`) render every bar and footer, with no JavaScript (`/`'s
-phone Menu is a `<details>` opening the same `<nav>` via `peer-open`).
+(`accountControl`) serve the bar and footer. The rightmost control is a
+native `<details>` account menu that works without JavaScript.
 
-1. **The app bar** (`AppBar.astro`) sits at the top of every page above the
-   map and card (sticky on phones, full-width on `lg`+): logo + brand name on
-   the left (with an optional page name after a middle dot), and on the right
-   an Account icon `<details>` menu (no JavaScript) holding the account
-   control and all site destinations (Map, How it works, For bars). On `/`, a
-   filter trigger button beside it expands the drink-type filter strip
-   (`Cocktails`, `Wine`, `Beer`, `Spirits`) directly below the app bar; when
-   collapsed with a type active, the active removable chip stays visible.
-2. **Destinations:** the map (`/`), How it works (`/?about=1#how-it-works`),
-   and For Bars (`/bars`), all inside the Account menu (and in the footer on
-   reading pages). No Drinks or Regions items. `/` has no footer.
-3. **The account control** says what the server knows (`accountFor`, read
-   once in `AppShell`): `@handle` → `/settings` for a member (showing
-   **Settings →**); **Sign in** for a guest; **Account** on a prerendered
-   page. On an app page Sign in opens the sign-in sheet in place (`?signin=1`);
-   elsewhere it goes to `/sign-in`. Sign out is on `/settings` only, a plain
-   form post.
+1. **The app bar** sits above the map and card: logo + brand name on the
+   left (with an optional page name after a middle dot), then the interactive
+   map's drink-type Filter when available, then the account menu at far
+   right. Filter opens the strip (`Cocktails`, `Wine`, `Beer`, `Spirits`)
+   just below the bar; when closed, an active type stays as a removable chip.
+2. **Destinations:** the brand points to `/`; the Map menu item opens the
+   interactive map even for a first-time guest (`/?q=`). How it works links
+   to `/?about=1#how-it-works`; For bars (`/bars`) stays in the footer. There
+   are no Drinks or Regions menu items, and the interactive map has no footer.
+3. **The account control** says what the server knows (`accountFor`):
+   `@handle` → `/settings` for a member (showing **Settings →**);
+   **Sign in** for a guest; **Account** on a prerendered page. On the app,
+   Sign in opens the sheet in place (`?signin=1`); elsewhere it goes to
+   `/sign-in`. Sign out is on `/settings` only, a plain form post.
 4. **Current page:** bold ink in the Account menu.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
 6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the

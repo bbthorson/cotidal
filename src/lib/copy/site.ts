@@ -196,6 +196,7 @@ export const coaster = {
 /** Labels read only by assistive technology. */
 export const a11y = {
   mainNav: 'Main navigation',
+  accountMenu: 'Account menu',
   breadcrumb: 'Breadcrumb',
   progress: 'Progress',
   answerOptions: 'Answer options',

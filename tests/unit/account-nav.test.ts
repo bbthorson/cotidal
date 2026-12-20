@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest';
+import { accountControl } from "../../src/lib/site-nav";
 import { isFormSignOut, toSignedOut } from '../../src/lib/atproto/sign-out';
 import { signedOutPath } from '../../src/lib/atproto/paths';
 import { derivePalateRecord } from '../../src/lib/palate/sensory';
@@ -45,3 +46,9 @@ test('Start over: a retake restarts the filter instead of keeping the old one', 
   expect(record.createdAt).toBe(existing.createdAt);
 });
 
+
+test('The member account action lands in Settings and marks it current there', () => {
+  const member = { kind: 'member' as const, handle: 'example.test' };
+  expect(accountControl(member, '/')).toEqual({ href: '/settings', label: '@example.test', isHandle: true, opensSettings: true, current: false });
+  expect(accountControl(member, '/settings').current).toBe(true);
+});

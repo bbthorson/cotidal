@@ -140,3 +140,62 @@ test('Shared with your bar: a guest is asked to sign in, sees no pours and no fo
   expect(page).not.toContain('name="bar"');
   expect(page).not.toContain('method="POST"');
 });
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+  test(`Header: Filter comes before the right-aligned Account menu at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+    await page.goto(appPath);
+    const header = page.locator('header');
+    const brand = header.getByRole('link', { name: 'Cotidal' });
+    const filter = header.getByTestId('map-filter-toggle');
+    const menu = header.locator('summary');
+    await expect(filter).toBeVisible();
+    await expect(menu).toHaveAccessibleName(a11y.accountMenu);
+    const f = (await filter.boundingBox())!;
+    const m = (await menu.boundingBox())!;
+    expect(f.x + f.width).toBeLessThanOrEqual(m.x);
+    expect(viewport.width - (m.x + m.width)).toBeLessThanOrEqual(20);
+    await brand.focus();
+    await page.keyboard.press('Tab');
+    await expect(filter).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('map-filter-bar')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(filter).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Tab');
+    await expect(menu).toBeFocused();
+    if (process.env.COTIDAL_HEADER_CAPTURE) await page.screenshot({ path: `${process.env.COTIDAL_HEADER_CAPTURE}-${viewport.width}.png` });
+    await page.keyboard.press('Space');
+    await expect(header.getByRole('navigation', { name: a11y.mainNav })).toBeVisible();
+    const dropdown = (await header.getByRole('navigation', { name: a11y.mainNav }).boundingBox())!;
+    expect(dropdown.x + dropdown.width).toBeLessThanOrEqual(viewport.width);
+  });
+}
+
+test('Header: cold Map opens the app, How it works goes to the guide, and a drink back link opens that drink on the map', async ({ page, request }) => {
+  await page.goto('/');
+  const header = page.locator('header');
+  await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
+  await expect(header.getByRole('link', { name: 'Cotidal' })).toHaveAttribute('href', '/');
+  await header.locator('summary').click();
+  await expect(header.getByRole('link', { name: nav.signIn })).toHaveAttribute('href', '/sign-in');
+  await header.getByRole('link', { name: nav.map, exact: true }).click();
+  await expect(page).toHaveURL(/\/\?q=$/);
+  await expect(page.locator('#map-search')).toBeVisible();
+  await header.locator('summary').click();
+  await expect(header.getByRole('link', { name: nav.map, exact: true })).toHaveAttribute('aria-current', 'page');
+  await header.getByRole('link', { name: nav.howItWorks }).click();
+  await expect(page).toHaveURL(/\/\?about=1#how-it-works$/);
+  await expect(page.getByTestId('how-it-works')).toBeVisible();
+  await page.goto('/drinks/negroni');
+  await header.locator('summary').click();
+  await expect(header.getByRole('link', { name: account.neutral, exact: true })).toHaveAttribute('href', '/settings');
+  const guestSettings = await request.get('/settings', { maxRedirects: 0 });
+  expect(guestSettings.status()).toBe(303);
+  expect(guestSettings.headers()['location']).toBe('/sign-in');
+  await header.getByRole('link', { name: 'On the map' }).click();
+  await expect(page).toHaveURL(/\/\?drink=negroni$/);
+  await expect(page.getByRole('heading', { name: 'Negroni', exact: true })).toBeVisible();
+});
