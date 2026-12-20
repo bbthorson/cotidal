@@ -24,6 +24,7 @@ export function QuizCard({
   onShoal,
   onPoint,
   onDone,
+  resumeMenu,
   onSkip,
   onAnswered,
   saveAccountQuiz,
@@ -33,7 +34,8 @@ export function QuizCard({
   /** Once the first question is answered: from then a coordinate arriving from elsewhere no longer answers them. */
   onAnswered: () => void;
   onPoint: (point: { x: number; y: number } | null) => void;
-  onDone: (profile: UserProfile) => void;
+  onDone: (profile: UserProfile, pickFromMenu: boolean) => void;
+  resumeMenu: boolean;
   onSkip: () => void;
   saveAccountQuiz?: (profile: UserProfile, answers: ElicitationRecord) => void;
   saving?: boolean;
@@ -68,7 +70,9 @@ export function QuizCard({
       <Reveal
         x={point.x}
         y={point.y}
-        onContinue={() => onDone(finished)}
+        onContinue={() => onDone(finished, false)}
+        onMenu={() => onDone(finished, true)}
+        resumeMenu={resumeMenu}
         saving={saving}
         note={invalid ? reveal.answersNotSaved : undefined}
         onRetake={() => {

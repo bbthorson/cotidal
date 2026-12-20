@@ -37,7 +37,7 @@ export function MapScreen({
    * room for the front door's lede and one action, `quiz` for a question and
    * every plate, on the smallest phones, and the map shrinks to make it.
    */
-  rest?: 'standard' | 'tall' | 'quiz';
+  rest?: 'standard' | 'tall' | 'quiz' | 'menu';
   /**
    * The app bar (`AppBar.astro`), pinned to the top of the screen across mobile
    * and desktop. Optional only to the type checker: an Astro page passes it as

@@ -40,7 +40,7 @@ export function useMenuCapture(isMember: boolean, register: Register, setItems: 
     else setItems((prev) => mergeCapturedItems(prev, res, register));
   };
 
-  return { scanning, message, askSignIn: askSignIn && !isMember, fileInput, start, onFile };
+  return { scanning, message, requiresSignIn: !isMember, askSignIn: askSignIn && !isMember, fileInput, start, onFile };
 }
 
 export type MenuCapture = ReturnType<typeof useMenuCapture>;

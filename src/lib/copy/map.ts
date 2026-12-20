@@ -50,7 +50,14 @@ export const compass = {
    * connected to the bar.
    */
   atMenu: {
-    homeTitle: 'Have a menu?',
+    homeTitle: 'Pick from a menu',
+    resume: 'See picks from this menu',
+    bestMatch: 'Best match',
+    yourChoice: 'Your selection',
+    quizReason: (region: string) => `It sits in ${region}, ranked against the taste you’ve put on the chart.`,
+    noMatches: 'No drinks here match what we can rank. Try adding the names of any classics on the menu.',
+    noFilterMatches: 'No ranked drinks fit this filter. Clear it to see the full list.',
+    photoNeedsAccount: 'Photo scan needs sign-in',
     body: 'Add what they pour. Anything on the map is placed and ranked for you; anything else is kept, unplaced.',
     barLabel: 'Bar name (optional)',
     addLabel: 'A drink on their menu',
@@ -232,7 +239,7 @@ export function axisWords(axis: string): string {
 /** Your menu on Compass: the top pick and the drinks after it. */
 export const menu = {
   youAreIn: 'You are in',
-  coldBody: 'Answer them and this list ranks every drink for you, then learns from what you rate. Until then, search away.',
+  coldBody: 'Add your menu now. A few questions about your taste let us rank it, and your menu will be here when you finish.',
   empty: 'Nothing on the map fits these limits yet.',
 } as const;
 

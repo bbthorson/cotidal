@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { formatAxis } from '@/lib/map/coordinates';
-import { reveal } from '@/lib/copy';
+import { compass, reveal } from '@/lib/copy';
 
 interface RevealProps {
   x: number;
   y: number;
   onContinue: () => void;
+  onMenu: () => void;
+  resumeMenu: boolean;
   onRetake: () => void;
   saving?: boolean;
   note?: string;
@@ -18,7 +20,7 @@ interface RevealProps {
  * (`PalateMap`'s `you`, drawn by `Questions.tsx`) — the warm secret read
  * differently from the paper instrument around it.
  */
-export function Reveal({ x, y, onContinue, onRetake, saving, note }: RevealProps) {
+export function Reveal({ x, y, onContinue, onMenu, resumeMenu, onRetake, saving, note }: RevealProps) {
   const region = quadrantFor(x, y);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -44,9 +46,14 @@ export function Reveal({ x, y, onContinue, onRetake, saving, note }: RevealProps
 
       {note && <p role="alert" className="mt-3 text-meta">{note}</p>}
       <div className="flex flex-col items-center gap-2 pt-6">
-        <button type="button" onClick={onContinue} className="btn btn-reveal btn-lg w-full">
-          {reveal.continue}
+        <button type="button" onClick={onMenu} className="btn btn-reveal btn-lg w-full">
+          {resumeMenu ? compass.atMenu.resume : compass.atMenu.homeTitle}
         </button>
+        {!resumeMenu && (
+          <button type="button" onClick={onContinue} className="link-caps flex min-h-11 items-center px-2 text-reveal-foreground focus-ring-reveal">
+            {reveal.continue}
+          </button>
+        )}
         <button
           type="button"
           onClick={onRetake}

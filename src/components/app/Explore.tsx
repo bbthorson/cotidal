@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compare as compareCopy, explore, mapPage, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compass, compare as compareCopy, explore, mapPage, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -115,7 +115,7 @@ function ExploreContent({
     ground: e.ground,
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
-    venueOpen: !!e.venue,
+    venueOpen: !quiz.open && !!e.venue,
     rankedDrinks: e.ranked.map((r) => r.drink),
     searchFocus: e.searchFocus,
     searchShown: e.searchShown,
@@ -142,6 +142,8 @@ function ExploreContent({
     }
   };
 
+  const startMenu = () => e.openBar({ name: null });
+
   let content: ReactNode;
   switch (mode.kind) {
     case 'quiz':
@@ -152,8 +154,10 @@ function ExploreContent({
           onAnswered={quiz.markAnswered}
           saveAccountQuiz={member ? e.quizSave.submit : undefined}
           saving={e.quizSave.saving}
-          onDone={(finished) => {
+          resumeMenu={!!e.venue}
+          onDone={(finished, pickFromMenu) => {
             if (!member) e.setProfile(finished);
+            if (pickFromMenu && !e.venue) startMenu();
             quiz.closeQuiz();
           }}
           onSkip={quiz.closeQuiz}
@@ -230,6 +234,7 @@ function ExploreContent({
           reasonFor={e.reasonFor}
           tableMembers={overlays.tableMembers}
           overlays={overlays}
+          onQuiz={quiz.openQuiz}
           onBack={() => {
             e.leaveBar();
             e.setQuery('');
@@ -280,6 +285,7 @@ function ExploreContent({
       content = (
         <ColdState
           onQuiz={quiz.openQuiz}
+          onMenu={startMenu}
           onSignIn={openSignIn}
           onGuest={() => {
             e.setProfile(neutralProfile);
@@ -360,7 +366,7 @@ function ExploreContent({
       mapBar={filterBar}
       label={explore.cardLabel}
       tone={reveal || quiz.point ? 'reveal' : 'card'}
-      rest={quiz.open ? 'quiz' : 'standard'}
+      rest={quiz.open ? 'quiz' : mode.kind === 'venue' ? 'menu' : 'standard'}
       cardRef={card}
       bodyRef={body}
       map={
@@ -396,10 +402,15 @@ function ExploreContent({
       {/* The search sits at the top of the card, except during the questions, rating or a reveal. */}
       {mode.kind !== 'quiz' && mode.kind !== 'rate' && !reveal && (
         <div className="pt-3">
+          {mode.kind === 'home' && (
+            <button type="button" onClick={startMenu} className="btn btn-primary mb-3 w-full">
+              {compass.atMenu.homeTitle}
+            </button>
+          )}
           <SearchBox e={e} />
           {mode.kind === 'home' && (
             <>
-              <button type="button" onClick={() => e.rate.open()} className="btn btn-primary mt-3 hidden w-full lg:flex">
+              <button type="button" onClick={() => e.rate.open()} className="btn btn-outline mt-3 hidden w-full lg:flex">
                 {mapPage.rateDrink}
               </button>
               <WaitingPick

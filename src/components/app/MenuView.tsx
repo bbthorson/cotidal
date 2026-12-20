@@ -1,7 +1,8 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useId, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { MenuItem, RankedDrink } from '@/lib/drinks/menu-rank';
 import type { RisenDrink } from '@/lib/drinks/open-bar';
 import { chart, compass, explore, menu, overlays as overlayCopy, venuePage } from '@/lib/copy';
+import { quadrantFor } from '@/lib/map/coordinates';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DrinkType, TableMember } from '@/lib/palate/overlays';
@@ -40,6 +41,7 @@ export function MenuView({
   tableMembers,
   overlays,
   onBack,
+  onQuiz,
   onPick,
 }: {
   venue: Venue;
@@ -67,8 +69,10 @@ export function MenuView({
   /** Companion controls for the quiet bottom trigger when no companions are active yet. */
   overlays?: Pick<OverlaysState, 'companions' | 'addCompanion' | 'loading' | 'error' | 'clearError'>;
   onBack: () => void;
+  onQuiz: () => void;
   onPick: (drinkName: string) => void;
 }) {
+  const resultId = useId();
   const [choice, setChoice] = useState<string | null>(null);
   const capture = useMenuCapture(isMember, register, setItems);
 
@@ -87,117 +91,126 @@ export function MenuView({
       }),
     [venue.name, venue.osmId, typedBar, items, ranked, ratings, drinkType, tableMembers, reasonFor]
   );
-  const chosen = choice ?? view.displayRanked[0]?.name;
+  const best = view.rankedEntries[0];
+  const chosen = view.rankedEntries.find((entry) => entry.name === choice) ?? best;
+  const chosenDrink = view.displayRanked.find((drink) => drink.name === chosen?.name);
+  const answer = !chosen ? null : view.isGroup && tableMembers
+    ? overlayCopy.groupMenuNote(tableMembers.length)
+    : chosen.note === chart.reason([]) && chosenDrink
+      ? compass.atMenu.quizReason(quadrantFor(chosenDrink.x, chosenDrink.y).name)
+      : chosen.note;
 
   return (
     <div className="pb-6 motion-safe:animate-in motion-safe:fade-in">
       <button type="button" onClick={onBack} className="link-caps mb-2 flex min-h-11 items-center text-muted-foreground hover:text-foreground">
         &larr; {explore.backToStart}
       </button>
-      <ScreenHeader
-        title={venue.name ?? compass.atMenu.homeTitle}
-        lede={compass.atMenu.body}
-      />
+      {chosen && (
+        <section id={resultId} className="mb-5 scroll-mt-16" data-testid="menu-recommendation">
+          {venue.name && <h1 className="mb-2 font-serif text-ui font-bold">{venue.name}</h1>}
+          <SectionTitle>
+            {view.bar ? compass.atMenu.rankedAt(view.bar) : compass.atMenu.rankedHome}
+          </SectionTitle>
+          <div className="mt-3 border border-foreground bg-background px-4 py-3 shadow-mcm">
+            <p className="label-caps text-primary">{chosen === best ? compass.atMenu.bestMatch : compass.atMenu.yourChoice}</p>
+            <h3 className="mt-1 font-serif text-title leading-tight">{titleOf(register, chosen.name)}</h3>
+            <p className="mt-2 text-ui text-foreground">{answer}</p>
+            <button type="button" onClick={() => onPick(chosen.name)} className="btn btn-primary mt-4 w-full">
+              {chart.pickThis}
+            </button>
+          </div>
+          <RankedList
+            drinks={view.rankedEntries}
+            name={(n) => titleOf(register, n)}
+            selected={chosen.name}
+            onChoose={setChoice}
+          />
+        </section>
+      )}
+      {!chosen && <ScreenHeader title={venue.name ?? compass.atMenu.homeTitle} lede={compass.atMenu.body} />}
       {view.placeHref && (
-        <a
-          href={view.placeHref}
-          className="link-caps mt-2 inline-block text-secondary hover:underline hover:underline-offset-4"
-        >
+        <a href={view.placeHref} className="link-caps mt-2 inline-block text-secondary hover:underline hover:underline-offset-4">
           {venuePage.placePageLabel} &rarr;
         </a>
       )}
+      {barFeedback && (
+        <div data-testid="bar-reranked" className="mb-4">
+          <Notice tone="status">
+            {barFeedback.risen
+              ? compass.atMenu.drinkRose(titleOf(register, barFeedback.risen.name), barFeedback.risen.rank)
+              : compass.atMenu.reranked}
+          </Notice>
+        </div>
+      )}
 
-      {!profile ? (
-        // Without a coordinate there is nothing to rank against: say what it needs.
+      {profile && !chosen && items.length > 0 && (
+        <p className="mt-3 text-ui" role="status">
+          {view.displayRanked.length === 0 && ranked.length > 0 ? compass.atMenu.noFilterMatches : compass.atMenu.noMatches}
+        </p>
+      )}
+      <MenuLines items={items} register={register} profile={profile} onRemove={(item) => setItems((prev) => prev.filter((i) => i !== item))} />
+      <div className="mt-4">
+        {venue.name === null && (
+          <label className="mb-4 flex flex-col gap-1.5">
+            <span className="label-caps">{compass.atMenu.barLabel}</span>
+            <input
+              value={typedBar}
+              onChange={(e) => setTypedBar(e.target.value)}
+              maxLength={200}
+              autoComplete="off"
+              className="field min-h-11"
+            />
+          </label>
+        )}
+        <MenuEntry
+          register={register}
+          capture={capture}
+          signInEnabled={signInEnabled}
+          onSignIn={onSignIn}
+          onAddLine={(line) => setItems((prev) => appendBarLine(prev, line, register))}
+          onAddLines={(text) => setItems((prev) => appendBarLines(prev, text, register))}
+        />
+      </div>
+      {!profile && (
         <Empty
           action={
-            <a href={questionsHref} className="btn btn-primary w-full px-6">
+            <a href={questionsHref} onClick={(event) => { event.preventDefault(); onQuiz(); }} className="btn btn-primary w-full px-6">
               {compass.findYours}
             </a>
           }
         >
           {menu.coldBody}
         </Empty>
-      ) : (
-        <>
-          {barFeedback && (
-            <div data-testid="bar-reranked" className="mb-4">
-              <Notice tone="status">
-                {barFeedback.risen
-                  ? compass.atMenu.drinkRose(titleOf(register, barFeedback.risen.name), barFeedback.risen.rank)
-                  : compass.atMenu.reranked}
-              </Notice>
-            </div>
-          )}
-
-          {venue.name === null && (
-            <label className="mb-4 flex flex-col gap-1.5">
-              <span className="label-caps">{compass.atMenu.barLabel}</span>
-              <input
-                value={typedBar}
-                onChange={(e) => setTypedBar(e.target.value)}
-                maxLength={200}
-                autoComplete="off"
-                className="field min-h-11"
-              />
-            </label>
-          )}
-
-          <MenuEntry
-            register={register}
-            capture={capture}
-            signInEnabled={signInEnabled}
-            onSignIn={onSignIn}
-            onAddLine={(line) => setItems((prev) => appendBarLine(prev, line, register))}
-            onAddLines={(text) => setItems((prev) => appendBarLines(prev, text, register))}
+      )}
+      {chosen && (
+        <a href={`#${resultId}`} className="link-caps flex min-h-11 items-center text-secondary hover:underline">
+          {compass.atMenu.resume}
+        </a>
+      )}
+      {view.footprint.placedCount >= 2 && (
+        <section className="mt-6" data-testid="bar-footprint">
+          <SectionTitle
+            aside={
+              view.footprint.blindSpots.length > 0
+                ? overlayCopy.footprintBlindSpots(view.footprint.blindSpots.map((b) => b.name))
+                : overlayCopy.footprintBalanced
+            }
+          >
+            {overlayCopy.footprintTitle}
+          </SectionTitle>
+          <Readout
+            className="border-t-0"
+            cells={view.footprint.coverage
+              .filter((c) => c.count > 0)
+              .map((c) => ({ label: c.name, value: `${c.count} (${c.percent}%)`, figure: true }))}
           />
+        </section>
+      )}
 
-          <MenuLines items={items} register={register} profile={profile} onRemove={(item) => setItems((prev) => prev.filter((i) => i !== item))} />
-
-          {view.footprint.placedCount >= 2 && (
-            <section className="mt-6" data-testid="bar-footprint">
-              <SectionTitle
-                aside={
-                  view.footprint.blindSpots.length > 0
-                    ? overlayCopy.footprintBlindSpots(view.footprint.blindSpots.map((b) => b.name))
-                    : overlayCopy.footprintBalanced
-                }
-              >
-                {overlayCopy.footprintTitle}
-              </SectionTitle>
-              <Readout
-                className="border-t-0"
-                cells={view.footprint.coverage
-                  .filter((c) => c.count > 0)
-                  .map((c) => ({ label: c.name, value: `${c.count} (${c.percent}%)`, figure: true }))}
-              />
-            </section>
-          )}
-
-          {view.rankedEntries.length > 0 && (
-            <section className="mt-6">
-              <SectionTitle aside={view.isGroup && tableMembers ? overlayCopy.groupMenuNote(tableMembers.length) : undefined}>
-                {view.bar ? compass.atMenu.rankedAt(view.bar) : compass.atMenu.rankedHome}
-              </SectionTitle>
-              <p className="mt-2 text-meta text-muted-foreground">{compass.atMenu.rankedBody}</p>
-              <RankedList
-                drinks={view.rankedEntries}
-                name={(n) => titleOf(register, n)}
-                selected={chosen}
-                onChoose={setChoice}
-              />
-              <button type="button" onClick={() => chosen && onPick(chosen)} className="btn btn-primary mt-6 w-full">
-                {chart.pickThis}
-              </button>
-            </section>
-          )}
-
-          {overlays && overlays.companions.length === 0 && (
-            <div className="mt-6 border-t border-border pt-2">
-              <WithSomeoneFooter overlays={overlays} />
-            </div>
-          )}
-        </>
+      {overlays && overlays.companions.length === 0 && (
+        <div className="mt-6 border-t border-border pt-2">
+          <WithSomeoneFooter overlays={overlays} />
+        </div>
       )}
     </div>
   );

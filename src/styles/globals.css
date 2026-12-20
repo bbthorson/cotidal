@@ -416,6 +416,15 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     .map-screen[data-rest='tall'] .map-workspace > .map-region {
       height: min(100vw, calc(100svh - 24rem));
     }
+    /* The menu is a decision first; the chart follows the card on a phone. */
+    .map-screen[data-rest='menu'] .map-workspace > .map-card {
+      order: -1;
+      min-height: auto;
+    }
+    .map-screen[data-rest='menu'] .map-workspace > .map-region {
+      position: static;
+      height: clamp(14rem, 67vw, 22rem);
+    }
     /* The questions: focus mode hides the top bar, so the map docks at top: 0 and gives way for every plate. */
     .map-screen[data-rest='quiz'] .map-workspace > .map-region {
       top: 0;

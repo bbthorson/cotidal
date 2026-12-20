@@ -28,7 +28,7 @@ export const quiz = {
 /** The reveal: the one screen where the product says who you are. */
 export const reveal = {
   eyebrow: 'Your coordinate lands in',
-  continue: 'See your menu',
+  continue: 'See my taste map',
   retake: 'Not you? Retake the questions',
   saving: 'Saving your quiz to your account…',
   saved: 'Quiz saved to your account.',
