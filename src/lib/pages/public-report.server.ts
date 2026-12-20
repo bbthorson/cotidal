@@ -4,7 +4,7 @@ import { workersEnv } from '../runtime';
 export function publicReportHref(destination: unknown, origin: string, publicPath: string): string | null {
   if (typeof destination !== 'string' || !/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(destination)) return null;
   const target = new URL(publicPath, origin);
-  if (target.origin !== origin || !/^\/(p|v)\/[^/]+$/.test(target.pathname)) return null;
+  if (target.origin !== origin || !/^\/(p|v|drinks)\/[^/]+\/?$/.test(target.pathname)) return null;
   // Never send comparison, signed-in state, bar-space content, or the incoming referrer.
   const params = new URLSearchParams({ subject: 'Cotidal public content report', body: `${target.origin}${target.pathname}\n\n` });
   return `mailto:${destination}?${params.toString().replace(/\+/g, '%20')}`;
