@@ -404,6 +404,7 @@ function ExploreContent({
               </button>
               <WaitingPick
                 displayName={e.name}
+                isMember={e.isMember}
                 version={e.pickVersion}
                 submitting={ratePour.submitting}
                 error={ratePour.error}

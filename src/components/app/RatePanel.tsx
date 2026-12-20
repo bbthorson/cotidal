@@ -85,7 +85,7 @@ export function RatePanel({
         suggestionsLabel={pour.nearLabel}
         labelFor={(name) => titleOf(register, name)}
         initialDrink={request.drink ?? r.nearest[0]}
-        draft={r.draft}
+        draft={request.draft ?? r.draft}
         venue={r.venue}
         onVenueChange={r.setVenue}
         recentVenues={r.recentVenues}
