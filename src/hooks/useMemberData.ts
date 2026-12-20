@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { PourRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
-import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate } from '@/lib/api-client';
+import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate, type AccountReadIssue } from '@/lib/api-client';
 import { clearGuestPours, clearProfile, loadGuestPours, loadLastQuiz, loadPendingAccountQuiz, loadProfile, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
 import { pourRecordToLogOptions } from '@/lib/pours/pour-entry';
 import { quizStart, type TrackStart } from '@/lib/palate/track';
@@ -28,6 +28,9 @@ export function useMemberData(did: string | null) {
   const [deviceQuiz, setDeviceQuiz] = useState<ElicitationRecord | null>(null);
   const [accountQuiz, setAccountQuiz] = useState<ElicitationRecord | null>(null);
   const quizWrites = useRef(0);
+  const [accountIssue, setAccountIssue] = useState<AccountReadIssue | null>(null);
+  const [retryRead, setRetryRead] = useState(0);
+  const retryAccountRead = useCallback(() => setRetryRead((n) => n + 1), []);
   const quizSaved = useCallback((quiz: PendingAccountQuiz) => {
     quizWrites.current++;
     setAccountQuiz(quiz.answers);
@@ -44,6 +47,7 @@ export function useMemberData(did: string | null) {
   useEffect(() => {
     setDeviceQuiz(loadLastQuiz());
     if (!did) {
+      setAccountIssue(null);
       setPours(loadGuestPours());
       return;
     }
@@ -51,9 +55,16 @@ export function useMemberData(did: string | null) {
     let cancelled = false;
     const version = quizWrites.current;
     const recoveringQuiz = loadPendingAccountQuiz(did);
-    if (!recoveringQuiz) void flushPendingElicitation();
     void getMemberSnapshot(50).then(async (snapshot) => {
       if (cancelled) return;
+      if (!('pours' in snapshot)) {
+        setAccountIssue(snapshot.status);
+        return;
+      }
+      setAccountIssue(null);
+      // An unreadable account must never be treated as an empty account that
+      // needs the browser's guest records migrated into it.
+      if (!recoveringQuiz) void flushPendingElicitation();
       if (quizWrites.current === version) {
         setAccountQuiz(snapshot.quiz);
         if (snapshot.profile) {
@@ -85,7 +96,11 @@ export function useMemberData(did: string | null) {
             setProfileState(latestProfile);
             saveProfile(latestProfile, did);
           }
-          setPours(await getConnectedPours(50));
+          const ledger = await getConnectedPours(50);
+          if (!cancelled) {
+            if ('pours' in ledger) setPours(ledger.pours);
+            else setAccountIssue(ledger.status);
+          }
         }
         return;
       }
@@ -96,7 +111,7 @@ export function useMemberData(did: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [did]);
+  }, [did, retryRead]);
 
   /** A new coordinate (after a pour or quiz): shown now, and kept on this device. */
   const setProfile = useCallback((next: UserProfile) => {
@@ -117,12 +132,9 @@ export function useMemberData(did: string | null) {
       setPours(loadGuestPours());
       return;
     }
-    try {
-      setPours(await getConnectedPours(50));
-    } catch (e) {
-      console.error('Failed to load pours:', e);
-      setPours([]);
-    }
+    const ledger = await getConnectedPours(50);
+    if ('pours' in ledger) setPours(ledger.pours);
+    else setAccountIssue(ledger.status);
   }, [did]);
 
   const start: TrackStart | null = useMemo(() => {
@@ -130,5 +142,5 @@ export function useMemberData(did: string | null) {
     return quiz ? quizStart(quiz) : null;
   }, [accountQuiz, deviceQuiz, quizSave.pending]);
 
-  return { profile: quizSave.pending?.profile ?? profile, setProfile, forgetProfile, pours, start, reload, quizSave };
+  return { profile: quizSave.pending?.profile ?? profile, setProfile, forgetProfile, pours, start, reload, quizSave, accountIssue, retryAccountRead };
 }

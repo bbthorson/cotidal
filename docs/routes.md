@@ -119,3 +119,23 @@ The roadmap is in `AGENTS.md`. Why its order:
 
 Every model route is already gated, metered and has a fallback
 (`docs/generation.md`), which had to be true before any route was promoted.
+
+## Account API responses
+
+`GET /api/me` loads the member's map, latest quiz and recent pours in one
+request. `GET /api/me/pours` refreshes only the ledger. Both responses are
+private and never cached by intermediaries:
+
+| HTTP | `status` | What it means |
+|---|---|---|
+| 200 | `ok` | The read succeeded and returned account data. |
+| 200 | `empty` | The read succeeded; the requested account data is absent. |
+| 401 | `signed-out` | There is no verified browser session. |
+| 503 | `unavailable` | The session couldn't be restored, or a required account read failed. This isn't evidence that the account is empty. |
+
+The map keeps its last device copy on failure and does not migrate guest
+drafts or pours into an account until it can read the account successfully.
+The `cotidal.account_api` event records a fixed route name, outcome, HTTP
+status and optional failing section, for these reads and member writes. It
+does not include identifiers, request URLs or bodies, cookies, or upstream
+error contents. No logging sink or deployment setting is changed here.

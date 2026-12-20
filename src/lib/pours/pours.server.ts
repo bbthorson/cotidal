@@ -278,8 +278,7 @@ export async function logPour(
       const palate = palateAfterPour(prior, pour);
       await store.writePalate(palate);
       return { ok: true, uri: written.uri, profile: profileFromPalate(palate) };
-    } catch (e) {
-      console.error('Failed to share a pour with a bar:', e);
+    } catch {
       return { ok: false, status: 500, error: apiErrors.logFailed };
     }
   }
@@ -299,9 +298,8 @@ export async function logPour(
           await store.share(pourPostText(pour), new URL(publicMapPath(store.did), context.appUrl).toString());
           crosspost = 'posted';
         }
-      } catch (e) {
+      } catch {
         crosspost = 'failed';
-        console.error('Failed to crosspost to feed:', e);
       }
     }
 
@@ -311,8 +309,7 @@ export async function logPour(
       profile: profileFromPalate(palate),
       ...(crosspost ? { crosspost } : {}),
     };
-  } catch (e) {
-    console.error('Failed to log drink feedback:', e);
+  } catch {
     return { ok: false, status: 500, error: apiErrors.logFailed };
   }
 }

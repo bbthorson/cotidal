@@ -4,7 +4,7 @@ import { POST as palate } from '@/pages/api/me/palate';
 import { POST as elicitation } from '@/pages/api/me/elicitation';
 import { publishPalateProfile, publishElicitation } from '@/lib/atproto/publish';
 
-vi.mock('@/lib/atproto/session', () => ({ oauthSession: vi.fn(async () => ({ did: 'did:plc:other' })) }));
+vi.mock('@/lib/atproto/auth', () => ({ getAuth: vi.fn(async () => ({ getOAuthSession: async () => ({ did: 'did:plc:other' }) })) }));
 vi.mock('@/lib/atproto/publish', () => ({ publishPalateProfile: vi.fn(), publishElicitation: vi.fn() }));
 
 it('rejects an account switch before either quiz write touches the repo', async () => {

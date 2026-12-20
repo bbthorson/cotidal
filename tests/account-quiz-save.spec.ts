@@ -11,7 +11,7 @@ async function fixture(page: Page) {
   let permitAnswers = false;
   let permitPalate = true;
   const submissions: { path: string; did: string | undefined; id: string | undefined }[] = [];
-  await page.route('**/api/me?*', route => route.fulfill({json: { profile: prior, pours: [], quiz: null }}));
+  await page.route('**/api/me?*', route => route.fulfill({json: { status: 'ok', profile: prior, pours: [], quiz: null }}));
   await page.route(/\/api\/me\/(palate|elicitation)$/, async route => {
     const path = new URL(route.request().url()).pathname;
     const headers = route.request().headers();

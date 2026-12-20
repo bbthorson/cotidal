@@ -52,30 +52,26 @@ export async function explainDrinkMatch(drinkName: string, userProfile: unknown)
   }
 }
 
-/** A signed-in member's palate, recent pours, and latest quiz in one request. */
-export async function getMemberSnapshot(limit = 50): Promise<MemberSnapshot> {
+export type AccountReadIssue = 'signed-out' | 'unavailable';
+type AccountRead<T> = ({ status: 'ok' | 'empty' } & T) | { status: AccountReadIssue };
+
+async function readAccount<T extends { pours: PourRecord[] }>(url: string, complete: (data: T) => boolean): Promise<AccountRead<T>> {
   try {
-    const res = await fetch(`/api/me?limit=${limit}`);
+    const res = await fetch(url);
     const data = await res.json();
-    return {
-      profile: data.profile ?? null,
-      pours: Array.isArray(data.pours) ? data.pours : [],
-      quiz: data.quiz ?? null,
-    };
+    if (res.status === 401 && data?.status === 'signed-out') return { status: 'signed-out' };
+    if (res.ok && (data?.status === 'ok' || data?.status === 'empty') && Array.isArray(data.pours) && complete(data)) return data;
   } catch {
-    return { profile: null, pours: [], quiz: null };
+    // Network and malformed replies aren't empty accounts.
   }
+  return { status: 'unavailable' };
 }
 
-export async function getConnectedPours(limit = 50): Promise<PourRecord[]> {
-  try {
-    const res = await fetch(`/api/me/pours?limit=${limit}`);
-    const data = await res.json();
-    return Array.isArray(data.pours) ? data.pours : [];
-  } catch {
-    return [];
-  }
-}
+/** A signed-in member's palate, recent pours, and latest quiz in one request. */
+export const getMemberSnapshot = (limit = 50) => readAccount<MemberSnapshot>(`/api/me?limit=${limit}`, (data) =>
+  'profile' in data && 'quiz' in data);
+
+export const getConnectedPours = (limit = 50) => readAccount<{ pours: PourRecord[] }>(`/api/me/pours?limit=${limit}`, () => true);
 
 export async function publishPalate(profile: UserProfile, did?: string): Promise<{ success: boolean; uri?: string; error?: string }> {
   try {

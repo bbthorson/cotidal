@@ -1,43 +1,26 @@
 import type { APIRoute } from 'astro';
 import { getLatestElicitation, getPalateProfile, getPours } from '@/lib/atproto/publish';
-import { oauthSession } from '@/lib/atproto/session';
+import { apiErrors } from '@/lib/copy';
 import { profileFromPalate } from '@/lib/palate/profile';
-import { json } from './_shared';
+import { accountLimit, accountReadFailed, accountSession, respond } from './_shared';
 
-/**
- * A signed-in member's initial state for `/`: palate, recent pours, and
- * latest quiz in one OAuth session restore rather than three parallel ones.
- */
+const route = 'GET /api/me';
+
+/** One restore for the map's initial palate, ledger and latest quiz. */
 export const GET: APIRoute = async ({ request, url }) => {
-  const session = await oauthSession(request);
-  const headers = { 'Cache-Control': 'private, no-store' };
-  if (!session) return json({ profile: null, pours: [], quiz: null }, 200, headers);
+  const auth = await accountSession(request);
+  if (auth.kind === 'signed-out') return respond(route, 'signed-out', 401, { status: 'signed-out', error: apiErrors.notConnected }, ['session']);
+  if (auth.kind !== 'ready') return accountReadFailed(route, ['session']);
 
-  const rawLimit = Number(url.searchParams.get('limit'));
-  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, Math.floor(rawLimit)) : 50;
-
-  const [palate, pours, quiz] = await Promise.all([
-    getPalateProfile(session).catch((e) => {
-      console.error('Failed to get connected palate:', e);
-      return null;
-    }),
-    getPours(session, limit).catch((e) => {
-      console.error('Failed to get connected pours:', e);
-      return [];
-    }),
-    getLatestElicitation(session).catch((e) => {
-      console.error('Failed to get connected quiz:', e);
-      return null;
-    }),
-  ]);
-
-  return json(
-    {
-      profile: palate ? profileFromPalate(palate) : null,
-      pours,
-      quiz,
-    },
-    200,
-    headers
-  );
+  const reads = await Promise.allSettled([
+    getPalateProfile(auth.session, true), getPours(auth.session, accountLimit(url), true), getLatestElicitation(auth.session, true),
+  ] as const);
+  const [palate, pours, quiz] = reads;
+  if (palate.status === 'rejected' || pours.status === 'rejected' || quiz.status === 'rejected') {
+    const stages = (['palate', 'pours', 'quiz'] as const).filter((_, i) => reads[i].status === 'rejected');
+    return accountReadFailed(route, stages);
+  }
+  const profile = palate.value ? profileFromPalate(palate.value) : null;
+  const status = !profile && !pours.value.length && !quiz.value ? 'empty' : 'ok';
+  return respond(route, status, 200, { status, profile, pours: pours.value, quiz: quiz.value });
 };
