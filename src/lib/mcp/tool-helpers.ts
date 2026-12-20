@@ -9,7 +9,8 @@ import { titleOf, type Register } from '../drinks/register';
 import { publicMapPath } from '../atproto/paths';
 import type { PublicPalateResult } from '../atproto/public-read';
 import type { PublicVenueResult } from '../atproto/venue-read';
-import { wayTo } from '../drinks/search';
+import { drinkOf, wayTo } from '../drinks/search';
+import type { MinimalDrinkLog } from '../palate/scoring';
 import type { LogDrinkOptions } from '../api-client';
 import type { PourRecord } from '../atproto/records';
 import type { LogPourResult } from '../pours/pours.server';
@@ -86,6 +87,8 @@ export interface Person {
   point: MapPoint;
   terrain: Terrain;
   rated: Map<string, number>;
+  /** Public drink identities and ratings only, most recent first. */
+  menuLogs: MinimalDrinkLog[];
   summary: PalateSummary;
 }
 
@@ -150,6 +153,7 @@ export async function palateOf(input: string, ctx: ToolContext): Promise<ToolRes
       point: { x: palate.x, y: palate.y, aversions: palate.aversions },
       terrain,
       rated: ratingsOf(pours),
+      menuLogs: pours.map((p) => ({ drinkName: drinkOf(p.drink)?.name ?? p.drink.name, hedonicScale: p.rating.hedonic })),
       summary: {
         handle: actor.handle,
         did: actor.did,

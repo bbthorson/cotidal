@@ -18,7 +18,8 @@ export interface MinimalDrinkLog {
   drinkName: string;
   location?: string;
   hedonicScale: number;
-  createdAt: string;
+  /** Public menu input may only have the source's most-recent-first order. */
+  createdAt?: string;
 }
 
 /**
@@ -99,7 +100,7 @@ export const relevanceOf = (
 
   const drinkLogs = historyLogs
     .filter((log) => log.drinkName.toLowerCase() === drink.name.toLowerCase())
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    .sort((a, b) => a.createdAt && b.createdAt ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() : 0);
   const latest = drinkLogs[0]?.hedonicScale;
 
   // A good pour of it at this bar, 0–10.

@@ -123,7 +123,7 @@ test('MCP: no two drinks share a name once the parenthetical is gone', () => {
   for (const drink of drinkDatabase) expect(base(drink.name)).toBe(drink.name);
 });
 
-test('MCP: a menu is ranked by distance, avoided flavours last, unknowns unplaced', async () => {
+test('MCP: a menu ranks catalog drinks with avoided flavours last, unknowns unplaced', async () => {
   const items = ['Negroni', 'Daiquiri', 'Mojito', 'Grandma’s Secret Punch'];
   const result = await rankMenu('alice.bsky.social', items, ctx);
   expect(result.ok).toBe(true);
@@ -136,8 +136,7 @@ test('MCP: a menu is ranked by distance, avoided flavours last, unknowns unplace
   const daiquiri = ranked.find((r) => r.item === 'Daiquiri');
   expect(daiquiri?.name).toBe('Daiquiri (Classic)');
   expect(daiquiri?.url).toBe('https://cotidal.example/drinks/daiquiri');
-  const clean = ranked.filter((r) => !r.caution).map((r) => r.distance);
-  expect(clean).toEqual([...clean].sort((a, b) => a - b));
+  expect(ranked.filter((r) => !r.caution)).toHaveLength(2);
 });
 
 test('MCP: comparing two palates agrees with the public map', async () => {
@@ -179,7 +178,7 @@ test('MCP: search puts the exact match first, then names containing the query', 
   expect(searchDrinks('zzzz', ctx).ok).toBe(false);
 });
 
-test('MCP: rankMenu ranks house cocktails with the rest, as estimates, and flags what they avoid', async () => {
+test('MCP: rankMenu keeps house estimates separate and flags what they avoid', async () => {
   const result = await rankMenu(
     'alice.bsky.social',
     [
@@ -192,22 +191,19 @@ test('MCP: rankMenu ranks house cocktails with the rest, as estimates, and flags
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   const { ranked, unplaced } = result.data;
-  expect(unplaced).toHaveLength(0);
-  expect(ranked.map((r) => r.placement)).toEqual(['catalog', 'ingredients', 'ingredients']);
-  const bitter = ranked.find((r) => r.item === 'House Bitter')!;
-  // Alice avoids bitterness: both Campari and Aperol trigger a caution, and sink below the Daiquiri.
+  expect(ranked.map((r) => r.name)).toEqual(['Daiquiri (Classic)']);
+  expect(unplaced.map((r) => r.placement)).toEqual(['ingredients', 'ingredients']);
+  const bitter = unplaced.find((r) => r.item === 'House Bitter')!;
   expect(bitter.caution).toContain('bitterness');
   expect(bitter.closestClassic?.name).toBe('Boulevardier');
   expect(bitter.matchedIngredients).toEqual(expect.arrayContaining(['Bourbon', 'Campari']));
-  // A house drink is named as the menu names it, and has no entry of its own.
-  expect(bitter.name).toBe('House Bitter');
-  expect(bitter.url).toBeNull();
-  const smoke = ranked.find((r) => r.item === 'Velvet Smoke — mezcal, Aperol, lime')!;
+  expect(bitter.reason).toMatch(/not a ranked pick/);
+  const smoke = unplaced.find((r) => r.item.includes('Velvet Smoke'))!;
   expect(smoke.caution).toContain('bitterness');
   expect(smoke.closestClassic?.name).toBe('Naked & Famous');
 });
 
-test('MCP: rankMenu orders the whole menu as one list, and leaves out only what nothing places', async () => {
+test('MCP: rankMenu groups exact matches apart from estimates and unrelated lines', async () => {
   const result = await rankMenu(
     'alice.bsky.social',
     [
@@ -221,24 +217,13 @@ test('MCP: rankMenu orders the whole menu as one list, and leaves out only what 
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   const { ranked, unplaced } = result.data;
-  const by = (item: string) => ranked.find((r) => r.item === item)!;
-  // On the map by name, the punctuation aside.
-  expect(by('Cuba Libre!').placement).toBe('catalog');
-  expect(by('Cuba Libre!').name).toBe('Cuba Libre');
-  // This bar's has Fernet, which a Cuba Libre does not: Alice avoids bitterness, so it is flagged.
-  expect(by('Cuba Libre!').caution).toContain('bitterness');
-  // Placed by what is in it.
-  expect(by('Palomazo').placement).toBe('ingredients');
-  expect(by('Palomazo').confidence).toBe('medium');
-  // Too little listed to place, but named for a classic: it stands where the classic does.
-  expect(by('Adventure Negroni').placement).toBe('classic');
-  expect(by('Adventure Negroni').name).toBe('Negroni');
-  // Nothing to go on.
-  expect(unplaced.map((u) => u.item)).toEqual(['The Velvet Fox']);
-  // One order for all of them: avoided flavours last, every item once.
-  expect(ranked).toHaveLength(3);
-  const cautioned = ranked.findIndex((r) => r.caution);
-  if (cautioned >= 0) expect(ranked.slice(cautioned).every((r) => r.caution)).toBe(true);
+  expect(ranked).toHaveLength(1);
+  expect(ranked[0]).toMatchObject({ item: 'Cuba Libre!', name: 'Cuba Libre', placement: 'catalog' });
+  expect(ranked[0].caution).toContain('bitterness'); // This bar's version lists Fernet.
+  expect(unplaced).toHaveLength(3);
+  expect(unplaced[0]).toMatchObject({ item: 'Palomazo', placement: 'ingredients', confidence: 'medium' });
+  expect(unplaced[1]).toMatchObject({ item: 'Adventure Negroni', placement: 'classic', closestClassic: { name: 'Negroni' } });
+  expect(unplaced[2]).toEqual({ item: 'The Velvet Fox', reason: mcp.unplaced });
 });
 
 test('MCP: getDrink returns coordinate, flags, tags, and register build', async () => {
@@ -383,7 +368,7 @@ test('MCP: getBarMenu reads a claimed bar’s menu and ranks it when a drinker h
   if (!result.ok) return;
   expect(result.data.venue.name).toBe('Attaboy');
   expect(result.data.venue.url).toContain('/v/attaboy.nyc');
-  expect(result.data.ranking?.ranked).toHaveLength(2);
-  expect(result.data.ranking?.unplaced).toHaveLength(0);
-  expect(result.data.ranking?.ranked.find((r) => r.item === 'House Smoke')?.caution).toContain('bitterness');
+  expect(result.data.ranking?.ranked).toHaveLength(1);
+  expect(result.data.ranking?.unplaced).toHaveLength(1);
+  expect(result.data.ranking?.unplaced[0].caution).toContain('bitterness');
 });

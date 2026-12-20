@@ -117,3 +117,43 @@ test('MCP endpoint: drafting a pour returns a link and writes nothing', async ({
   expect(url.searchParams.get('drink')).toBe('Negroni');
   expect(url.searchParams.has('rating')).toBe(false);
 });
+
+test('MCP menu and browser handoff agree for the same fixture palate', async ({ page, request }) => {
+  const { samplePerson, sampleRepository } = await import('../src/lib/atproto/sample-people');
+  const sample = samplePerson('surf.test')!.person;
+  if (!sample.point || !('aversions' in sample)) throw new Error('missing fixture profile');
+  const { values } = await sampleRepository(sample).listRecords('app.cotidal.pour');
+  await page.addInitScript(({ profile, pours }) => {
+    localStorage.setItem('user_profile', JSON.stringify(profile));
+    localStorage.setItem('guest_pours', JSON.stringify(pours));
+  }, {
+    profile: { ...sample.point, dislikesSmoke: sample.aversions.smoke, dislikesBitter: sample.aversions.bitter, dislikesAnise: sample.aversions.anise, vibeTags: {} },
+    pours: values,
+  });
+  const reply = await rpc(request, 'tools/call', {
+    name: 'rank_menu',
+    arguments: { handle: 'surf.test', bar: 'Tidewater', items: ['Negroni', 'Daiquiri', 'Paper Tiger — mezcal, Aperol, lime', 'Secret Punch'] },
+  });
+  expect(reply.result?.isError).toBeFalsy();
+  const answer = reply.result?.structuredContent;
+  expect(answer.ranked.map((it: { name: string }) => it.name)).toEqual(['Daiquiri (Classic)', 'Negroni']);
+  expect(answer.recommendation).toContain('Daiquiri (Classic). Rated 9');
+  expect(answer.unplaced.map((it: { item: string }) => it.item)).toEqual(['Paper Tiger — mezcal, Aperol, lime', 'Secret Punch']);
+  expect(answer.handoffComplete).toBe(true);
+  const url = new URL(answer.mapUrl);
+  expect(url.searchParams.has('palate')).toBe(false);
+  await page.goto(url.pathname + url.search);
+  await expect(page.getByRole('heading', { name: 'Tidewater', exact: true })).toBeVisible();
+  const first = page.getByRole('button', { name: /Daiquiri.*You gave it 9/ });
+  const second = page.getByRole('button', { name: /Negroni.*Has bitterness/ });
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  expect((await first.boundingBox())!.y).toBeLessThan((await second.boundingBox())!.y);
+  await expect(page.getByText('Paper Tiger', { exact: true })).toBeVisible();
+  await expect(page.getByText('Secret Punch', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^\d+ Paper Tiger/ })).toHaveCount(0);
+  if (process.env.COTIDAL_PARITY_SCREENSHOT) {
+    await second.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env.COTIDAL_PARITY_SCREENSHOT, animations: 'disabled' });
+  }
+});
