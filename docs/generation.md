@@ -1,99 +1,78 @@
 ---
-summary: What a model may write (descriptions, never results), which routes call one, the provider and models, the members-only gate, metering, and the rules a new model route inherits.
-read_when: Adding or changing anything that calls a model, or touching rate limiting, the session gate or Workers AI bindings.
+summary: What menu-photo inference may write, the OCR adapter, the separate house-item classifier, the member gate and current cost and privacy boundaries.
+read_when: Changing a model, menu capture, the session gate, rate limits or Worker AI/Gateway options.
 ---
 
 # Generation
 
 ## Authored by default, generated at the edges
 
-The quiz, the coordinate, scoring and the copy are authored or computed, and
-must give the same answer twice, with no API key, in a test, offline. That is
-the design, not a budget.
+The quiz, coordinate, rankings and reasons are authored or computed. They do
+not call a model, on the web or in Cotidal's MCP tools. A model may help read
+a menu; it does not choose a drink, sign a record or write on a public page.
 
-**A generated sentence may describe a result. It may never produce one.**
+## Menu capture
 
-| Surface | Written by |
-|---|---|
-| Quiz questions | `discovery-questions.ts` + `question-selector.ts` (a model would pick by vibe) |
-| Region names, interface copy | `copy/`, `docs/brand.md` |
-| Coordinate, scoring, ranking | `belief-state.ts`, `scoring.ts`, `terrain.ts` |
-| Why this drink suits you; reading a menu photo | A model |
+`POST /api/menu/capture` validates the input and image type, restores a real
+OAuth session (`restoredDid`), and meters the DID before using a model. Guests
+can type or paste a menu; photos need sign-in. Text stays usable when inference
+is not available. A photo does not have an offline transcript: if it cannot
+be read, paste the menu instead. The upload and model calls do not publish
+an image or create a menu record.
 
-## What is generated today
+1. **OCR.** The server-owned `COTIDAL_MENU_OCR` selector in
+   `src/lib/drinks/menu-ocr.server.ts` defaults to `gemma` when unset. It is
+   not a request parameter; an unknown value reports unavailable rather than
+   picking another provider. Gemma 4 26B Vision keeps the existing line
+   format, prompt and 2,048-token limit. The adapter waits up to ten seconds.
+   It aborts the REST fetch, where possible, when time is up. The Worker
+   binding may still complete and bill a call after the app has stopped
+   waiting. There is no OCR retry or automatic second-model fallback.
+2. **Parse.** Names, sections, prices, catalog matches and ingredient evidence
+   go through the deterministic menu parser. If a provider reports a capped
+   transcript and there are usable lines, the app keeps them and asks the
+   reader to check for missing entries.
+3. **Existing optional enrichment.** Clef-flash remains separate, after
+   parsing, for up to ten unplaced described items. It may provide rough,
+   unranked directions. Its inputs (including the photo when present),
+   budget, cache/log policy and menu behavior are not changed by the OCR
+   adapter. It is not an OCR retry. Do not treat these flavor cues as allergy
+   information or claim that the OCR deadline bounds this separate call.
 
-| Path | Route | Status |
-|---|---|---|
-| Drink explanation | `POST /api/explain-drink` | Built, not wired: no screen calls `explainDrinkMatch` yet |
-| Menu capture | `POST /api/menu/capture` | Live in a bar's menu (Scan a menu photo). A vision model transcribes; Clef-flash classifies low-signal house items. Guests and offline get deterministic parsing of pasted text |
+The response `ocr` names just the photo stage: `skipped`, `ok`, `partial`,
+`empty`, `timed-out` or `unavailable`. The `x-generation` header describes
+the whole request: `model` for model output, `deterministic` when a signed-in
+text request used only the parser, `unauthenticated`, `rate-limited` or
+`unavailable`. A skipped or failed Clef pass doesn't invalidate a photo
+transcript. Invalid inputs get `400`, not model calls.
 
-Every route **always answers `200` with usable content**; `400` is only for
-malformed input. A model outage must be invisible. The reason travels in
-`x-generation`:
+## Transport and privacy
 
-| `x-generation` | Meaning |
-|---|---|
-| `model` | The model wrote it |
-| `unauthenticated` | No restorable session: generation is for members |
-| `rate-limited` | Over the member's allowance |
-| `unavailable` | No binding or key, or the call failed |
+Cloudflare-hosted models use Workers AI and AI Gateway. For **OCR** the
+binding sets `skipCache: true` and `collectLog: false`; the optional REST
+transport uses the corresponding Gateway headers and the same policy.
+Workers AI may still record billing metadata depending on account settings;
+verify the Gateway settings on a preview before making retention claims.
+The application only emits the fixed `cotidal.menu_ocr` event with model,
+outcome, duration and token counts if provided. It never includes the image,
+menu text, the member's identity, or the upstream error. This does not enable
+Workers Logs or change the Gateway's account settings; capture of these
+metadata events depends on the deployment's log configuration.
 
-## Provider
+The optional REST credentials are `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN`, read only without a Worker AI binding. Do not add a
+remote binding or live credentials just to run tests: mock the provider.
 
-Cloudflare Workers AI through the `AI` binding (`env.AI.run`), routed via AI
-Gateway (`AI_GATEWAY_ID`). **Every model id lives in `src/lib/generation.ts`**
-and nowhere else: `GENERATION_MODEL` (explanations), `VISION_MODEL` (menu
-photos), `CLEF_MODEL` (house-cocktail classification). Locally without
-bindings, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in `.dev.vars`
-work; with neither, every route serves its fallback, silently, so check
-`x-generation` when it looks like it works.
+## Budget and evidence
 
-## Members only
+`GENERATION_RATE_LIMITER` permits roughly 20 requests per minute per DID at
+a Cloudflare location; a missing or failed binding uses a ten-per-minute,
+per-instance limit. This is not an account-wide spend cap. OCR and the
+optional classifier can cost separately even though they share a route
+allowance. The meter owns permission to try a request, not its final bill.
 
-Generated prose and photo reading are for signed-in members; guests get the
-deterministic fallback, written to be read (`explanationFallback` derives a
-sentence from their actual coordinate). Generation is most of what signing
-in adds on the map, beyond keeping the record in their own repository.
-
-**The gate is proof, not a claim.** Every model route calls `restoredDid()`
-(`src/lib/atproto/session.ts`) before spending anything: `bsky_sid` is an
-opaque id into a sealed store (KV `ATPROTO_SESSIONS`, AES-GCM under
-`SESSION_SECRET`), so a client has nothing to forge. (An earlier version
-trusted an unsigned `atproto_did` cookie that anyone could set.) Changing
-the secret signs everyone out.
-
-## Budget
-
-`src/lib/rate-limit.ts`: Cloudflare's rate-limiting binding
-(`GENERATION_RATE_LIMITER`, 20 per 60s) in production; an in-memory limiter
-everywhere else, so it can be tested. A binding that throws falls back to the
-in-memory limiter, never open. The quota is per DID, not IP. Order in every
-route: **validate → authenticate → meter → call**, so malformed and
-unauthenticated requests cost nothing (`tests/unit/generation-gate.test.ts`).
-
-Bindings come from `cloudflare:workers` via `src/lib/runtime.ts`, never
-`locals.runtime.env` (AGENTS.md): the suite's requests are unauthenticated and
-return before the limiter, so a wrong read there is never caught by tests.
-
-## Parked work
-
-- **Adaptive questions** were built and removed (`ai-question-generator.ts`,
-  in git history, 21528b1). If revived, revive the validator with it
-  (`validateAIQuestion`, which refused options that didn't spread along the
-  target axis, `spread < 2`); without it, generated questions are strictly
-  worse than the fixed bank.
-- **Palate refinement** ("tell us what you avoid", `POST /api/refine-palate`)
-  was removed: the model's answer moved the coordinate, producing a result,
-  and it ignored the ±3 bound. If it returns, deterministic rules move the
-  coordinate and the model only writes the reply, or the model picks from
-  bounded options (a decision model such as Clef).
-
-## Rules
-
-1. **No generated text on the front door or a drink's page**; generation lives in the app.
-2. **Every model call has a deterministic fallback**, written to be read.
-3. **Model ids live in one constant.**
-4. **Meter before you call**, with a limiter that can say no.
-5. **Tests never need a key.** Mock the boundary; assert the contract.
-6. **A new model route inherits all of it:** session gate, meter, fallback,
-   `x-generation`.
+A future adapter should use the same input and transcript shape. Compare
+labeled photos only after agreeing the experiment and spend. Score dropped
+or invented rows, section and ingredient accuracy, correction effort,
+latency, and cost per usable menu. Do not add a paid side-by-side call to
+the live path. Keep the parser and deterministic ranker identical.
