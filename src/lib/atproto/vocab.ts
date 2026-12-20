@@ -78,6 +78,10 @@ export const GLMS_ANCHORS = [
 ] as const;
 export type GlmsAnchor = (typeof GLMS_ANCHORS)[number]['id'];
 
+/** Explicit taps on the short mouth-drying scale, using existing intensity anchors. */
+export const MOUTH_DRYNESS = [0, 6, 17, 35] as const;
+export type MouthDryness = (typeof MOUTH_DRYNESS)[number];
+
 /** The intensities the pour form asks for, in order. All are fields of `perceivedIntensities`. */
 export const ASKED_INTENSITIES = ['sweetness', 'sourness', 'bitterness', 'alcoholHeat'] as const;
 export type AskedIntensity = (typeof ASKED_INTENSITIES)[number];
