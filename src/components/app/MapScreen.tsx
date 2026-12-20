@@ -28,6 +28,7 @@ export function MapScreen({
   rest = 'standard',
   bar,
   barAction,
+  barAccount,
   mapBar,
   children,
 }: {
@@ -45,6 +46,8 @@ export function MapScreen({
   bar?: ReactNode;
   /** Optional interactive action on the right of the top bar (e.g. filter trigger on `/`). */
   barAction?: ReactNode;
+  /** Separate account menu for the interactive map, after the action in reading order. */
+  barAccount?: ReactNode;
   /** Optional filter strip directly below the app bar and above the map (on `/`). */
   mapBar?: ReactNode;
   /** The map (`PalateMap`). Optional only to the type checker, as `bar`. */
@@ -59,17 +62,19 @@ export function MapScreen({
   bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
+  const Bar = barAccount ? 'header' : 'div';
   const ground = tone === 'reveal' ? 'bg-reveal text-reveal-foreground' : 'bg-card text-foreground';
   return (
     <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest}>
       {bar && (
-        <div
+        <Bar
           data-site-chrome
           className="map-top-bar sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-foreground bg-card px-4 text-foreground lg:px-5"
         >
           <div className="min-w-0 flex-1">{bar}</div>
           {barAction && <div className="shrink-0">{barAction}</div>}
-        </div>
+          {barAccount && <div className="shrink-0">{barAccount}</div>}
+        </Bar>
       )}
       {mapBar && (
         <div data-testid="map-filter-bar" className="map-filter-bar z-20 shrink-0 border-b border-border bg-background px-4 py-2 lg:px-5">
