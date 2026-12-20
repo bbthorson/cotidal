@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { waitingPick } from '@/lib/copy';
-import { draftFromPick, entryFromPick, pickAge, REORDER_HEDONIC, STALE_PICK_HOURS } from '@/lib/pours/pick-age';
+import { draftFromPick, entryFromPick, pickAge, STALE_PICK_HOURS } from '@/lib/pours/pick-age';
 
 const NOW = Date.parse('2026-11-28T20:00:00.000Z');
 const ago = (minutes: number) => new Date(NOW - minutes * 60 * 1000).toISOString();
@@ -43,9 +43,9 @@ describe('entryFromPick & draftFromPick', () => {
       isHomePour: false,
       venue: 'Attaboy',
     });
-    expect(entryFromPick(pick, REORDER_HEDONIC, true)).toMatchObject({
+    expect(entryFromPick(pick, 6, true)).toMatchObject({
       drinkName: 'Negroni',
-      hedonic: REORDER_HEDONIC,
+      hedonic: 6,
       wouldOrderAgain: true,
       isHomePour: false,
       venue: 'Attaboy',

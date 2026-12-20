@@ -191,7 +191,7 @@ test('Feed post: a pour is posted in the form’s own words, not as a palate sha
 
 test('Feed post: at home, at a bar, and at a bar with no name', () => {
   expect(postFor({ rating: 10, isHomePour: true })).toBe('Negroni, poured at home: A favorite (9 of 9). Logged on Cotidal:');
-  expect(postFor({ rating: 0, location: 'Dante' })).toBe('Negroni at Dante: Never again (1 of 9). Logged on Cotidal:');
+  expect(postFor({ rating: 0, location: 'Dante' })).toBe('Negroni at Dante: Didn’t like it at all (1 of 9). Logged on Cotidal:');
   expect(postFor({ rating: 5 })).toBe('Negroni: Fine (5 of 9). Logged on Cotidal:');
 });
 
