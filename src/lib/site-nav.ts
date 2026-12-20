@@ -85,8 +85,8 @@ export const isCurrent = (currentPath: string, match: string) =>
 
 /**
  * The account control says what the server knows (`accountFor`). A member
- * sees their handle, which opens Settings, where signing out is, so no bar
- * repeats it. A guest sees Sign in. A prerendered page was built before
+ * sees their handle above a separate Settings item, where signing out is.
+ * A guest sees Sign in. A prerendered page was built before
  * anyone visited, so it cannot know, and says Account rather than guess.
  * The app bar (`AppBar`) draws it, at the top of every page's card.
  */
