@@ -64,10 +64,11 @@ const { enabled, error } = Astro.props;
                 enterkeyhint="go"
                 placeholder={connect.placeholder}
                 aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'sign-in-error' : undefined}
+                aria-describedby={error ? 'handle-help sign-in-error' : 'handle-help'}
                 class="field"
               />
             </label>
+            <p id="handle-help" class="text-meta text-muted-foreground">{connect.handleHelp}</p>
             <ul
               data-bsky-suggestions
               aria-label={connect.suggestionsLabel}
