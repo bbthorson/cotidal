@@ -1,0 +1,36 @@
+---
+import { SectionTitle } from '../app/ui';
+import { publicPours } from '../../lib/copy';
+import { publicMapPath } from '../../lib/atproto/paths';
+import type { PublicPourRow } from '../../lib/pours/public-feed.server';
+
+interface Props {
+  rows: readonly PublicPourRow[];
+  report?: string | null;
+  /** Only on the venue feed. On the drink page the article already names it. */
+  drink?: { title: string; href: string };
+}
+
+const { rows, report, drink } = Astro.props;
+const dateLabel = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+---
+
+{rows.length > 0 && (
+  <section id="public-pours" class="mt-10 scroll-mt-4 border-t border-foreground pt-5" aria-labelledby="public-pours-title">
+    <SectionTitle id="public-pours-title">{drink ? publicPours.venueTitle : publicPours.drinkTitle}</SectionTitle>
+    {drink && <a class="link-inline mt-2 inline-block text-ui" href={drink.href}>{drink.title}</a>}
+    <p class="mt-2 text-meta leading-relaxed text-muted-foreground">{publicPours.lede}</p>
+    <ul class="mt-3 divide-y divide-foreground">
+      {rows.map((row) => (
+        <li class="flex items-center justify-between gap-3 py-3">
+          <div class="min-w-0">
+            <a class="link-inline break-all text-ui" href={publicMapPath(encodeURIComponent(row.did))} rel="ugc">@{row.handle}</a>
+            <time class="mt-1 block text-meta text-muted-foreground" datetime={row.day}>{dateLabel.format(new Date(row.day))}</time>
+          </div>
+          <span class="shrink-0 font-serif text-plate tabular-nums" aria-label={publicPours.ratingLabel(row.rating)}>{publicPours.rating(row.rating)}</span>
+        </li>
+      ))}
+    </ul>
+    {report && <a class="link-inline mt-2 inline-block text-meta" href={report} referrerpolicy="no-referrer">{publicPours.report}</a>}
+  </section>
+)}
