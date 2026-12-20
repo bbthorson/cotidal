@@ -119,8 +119,8 @@ export const mcp = {
     rankMenu: {
       title: 'Rank a menu',
       description:
-        'Order the drinks on a menu by where each stands on someone’s taste, highest first, as one list; each says what put it there. Pass every item with its ingredients/description as printed. Where a house drink offers a choice of spirit (“tequila or mezcal”), pass one item per choice, named for it (“Palomazo (mezcal)”), and the list ranks them. Each ranked item’s placement says how sure its place is: catalog (a drink on the map), ingredients (estimated from what the menu lists; say it is an estimate, and confidence says how much the menu gave), or classic (stands where closestClassic does). Follow the list’s order; do not reorder it. Unplaced items had nothing to place them by. A drink with a flavour they avoid is flagged and listed last, not dropped.',
-      items: 'Menu items: each a drink name, or { name, description?, ingredients? } as printed on the menu. One item per spirit choice.',
+        'Rank only drinks Cotidal can match to its catalog, using the public palate. Lead with the first pick and its reason. Keep drinks with avoided flavours at the end and mention their caution. Keep all other items separate and unranked: an ingredient estimate or a related classic is not a predicted liking score. Use mapUrl to reopen the menu; if handoffComplete is false, say the link only carries part of the menu. The website uses the palate on that device or account, which may differ from the public profile.',
+      items: 'Menu items as printed: each a drink line, or { name, description?, ingredients? }. Include section headers (such as ## Zero proof) if available.',
     },
     compare: {
       title: 'Compare two palates',
@@ -230,6 +230,12 @@ export const mcp = {
   logged: 'Logged to their own account. Their coordinate has moved; tell them where it is now.',
   draftReady: 'Drafted. Nothing is logged yet: they open the link, tap how much they liked it, and log it.',
   unplaced: 'Not on the Cotidal map, and the menu lists too little to place it.',
+  menuRecommendation: (name: string, reason: string, caution: string | null) => `${name}. ${reason}.${caution ? ` ${caution}` : ''}`,
+  menuNoPick: 'Cotidal could not confidently match a drink on this menu. The remaining items are unranked.',
+  menuMayAvoid: (flavours: string[]) => `May have ${flavours.join(' and ')}, which they avoid.`,
+  estimatedMenu: 'A direction from the listed ingredients, not a ranked pick.',
+  relatedMenu: 'Reminds us of a classic, but this version is not a ranked pick.',
+  zeroProofMenu: 'Listed as zero-proof. Kept separate from the ranking.',
   avoids: (flavours: string[]) => `Has ${flavours.join(' and ')}, which they avoid.`,
   flavours: { smoke: 'smoke', bitter: 'bitterness', anise: 'anise' },
 } as const;
