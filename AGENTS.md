@@ -68,7 +68,7 @@ first, silently.
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
-| What the device keeps | `src/lib/device-store.ts` | convention: nothing else touches `localStorage` or the presence cookie (`device-presence.ts`: `1` or absent, never the coordinate) |
+| What the device keeps | `src/lib/device-store.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never the coordinate) |
 | Icons and share cards | `src/lib/mark.ts`, `src/pages/share/[card].astro`; `npm run images` writes `public/` | `tests/unit/mark.test.ts`, `tests/unit/share.test.ts` |
 
 Add a field to a lexicon before using it, a token before styling with it,
@@ -284,8 +284,10 @@ its DID).
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`
-  support below 6.1), Tailwind 4 (replaces the config the lint rules read),
-  and Vite+ (replaces `vite` under Astro; Oxlint skips `.astro` templates).
+  support below 6.1), Tailwind 4 (moves the theme from `tailwind.config.ts`
+  into CSS, which `tests/unit/class-merge.test.ts` reads, and changes the
+  defaults of bare `ring`, `rounded`, `shadow` and `border`, which no test
+  would see), and Vite+ (replaces `vite` under Astro; Oxlint skips `.astro` templates).
 - `npm` is the package manager; `packageManager` pins the npm Workers Builds
   uses.
 - In Claude Code on the web, `.claude/hooks/session-start.sh` installs

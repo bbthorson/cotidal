@@ -10,7 +10,6 @@ export default {
     './src/pages/**/*.{astro,js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{astro,js,ts,jsx,tsx,mdx}',
     './src/layouts/**/*.{astro,js,ts,jsx,tsx,mdx}',
-    './src/lib/copy.ts',
   ],
   theme: {
     extend: {

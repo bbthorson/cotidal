@@ -188,8 +188,9 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   const barTop = async () => (await page.locator('.map-top-bar').first().boundingBox())!.y;
   await expect.poll(barTop).toBeLessThan(2);
   const stuck = await barTop();
+  const scrolled = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 400);
-  await page.waitForTimeout(300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled);
   expect(Math.abs((await barTop()) - stuck)).toBeLessThan(1);
   // There is no handle to drag and no More: pulling is scrolling.
   await expect(card(page).getByRole('button', { name: /^(More|Less)$/ })).toHaveCount(0);

@@ -39,6 +39,9 @@ const OPACITY_MODIFIER =
 const DEFAULT_SCALE =
   /(^|[\s:])(text-(xs|sm|base|lg|xl|[2-9]xl)|tracking-(wide|wider|widest))(\s|$)/;
 
+const DEVICE_STORE_MESSAGE =
+  'Only src/lib/device-store.ts touches device storage and the presence cookie; call its functions.';
+
 /** A focus ring drawn by hand, which the base `:focus-visible` rule already draws. */
 const HAND_FOCUS = /focus-visible:(ring|outline)/;
 
@@ -193,6 +196,31 @@ export default [
   },
 
   /**
+   * What the device keeps has one owner (AGENTS.md, Single sources of truth):
+   * device-store.ts reads and writes storage and the presence cookie, and
+   * device-presence.ts says what the cookie holds. Anything else asks them.
+   */
+  {
+    files: ['src/**/*.{ts,tsx,astro}'],
+    ignores: ['src/lib/device-store.ts', 'src/lib/device-presence.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'localStorage', message: DEVICE_STORE_MESSAGE },
+        { name: 'sessionStorage', message: DEVICE_STORE_MESSAGE },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'localStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'window', property: 'sessionStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'globalThis', property: 'localStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'globalThis', property: 'sessionStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'document', property: 'cookie', message: DEVICE_STORE_MESSAGE },
+      ],
+    },
+  },
+
+  /**
    * `src/env.d.ts` is Astro's ambient-types entry point and a triple-slash
    * reference is the only way to pull in `.astro/types.d.ts`, which is
    * generated (and gitignored) rather than importable. Without it the content
@@ -234,9 +262,12 @@ export default [
           paths: [
             { name: 'react', message: 'src/lib/views/ must be pure TypeScript — keep React in hooks and components.' },
             { name: 'react-dom', message: 'src/lib/views/ must be pure TypeScript — keep React in hooks and components.' },
-            { name: '@/lib/device-store', message: 'src/lib/views/ must be pure and isomorphic — read device storage in hooks.' },
           ],
           patterns: [
+            {
+              group: ['**/device-store'],
+              message: 'src/lib/views/ must be pure and isomorphic — read device storage in hooks.',
+            },
             {
               group: ['@/hooks/*', '../hooks/*', '../../hooks/*'],
               message: 'src/lib/views/ must not import from src/hooks/.',
