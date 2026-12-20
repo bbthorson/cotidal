@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createInitialBelief, answerQuestion } from '../src/lib/palate/belief-state';
+import { createInitialBelief, answerQuestion, isComplete } from '../src/lib/palate/belief-state';
 import { selectNextQuestion } from '../src/lib/palate/question-selector';
 import { type Question } from '../src/lib/palate/discovery-questions';
 import { toElicitationRecord } from '../src/lib/palate/elicitation';
@@ -16,8 +16,9 @@ function answerQuiz(n: number, pick: (i: number, q: Question) => number) {
   let belief = createInitialBelief();
   const asked = new Set<string>();
   const taken: { id: string; index: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const q = selectNextQuestion(belief, asked)!;
+  for (let i = 0; i < n && !isComplete(belief); i++) {
+    const q = selectNextQuestion(belief, asked);
+    if (!q) break;
     asked.add(q.id);
     const index = pick(i, q);
     taken.push({ id: q.id, index });
@@ -39,11 +40,9 @@ test('Answers: a guest who finishes the quiz keeps the answers on the device', a
 
   // The path is adaptive: take the first plate until the reveal appears.
   const reveal = page.getByText('Your coordinate lands in');
-  let asked = 0;
   for (let i = 0; i < 10 && !(await reveal.isVisible()); i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent();
     await page.getByRole('group', { name: 'Answer options' }).getByRole('button').first().click();
-    asked++;
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(heading ?? '');
   }
   await expect(reveal).toBeVisible();
@@ -54,6 +53,9 @@ test('Answers: a guest who finishes the quiz keeps the answers on the device', a
     .not.toBeNull();
   const pending = JSON.parse((await page.evaluate(() => localStorage.getItem('pending_elicitation')))!);
   expect(ElicitationRecordSchema.safeParse(pending).success).toBe(true);
-  expect(pending.answers).toHaveLength(asked);
-  expect(pending.answers.every((a: { chosen: number }) => a.chosen === 0)).toBe(true);
+  // A click during the final transition is not an accepted answer. Compare the
+  // stored choices with the adaptive quiz, rather than counting click attempts.
+  const expected = toElicitationRecord(answerQuiz(16, () => 0).belief.responses);
+  expect(expected?.answers.length).toBeGreaterThan(0);
+  expect(pending.answers).toEqual(expected?.answers);
 });
