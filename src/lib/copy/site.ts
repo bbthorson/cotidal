@@ -207,6 +207,7 @@ export const a11y = {
  */
 export const apiErrors = {
   notConnected: 'You’re not signed in.',
+  accountUnavailable: 'Couldn’t load your account data. Try again.',
   invalidRequest: 'That request was not understood.',
   invalidProfile: 'That coordinate didn’t look right.',
   invalidAnswers: 'Those answers didn’t look right.',
@@ -237,4 +238,9 @@ export const publicSafety = {
   noFollows: 'No people you follow with public Cotidal maps turned up.',
   report: 'Report this public page',
   venuePreview: (venue: string) => `See ${venue} on Cotidal and explore their public drink menu.`,
+} as const;
+
+export const accountRead = {
+  signedOut: 'Sign in again to load your account data.',
+  retry: 'Retry loading account data',
 } as const;
