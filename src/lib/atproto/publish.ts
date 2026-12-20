@@ -29,16 +29,6 @@ import { BAR_SPACE_TYPE } from './vocab';
 const POST_MAX_GRAPHEMES = 300;
 const POST_MAX_BYTES = 3000;
 
-/** The user's own palate record, or `null` when there is none. */
-async function readOwnPalate(agent: Agent, did: string): Promise<Palate | null> {
-  try {
-    const response = await agent.com.atproto.repo.getRecord({ repo: did, collection: PALATE_COLLECTION, rkey: PALATE_RKEY });
-    return decodePalate(response.data.value);
-  } catch {
-    return null;
-  }
-}
-
 export async function publishPalateProfile(
   session: OAuthSession,
   profile: UserProfile
@@ -119,11 +109,16 @@ export async function shareToFeed(
   return postToFeed(session, feedPost.palate(quadrant, topDrink), mapUrl);
 }
 
-/** The signed-in user's palate, decoded from either encoding or namespace. */
-export async function getPalateProfile(session: OAuthSession): Promise<Palate | null> {
+/** Strict reads for the account API distinguish a missing record from a failed or unusable read. */
+export async function getPalateProfile(session: OAuthSession, strict = false): Promise<Palate | null> {
   try {
-    return await readOwnPalate(new Agent(session), session.did);
-  } catch {
+    const current = await readRecordForUpdate(new Agent(session), session.did, PALATE_COLLECTION, PALATE_RKEY);
+    if (!current) return null;
+    const palate = decodePalate(current.value);
+    if (strict && !palate) throw new Error('Unreadable palate record');
+    return palate;
+  } catch (error) {
+    if (strict) throw error;
     return null;
   }
 }
@@ -201,47 +196,55 @@ const BAR_SPACES_READ = 20;
  * bar alone, so the map and the track move by every pour, wherever it was
  * written. A PDS without spaces simply has none to add.
  */
-export async function getPours(session: OAuthSession, limit?: number): Promise<PourRecord[]> {
+export async function getPours(session: OAuthSession, limit?: number, strict = false): Promise<PourRecord[]> {
   const agent = new Agent(session);
   const max = limit || 50;
-  const [own, shared] = await Promise.all([
-    agent.com.atproto.repo
-      .listRecords({
-        repo: session.did,
-        collection: POUR_COLLECTION,
-        // Newest first is the default order. `reverse: true` read the oldest
-        // page instead, so past one page the latest pours went missing.
-        limit: max,
-      })
-      .then((r) => r.data.records.map((record) => record.value))
-      .catch((e) => {
-        console.error('Failed to get pours:', e);
+  // Only a confirmed optional read grant makes Spaces part of a strict read.
+  // A normal account on a server without Spaces must still load its ledger.
+  async function sharedPours(): Promise<unknown[]> {
+    if (strict) {
+      const scope = (await session.getTokenInfo(false)).scope;
+      const granted = scope.split(/\s+/).some((entry) => {
+        const [resource, query] = entry.split('?', 2);
+        return resource === `space:${BAR_SPACE_TYPE}` && new URLSearchParams(query).getAll('action').some((a) => a === 'read' || a === 'read_self');
+      });
+      if (!granted) return [];
+    }
+    const spaces = await barSpacesOf(agent, BAR_SPACES_READ);
+    const pages = await Promise.all(spaces.map(async (space) => {
+      try {
+        const result = await agent.com.atproto.space.listRecords({ space, repo: session.did, collection: POUR_COLLECTION, limit: max });
+        return result.data.records.map((record) => record.value);
+      } catch (error) {
+        if (strict) throw error;
         return [];
-      }),
-    barSpacesOf(agent, BAR_SPACES_READ)
-      .then((spaces) =>
-        Promise.all(
-          spaces.map((space) =>
-            agent.com.atproto.space
-              .listRecords({ space, repo: session.did, collection: POUR_COLLECTION, limit: max })
-              .then((r) => r.data.records.map((record) => record.value))
-              .catch(() => [])
-          )
-        )
-      )
-      .then((pages) => pages.flat())
-      .catch(() => []),
+      }
+    }));
+    return pages.flat();
+  }
+  const optional = (error: unknown): unknown[] => {
+    if (strict) throw error;
+    return [];
+  };
+  const [own, shared] = await Promise.all([
+    agent.com.atproto.repo.listRecords({
+      repo: session.did,
+      collection: POUR_COLLECTION,
+      // Newest first by default: reversing would read the oldest page.
+      limit: max,
+    }).then((r) => r.data.records.map((record) => record.value)).catch(optional),
+    sharedPours().catch(optional),
   ]);
-  return [...own, ...shared]
-    .map((value) => readPour(value))
+  const pours = [...own, ...shared].map((value) => readPour(value));
+  if (strict && pours.some((pour) => pour === null)) throw new Error('Unreadable pour record');
+  return pours
     .filter((p): p is PourRecord => p !== null)
-    // By instant, not by string: `+02:00` and `Z` order differently as text.
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, max);
 }
 
 /** The member's latest quiz, as logged, or `null`. */
-export async function getLatestElicitation(session: OAuthSession): Promise<ElicitationRecord | null> {
+export async function getLatestElicitation(session: OAuthSession, strict = false): Promise<ElicitationRecord | null> {
   const agent = new Agent(session);
   try {
     const response = await agent.com.atproto.repo.listRecords({
@@ -249,11 +252,14 @@ export async function getLatestElicitation(session: OAuthSession): Promise<Elici
       collection: ELICITATION_COLLECTION,
       limit: 1,
     });
-    const value = response.data.records[0]?.value;
-    const parsed = value ? ElicitationRecordSchema.safeParse(value) : null;
-    return parsed?.success ? parsed.data : null;
-  } catch (e) {
-    console.error('Failed to get the latest quiz:', e);
+    const latest = response.data.records[0];
+    if (!latest) return null;
+    const parsed = ElicitationRecordSchema.safeParse(latest.value);
+    if (parsed.success) return parsed.data;
+    if (strict) throw new Error('Unreadable quiz record');
+    return null;
+  } catch (error) {
+    if (strict) throw error;
     return null;
   }
 }
