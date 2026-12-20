@@ -267,3 +267,26 @@ test('Log pour: a bar whose space is gone refuses, and the pour is not written i
   expect(await logPour(store, atBar(), context)).toEqual({ ok: false, status: 409, error: apiErrors.shareUnavailable });
   expect(writes).toEqual([]);
 });
+
+test('Cotidal feed opt-in is stored only on the permitted public pour, without a Bluesky post', async () => {
+  const pilot = { ...context, publicFeedDrink: 'negroni' };
+  const { store, state, writes } = fakeStore(null);
+  const result = await logPour(store, { drinkName: 'Negroni', rating: 8, publicFeed: true }, pilot);
+  expect(result.ok).toBe(true);
+  expect(state.pour?.publicFeed).toBe(true);
+  expect(writes).toEqual(['palate', 'pour']);
+  const untouched = fakeStore(null);
+  await logPour(untouched.store, { drinkName: 'Negroni', rating: 8 }, pilot);
+  expect(untouched.state.pour?.publicFeed).toBeUndefined();
+});
+
+test('Cotidal public-feed requests outside the pilot or combined with bar-only sharing write nothing', async () => {
+  const { store, writes } = fakeStore(null);
+  const options = { drinkName: 'Negroni', rating: 8, publicFeed: true };
+  for (const result of [
+    await logPour(store, options, context),
+    await logPour(store, options, { ...context, publicFeedDrink: 'greyhound' }),
+    await logPour(store, { ...options, shareWithBar: true }, { ...context, publicFeedDrink: 'negroni' }),
+  ]) expect(result).toEqual({ ok: false, status: 400, error: pourCopy.publicFeedUnavailable });
+  expect(writes).toEqual([]);
+});
