@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PourRecord } from '@/lib/atproto/records';
 import { logDrinkFeedback } from '@/lib/api-client';
 import { addGuestPour, clearPick, loadPick, savePick } from '@/lib/device-store';
@@ -62,6 +62,9 @@ export function useRatePour({
   barMenuFor?: (barName: string) => string[];
 }) {
   const history = useMemo(() => pours ?? [], [pours]);
+  const busy = useRef(false);
+  const [pendingPour, setPendingPour] = useState<{ drinkName: string; rating: number } | null>(null);
+  const [crosspost, setCrosspost] = useState<'failed' | 'permission-needed' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [venue, setVenue] = useState(request?.draft?.bar ?? '');
@@ -86,6 +89,10 @@ export function useRatePour({
   const recentVenues = useMemo(() => recentBarNames(history), [history]);
 
   const submit = async (entry: PourEntry, opts?: SubmitPourOptions) => {
+    if (busy.current) return;
+    busy.current = true;
+    setPendingPour({ drinkName: entry.drinkName, rating: entry.hedonic });
+    setCrosspost(null);
     const activeDraft = opts?.draft ?? draft;
     const at = barPointFor(entry, activeDraft);
     setSubmitting(true);
@@ -102,6 +109,7 @@ export function useRatePour({
           return;
         }
         setProfile(result.profile);
+        if (result.crosspost === 'failed' || result.crosspost === 'permission-needed') setCrosspost(result.crosspost);
         await reload();
       } else {
         setProfile(guestShift(profile, entry));
@@ -132,6 +140,8 @@ export function useRatePour({
       console.error(err);
       setError(pour.failed);
     } finally {
+      busy.current = false;
+      setPendingPour(null);
       setSubmitting(false);
     }
   };
@@ -163,6 +173,8 @@ export function useRatePour({
     setVenue,
     draft,
     submitting,
+    pendingPour,
+    crosspost,
     error,
     submit,
     reset,
