@@ -1,4 +1,15 @@
 ---
+// The brand's three faces, served from this site rather than a font host: no
+// third-party request on any page, and the same files every time
+// (tests/visual/ compares pixels). The faces: docs/design-system.md, Typography Tokens.
+import '@fontsource/barlow-condensed/400.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/pt-sans/400.css';
+import '@fontsource/pt-sans/700.css';
+import '@fontsource/playfair-display/400.css';
+import '@fontsource/playfair-display/400-italic.css';
+import '@fontsource/playfair-display/700.css';
 import '../styles/globals.css';
 import { site, nav, share } from '../lib/copy';
 import { SHARE_IMAGES, SHARE_SIZE } from '../lib/share';
@@ -70,12 +81,6 @@ const pageUrl = useBuildMetadata ? null : new URL(canonicalPath, Astro.url).toSt
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content={MARK_COLOURS.paper} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=PT+Sans:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body class="font-body antialiased bg-background text-foreground">
     <a
