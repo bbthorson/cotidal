@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
-import { coldState, compass, footer, hero, reveal as revealCopy } from '../src/lib/copy';
+import { coldState, compass, footer, hero } from '../src/lib/copy';
 import { frontDoorHref, questionsForVenue, questionsHref } from '../src/lib/site-nav';
 import { signedOutPath } from '../src/lib/atproto/paths';
 
@@ -95,7 +95,8 @@ test('Find yours: from a bar, the questions finish on its menu, ranked', async (
     await page.getByRole('group', { name: 'Answer options' }).getByRole('button').first().click();
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(heading ?? '');
   }
-  await page.getByRole('button', { name: revealCopy.continue }).click();
+  // The reveal should return to the named bar, not start a new menu or open the generic map.
+  await page.getByRole('button', { name: compass.atMenu.resume, exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'The Tidewater', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: compass.atMenu.rankedAt('The Tidewater') })).toBeVisible();
