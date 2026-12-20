@@ -1,0 +1,26 @@
+---
+import { publicMap as copy } from '../../lib/copy';
+
+interface Props {
+  readable: string;
+  permanent: string;
+}
+
+const { readable, permanent } = Astro.props;
+const hasReadable = readable !== permanent;
+const field = 'mt-1 w-full rounded-sm border border-border bg-card p-2.5 font-condensed text-meta text-foreground focus:border-primary focus:outline-none';
+---
+
+<label class="block">
+  <span class="label-caps text-muted-foreground">{hasReadable ? copy.linkLabel : copy.permanentLink}</span>
+  <input type="text" readonly value={readable} class={field} />
+</label>
+{hasReadable && (
+  <details class="pt-2 text-meta text-muted-foreground">
+    <summary class="cursor-pointer underline">{copy.permanentLink}</summary>
+    <label class="mt-2 block">
+      <span class="text-meta">{copy.permanentLinkNote}</span>
+      <input type="text" readonly value={permanent} aria-label={copy.permanentLink} class={field} />
+    </label>
+  </details>
+)}
