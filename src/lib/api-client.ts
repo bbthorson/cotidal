@@ -126,7 +126,7 @@ export async function flushPendingElicitation(record?: ElicitationRecord): Promi
 
 export async function logDrinkFeedback(
   options: LogDrinkOptions
-): Promise<{ success: boolean; profile?: UserProfile; uri?: string; error?: string }> {
+): Promise<{ success: boolean; profile?: UserProfile; uri?: string; error?: string; crosspost?: 'posted' | 'failed' | 'permission-needed' }> {
   try {
     const res = await fetch('/api/me/pours', {
       method: 'POST',
