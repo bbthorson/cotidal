@@ -75,10 +75,17 @@ export const pour = {
   barLabel: 'Bar name',
   barPlaceholder: 'Attaboy, Dante, your local',
   recentLabel: 'Recently',
-  ratingLabel: 'How it landed',
+  ratingLabel: 'How much did you like it?',
+  feltLabel: 'What did you notice?',
+  mouthDryness: 'Did it leave your mouth feeling dry?',
+  mouthDrynessChoices: { 0: 'Not at all', 6: 'A little', 17: 'Somewhat', 35: 'Strongly' },
+  deviceAudience: 'This pour stays on this device while you’re signed out.',
+  accountAudience: 'This pour is a public record in your account. It won’t post to your feed.',
+  feedAudience: 'This pour is a public record and will also be posted to your Bluesky feed.',
+  barAudience: (bar: string) => `This pour goes to ${bar} only, not to your public log or feed. It can still change your taste map.`,
   /** Index 0 is 1 on the scale. */
   hedonic: [
-    'Never again',
+    'Didn’t like it at all',
     'Not for me',
     'Didn’t work',
     'Not quite',
@@ -104,8 +111,8 @@ export const pour = {
     'too-flat': 'Too flat',
     'too-fizzy': 'Too fizzy',
   },
-  noteLabel: 'A note',
-  notePlaceholder: 'The nose, the finish, who made it',
+  noteLabel: 'Put it in your own words',
+  notePlaceholder: 'What did it feel or taste like?',
   moreDetail: 'More detail',
   spiritLabel: 'Base spirit',
   glassLabel: 'Glass',
@@ -156,7 +163,7 @@ export const pour = {
     'very-strong': 'Very strong',
     'strongest-imaginable': 'Strongest imaginable',
   } satisfies Record<GlmsAnchor, string>,
-  cataLabel: 'What you noticed',
+  cataLabel: 'Other things you noticed',
   /**
    * Check-all-that-apply aroma and flavour notes, by the id a pour stores
    * (`CATA` in records.ts). Reword a label freely; never rename a key.
@@ -186,11 +193,11 @@ export const pour = {
   crosspostSettings: 'Allow posting in Settings',
   needDrink: 'Name the drink first.',
   needBar: 'Name the bar, or choose “At home”.',
-  needRating: 'Tap how it landed first.',
+  needRating: 'Tap how much you liked it first.',
   /** Shown where a rating would be until one is tapped, on a drafted pour. */
   tapRating: 'Tap one',
   draftNote:
-    'Drafted in your chat. Check each field and tap how it landed; nothing is saved until you log it.',
+    'Check the details and choose how much you liked it. Nothing is saved until you log it.',
   failed: 'That pour did not save. Try again.',
   home: 'Home',
 } as const;
