@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { compare as compareCopy, explore, mapPage, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compare as compareCopy, explore, mapPage, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -410,6 +410,12 @@ function ExploreContent({
             </>
           )}
           {(mode.kind === 'home' || mode.kind === 'venue') && <OverlayBar overlays={overlays} e={e} />}
+        </div>
+      )}
+      {member && e.accountIssue && (
+        <div className="pt-3 text-meta">
+          <p role="status">{e.accountIssue === 'signed-out' ? accountRead.signedOut : apiErrors.accountUnavailable}</p>
+          <button type="button" className="mt-1 min-h-11 underline" onClick={e.retryAccountRead}>{accountRead.retry}</button>
         </div>
       )}
       {member && (e.quizSave.saving || e.quizSave.saved || e.quizSave.pending) && (
