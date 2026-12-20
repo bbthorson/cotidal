@@ -138,12 +138,13 @@ describe('Menu handoff URLs & MCP rankMenu synergy', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.data.ranked[0].name).toBe('Daiquiri (Classic)');
-    const tiger = res.data.ranked.find((r) => r.item === 'Paper Tiger');
+    const tiger = res.data.unplaced.find((r) => r.item === 'Paper Tiger');
     expect(tiger?.placement).toBe('ingredients');
     expect(tiger?.matchedIngredients?.length).toBeGreaterThanOrEqual(3);
-    // Smoke is avoided: listed last, not dropped.
+    // Smoke is avoided, even though the item remains unranked.
     expect(tiger?.caution).toContain('smoke');
-    expect(res.data.ranked.at(-1)?.item).toBe('Paper Tiger');
+    expect(res.data.ranked).toHaveLength(1);
+    expect(res.data.handoffComplete).toBe(true);
     expect(res.data.mapUrl).toContain('/?menu=1&bar=Attaboy');
     expect(res.data.mapUrl).toContain('Paper+Tiger');
   });
