@@ -264,13 +264,29 @@ export async function getLatestElicitation(session: OAuthSession): Promise<Elici
  */
 export async function publishElicitation(
   session: OAuthSession,
-  record: ElicitationRecord
+  record: ElicitationRecord,
+  rkey?: string
 ): Promise<{ uri: string; cid: string }> {
   const agent = new Agent(session);
-  const response = await agent.com.atproto.repo.createRecord({
-    repo: session.did,
-    collection: ELICITATION_COLLECTION,
-    record: ElicitationWriteSchema.parse({ ...record, $type: ELICITATION_COLLECTION }),
-  });
-  return { uri: response.data.uri, cid: response.data.cid };
+  const value = ElicitationWriteSchema.parse({ ...record, $type: ELICITATION_COLLECTION });
+  try {
+    const response = await agent.com.atproto.repo.createRecord({
+      repo: session.did,
+      collection: ELICITATION_COLLECTION,
+      ...(rkey ? { rkey } : {}),
+      record: value,
+    });
+    return { uri: response.data.uri, cid: response.data.cid };
+  } catch (error) {
+    // A lost acknowledgement may leave a successfully created record. Accept
+    // only the identical record at this quiz's key; never overwrite it.
+    if (rkey) {
+      const existing = await readRecordForUpdate(agent, session.did, ELICITATION_COLLECTION, rkey).catch(() => null);
+      const checked = ElicitationWriteSchema.safeParse(existing?.value);
+      if (existing?.cid && checked.success && JSON.stringify(checked.data) === JSON.stringify(value)) {
+        return { uri: existing.uri, cid: existing.cid };
+      }
+    }
+    throw error;
+  }
 }

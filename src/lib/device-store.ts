@@ -15,6 +15,9 @@ import type { BarAccount } from '@/lib/pours/pour-draft';
  * (`device-presence.ts`), so `/` can open the app for someone who has one.
  * It follows the profile: written with it, cleared with it.
  */
+const ACCOUNT_QUIZ_PREFIX = 'cotidal:quiz-pending:';
+const ACCOUNT_PROFILE_PREFIX = 'cotidal:profile:';
+
 const KEYS = {
   profile: 'user_profile',
   /** A finished quiz's answers, until they reach the user's repository. */
@@ -66,21 +69,42 @@ function markCoordinate(present: boolean): void {
   }
 }
 
-export const loadProfile = () => read<UserProfile>(KEYS.profile);
-export function saveProfile(profile: UserProfile): void {
-  write(KEYS.profile, profile);
+const profileKey = (did: string | null = null) => did ? ACCOUNT_PROFILE_PREFIX + did : KEYS.profile;
+export const loadProfile = (did?: string | null) => read<UserProfile>(profileKey(did));
+export function saveProfile(profile: UserProfile, did?: string | null): void {
+  write(profileKey(did), profile);
   markCoordinate(true);
 }
-export function clearProfile(): void {
-  remove(KEYS.profile);
+export function clearProfile(did?: string | null): void {
+  remove(profileKey(did));
   markCoordinate(false);
 }
 /** Make the cookie agree with what the device holds (a coordinate kept before the cookie existed, or storage cleared). */
-export const syncCoordinateMark = () => markCoordinate(loadProfile() !== null);
+export const syncCoordinateMark = (did?: string | null) => markCoordinate(loadProfile(did) !== null);
 
 export const loadPendingAnswers = () => read<ElicitationRecord>(KEYS.pendingAnswers);
 export const savePendingAnswers = (record: ElicitationRecord) => write(KEYS.pendingAnswers, record);
 export const clearPendingAnswers = () => remove(KEYS.pendingAnswers);
+
+/** A member's completed quiz that still needs one or both account writes. */
+export interface PendingAccountQuiz {
+  id: string;
+  profile: UserProfile;
+  answers: ElicitationRecord;
+  palateSaved: boolean;
+  answersSaved: boolean;
+}
+
+export const loadPendingAccountQuiz = (did: string) => read<PendingAccountQuiz>(ACCOUNT_QUIZ_PREFIX + did);
+export function keepPendingAccountQuiz(did: string, quiz: PendingAccountQuiz): boolean {
+  const key = ACCOUNT_QUIZ_PREFIX + did;
+  write(key, quiz);
+  return JSON.stringify(read<PendingAccountQuiz>(key)) === JSON.stringify(quiz);
+}
+export function clearPendingAccountQuiz(did: string, id: string): void {
+  const key = ACCOUNT_QUIZ_PREFIX + did;
+  if (read<PendingAccountQuiz>(key)?.id === id) remove(key);
+}
 
 export const loadLastQuiz = () => read<ElicitationRecord>(KEYS.lastQuiz);
 export const saveLastQuiz = (record: ElicitationRecord) => write(KEYS.lastQuiz, record);
@@ -132,5 +156,13 @@ export const saveGuestState = (state: DynamicState) => write(KEYS.guestState, st
  */
 export function forgetDevice(): void {
   Object.values(KEYS).forEach(remove);
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(ACCOUNT_QUIZ_PREFIX) || key?.startsWith(ACCOUNT_PROFILE_PREFIX)) remove(key);
+    }
+  } catch {
+    // Storage can be unavailable.
+  }
   markCoordinate(false);
 }

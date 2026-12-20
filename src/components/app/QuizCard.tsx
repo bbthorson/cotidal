@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AxisBelief } from '@/lib/palate/belief-state';
 import { useDiscoveryQuiz } from '@/hooks/useDiscoveryQuiz';
+import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
+import { reveal } from '@/lib/copy';
 import type { UserProfile } from '@/lib/palate/profile';
 import { Questionnaire } from './Questionnaire';
 import { Reveal } from './Reveal';
@@ -24,6 +26,8 @@ export function QuizCard({
   onDone,
   onSkip,
   onAnswered,
+  saveAccountQuiz,
+  saving,
 }: {
   onShoal: (axes: Record<'x' | 'y', AxisBelief> | null) => void;
   /** Once the first question is answered: from then a coordinate arriving from elsewhere no longer answers them. */
@@ -31,10 +35,17 @@ export function QuizCard({
   onPoint: (point: { x: number; y: number } | null) => void;
   onDone: (profile: UserProfile) => void;
   onSkip: () => void;
+  saveAccountQuiz?: (profile: UserProfile, answers: ElicitationRecord) => void;
+  saving?: boolean;
 }) {
   const [finished, setFinished] = useState<UserProfile | null>(null);
-  const handleComplete = useCallback((p: UserProfile) => setFinished(p), []);
-  const quiz = useDiscoveryQuiz(handleComplete);
+  const [invalid, setInvalid] = useState(false);
+  const handleComplete = useCallback((p: UserProfile, answers: ElicitationRecord | null) => {
+    setFinished(p);
+    if (saveAccountQuiz && answers) saveAccountQuiz(p, answers);
+    setInvalid(!!saveAccountQuiz && !answers);
+  }, [saveAccountQuiz]);
+  const quiz = useDiscoveryQuiz(handleComplete, !!saveAccountQuiz);
   const axes = quiz.belief.axes;
 
   useEffect(() => {
@@ -58,6 +69,8 @@ export function QuizCard({
         x={point.x}
         y={point.y}
         onContinue={() => onDone(finished)}
+        saving={saving}
+        note={invalid ? reveal.answersNotSaved : undefined}
         onRetake={() => {
           setFinished(null);
           quiz.resetQuiz();

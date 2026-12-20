@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { compare as compareCopy, explore, mapPage, overlays as overlayCopy, taste } from '@/lib/copy';
+import { compare as compareCopy, explore, mapPage, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -148,8 +148,10 @@ function ExploreContent({
           onShoal={quiz.setShoal}
           onPoint={quiz.setPoint}
           onAnswered={quiz.markAnswered}
+          saveAccountQuiz={member ? e.quizSave.submit : undefined}
+          saving={e.quizSave.saving}
           onDone={(finished) => {
-            e.setProfile(finished);
+            if (!member) e.setProfile(finished);
             quiz.closeQuiz();
           }}
           onSkip={quiz.closeQuiz}
@@ -408,6 +410,16 @@ function ExploreContent({
             </>
           )}
           {(mode.kind === 'home' || mode.kind === 'venue') && <OverlayBar overlays={overlays} e={e} />}
+        </div>
+      )}
+      {member && (e.quizSave.saving || e.quizSave.saved || e.quizSave.pending) && (
+        <div className="pt-3 text-meta">
+          <p role="status">
+            {e.quizSave.saving ? quizCopy.saving : e.quizSave.saved ? quizCopy.saved : e.quizSave.kept ? quizCopy.queued : quizCopy.notKept}
+          </p>
+          {e.quizSave.pending && !e.quizSave.saving && (
+            <button type="button" className="mt-1 min-h-11 underline" onClick={e.quizSave.retry}>{quizCopy.retry}</button>
+          )}
         </div>
       )}
       {content}

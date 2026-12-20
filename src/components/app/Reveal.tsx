@@ -8,6 +8,8 @@ interface RevealProps {
   y: number;
   onContinue: () => void;
   onRetake: () => void;
+  saving?: boolean;
+  note?: string;
 }
 
 /**
@@ -16,7 +18,7 @@ interface RevealProps {
  * (`PalateMap`'s `you`, drawn by `Questions.tsx`) — the warm secret read
  * differently from the paper instrument around it.
  */
-export function Reveal({ x, y, onContinue, onRetake }: RevealProps) {
+export function Reveal({ x, y, onContinue, onRetake, saving, note }: RevealProps) {
   const region = quadrantFor(x, y);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -40,6 +42,7 @@ export function Reveal({ x, y, onContinue, onRetake }: RevealProps) {
         <span>{formatAxis(y, 'y')}</span>
       </div>
 
+      {note && <p role="alert" className="mt-3 text-meta">{note}</p>}
       <div className="flex flex-col items-center gap-2 pt-6">
         <button type="button" onClick={onContinue} className="btn btn-reveal btn-lg w-full">
           {reveal.continue}
@@ -47,6 +50,7 @@ export function Reveal({ x, y, onContinue, onRetake }: RevealProps) {
         <button
           type="button"
           onClick={onRetake}
+          disabled={saving}
           className="link-caps px-2 text-reveal-muted transition-colors hover:text-reveal-foreground focus-ring-reveal"
         >
           {reveal.retake}

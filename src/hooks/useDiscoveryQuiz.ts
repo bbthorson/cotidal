@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { questions as questionPool, type QuestionOption } from '@/lib/palate/discovery-questions';
-import { publishPalate, publishElicitation } from '@/lib/api-client';
+import { publishElicitation } from '@/lib/api-client';
+import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import { saveProfile } from '@/lib/device-store';
 import { toElicitationRecord } from '@/lib/palate/elicitation';
 import {
@@ -28,7 +29,7 @@ interface HistoryStep {
   answeredIds: Set<string>;
 }
 
-export function useDiscoveryQuiz(onComplete: (profile: UserProfile) => void) {
+export function useDiscoveryQuiz(onComplete: (profile: UserProfile, answers: ElicitationRecord | null) => void, member: boolean) {
   const [belief, setBelief] = useState<BeliefState>(createInitialBelief);
   const answeredIdsRef = useRef<Set<string>>(new Set());
   const [answeredIdsState, setAnsweredIdsState] = useState<Set<string>>(() => new Set());
@@ -48,21 +49,15 @@ export function useDiscoveryQuiz(onComplete: (profile: UserProfile) => void) {
 
   const finishQuiz = useCallback((finalBelief: BeliefState) => {
     const finalProfile = beliefToProfile(finalBelief);
-    saveProfile(finalProfile);
-
-    // Automatically sync to AT Protocol if connected
-    publishPalate(finalProfile).catch(e => {
-      console.warn("Failed to auto-publish to AT Protocol:", e);
-    });
-
-    // The answers behind the coordinate, so the response model can later be
-    // calibrated against this person's pours. Kept on the device until a
-    // write succeeds, which for a guest is after they sign in.
     const answers = toElicitationRecord(finalBelief.responses);
-    if (answers) void publishElicitation(answers);
-
-    onComplete(finalProfile);
-  }, [onComplete]);
+    // Account quiz recovery is separate from guest migration: a failed
+    // member write must never become a draft for another account.
+    if (!member) {
+      saveProfile(finalProfile);
+      if (answers) void publishElicitation(answers);
+    }
+    onComplete(finalProfile, answers);
+  }, [onComplete, member]);
 
   const handleAnswer = useCallback((option: QuestionOption, _index: number): void => {
     if (isNavigating || !currentQuestion) return;

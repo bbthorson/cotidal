@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { PourRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
 import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate } from '@/lib/api-client';
-import { clearGuestPours, clearProfile, loadGuestPours, loadLastQuiz, loadProfile, saveProfile, syncCoordinateMark } from '@/lib/device-store';
+import { clearGuestPours, clearProfile, loadGuestPours, loadLastQuiz, loadPendingAccountQuiz, loadProfile, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
 import { pourRecordToLogOptions } from '@/lib/pours/pour-entry';
 import { quizStart, type TrackStart } from '@/lib/palate/track';
+import { useAccountQuizSave } from './useAccountQuizSave';
 
 /**
  * A drinker's coordinate, pours, and latest quiz start, from wherever they
@@ -21,44 +22,54 @@ import { quizStart, type TrackStart } from '@/lib/palate/track';
  * account unless the account already has one (which wins), and any guest
  * pours logged on this device are imported when the account has none yet.
  */
-export function useMemberData(member: boolean) {
+export function useMemberData(did: string | null) {
   const [profile, setProfileState] = useState<UserProfile | null>(null);
   const [pours, setPours] = useState<PourRecord[] | null>(null);
   const [deviceQuiz, setDeviceQuiz] = useState<ElicitationRecord | null>(null);
   const [accountQuiz, setAccountQuiz] = useState<ElicitationRecord | null>(null);
+  const quizWrites = useRef(0);
+  const quizSaved = useCallback((quiz: PendingAccountQuiz) => {
+    quizWrites.current++;
+    setAccountQuiz(quiz.answers);
+    setProfileState(quiz.profile);
+    saveProfile(quiz.profile, did);
+  }, [did]);
+  const quizSave = useAccountQuizSave(did, quizSaved);
 
   useLayoutEffect(() => {
-    const local = loadProfile();
-    if (local) setProfileState(local);
-    syncCoordinateMark();
-  }, []);
+    setProfileState(loadProfile(did));
+    syncCoordinateMark(did);
+  }, [did]);
 
   useEffect(() => {
     setDeviceQuiz(loadLastQuiz());
-    if (!member) {
+    if (!did) {
       setPours(loadGuestPours());
       return;
     }
 
     let cancelled = false;
-    void flushPendingElicitation();
+    const version = quizWrites.current;
+    const recoveringQuiz = loadPendingAccountQuiz(did);
+    if (!recoveringQuiz) void flushPendingElicitation();
     void getMemberSnapshot(50).then(async (snapshot) => {
       if (cancelled) return;
-      setAccountQuiz(snapshot.quiz);
-
-      if (snapshot.profile) {
-        setProfileState(snapshot.profile);
-        saveProfile(snapshot.profile);
-      } else {
-        const guest = loadProfile();
-        if (guest) {
-          await publishPalate(guest);
-          if (!cancelled) setProfileState(guest);
+      if (quizWrites.current === version) {
+        setAccountQuiz(snapshot.quiz);
+        if (snapshot.profile) {
+          setProfileState(snapshot.profile);
+          saveProfile(snapshot.profile, did);
+        } else if (!recoveringQuiz) {
+          const guest = loadProfile();
+          if (guest) {
+            await publishPalate(guest, did);
+            if (!cancelled && quizWrites.current === version) setProfileState(guest);
+          }
         }
       }
 
       // If the account has no pours yet, migrate any guest pours waiting on this device (oldest first).
-      const guestPours = snapshot.pours.length === 0 ? loadGuestPours() : [];
+      const guestPours = !recoveringQuiz && snapshot.pours.length === 0 ? loadGuestPours() : [];
       if (guestPours.length > 0) {
         let latestProfile: UserProfile | null = null;
         let allOk = true;
@@ -72,7 +83,7 @@ export function useMemberData(member: boolean) {
         if (!cancelled) {
           if (latestProfile) {
             setProfileState(latestProfile);
-            saveProfile(latestProfile);
+            saveProfile(latestProfile, did);
           }
           setPours(await getConnectedPours(50));
         }
@@ -85,24 +96,24 @@ export function useMemberData(member: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [member]);
+  }, [did]);
 
   /** A new coordinate (after a pour or quiz): shown now, and kept on this device. */
   const setProfile = useCallback((next: UserProfile) => {
     setProfileState(next);
-    saveProfile(next);
+    saveProfile(next, did);
     // If a quiz just finished on this device, pick up its saved elicitation record too.
     setDeviceQuiz(loadLastQuiz());
-  }, []);
+  }, [did]);
 
   /** Forget this device's coordinate, to start over (`?startover=1`). */
   const forgetProfile = useCallback(() => {
-    clearProfile();
+    clearProfile(did);
     setProfileState(null);
-  }, []);
+  }, [did]);
 
   const reload = useCallback(async () => {
-    if (!member) {
+    if (!did) {
       setPours(loadGuestPours());
       return;
     }
@@ -112,12 +123,12 @@ export function useMemberData(member: boolean) {
       console.error('Failed to load pours:', e);
       setPours([]);
     }
-  }, [member]);
+  }, [did]);
 
   const start: TrackStart | null = useMemo(() => {
-    const quiz = accountQuiz ?? deviceQuiz;
+    const quiz = quizSave.pending?.answers ?? accountQuiz ?? deviceQuiz;
     return quiz ? quizStart(quiz) : null;
-  }, [accountQuiz, deviceQuiz]);
+  }, [accountQuiz, deviceQuiz, quizSave.pending]);
 
-  return { profile, setProfile, forgetProfile, pours, start, reload };
+  return { profile: quizSave.pending?.profile ?? profile, setProfile, forgetProfile, pours, start, reload, quizSave };
 }
