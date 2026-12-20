@@ -1,10 +1,8 @@
 # Local secrets for `astro dev` / `astro preview`. Copy to `.dev.vars`, which
 # is gitignored. In production these are Worker secrets set in Cloudflare.
 
-# Generative copy (docs/generation.md). Without it the model routes serve their
-# deterministic fallbacks — which looks exactly like working software, so set
-# it deliberately rather than discovering it later.
-GOOGLE_GENERATIVE_AI_API_KEY=
+# Optional OCR adapter selector. Unset selects the existing Worker-hosted Gemma.
+# COTIDAL_MENU_OCR=gemma
 
 # AT Protocol OAuth. Sign-in is disabled entirely unless this is truthy. It is
 # read at runtime by the server only (src/lib/atproto/auth.ts) and is already
