@@ -2,7 +2,7 @@
 import MapPage from '../../layouts/MapPage.astro';
 import { Notice, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
-import { pour as pourCopy, sharedPours as copy, site } from '../../lib/copy';
+import { pour as pourCopy, sharedPours as copy, publicSafety, site } from '../../lib/copy';
 import { accountFor, oauthSession } from '../../lib/atproto/session';
 import { getAuth } from '../../lib/atproto/auth';
 import { parseActor, resolvePublicRepo } from '../../lib/atproto/public-read';
@@ -49,11 +49,11 @@ if (account.kind === 'member') {
   // Whose space: the reader's own bar, or the one named.
   let venue: { did: string; label: string } | null = null;
   if (!barParam) {
-    venue = { did: account.did, label: account.handle ? `@${account.handle}` : account.did };
+    venue = { did: account.did, label: account.handle ? `@${account.handle}` : publicSafety.unidentified };
   } else {
     const actor = parseActor(barParam);
     const found = actor ? await resolvePublicRepo(actor) : null;
-    if (found?.status === 'ok') venue = { did: found.actor.did, label: found.actor.handle ? `@${found.actor.handle}` : found.actor.did };
+    if (found?.status === 'ok') venue = { did: found.actor.did, label: found.actor.handle ? `@${found.actor.handle}` : publicSafety.unidentified };
     else view = { kind: 'bar-not-found' };
   }
 
@@ -131,7 +131,7 @@ const formatDate = (iso: string) => {
               <DrinkRow
                 title={pour.drink.name}
                 figure={pourCopy.hedonic[pour.rating.hedonic - 1]}
-                note={copy.rowNote(patron.handle ? `@${patron.handle}` : patron.did, formatDate(pour.createdAt))}
+                note={copy.rowNote(patron.handle ? `@${patron.handle}` : publicSafety.unidentified, formatDate(pour.createdAt))}
               >
                 {pour.rating.wouldOrderAgain !== undefined && (
                   <span class="tag">{pour.rating.wouldOrderAgain ? copy.wouldOrderAgain : copy.wouldNotOrderAgain}</span>
