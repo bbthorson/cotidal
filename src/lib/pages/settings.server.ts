@@ -1,8 +1,11 @@
-import { settings as copy } from '../copy';
+import { settings as copy, publicSafety } from '../copy';
 import { readPublicPalate } from '../atproto/public-read';
 import { memberCodeUrl, qrPath } from '../map/coaster';
 import { sampleTerrain } from '../palate/terrain';
 import { ratingsOf, terrainOf } from '../palate/taste-reading';
+import { getAuth } from '../atproto/auth';
+import { AUTH_BASE_PATH, signedOutPath } from '../atproto/paths';
+import { POST_SCOPE, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
 import { oauthSession } from '../atproto/session';
 import { publicMapPath } from '../atproto/paths';
 import { getPalateProfile, shareToFeed } from '../atproto/publish';
@@ -22,12 +25,42 @@ export interface MemberAccount {
  * Handle POST form actions on `/settings` (`intent=share` or disconnecting an
  * assistant grant) and return the Post/Redirect/Get target path.
  */
-export async function handleSettingsPost(request: Request, url: URL, account: MemberAccount): Promise<string> {
+export async function handleSettingsPost(request: Request, url: URL, account: MemberAccount): Promise<string | Response> {
+  if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
   const form = await request.formData().catch(() => null);
-  if (form?.get('intent') === 'share') {
+  const intent = form?.get('intent');
+  if (intent === 'revoke') {
+    try {
+      const session = await oauthSession(request);
+      const auth = await getAuth();
+      if (!session || session.did !== account.did || !auth) return '/settings?revokefailed=1';
+      const context = await authorizeContext(url);
+      const grants = context ? await listAssistants(context.oauth, account.did) : [];
+      if (context) for (const grant of grants) await disconnectAssistant(context.oauth, account.did, grant.grantId);
+      await session.signOut();
+      const logout = await auth.handle(new Request(new URL(`${AUTH_BASE_PATH}/logout`, url), {
+        method: 'POST',
+        headers: { Cookie: request.headers.get('Cookie') ?? '' },
+      }));
+      if (!logout || (logout.status !== 204 && logout.status !== 303)) return '/settings?revokefailed=1';
+      const headers = new Headers(logout.headers);
+      headers.set('Location', signedOutPath);
+      return new Response(null, { status: 303, headers });
+    } catch (error) {
+      console.error('Could not revoke Cotidal access:', error);
+      return '/settings?revokefailed=1';
+    }
+  }
+  if (intent === 'share') {
     let outcome = 'shared';
     try {
       const session = await oauthSession(request);
+      if (session && await scopedConsentEnabled() && !canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create')) {
+        const auth = await getAuth();
+        if (!auth) return '/settings?sharefailed=1#map';
+        const response = await beginConsent(auth, request, session, [POST_SCOPE], '/settings?sharingready=1#map');
+        return response ?? '/settings?sharefailed=1#map';
+      }
       const palate = session ? await getPalateProfile(session) : null;
       const at = palate?.mapCoordinates;
       if (!session || !at) {
@@ -45,6 +78,7 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
     return `/settings?${outcome}=1#map`;
   }
 
+  if (intent !== 'disconnect') return '/settings';
   let outcome = 'disconnected';
   try {
     const context = await authorizeContext(url);
@@ -79,7 +113,9 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
     ? { text: copy.shared, error: false }
     : has('sharefailed')
       ? { text: copy.shareFailed, error: true }
-      : has('nomap')
+      : has('sharingready')
+        ? { text: copy.sharePermission, error: false }
+        : has('nomap')
         ? { text: copy.shareNoMap, error: true }
         : null;
 
@@ -102,7 +138,8 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
     rated,
     codeHref,
     qr,
-    name: account.handle ? `@${account.handle}` : account.did,
-    mapHref: publicMapPath(account.handle ?? account.did),
+    name: 'actor' in palate && palate.actor?.handle ? `@${palate.actor.handle}` : publicSafety.unidentified,
+    revokeFailed: has('revokefailed'),
+    mapHref: publicMapPath(account.did),
   };
 }
