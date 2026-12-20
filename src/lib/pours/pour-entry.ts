@@ -23,6 +23,7 @@ export interface PourEntry {
   cata?: CataNote[];
   note: string;
   crosspost: boolean;
+  publicFeed?: boolean;
   /** For the bar's eyes alone, in its space (`venue` must be the bar the draft named). */
   shareWithBar?: boolean;
   /** Only what the drinker set: an untouched field is absent, never a default. */
@@ -46,6 +47,7 @@ export interface PourFields {
   cata: CataNote[];
   note: string;
   crosspost: boolean;
+  publicFeed?: boolean;
   shareWithBar: boolean;
   baseSpirit: BaseSpirit | '';
   glassware: Glassware | '';
@@ -91,6 +93,7 @@ export function entryFromFields(
       note: fields.note.trim(),
       // A pour shared with a bar alone is never posted to the feed.
       crosspost: isMember && fields.crosspost && !(fields.shareWithBar && !fields.isHomePour),
+      ...(isMember && fields.publicFeed && !(fields.shareWithBar && !fields.isHomePour) ? { publicFeed: true } : {}),
       ...(isMember && fields.shareWithBar && !fields.isHomePour ? { shareWithBar: true } : {}),
       detail: isMember ? chosenDetail(fields) : undefined,
     },
@@ -116,6 +119,7 @@ export function toLogOptions(entry: PourEntry): LogDrinkOptions {
     cata: entry.cata,
     note: entry.note || undefined,
     crosspostToFeed: entry.crosspost,
+    ...(entry.publicFeed ? { publicFeed: true } : {}),
     baseSpirit: entry.detail?.baseSpirit,
     glassware: entry.detail?.glassware,
     garnish: entry.detail?.garnish,
@@ -152,6 +156,7 @@ export function logOptionsFor(entry: PourEntry, draft: PourDraft | undefined): L
   if (entry.shareWithBar && account?.sharedPours) {
     options.shareWithBar = true;
     options.crosspostToFeed = false;
+    delete options.publicFeed;
   }
   return options;
 }

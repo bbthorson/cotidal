@@ -250,11 +250,15 @@ const SPACE_UNAVAILABLE = new Set(['SpaceNotFound', 'MethodNotImplemented', 'XRP
 export async function logPour(
   store: PourStore,
   options: Partial<LogDrinkOptions> | undefined,
-  context: { appUrl: string }
+  context: { appUrl: string; publicFeedDrink?: string }
 ): Promise<LogPourResult> {
   const built = buildPour(options);
   if (!built.ok) return { ok: false, status: 400, error: built.error };
   const { pour } = built;
+  const publicFeed = options?.publicFeed === true;
+  if (publicFeed && (options?.shareWithBar === true || !context.publicFeedDrink || pour.record.drink.slug !== context.publicFeedDrink)) {
+    return { ok: false, status: 400, error: pourCopy.publicFeedUnavailable };
+  }
 
   if (options?.shareWithBar === true) {
     const space = candidateBarSpace(pour.record.venue);
@@ -286,7 +290,7 @@ export async function logPour(
   try {
     const palate = palateAfterPour(await store.readPalate(), pour);
     await store.writePalate(palate);
-    const written = await store.writePour(pour.record);
+    const written = await store.writePour(publicFeed ? { ...pour.record, publicFeed: true } : pour.record);
 
     let crosspost: 'posted' | 'failed' | 'permission-needed' | undefined;
     if (options?.crosspostToFeed) {
