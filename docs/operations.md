@@ -1,6 +1,6 @@
 ---
 summary: How to test locally, prepare an isolated signed-in Worker, release from main and roll back safely.
-read_when: Preparing a preview, changing OAuth or a Worker binding, releasing, or responding to a failed deployment.
+read_when: Running or updating the screenshot tests, preparing a preview, changing OAuth or a Worker binding, releasing, or responding to a failed deployment.
 ---
 
 # Cotidal operations
@@ -15,6 +15,22 @@ local failure. Workers AI bindings are always remote, including in local
 development; the fixture suite mocks model calls. Avoid invoking model
 features during a credential-free check. Run the browser tests against the
 built preview, not the dev server.
+
+## Screenshots
+
+`npm run test:visual` builds, starts the preview and compares the main
+screens (`tests/visual/screens.visual.ts`) on a phone and a desktop with the
+images in `tests/visual/__screenshots__/`. Pixels depend on the browser build
+and the system drawing them, so the browser runs in Playwright's own image at
+the version in `package-lock.json` (`scripts/visual.sh`, Docker), on any
+machine and in CI, and any colour difference fails. The fonts are served by
+the site, so nothing on the network changes a pixel.
+
+A difference is either a change you meant or a regression. Open the report
+(`npx playwright show-report`) to see expected, actual and diff. For a
+change you meant, run `npm run test:visual -- --update-snapshots`, look at
+the new images and commit them with the change. Upgrading Playwright changes
+the browser, so it updates every image: do that in its own commit.
 
 ## Isolated signed-in preview
 

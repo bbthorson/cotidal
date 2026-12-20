@@ -88,3 +88,32 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  visual:
+    name: Screenshots
+    runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
+      CLOUDFLARE_VITE_FORCE_LOCAL: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The browser runs in Playwright's own image (scripts/visual.sh), so these
+      # pixels match the ones committed from any other machine.
+      - name: Screenshots
+        run: npm run test:visual
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshot-report
+          path: playwright-report/
+          retention-days: 7

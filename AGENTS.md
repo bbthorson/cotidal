@@ -278,6 +278,10 @@ its DID).
   server, no browser); pages and routes are Playwright in `tests/*.spec.ts`
   against the preview build. Run the suite as CI does: `npm test`. Against
   `npm run dev`, about a third fails (React 19's dev build on workerd).
+- What the screens look like is `tests/visual/` (`npm run test:visual`, needs
+  Docker): screenshots compared pixel for pixel in Playwright's pinned
+  image. A change you meant updates them (`-- --update-snapshots`); review
+  the images in the same commit (`docs/operations.md`, Screenshots).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
   model boundaries: the suite passes with no API key.
