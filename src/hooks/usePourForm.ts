@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { matchDrink } from '@/lib/drinks/search';
-import type { AskedIntensity, BaseSpirit, CataNote, Deviation, Glassware } from '@/lib/atproto/vocab';
+import type { AskedIntensity, BaseSpirit, CataNote, Deviation, Glassware, MouthDryness } from '@/lib/atproto/vocab';
 import { entryFromFields, type PourEntry, type PourField } from '@/lib/pours/pour-entry';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 
@@ -35,6 +35,7 @@ export function usePourForm({
   // `null` until tapped: a rating is what the drinker said, never a default
   // (an untouched 7 would pull the coordinate in their name).
   const [hedonic, setHedonic] = useState<number | null>(null);
+  const [mouthDryness, setMouthDryness] = useState<MouthDryness>();
   const [deviations, setDeviations] = useState<Deviation[]>(draft?.deviations ?? []);
   const [cata, setCata] = useState<CataNote[]>(draft?.cata ?? []);
   const [note, setNote] = useState(draft?.note ?? '');
@@ -59,7 +60,7 @@ export function usePourForm({
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = entryFromFields(
-      { drinkName, isHomePour, venue, hedonic, deviations, cata, note, crosspost, shareWithBar: shareWithBar && !!shareableBar, baseSpirit, glassware, garnish, intensities },
+      { drinkName, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost, shareWithBar: shareWithBar && !!shareableBar, baseSpirit, glassware, garnish, intensities },
       isMember
     );
     if ('error' in result) {
@@ -67,14 +68,7 @@ export function usePourForm({
     }
     setMissing(null);
     onSubmit(result.entry);
-    setDeviations([]);
-    setCata([]);
-    setNote('');
-    // Detail belongs to the drink just logged, not the next one.
-    setBaseSpirit('');
-    setGlassware('');
-    setGarnish('');
-    setIntensities({});
+    // Success replaces the form; keep every answer if the log fails and can be retried.
   };
 
   return {
@@ -86,6 +80,8 @@ export function usePourForm({
     setIsHomePour,
     hedonic,
     setHedonic,
+    mouthDryness,
+    toggleMouthDryness: (value: MouthDryness) => setMouthDryness((previous) => previous === value ? undefined : value),
     deviations,
     toggleDeviation: (d: Deviation) => setDeviations((prev) => toggled(prev, d)),
     cata,
@@ -96,7 +92,10 @@ export function usePourForm({
     setCrosspost,
     shareableBar,
     shareWithBar,
-    setShareWithBar,
+    setShareWithBar: (value: boolean) => {
+      if (value) setCrosspost(false);
+      setShareWithBar(value);
+    },
     baseSpirit,
     setBaseSpirit,
     glassware,
