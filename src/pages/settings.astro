@@ -20,7 +20,8 @@ const account = await accountFor(Astro.request, false);
 if (account.kind !== 'member') return Astro.redirect(signIn.href, 303);
 
 if (Astro.request.method === 'POST') {
-  return Astro.redirect(await handleSettingsPost(Astro.request, Astro.url, account), 303);
+  const result = await handleSettingsPost(Astro.request, Astro.url, account);
+  return result instanceof Response ? result : Astro.redirect(result, 303);
 }
 
 const {
@@ -35,6 +36,7 @@ const {
   qr,
   name,
   mapHref,
+  revokeFailed,
 } = await loadSettingsPage(Astro.url, account);
 
 const date = (d: Date) => d.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -67,6 +69,12 @@ Astro.response.headers.set('Cache-Control', 'no-store');
         </form>
       </div>
       <p class="mt-3 text-meta text-muted-foreground">{copy.signOutNote}</p>
+      {revokeFailed && <Notice tone="alert" className="mt-3">{copy.revokeFailed}</Notice>}
+      <form method="POST" action={accountHref} class={row}>
+        <input type="hidden" name="intent" value="revoke" />
+        <p class={rowBody}>{copy.revokeNote}</p>
+        <button type="submit" class="btn btn-outline shrink-0">{copy.revoke}</button>
+      </form>
     </section>
 
     <section id="map" class="scroll-mt-4" data-testid="settings-map">
