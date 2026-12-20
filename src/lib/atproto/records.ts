@@ -340,6 +340,7 @@ export const PourRecordSchema = z.object({
   garnish: lexString({ maxLength: 200 }).optional(),
   note: lexString({ maxLength: 3000, maxGraphemes: 1000 }).optional(),
   isHomePour: z.boolean().optional(),
+  publicFeed: z.boolean().optional(),
   createdAt: datetime(),
 });
 export type PourRecord = z.infer<typeof PourRecordSchema>;
