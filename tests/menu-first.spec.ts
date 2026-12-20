@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+import { a11y, chart, compass, reveal } from '../src/lib/copy';
+
+const viewport = { width: 390, height: 844 };
+const profile = { x:4, y:-2, dislikesSmoke:false, dislikesBitter:false, dislikesAnise:false, vibeTags:{} };
+async function finishQuiz(page: Page) {
+  const answers = page.getByRole('group', { name: a11y.answerOptions });
+  const mark = page.getByText(reveal.eyebrow);
+  for (let n = 0; n < 10 && !(await mark.isVisible()); n++) {
+    const heading = await page.getByRole('heading', { level: 1 }).textContent();
+    await answers.getByRole('button').first().click();
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(heading ?? '');
+  }
+  await expect(mark).toBeVisible();
+}
+
+test('Menu-first: guest pastes before taking the quiz and returns to the same menu', async ({ page }) => {
+  await page.setViewportSize(viewport);
+  const nearRequests: string[] = [];
+  page.on('request', r => { if (/overpass|\/api\/nearby/i.test(r.url())) nearRequests.push(r.url()); });
+  await page.goto('/?q=');
+  await page.getByRole('button', { name: compass.atMenu.homeTitle }).click();
+  await page.getByLabel(compass.atMenu.barLabel).fill('Sample bar');
+  await page.getByRole('button', { name: compass.atMenu.pasteToggle }).click();
+  await page.getByLabel(compass.atMenu.pasteLabel).fill('Last Word\nNegroni\nHouse Special');
+  await page.getByRole('button', { name: compass.atMenu.pasteAdd }).click();
+  await expect(page.getByRole('button', { name: compass.atMenu.photoNeedsAccount })).toBeVisible();
+  await expect(page.getByRole('button', { name: chart.pickThis })).toHaveCount(0);
+  await page.getByRole('link', { name: compass.findYours }).click();
+  await finishQuiz(page);
+  await page.getByRole('button', { name: compass.atMenu.resume }).click();
+  await expect(page.getByRole('heading', { name: compass.atMenu.rankedAt('Sample bar') })).toBeVisible();
+  await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toBeVisible();
+  await expect(page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /House Special/ })).toHaveCount(0);
+  const pick = await page.getByRole('button', { name: chart.pickThis }).boundingBox();
+  const map = await page.locator('.map-region').boundingBox();
+  expect(pick && map && pick.y + pick.height < map.y).toBe(true);
+  expect(nearRequests).toEqual([]);
+});
+
+test('Menu-first: reveal goes directly to entry and the returning map has the same action', async ({ page }) => {
+  await page.goto('/?quiz=1');
+  await finishQuiz(page);
+  await page.getByRole('button', { name: compass.atMenu.homeTitle }).click();
+  await expect(page.getByLabel(compass.atMenu.addLabel)).toBeVisible();
+  await page.getByRole('button', { name: /Where to next/ }).click();
+  await expect(page.getByRole('button', { name: compass.atMenu.homeTitle })).toBeVisible();
+  await page.getByRole('button', { name: compass.atMenu.homeTitle }).click();
+  await expect(page.getByLabel(compass.atMenu.addLabel)).toBeVisible();
+});
+
+test('Menu-first: omit the pick when no menu item can be ranked', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+  await page.goto('/?menu=1&item=House+Special');
+  await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toBeVisible();
+  await expect(page.getByText(compass.atMenu.noMatches)).toBeVisible();
+  await expect(page.getByRole('button', { name: chart.pickThis })).toHaveCount(0);
+});
