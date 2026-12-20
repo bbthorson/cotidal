@@ -1,4 +1,4 @@
-import { GLMS_ANCHORS, type AskedIntensity, type BaseSpirit, type CataNote, type Deviation, type Glassware } from '@/lib/atproto/vocab';
+import { GLMS_ANCHORS, type AskedIntensity, type BaseSpirit, type CataNote, type Deviation, type Glassware, type MouthDryness } from '@/lib/atproto/vocab';
 import type { PourRecord } from '@/lib/atproto/records';
 import { geoLocation, readGeo } from '@/lib/atproto/location';
 import type { LogDrinkOptions } from '@/lib/api-client';
@@ -16,6 +16,7 @@ export interface PourEntry {
   drinkName: string;
   hedonic: number;
   wouldOrderAgain?: boolean;
+  mouthDryness?: MouthDryness;
   isHomePour: boolean;
   venue: string;
   deviations: Deviation[];
@@ -40,6 +41,7 @@ export interface PourFields {
   isHomePour: boolean;
   venue: string;
   hedonic: number | null;
+  mouthDryness?: MouthDryness;
   deviations: Deviation[];
   cata: CataNote[];
   note: string;
@@ -81,6 +83,7 @@ export function entryFromFields(
     entry: {
       drinkName: fields.drinkName.trim(),
       hedonic: fields.hedonic,
+      ...(fields.mouthDryness !== undefined ? { mouthDryness: fields.mouthDryness } : {}),
       isHomePour: fields.isHomePour,
       venue: fields.venue.trim(),
       deviations: fields.deviations,
@@ -116,7 +119,9 @@ export function toLogOptions(entry: PourEntry): LogDrinkOptions {
     baseSpirit: entry.detail?.baseSpirit,
     glassware: entry.detail?.glassware,
     garnish: entry.detail?.garnish,
-    perceivedIntensities: entry.detail?.intensities,
+    perceivedIntensities: entry.mouthDryness === undefined
+      ? entry.detail?.intensities
+      : { ...entry.detail?.intensities, astringency: entry.mouthDryness },
   };
 }
 
@@ -184,6 +189,7 @@ export function guestPourRecord(
     cata: entry.cata && entry.cata.length > 0 ? entry.cata : undefined,
     note: entry.note || undefined,
     isHomePour: entry.isHomePour,
+    ...(entry.mouthDryness === undefined ? {} : { perceivedIntensities: { astringency: entry.mouthDryness } }),
     createdAt,
   };
 }
