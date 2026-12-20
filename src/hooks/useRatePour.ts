@@ -26,6 +26,7 @@ export interface LastPour {
   barMenuBefore?: string[];
   /** True when the user rated a reorder, keeping the waiting pick active. */
   keepPick?: boolean;
+  publicFeedDrink?: string;
 }
 
 export interface SubmitPourOptions {
@@ -101,6 +102,7 @@ export function useRatePour({
     const menuBefore = menu.map((d) => d.name);
     const bar = !entry.isHomePour && entry.venue.trim() ? entry.venue.trim() : undefined;
     const barMenuBefore = bar && barMenuFor ? barMenuFor(bar) : undefined;
+    let publicFeedDrink: string | undefined;
     try {
       if (isMember) {
         const result = await logDrinkFeedback(logOptionsFor(entry, activeDraft));
@@ -109,6 +111,7 @@ export function useRatePour({
           return;
         }
         setProfile(result.profile);
+        publicFeedDrink = result.publicFeedDrink;
         if (result.crosspost === 'failed' || result.crosspost === 'permission-needed') setCrosspost(result.crosspost);
         await reload();
       } else {
@@ -135,6 +138,7 @@ export function useRatePour({
         ...(bar ? { bar } : {}),
         ...(barMenuBefore && barMenuBefore.length > 0 ? { barMenuBefore } : {}),
         ...(opts?.keepPick ? { keepPick: true } : {}),
+        ...(publicFeedDrink ? { publicFeedDrink } : {}),
       });
     } catch (err) {
       console.error(err);
