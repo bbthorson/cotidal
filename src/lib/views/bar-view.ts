@@ -4,6 +4,7 @@ import { osmPlaceHref } from '@/lib/drinks/osm';
 import type { Drink } from '@/lib/drinks/data';
 import type { Register } from '@/lib/drinks/register';
 import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } from '@/lib/palate/overlays';
+import { compass, mcp } from '@/lib/copy';
 import type { RankedEntry } from './home-view';
 
 export type MenuCoverage = ReturnType<typeof summarizeCoverage>;
@@ -47,11 +48,16 @@ export function buildBarView({
   const isGroup = !!tableMembers && tableMembers.length >= 2;
   const base = !isGroup || !tableMembers ? ranked.map((r) => r.drink) : rankForTable([...tableMembers], ranked.map((r) => r.drink));
   const displayRanked = filterDrinksByType(base, drinkType ?? null);
-  const rankedEntries: RankedEntry[] = displayRanked.map((drink) => ({
-    name: drink.name,
-    note: reasonFor(drink),
-    rating: ratings?.get(drink.name),
-  }));
+  const cautions = new Map(ranked.map((r) => [r.drink.name, r.cautions]));
+  const rankedEntries: RankedEntry[] = displayRanked.map((drink) => {
+    const flags = isGroup ? [] : cautions.get(drink.name) ?? [];
+    const reason = reasonFor(drink);
+    return {
+      name: drink.name,
+      note: flags.length ? `${reason} · ${compass.atMenu.clashes(flags.map((key) => mcp.flavours[key]))}` : reason,
+      rating: ratings?.get(drink.name),
+    };
+  });
   const footprint = summarizeCoverage([...items]);
   const placeHref = venueOsmId ? osmPlaceHref(venueOsmId) : null;
 
