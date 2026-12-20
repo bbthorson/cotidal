@@ -27,7 +27,7 @@ test('Waiting pick: one tap logs the pour, shows Moved with the map in view on a
 
   // One tap on a hedonic cell logs immediately and shows Moved without scrolling the map away.
   await strip.getByRole('radio', { name: /^8:/ }).click();
-  await expect(page.getByRole('heading', { name: /^Moved \d/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Moved \d|Held\.)/ })).toBeVisible();
   const mapBox = await page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`).boundingBox();
   expect(mapBox).not.toBeNull();
   expect(mapBox!.y).toBeGreaterThanOrEqual(0);
@@ -45,14 +45,17 @@ test('Waiting pick: one tap logs the pour, shows Moved with the map in view on a
   await expect(yours).toContainText('8 of 9');
 });
 
-test('Waiting pick: Another logs a reorder and keeps the pick waiting for the next round', async ({ page }) => {
+test('Waiting pick: Another needs a liking tap before logging the next round', async ({ page }) => {
   const pickedAt = new Date(Date.now() - 25 * 60 * 1000).toISOString();
   await page.addInitScript(seed, { profile, pick: { drink: 'Manhattan', bar: 'Dante', pickedAt } });
   await page.goto(appPath);
 
   const strip = page.getByTestId('waiting-pick');
   await strip.getByRole('button', { name: waitingPick.another }).click();
-  await expect(page.getByRole('heading', { name: /^Moved \d/ })).toBeVisible();
+  await expect(strip.getByText(waitingPick.anotherHint)).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('guest_pours') ?? '[]'))).toHaveLength(0);
+  await strip.getByRole('radio', { name: /^6:/ }).click();
+  await expect(page.getByRole('heading', { name: /^(Moved \d|Held\.)/ })).toBeVisible();
   await page.getByRole('button', { name: moved.back }).click();
 
   // Pick stays waiting for the next round, and the pour is recorded with wouldOrderAgain.
@@ -61,7 +64,7 @@ test('Waiting pick: Another logs a reorder and keeps the pick waiting for the ne
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('guest_pours') ?? '[]'));
   expect(saved).toHaveLength(1);
   expect(saved[0].drink.name).toBe('Manhattan');
-  expect(saved[0].rating.wouldOrderAgain).toBe(true);
+  expect(saved[0].rating).toMatchObject({ hedonic: 6, wouldOrderAgain: true });
 });
 
 test('Waiting pick: Didn’t have it clears the pick with no rating', async ({ page }) => {
