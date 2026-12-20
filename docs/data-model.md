@@ -62,7 +62,8 @@ primitive is worth proposing upstream.
 - **Never edited, only re-published,** so history is free.
 - **Authority is the signing repo, not a field.** A menu in the venue's repo
   is its menu; in a patron's, a sighting. There is no `official` flag to
-  forge. The app view prefers the venue's, else consensus across sightings.
+  forge. The current app reads the claimed venue's menu. Consensus across
+  patron sightings is planned; [capture does not publish sightings today](map-first.md#where-a-bars-menu-comes-from).
 - **Sightings are evidence:** `capture` says how one was obtained, and
   agreement across observers is the confidence signal.
 
@@ -76,16 +77,19 @@ average approval:** "poured at 12 bars, reordered by 61%" is a credential,
 recipe, across every bar: one bad pour has a dozen causes that aren't the
 recipe or the person.
 
-> Ratings are public, so a third party *could* build the leaderboard we
-> decline to. Our lexicons have no person-score field and our app view ranks
-> no humans. That is a commitment.
+> Public repo ratings could be used by a third party to build the
+> leaderboard we decline to build. Our lexicons have no person-score field
+> and our app view ranks no humans. That is a commitment.
 
 ## What stays on the device
 
 The palate carries a 5D preference state and its uncertainty
 (`docs/sensory-science.md`). How much someone drank and how long since they
-ate normalise a rating on the device and are never in a record: a record is
-public and permanent.
+ate normalise a rating on the device and are never in a record. Guests keep
+their pours on the device. With sign-in, an ordinary pour is published to
+the member's public repo; a pour the drinker chooses to share with an
+eligible bar goes to its permissioned Space instead. [Bars as spaces](#bars-as-spaces)
+explains who can read it. Posting to a feed is a separate action.
 
 ## Namespace
 

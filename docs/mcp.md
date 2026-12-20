@@ -1,16 +1,24 @@
 ---
-summary: The MCP server for chat assistants — public read tools at /mcp, drafting pours, the signed-in member endpoint /mcp/me with its OAuth flow, consent, scopes, and how to turn it on.
+summary: Public MCP reads and pour drafts; the staged member endpoint, OAuth flow, consent and scopes.
 read_when: Changing an MCP tool, its description, the /mcp page, assistant sign-in or disconnecting assistants.
 ---
 
 # MCP
 
-`/mcp` is a stateless Streamable HTTP MCP server (a new server per request,
-plain JSON, nothing kept). In Claude: *Settings → Connectors → Add custom
-connector*, `https://cotidal.app/mcp`. A browser opening `/mcp` gets
-instructions instead (`AssistantSteps`); Settings links to it.
+The live connector is **[https://cotidal.bbthorson.workers.dev/mcp](https://cotidal.bbthorson.workers.dev/mcp)**.
+Add that URL as a custom connector in a client that supports remote
+Streamable HTTP MCP. Opening it in a browser shows the current instructions
+and address; Settings links to those instructions. MCP clients get stateless
+JSON responses at the same address. Public tools need no sign-in and cannot
+write a pour, quiz answer or feed post.
 
-## Read tools
+`/mcp/me` and assistant OAuth are implemented, but **not enabled on the live
+Worker**: `/mcp/me` returns `404` there, and `OAUTH_KV` is not bound in the
+checked-in production config. Ordinary web sign-in is a separate feature.
+Do not hand out a member connector URL or use `cotidal.app` as the connector
+host.
+
+## Public tools
 
 | Tool | Answers |
 |---|---|
@@ -24,8 +32,8 @@ instructions instead (`AssistantSteps`); Settings links to it.
 | `get_bar_menu` | A claimed bar's venue and menu by handle or DID; with a drinker's handle (or at `/mcp/me`), ranked for them |
 | `draft_pour` | A `/` link with a pour filled in, for the person to confirm |
 
-Every tool but `draft_pour` reads public records as `/p/<handle>` does and
-answers with the same functions (`src/lib/mcp/tools.ts` over
+When a public tool needs account or venue data, it reads public records as
+`/p/<handle>` or `/v/<handle>` does. The tools use shared reading functions (`src/lib/mcp/tools.ts` over
 `taste-reading.ts`, `overlap.ts`). A person is their terrain, never a point
 or a region; no tool returns a height or a predicted score: the order of a
 list is the answer, and each drink says what put it there. Tool descriptions
@@ -51,9 +59,10 @@ variants instead of the assistant guessing.
 
 ## Drafting a pour
 
-`draft_pour` writes nothing. It returns `/?draft=1&…`
-(`src/lib/pours/pour-draft.ts`), which opens rating in the map's card filled
-in; the person taps a rating and logs it through `logPour`.
+`draft_pour` writes nothing. It returns a link to `/?draft=1&…`
+(`src/lib/pours/pour-draft.ts`), which opens a partly filled rating form.
+The person chooses the rating and confirms the log in Cotidal. The choice
+of where a pour is saved follows the [ordinary rating flow](routes.md#the-return-visit).
 
 - **No rating.** It moves the coordinate, and a model mapping "it was fine"
   onto nine points is guessing in their name. A drafted form starts with none
@@ -62,7 +71,7 @@ in; the person taps a rating and logs it through `logPour`.
   at home, text cut to the form's limits.
 - **Once:** after logging, the draft leaves the form and the URL.
 
-## Signing a member in: `/mcp/me`
+## Staged member connector: `/mcp/me`
 
 `/mcp` stays public; writing and "my palate" without a handle happen at
 `/mcp/me`, which needs sign-in. Two addresses because an MCP client offers
@@ -106,21 +115,21 @@ own log only); `log_pour` (through `logPour`, `hedonic` 1–9 required and
 described as their answer, never an estimate; the rest through `cleanDraft`;
 no cross-posting; needs `pours:write`).
 
-**Sessions that last:** set `OAUTH_PRIVATE_KEY` (an ES256 private JWK) to
-make sign-in a `private_key_jwt` client, which gets longer sessions:
+**Sessions that last:** a Worker secret named `OAUTH_PRIVATE_KEY` can make
+AT Protocol sign-in a confidential client, allowing longer sessions. Do not
+write its private value to source, stdout or a support ticket. `ATPROTO_DB`
+is optional session storage: when both D1 and `ATPROTO_SESSIONS` KV are
+bound, `movingStore` copies sessions into D1 as members return. Treat this
+as a separate migration; keep KV bound for the documented 30-day session
+window before even considering removal.
 
-```bash
-node -e "import('@atproto/jwk-jose').then(async ({JoseKey}) => console.log(JSON.stringify((await JoseKey.generate(['ES256'], 'k1')).privateJwk)))"
-```
-
-With `ATPROTO_DB` (D1) bound, sessions live in D1 and are copied from KV as
-they are seen (`movingStore`); remove the KV binding 30 days later.
-
-**Turning it on:** `wrangler secret put OAUTH_PRIVATE_KEY`; `wrangler d1
-create cotidal-auth` and uncomment `ATPROTO_DB`; `wrangler kv namespace
-create cotidal-oauth` and uncomment `OAUTH_KV`; deploy; add
-`https://cotidal.app/mcp/me` in Claude. `/mcp` then explains both addresses
-(`memberMcpAddress`).
+**Enabling and checking it:** follow the [isolated preview runbook](operations.md#isolated-signed-in-preview).
+On that preview, `OAUTH_KV` enables the assistant provider and ordinary
+Cotidal sign-in must work. Use the member address advertised by the preview
+`/mcp` page, not a URL copied from production. The member address is
+origin-bound, and a preview grant is not a production grant. Releasing
+this capability requires a separate decision after consent, scopes and
+revocation have been verified end to end.
 
 **Disconnecting:** Settings lists connected assistants (their claimed name,
 where access goes, whether they may log, when). Disconnect revokes the grant
