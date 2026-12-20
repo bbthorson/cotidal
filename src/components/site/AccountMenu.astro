@@ -1,0 +1,58 @@
+---
+import { a11y, nav } from '../../lib/copy';
+import { accountControl, destinations, isCurrent, isVisibleDestination } from '../../lib/site-nav';
+import type { Account } from '../../lib/atproto/session';
+
+interface Props {
+  currentPath: string;
+  account: Account;
+}
+
+const { currentPath, account } = Astro.props;
+const control = accountControl(account, currentPath);
+const visible = destinations.filter((d) => isVisibleDestination(d, account.kind) && (d.header || d.menu));
+const caps = 'font-condensed uppercase tracking-label';
+---
+
+<details class="relative shrink-0" data-testid="account-menu">
+  <summary
+    aria-label={a11y.accountMenu}
+    class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  </summary>
+  <nav
+    aria-label={a11y.mainNav}
+    class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col border border-foreground bg-card shadow-mcm"
+  >
+    <a
+      href={control.href}
+      aria-current={control.current ? 'page' : undefined}
+      class:list={['flex min-h-11 items-center justify-between gap-3 border-b border-foreground px-3.5 text-meta text-foreground hover:bg-background', caps, control.current && 'font-bold']}
+    >
+      <span class:list={['truncate', control.isHandle && 'normal-case tracking-normal']}>{control.label}</span>
+      {control.opensSettings && <span class="shrink-0 text-label text-muted-foreground">{nav.settings} &rarr;</span>}
+    </a>
+    {
+      visible.map((item) => {
+        const active = isCurrent(currentPath, item.match);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'flex min-h-11 items-center border-b border-border px-3.5 text-meta transition-colors last:border-b-0 hover:bg-background',
+              caps,
+              active ? 'font-bold text-foreground' : 'text-muted-foreground hover:text-foreground',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })
+    }
+  </nav>
+</details>

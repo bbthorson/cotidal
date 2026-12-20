@@ -1,7 +1,8 @@
 ---
 import Monogram from './Monogram.astro';
-import { a11y, nav, site } from '../../lib/copy';
-import { accountControl, destinations, isCurrent, isVisibleDestination } from '../../lib/site-nav';
+import AccountMenu from './AccountMenu.astro';
+import { site } from '../../lib/copy';
+import { mapHref } from '../../lib/site-nav';
 import type { Account } from '../../lib/atproto/session';
 
 interface Props {
@@ -18,34 +19,19 @@ interface Props {
   back?: { href: string; label: string };
   /** The name is the page's only title (Settings): the bar's name is its `h1`. */
   heading?: boolean;
+  /** The interactive map puts the filter before the account menu in one outer header. */
+  separateAccount?: boolean;
 }
 
-const { currentPath, account, title, back, heading = false } = Astro.props;
+const { currentPath, account, title, back, heading = false, separateAccount = false } = Astro.props;
 const Title = heading ? 'h1' : 'p';
-const control = accountControl(account, currentPath);
-
-/**
- * The app bar of a map page: the top of the card, since the map has the top
- * of the screen to itself (docs/design-system.md, Navigation). The card is a
- * phone's width at every size, so the bar is laid out for that width:
- *
- * - first row: the mark, then the page's name (or, on the front door, the
- *   wordmark), and on a phone Menu, from `lg` the account control (`@handle`,
- *   Sign in, or Account);
- * - from `lg`, a row of tabs under it: the map and the reading pages a
- *   drinker reads, so nothing is folded away on a wide screen;
- * - on a phone, Menu opens the same tabs as a list, and the account last.
- *
- * Menu is a <details> driving its sibling <nav> through `peer-open`, so the
- * bar needs no script: `/` ships none.
- */
-const visible = destinations.filter((d) => isVisibleDestination(d, account.kind) && (d.header || d.menu));
+const Bar = separateAccount ? 'div' : 'header';
 const caps = 'font-condensed uppercase tracking-label';
 ---
 
-<header class="flex min-h-12 items-center justify-between gap-2">
+<Bar class="flex min-h-12 items-center justify-between gap-2">
   <div class="flex min-w-0 items-center gap-2">
-    <a href="/" class="group flex min-h-11 shrink-0 items-center gap-2.5">
+    <a href={mapHref} class="group flex min-h-11 shrink-0 items-center gap-2.5">
       <Monogram class="h-7 w-7 shrink-0 transition-transform group-hover:scale-105" />
       <span class="whitespace-nowrap font-serif text-ui font-bold uppercase leading-none tracking-wordmark text-foreground">{site.name}</span>
     </a>
@@ -67,47 +53,5 @@ const caps = 'font-condensed uppercase tracking-label';
     }
   </div>
 
-  <details class="relative shrink-0" data-testid="account-menu">
-    <summary
-      aria-label={control.label}
-      class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
-    >
-      <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="8" r="4" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </svg>
-      <span class="sr-only">{control.label}</span>
-    </summary>
-    <nav
-      aria-label={a11y.mainNav}
-      class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col border border-foreground bg-card shadow-mcm"
-    >
-      <a
-        href={control.href}
-        aria-current={control.current ? 'page' : undefined}
-        class:list={['flex min-h-11 items-center justify-between gap-3 border-b border-foreground px-3.5 text-meta text-foreground hover:bg-background', caps, control.current && 'font-bold']}
-      >
-        <span class:list={['truncate', control.isHandle && 'normal-case tracking-normal']}>{control.label}</span>
-        {control.opensSettings && <span class="shrink-0 text-label text-muted-foreground">{nav.settings} &rarr;</span>}
-      </a>
-      {
-        visible.map((item) => {
-          const active = isCurrent(currentPath, item.match);
-          return (
-            <a
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              class:list={[
-                'flex min-h-11 items-center border-b border-border px-3.5 text-meta transition-colors last:border-b-0 hover:bg-background',
-                caps,
-                active ? 'font-bold text-foreground' : 'text-muted-foreground hover:text-foreground',
-              ]}
-            >
-              {item.label}
-            </a>
-          );
-        })
-      }
-    </nav>
-  </details>
-</header>
+  {!separateAccount && <AccountMenu currentPath={currentPath} account={account} />}
+</Bar>
