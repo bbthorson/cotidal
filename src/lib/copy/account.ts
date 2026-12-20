@@ -23,10 +23,15 @@ export const account = {
  */
 export const settings = {
   title: 'Settings',
-  signedInAs: 'Signed in with Bluesky as',
-  signOut: 'Sign out',
+  signedInAs: 'Signed in as',
+  signOut: 'Sign out on this device',
   signOutNote: 'Signing out clears your coordinate from this device. It stays in your account, and connected assistants keep working.',
 
+  revoke: 'Revoke Cotidal access',
+  revokeNote: 'Ends Cotidal access and disconnects your linked assistants. Your records stay in your account.',
+  revokeFailed: 'Cotidal could not finish revoking access. Try again.',
+  sharePermission: 'Allow Cotidal to post, then return here and choose Share again.',
+  connectPosting: 'Allow Bluesky posting',
   mapTitle: 'Sharing',
   publicMap: 'Your link',
   publicMapBody: 'Your map as anyone who opens it sees it, and where you compare with people you follow.',
@@ -69,13 +74,14 @@ export const connect = {
   continueAsAccount: (name: string) => `Continue as ${name}`,
   forgetAccount: (handle: string) => `Forget @${handle} on this device`,
   orAnother: 'Or sign in with another handle',
-  label: 'Your Bluesky handle',
+  label: 'Your handle',
   placeholder: 'you.bsky.social',
-  suggestionsLabel: 'Matching Bluesky accounts',
-  submit: 'Sign in with Bluesky',
-  connecting: 'Opening Bluesky…',
+  handleHelp: 'You can enter your full handle even if it does not appear in the suggestions.',
+  suggestionsLabel: 'Matching accounts',
+  submit: 'Sign in',
+  connecting: 'Opening your account…',
   noAccountPrompt: 'New to Bluesky?',
-  createAccount: 'Create an account',
+  createAccount: 'Create a Bluesky account',
   creating: 'Opening Bluesky…',
   guest: 'Keep browsing as a guest',
   disabled: 'Signing in is switched off for now. Everything else works.',
@@ -144,6 +150,8 @@ export const venuesCopy = {
 
 /** Claiming a bar on `/bars` (`#claim`): the self-serve venue claim & menu publisher. */
 export const barPublish = {
+  allowPublishing: 'Allow venue publishing',
+  allowPublishingHint: 'Allow Cotidal to save public venue and menu records before filling out the form.',
   /** For anyone not signed in: claiming is done as the bar's own account. */
   signInToClaim: 'Sign in as your bar to claim it',
   lede: 'Sign in with your bar’s Bluesky account and enter its website. We check that the domain resolves to your account, then publish your venue record and a dated menu snapshot to your repository.',

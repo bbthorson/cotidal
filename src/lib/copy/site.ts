@@ -230,3 +230,11 @@ export const footer = {
   findYoursLead: 'Your taste isn’t on the map yet.',
   findYoursCta: 'Find your coordinate',
 } as const;
+
+export const publicSafety = {
+  unidentified: 'AT Protocol account',
+  findFollows: 'Find people I follow',
+  noFollows: 'No people you follow with public Cotidal maps turned up.',
+  report: 'Report this public page',
+  venuePreview: (venue: string) => `See ${venue} on Cotidal and explore their public drink menu.`,
+} as const;
