@@ -34,5 +34,5 @@ export const POST: APIRoute = async ({ request }) => {
   const appUrl = new URL(request.url).origin;
   const result = await logPour(sessionStore(session), body.data, { appUrl });
   if (!result.ok) return fail(result.error, result.status);
-  return json({ success: true, profile: result.profile, uri: result.uri });
+  return json({ success: true, profile: result.profile, uri: result.uri, ...(result.crosspost ? { crosspost: result.crosspost } : {}) });
 };

@@ -1,3 +1,4 @@
+import { canWriteRepo, readGrantedScope, scopedConsentEnabled } from '../atproto/consent';
 import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import type { LogDrinkOptions } from '@/lib/api-client';
 import type { Drink } from '@/lib/drinks/data';
@@ -189,6 +190,7 @@ export interface PourStore {
   writeBarPour(venueDid: string, pour: PourRecord): Promise<{ uri: string }>;
   /** A post on the member's feed: `text`, then `url` as a link. */
   share(text: string, url: string): Promise<unknown>;
+  canCrosspost?(): Promise<boolean>;
 }
 
 export function sessionStore(session: OAuthSession): PourStore {
@@ -200,6 +202,7 @@ export function sessionStore(session: OAuthSession): PourStore {
     grantedScope: async () => (await session.getTokenInfo()).scope,
     writeBarPour: (venueDid, pour) => publishBarPour(session, venueDid, pour),
     share: (text, url) => postToFeed(session, text, url),
+    canCrosspost: async () => !(await scopedConsentEnabled()) || canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create'),
   };
 }
 
@@ -219,7 +222,7 @@ export function pourPostText(pour: BuiltPour): string {
 }
 
 export type LogPourResult =
-  | { ok: true; profile: UserProfile; uri: string }
+  | { ok: true; profile: UserProfile; uri: string; crosspost?: 'posted' | 'failed' | 'permission-needed' }
   | { ok: false; status: 400 | 403 | 409 | 500; error: string };
 
 /** An XRPC error's name, as `@atproto/api` throws it. */
@@ -286,11 +289,18 @@ export async function logPour(
     await store.writePalate(palate);
     const written = await store.writePour(pour.record);
 
+    let crosspost: 'posted' | 'failed' | 'permission-needed' | undefined;
     if (options?.crosspostToFeed) {
       // By DID, as the palate share links: a handle can change and a post is never rewritten.
       try {
-        await store.share(pourPostText(pour), new URL(publicMapPath(store.did), context.appUrl).toString());
+        if (store.canCrosspost && !(await store.canCrosspost())) {
+          crosspost = 'permission-needed';
+        } else {
+          await store.share(pourPostText(pour), new URL(publicMapPath(store.did), context.appUrl).toString());
+          crosspost = 'posted';
+        }
       } catch (e) {
+        crosspost = 'failed';
         console.error('Failed to crosspost to feed:', e);
       }
     }
@@ -299,6 +309,7 @@ export async function logPour(
       ok: true,
       uri: written.uri,
       profile: profileFromPalate(palate),
+      ...(crosspost ? { crosspost } : {}),
     };
   } catch (e) {
     console.error('Failed to log drink feedback:', e);

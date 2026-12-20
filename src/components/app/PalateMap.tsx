@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, type ReactNode } from 'react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drinkDatabase, type Drink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore, quadrants } from '@/lib/copy';
@@ -52,7 +52,8 @@ const pct = (x: number, y: number) => {
  * within reach (a fingertip covers several drinks, so the nearest wins), and
  * the reading pages, where it draws a drink and its neighbours and nothing
  * listens. Every drink is also in a list or the search, which is how a
- * keyboard reaches them.
+ * keyboard reaches them. The interactive map also has a single tab stop,
+ * arrow-key navigation, and Enter/Space to select a mark.
  */
 export function PalateMap({
   ground = null,
@@ -154,6 +155,10 @@ export function PalateMap({
     });
     return placeMarks(pins, ratings, side).filter((m) => drawn.has(m.drink.name));
   }, [pins, focus, named, selected, hover, ratings, side]);
+  const [keyboardFocus, setKeyboardFocus] = useState<string | null>(null);
+  const activeMark = marks.find((mark) => mark.drink.name === keyboardFocus && (!pins || mark.rank !== undefined || mark.drink.name === selected))
+    ?? marks.find((mark) => mark.drink.name === selected)
+    ?? marks.find((mark) => !pins || mark.rank !== undefined);
   const captioned = !!caption;
   const view: LabelView = { pins, selected, hover, named, name, measure, side, captioned };
   const labels = useMemo(
@@ -202,6 +207,16 @@ export function PalateMap({
       role="group"
       aria-label={label}
       onPointerUp={tap}
+      onKeyDown={onSelect ? (event) => {
+        const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+          : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+        if (!delta || !(event.target instanceof HTMLElement) || !event.target.matches('[data-map-control]')) return;
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-map-control]'));
+        const at = controls.indexOf(event.target);
+        if (at === -1) return;
+        event.preventDefault();
+        controls[(at + delta + controls.length) % controls.length]?.focus();
+      } : undefined}
       className={cn('map-plane relative select-none', onSelect && 'touch-manipulation')}
     >
       <svg viewBox={PLANE_VIEWBOX} aria-hidden="true" className="absolute inset-0 block h-full w-full overflow-visible">
@@ -303,7 +318,7 @@ export function PalateMap({
       {/* The drinks. */}
       <div className={cn(!onSelect && 'pointer-events-none')} aria-hidden={onSelect ? undefined : true}>
         {marks.map((m) => (
-          <Mark key={m.drink.name} m={m} pins={pins} selected={selected} hover={hover} name={name} listening={!!onSelect} />
+          <Mark key={m.drink.name} m={m} pins={pins} selected={selected} hover={hover} name={name} listening={!!onSelect} onActivate={onSelect} tabStop={activeMark === m} onKeyboardFocus={setKeyboardFocus} />
         ))}
       </div>
 
@@ -483,6 +498,9 @@ function Mark({
   hover,
   name,
   listening,
+  onActivate,
+  tabStop = false,
+  onKeyboardFocus,
 }: {
   m: MapMark;
   pins: Pin[] | null;
@@ -490,6 +508,9 @@ function Mark({
   hover: string | null;
   name: (drinkName: string) => string;
   listening: boolean;
+  onActivate?: (name: string) => void;
+  tabStop?: boolean;
+  onKeyboardFocus?: (name: string) => void;
 }) {
   const isSel = m.drink.name === selected;
   const isHover = m.drink.name === hover;
@@ -503,6 +524,14 @@ function Mark({
       style={at}
       data-drink={m.drink.slug}
       role={listening ? 'button' : undefined}
+      data-map-control={listening ? '' : undefined}
+      tabIndex={listening ? (tabStop ? 0 : -1) : undefined}
+      onFocus={listening ? () => onKeyboardFocus?.(m.drink.name) : undefined}
+      onKeyDown={onActivate ? (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat) onActivate(m.drink.name);
+      } : undefined}
       aria-label={listening ? label : undefined}
       aria-pressed={listening ? isSel : undefined}
       className={cn('absolute -translate-x-1/2 -translate-y-1/2', listening && 'cursor-pointer')}

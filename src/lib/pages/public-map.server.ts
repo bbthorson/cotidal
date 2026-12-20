@@ -1,5 +1,5 @@
 import type { Drink } from '../drinks/data';
-import { compare as compareCopy, publicMap, site, taste as taste_ } from '../copy';
+import { compare as compareCopy, publicMap, publicSafety, site, taste as taste_ } from '../copy';
 import { readPublicPalate, type PublicPalateResult } from '../atproto/public-read';
 import { getLatestElicitation, getPours } from '../atproto/publish';
 import { publicMapPath } from '../atproto/paths';
@@ -50,15 +50,17 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
 
   const readerHasNoMap = !isSelf && (!session || (!withParam && !other));
   const isSample = (result.status === 'ok' || result.status === 'no-palate') && result.actor.sample === true;
-  const subjectWho = isSelf ? publicMap.drinkFromYou : publicMap.title(result.status === 'ok' ? (result.actor.handle ?? result.actor.did) : '');
-  const otherWho = other ? (otherIsYou ? publicMap.drinkFromYou : publicMap.title(other.actor.handle ?? other.actor.did)) : '';
+  const subjectWho = isSelf ? publicMap.drinkFromYou : publicMap.title(result.status === 'ok' ? (result.actor.handle ?? publicSafety.unidentified) : '');
+  const otherWho = other ? (otherIsYou ? publicMap.drinkFromYou : publicMap.title(other.actor.handle ?? publicSafety.unidentified)) : '';
   const subjectWhose = isSelf ? compareCopy.yours : compareCopy.theirs(subjectWho);
 
   const terrain = groundOf(result);
   const [follows, selfPours, selfQuiz] =
     isSelf && session && subject && terrain
       ? await Promise.all([
-          readFollowedPalates(session.did, { terrain, aversions: subject.aversions }, { budgetMs: 2500 }),
+          url.searchParams.get('findFollows') === '1'
+            ? readFollowedPalates(session.did, { terrain, aversions: subject.aversions }, { budgetMs: 2500 })
+            : Promise.resolve([] as FollowedOverlap[]),
           getPours(session, 50).catch(() => []),
           getLatestElicitation(session).catch(() => null),
         ])
@@ -111,14 +113,14 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
 
   const name =
     result.status === 'ok' || result.status === 'no-palate'
-      ? (result.actor.handle ?? result.actor.did)
+      ? (result.actor.handle ?? publicSafety.unidentified)
       : result.status === 'unavailable' && result.actor
-        ? (result.actor.handle ?? result.actor.did)
+        ? (result.actor.handle ?? publicSafety.unidentified)
         : null;
 
   const selfLink =
     isSelf && result.status === 'ok'
-      ? new URL(publicMapPath(result.actor.handle ?? result.actor.did), url).toString()
+      ? new URL(publicMapPath(result.actor.did), url).toString()
       : null;
 
   const httpStatus =
@@ -128,10 +130,10 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
         ? 503
         : 200;
 
-  const cacheControl = session ? 'private, no-store' : 'public, max-age=60, s-maxage=300';
+  const cacheControl = session ? 'private, no-store' : 'public, max-age=0, s-maxage=30, must-revalidate';
   const pageTitle = name ? `${publicMap.title(name)} · ${site.name}` : site.name;
   const description = name && lean.length > 0 ? publicMap.description(name, taste_.phrases(lean)) : site.description;
-  const canonical = result.status === 'ok' ? publicMapPath(result.actor.handle ?? result.actor.did) : undefined;
+  const canonical = result.status === 'ok' ? publicMapPath(result.actor.did) : undefined;
   const subjectHandle = result.status === 'ok' ? result.actor.handle : null;
 
   const selfStart = selfQuiz && subject ? quizStart(selfQuiz, subject.aversions) : null;
@@ -157,6 +159,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     otherWho,
     subjectWhose,
     follows,
+    lookedForFollows: isSelf && url.searchParams.get('findFollows') === '1',
     register,
     selfPours,
     selfTrack,

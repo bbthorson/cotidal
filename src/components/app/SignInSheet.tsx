@@ -174,6 +174,7 @@ export function SignInSheet({ open, onOpenChange }: SignInSheetProps) {
                       disabled={loading}
                       role="combobox"
                       aria-autocomplete="list"
+                      aria-description={connect.handleHelp}
                       aria-expanded={suggestionsOpen}
                       aria-controls={listboxId}
                       aria-activedescendant={

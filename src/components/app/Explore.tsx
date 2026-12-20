@@ -77,7 +77,11 @@ function ExploreContent({
   const reveal = !!moved;
 
   const quiz = useQuizOverlay(e.profile, e.forgetProfile);
-  const ratings = useMemo(() => new Map([...e.lastPour].map(([n, p]) => [n, p.rating.hedonic])), [e.lastPour]);
+  const ratings = useMemo(() => {
+    const visible = new Map([...e.lastPour].map(([name, record]) => [name, record.rating.hedonic]));
+    if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, ratePour.pendingPour.rating);
+    return visible;
+  }, [e.lastPour, ratePour.pendingPour]);
 
   const overlays = useOverlays({
     mySide: e.side,

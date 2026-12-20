@@ -1,3 +1,4 @@
+import { preserveRecordFields, readRecordForUpdate } from './record-update';
 import { Agent } from '@atproto/api';
 import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import { VENUE_COLLECTION, VenueRecordSchema, type VenueRecord } from './records';
@@ -152,8 +153,16 @@ export function barSpaceStore(session: OAuthSession): BarSpaceStore {
     },
     createSpace: (policy) =>
       agent.com.atproto.space.createSpace({ spaceType: BAR_SPACE_TYPE, skey: BAR_SPACE_KEY, policy }),
-    writeVenue: (record) =>
-      agent.com.atproto.repo.putRecord({ repo: session.did, collection: VENUE_COLLECTION, rkey: SELF_RKEY, record }),
+    writeVenue: async (record) => {
+      const current = await readRecordForUpdate(agent, session.did, VENUE_COLLECTION, SELF_RKEY);
+      if (!current) throw new Error('The venue record no longer exists');
+      const cleaned = VenueRecordSchema.parse({ ...current.value as object, sharedPours: record.sharedPours });
+      return agent.com.atproto.repo.putRecord({
+        repo: session.did, collection: VENUE_COLLECTION, rkey: SELF_RKEY,
+        ...(current?.cid ? { swapRecord: current.cid } : {}),
+        record: preserveRecordFields(current?.value, cleaned, Object.keys(VenueRecordSchema.shape)),
+      });
+    },
     listMembers: async () => {
       const res = await agent.com.atproto.memberspace.listMembers({ space, limit: STAFF_PAGE });
       return res.data.members.map(({ did, read, write }) => ({ did, read, write }));

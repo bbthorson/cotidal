@@ -2,10 +2,11 @@
 import MapPage from '../layouts/MapPage.astro';
 import { Notice, ScreenHeader } from '../components/app/ui';
 import { DrinkRow } from '../components/app/DrinkRow';
-import { barPublish as copy, barSpace as spaceCopy, site, venuesCopy } from '../lib/copy';
+import { barPublish as copy, barSpace as spaceCopy, publicSafety, site, venuesCopy } from '../lib/copy';
 import { formatCoordinate } from '../lib/map/coordinates';
 import { exampleVenues } from '../lib/drinks/example-menus';
 import { accountFor, oauthSession } from '../lib/atproto/session';
+import { beginConsent, canWriteRepo, readGrantedScope, scopedConsentEnabled, VENUE_PUBLISH_SCOPES } from '../lib/atproto/consent';
 import { getAuth } from '../lib/atproto/auth';
 import { addStaff, barSpaceStore, openBarSpace, readBarSpace, removeStaff, type BarSpaceState } from '../lib/atproto/bar-space.server';
 import { parseActor, resolvePublicRepo } from '../lib/atproto/public-read';
@@ -74,6 +75,24 @@ async function stepUp(did: string): Promise<Response | null> {
 }
 
 const session = account.kind === 'member' ? await oauthSession(Astro.request) : null;
+const scoped = await scopedConsentEnabled();
+const granted = scoped && session ? await readGrantedScope(session) : '';
+const canPublishVenue = !scoped || (
+  canWriteRepo(granted, 'app.cotidal.venue', 'create') &&
+  canWriteRepo(granted, 'app.cotidal.venue', 'update') &&
+  canWriteRepo(granted, 'app.cotidal.menu', 'create')
+);
+if (intent === 'grant-publish' && scoped && session) {
+  const auth = await getAuth();
+  const destination = new URL(barsHref, Astro.url);
+  for (const key of ['name', 'website', 'hours', 'osm', 'fsq']) {
+    const value = q.get(key);
+    if (value) destination.searchParams.set(key, value.slice(0, 500));
+  }
+  const response = auth && await beginConsent(auth, Astro.request, session, VENUE_PUBLISH_SCOPES, `${destination.pathname}${destination.search}#claim`);
+  if (response) return response;
+  error = spaceCopy.signInFailed;
+}
 const spaceStore = session ? barSpaceStore(session) : null;
 
 if (form && account.kind === 'member' && ['space', 'staff-add', 'staff-remove'].includes(intent)) {
@@ -99,7 +118,7 @@ if (form && account.kind === 'member' && ['space', 'staff-add', 'staff-remove'].
         const found = actor ? await resolvePublicRepo(actor) : null;
         if (found?.status === 'ok') {
           staffDid = found.actor.did;
-          staffLabel = found.actor.handle ? `@${found.actor.handle}` : found.actor.did;
+          staffLabel = found.actor.handle ? `@${found.actor.handle}` : publicSafety.unidentified;
         }
         else spaceNotice = { tone: 'alert', text: found?.status === 'unavailable' ? spaceCopy.staffLookupFailed : spaceCopy.staffNotFound };
       } else {
@@ -133,7 +152,7 @@ if (form && account.kind === 'member' && ['space', 'staff-add', 'staff-remove'].
     console.error('Could not change the bar space:', e);
     spaceNotice = { tone: 'alert', text: spaceCopy.failed };
   }
-} else if (form && account.kind === 'member') {
+} else if (form && account.kind === 'member' && intent !== 'grant-publish') {
   const rawStyle = String(form.get('menuStyle') ?? 'written').trim();
   values = {
     name: String(form.get('name') ?? '').trim(),
@@ -148,7 +167,9 @@ if (form && account.kind === 'member' && ['space', 'staff-add', 'staff-remove'].
     menuLines: String(form.get('menuLines') ?? '').trim(),
   };
 
-  if (!values.name) {
+  if (!canPublishVenue) {
+    error = copy.allowPublishingHint;
+  } else if (!values.name) {
     error = copy.needName;
   } else if (!values.website) {
     error = copy.needWebsite;
@@ -209,7 +230,7 @@ const staffRows =
     ? await Promise.all(
         spaceState.staff.map(async (m) => {
           const found = await resolvePublicRepo(m.did).catch(() => null);
-          return { did: m.did, label: found?.status === 'ok' && found.actor.handle ? `@${found.actor.handle}` : m.did };
+          return { did: m.did, label: found?.status === 'ok' && found.actor.handle ? `@${found.actor.handle}` : publicSafety.unidentified };
         })
       )
     : [];
@@ -220,7 +241,7 @@ const staffLink =
     ? `${sharedPoursHref}?bar=${encodeURIComponent(account.handle ?? account.did)}`
     : null;
 
-const actorLabel = account.kind === 'member' ? (account.handle ? `@${account.handle}` : account.did) : '';
+const actorLabel = account.kind === 'member' ? (account.handle ? `@${account.handle}` : publicSafety.unidentified) : '';
 Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60, s-maxage=300');
 // Who is reading (the session) and whether they have a taste (the presence cookie) change the page.
 Astro.response.headers.set('Vary', 'Cookie');
@@ -244,6 +265,13 @@ Astro.response.headers.set('Vary', 'Cookie');
         <Notice tone="alert">{error}</Notice>
       )}
 
+      {!canPublishVenue ? (
+        <form method="POST" action={`${Astro.url.pathname}${Astro.url.search}#claim`} class="space-y-3">
+          <input type="hidden" name="intent" value="grant-publish" />
+          <p class="text-meta text-muted-foreground">{copy.allowPublishingHint}</p>
+          <button class="btn btn-outline" type="submit">{copy.allowPublishing}</button>
+        </form>
+      ) : (
       <form method="POST" action={`${barsHref}#claim`} class="space-y-5">
         <label class="flex flex-col gap-1.5">
           <span class="label-caps">{copy.nameLabel}</span>
@@ -363,6 +391,7 @@ Astro.response.headers.set('Vary', 'Cookie');
 
         <p class="text-meta text-muted-foreground">{copy.postcardNote}</p>
       </form>
+      )}
           </>
         ) : (
           <a href={signIn.href} class="btn btn-primary w-full">{copy.signInToClaim}</a>

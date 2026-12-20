@@ -1,4 +1,5 @@
 ---
+import { publicSafety } from '../../lib/copy';
 import MapPage from '../../layouts/MapPage.astro';
 import { Notice, ScreenHeader } from '../../components/app/ui';
 import { decide, showConsent, type AuthorizeView } from '@/lib/mcp/authorize.server';
@@ -40,7 +41,7 @@ if (view.kind === 'consent') {
 Astro.response.headers.set('Cache-Control', 'no-store');
 
 const member = view.kind === 'consent' ? view.member : null;
-const memberName = member ? (member.handle ?? member.did) : null;
+const memberName = member ? (member.handle ?? publicSafety.unidentified) : null;
 const label = 'label-caps';
 ---
 

@@ -52,6 +52,12 @@ export function RatePanel({
   if (r.lastPour && r.menuChange) {
     return (
       <section aria-label={ratePage.title}>
+        {r.crosspost && (
+          <p role="status" className="text-meta">
+            {r.crosspost === 'failed' ? pour.crosspostFailed : pour.crosspostPermission}
+            {r.crosspost === 'permission-needed' && <>{' '}<a className="link-inline" href="/settings#map">{pour.crosspostSettings}</a></>}
+          </p>
+        )}
         <Moved
           from={r.lastPour.from}
           to={r.to}
