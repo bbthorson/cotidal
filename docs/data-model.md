@@ -297,3 +297,51 @@ the shape above, but recheck it before keeping anything read from a space.
 
 [refs]: https://blog.smokesignal.events/posts/3lvbownlrme2a-atprotocol-record-references-authoritative-vs-unauthoritative-patterns
 [proposal]: https://github.com/bluesky-social/proposals/blob/main/0016-permissioned-data/README.md
+
+## Public pour feed pilot
+
+An ordinary signed-in rating still writes one `app.cotidal.pour` to the
+member's public repository. An invited member can explicitly opt in that
+individual pour on the full rating form. The same record then carries
+`publicFeed: true`; this is distinct from a Bluesky post or a pour shared
+only with a bar. Legacy pours, quick ratings without that choice, and guests
+are not featured. The tag is permission for display, not a visibility
+setting on the original record and not a promise that a row will qualify.
+
+The pilot is off unless the operator supplies `COTIDAL_PUBLIC_POUR_PILOT`
+(JSON with `drink`, `authors`, optionally `venue`, `hide`, `hideAtVenue`)
+and a working moderated mailbox set via `COTIDAL_PUBLIC_REPORT_EMAIL`.
+Choose one authored catalog slug, up to six consenting authors' DIDs and,
+if agreed, a single verified venue DID. Never commit participant details as
+configuration. `hide` and `hideAtVenue` take pour AT URIs; a venue-only hide
+leaves the drink feed and source record alone. An operator can clear the
+venue or remove an author to pause their feed presence. Keep a log of hide
+reasons and reversals during this pilot. Use a preview environment before
+any production switch. No pilot is configured by this change.
+
+The script-free authored drink page puts the feed after the editorial. The
+participating verified venue page shows only exact DID matches beneath its
+menu. Empty feeds vanish. There is no feed route, schema.org review markup,
+sitemap change or host change. The row shows the verified handle, 1–9 rating
+and day. It does not show notes, exact timestamps, raw locations or photos.
+The byline links to the author's public Cotidal map, not directly to raw
+record data.
+
+Only the configured public repositories are checked, no firehose or Spaces.
+At most 24 records per invited author are checked in a bounded parallel read.
+The PDS must affirm the account is active and the handle must resolve back
+to that DID. Only approved, valid, recent records with the exact drink slug
+qualify. Display at most one per author per feed, newest first, in a rolling
+30-day window. An opt-in write invalidates this instance's snapshot; other
+instances can take up to 30 seconds to recheck. On a fresh read, revoked,
+deleted, deactivated and unavailable sources vanish. This does not undo
+copies elsewhere or guarantee instant removal. The repository is the source
+of truth; there is no durable second copy. Operators can hide a row without
+modifying the member's repository. A member can remove the original in their
+repository or ask the operator to hide the row via the public report link.
+
+Before widening beyond the invited pilot: durable moderation/audit and
+reasoned staff self-service (including a pause), author removal controls,
+viewer-specific moderation, a background event-backed index, and stable
+menu-item identity for offer-level feeds. Do not make the bounded per-repo
+pilot a network-wide crawler.
