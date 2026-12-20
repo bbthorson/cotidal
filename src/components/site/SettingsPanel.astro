@@ -57,13 +57,16 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
             </div>
             <button type="submit" class={action}>{copy.shareCta}</button>
           </form>
-          <details id="code" class="scroll-mt-4 border-b border-border" data-testid="settings-code" data-print-details>
+          <details id="code" class="group/code scroll-mt-4 border-b border-border" data-testid="settings-code" data-print-details>
             <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
               <span class="min-w-0">
                 <span class:list={['block', rowTitle]}>{copy.codeTitle}</span>
                 <span class:list={['block', rowBody]}>{copy.codeNote}</span>
               </span>
-              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">{copy.show}</span>
+              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">
+                <span class="group-open/code:hidden">{copy.show}</span>
+                <span class="hidden group-open/code:inline">{copy.hide}</span>
+              </span>
             </summary>
             <div class="pb-3">
               <label class="block">

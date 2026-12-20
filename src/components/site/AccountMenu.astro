@@ -12,6 +12,7 @@ const { currentPath, account } = Astro.props;
 const control = accountControl(account, currentPath);
 const visible = destinations.filter((d) => isVisibleDestination(d, account.kind) && (d.header || d.menu));
 const caps = 'font-condensed uppercase tracking-label';
+const accountLink = 'flex min-h-11 items-center border-b border-foreground px-3.5 text-meta text-foreground hover:bg-background';
 ---
 
 <details class="relative shrink-0" data-testid="account-menu">
@@ -28,14 +29,20 @@ const caps = 'font-condensed uppercase tracking-label';
     aria-label={a11y.mainNav}
     class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col border border-foreground bg-card shadow-mcm"
   >
-    <a
-      href={control.href}
-      aria-current={control.current ? 'page' : undefined}
-      class:list={['flex min-h-11 items-center justify-between gap-3 border-b border-foreground px-3.5 text-meta text-foreground hover:bg-background', caps, control.current && 'font-bold']}
-    >
-      <span class:list={['truncate', control.isHandle && 'normal-case tracking-normal']}>{control.label}</span>
-      {control.opensSettings && <span class="shrink-0 text-label text-muted-foreground">{nav.settings} &rarr;</span>}
-    </a>
+    {control.opensSettings ? (
+      <>
+        <p data-testid="account-menu-identity" class:list={['truncate border-b border-border px-3.5 py-3 text-meta font-bold text-foreground', !control.isHandle && caps]}>
+          {control.label}
+        </p>
+        <a href={control.href} aria-current={control.current ? 'page' : undefined} class:list={[accountLink, caps, control.current && 'font-bold']}>
+          {nav.settings}
+        </a>
+      </>
+    ) : (
+      <a href={control.href} aria-current={control.current ? 'page' : undefined} class:list={[accountLink, caps, control.current && 'font-bold']}>
+        {control.label}
+      </a>
+    )}
     {
       visible.map((item) => {
         const active = isCurrent(currentPath, item.match);
