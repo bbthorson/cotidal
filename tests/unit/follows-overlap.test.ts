@@ -17,7 +17,7 @@ describe('readFollowedPalates', () => {
       new Response(
         JSON.stringify({
           follows: [
-            { did: ALICE, handle: 'alice.bsky.social', displayName: 'Alice' },
+            { did: ALICE, handle: 'former.bsky.social', displayName: 'Alice' },
             { did: BOB, handle: 'bob.bsky.social', displayName: 'Bob' },
             { did: 'did:plc:no-palate', handle: 'quiet.bsky.social' },
           ],
@@ -26,17 +26,17 @@ describe('readFollowedPalates', () => {
       )) as unknown as typeof fetch;
 
     const palates: Record<string, PublicPalateResult> = {
-      'alice.bsky.social': {
+      [ALICE]: {
         status: 'ok',
         actor: { did: ALICE, handle: 'alice.bsky.social' },
         palate: { x: 5, y: 4, aversions: { smoke: false, bitter: false, anise: false }, pours: 3, updatedAt: null },
       },
-      'bob.bsky.social': {
+      [BOB]: {
         status: 'ok',
         actor: { did: BOB, handle: 'bob.bsky.social' },
         palate: { x: -7, y: -6, aversions: { smoke: false, bitter: false, anise: false }, pours: 10, updatedAt: null },
       },
-      'quiet.bsky.social': {
+      'did:plc:no-palate': {
         status: 'no-palate',
         actor: { did: 'did:plc:no-palate', handle: 'quiet.bsky.social' },
       },
@@ -55,7 +55,7 @@ describe('readFollowedPalates', () => {
     // Each is described by their taste, never a region; Bob, far from you, has a drink of his own.
     expect(result[1].leans).toMatch(/rich/);
     expect(result[1].theirs).not.toBeNull();
-    expect(result[0].path).toBe('/p/alice.bsky.social');
+    expect(result[0].path).toBe(`/p/${ALICE}`);
   });
 
   it('returns an empty list gracefully if getFollows fails', async () => {
@@ -88,7 +88,7 @@ describe('readFollowedPalates with a budget', () => {
           clock += 20;
           return {
             status: 'ok',
-            actor: { did: `did:plc:${actor}`, handle: actor },
+            actor: { did: actor, handle: null },
             palate: { x: 1, y: 1, aversions: { smoke: false, bitter: false, anise: false }, pours: 0, updatedAt: null },
           };
         },
