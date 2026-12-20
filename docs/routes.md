@@ -100,7 +100,9 @@ person's terrain and menu, then a way to find their own. A signed-in visitor
 is compared with it (`compareTerrains`): shared top ten, where they part,
 one for both. On your own link, people you follow who have a map are listed
 to compare with. "Share to your feed" links by DID, since handles change and
-posts are never rewritten.
+posts are never rewritten. Settings and the copy field on your own map
+prefer a currently verified handle. The permanent copy option, canonical
+URL and printed codes still use the DID. DID URLs never redirect to a handle.
 
 ## The name
 

@@ -14,6 +14,13 @@ export function publicMapPath(actor: string): string {
   return `/p/${actor}`;
 }
 
+/** Pass only an actor from the public reader, which verifies the handle in both directions. */
+export function publicMapLinks(did: string, verifiedActor?: { did: string; handle: string | null } | null) {
+  const permanent = publicMapPath(did);
+  const readable = verifiedActor?.did === did && verifiedActor.handle ? publicMapPath(verifiedActor.handle) : permanent;
+  return { readable, permanent };
+}
+
 /**
  * Where a form sign-out lands, and the marker every island looks for to
  * clear this device's copy of the coordinate (AtprotoProvider).

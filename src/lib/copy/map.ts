@@ -416,8 +416,10 @@ export const publicMap = {
     if (rated !== undefined) return nearBy ? `Rated ${rated} · ${nearBy}` : `Rated ${rated}`;
     return nearBy ? nearBy[0].toUpperCase() + nearBy.slice(1) : 'From their answers';
   },
-  selfNote: 'This is your link: your map as anyone who opens it sees it, drawn from the record in your own Bluesky account.',
+  selfNote: 'This is your link: your map as anyone who opens it sees it, drawn from the record in your own account.',
   linkLabel: 'Your link',
+  permanentLink: 'Permanent link',
+  permanentLinkNote: 'Use this link if you want it to keep working when your handle changes.',
   guestTitle: 'Where do you land?',
   guestBody: 'Find your coordinate, then sign in and open this link again to see where your maps overlap.',
   guestCta: 'Find your coordinate',
