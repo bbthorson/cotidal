@@ -31,6 +31,7 @@ export const settings = {
   retake: 'Retake the taste quiz',
   review: 'Review',
   show: 'Show',
+  hide: 'Hide',
   codeTitle: 'Permanent link and QR code',
   codeNote: 'Keep a link that survives a handle change, or print your coaster.',
   publicAssistantTitle: 'Use your public map in chat',
