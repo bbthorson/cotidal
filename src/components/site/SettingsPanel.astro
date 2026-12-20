@@ -1,0 +1,174 @@
+---
+import Base from '../../layouts/Base.astro';
+import AppBar from './AppBar.astro';
+import SiteFooter from './SiteFooter.astro';
+import { MapCode } from '../app/MapCode';
+import { Notice } from '../app/ui';
+import { account as accountCopy, coaster, publicMap, settings as copy, site } from '../../lib/copy';
+import { AUTH_BASE_PATH, startOverPath } from '../../lib/atproto/paths';
+import { accountHref } from '../../lib/site-nav';
+import type { Account } from '../../lib/atproto/session';
+import type { loadSettingsPage } from '../../lib/pages/settings.server';
+
+interface Props {
+  account: Extract<Account, { kind: 'member' }>;
+  settings: Awaited<ReturnType<typeof loadSettingsPage>>;
+}
+
+const { account, settings } = Astro.props;
+const { assistantsEnabled, assistants, listFailed, assistantNotice, mapNotice, ground, codeHref, qr, name, mapHref, revokeFailed } = settings;
+const date = (d: Date) => d.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
+const row = 'flex items-center justify-between gap-4 border-b border-border py-3';
+const rowTitle = 'font-bold text-ui text-foreground';
+const rowBody = 'mt-0.5 text-meta leading-snug text-muted-foreground';
+const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-meta';
+const groupTitle = 'section-title border-b border-foreground pb-2';
+---
+
+<Base title={`${site.name} — ${copy.title}`} noindex>
+  <div data-settings-sheet class="bar-texture min-h-dvh bg-background px-3 py-4 sm:px-6 sm:py-8">
+    <div class="mx-auto max-w-xl border border-foreground bg-card shadow-mcm">
+      <div class="border-b border-foreground px-4 sm:px-6">
+        <AppBar currentPath={accountHref} account={account} title={copy.title} />
+      </div>
+      <div class="space-y-7 px-4 py-5 sm:px-6 sm:py-7">
+        <div>
+          <h1 class="font-serif text-title font-bold leading-tight">{copy.title}</h1>
+          <p class="mt-1 text-meta text-muted-foreground" data-testid="settings-account">
+            {copy.signedInAs} <strong class="break-words text-foreground">{name}</strong>
+          </p>
+        </div>
+
+        <section id="map" aria-labelledby="settings-map-title" class="scroll-mt-4" data-testid="settings-map">
+          <h2 id="settings-map-title" class={groupTitle}>{copy.mapTitle}</h2>
+          {mapNotice && <Notice tone={mapNotice.error ? 'alert' : 'status'} className="mt-3">{mapNotice.text}</Notice>}
+          <div class={row}>
+            <div class="min-w-0">
+              <p class={rowTitle}>{copy.publicMap}</p>
+              <p class={rowBody}>{copy.publicMapBody}</p>
+            </div>
+            <a href={mapHref} class={action}>{copy.open}</a>
+          </div>
+          <form method="POST" action={accountHref} class={row}>
+            <input type="hidden" name="intent" value="share" />
+            <div class="min-w-0">
+              <p class={rowTitle}>{copy.share}</p>
+              <p class={rowBody}>{copy.shareBody}</p>
+            </div>
+            <button type="submit" class={action}>{copy.shareCta}</button>
+          </form>
+          <details id="code" class="scroll-mt-4 border-b border-border" data-testid="settings-code" data-print-details>
+            <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
+              <span class="min-w-0">
+                <span class:list={['block', rowTitle]}>{copy.codeTitle}</span>
+                <span class:list={['block', rowBody]}>{copy.codeNote}</span>
+              </span>
+              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">{copy.show}</span>
+            </summary>
+            <div class="pb-3">
+              <label class="block">
+                <span class="label-caps text-muted-foreground">{publicMap.permanentLink}</span>
+                <input type="text" readonly value={codeHref} class="mt-1 w-full rounded-sm border border-border bg-background p-2.5 text-meta" />
+              </label>
+              <div class="mx-auto mt-4 max-w-xs">
+                <MapCode href={codeHref} label={coaster.memberLabel(name)} ground={ground} qr={qr} />
+              </div>
+              <p class={rowBody}>{coaster.printNote}</p>
+            </div>
+          </details>
+        </section>
+
+        <section aria-labelledby="settings-taste-title" data-testid="settings-coordinate">
+          <h2 id="settings-taste-title" class={groupTitle}>{copy.tasteTitle}</h2>
+          <details class="border-b border-border">
+            <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
+              <span class="min-w-0">
+                <span class:list={['block', rowTitle]}>{copy.retake}</span>
+                <span class:list={['block', rowBody]}>{accountCopy.startOverBody}</span>
+              </span>
+              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">{copy.review}</span>
+            </summary>
+            <a href={startOverPath} class:list={[action, 'w-fit pb-3']}>{accountCopy.startOverCta}</a>
+          </details>
+        </section>
+
+        <section id="assistants" aria-labelledby="settings-assistants-title" class="scroll-mt-4" data-testid="settings-assistants">
+          <h2 id="settings-assistants-title" class={groupTitle}>{copy.assistantsTitle}</h2>
+          {assistantNotice && <Notice tone="status" className="mt-3">{assistantNotice}</Notice>}
+          {!assistantsEnabled ? (
+            <div class={row}>
+              <div class="min-w-0">
+                <p class={rowTitle}>{copy.publicAssistantTitle}</p>
+                <p class={rowBody}>{copy.assistantsOff}</p>
+              </div>
+              <a href="/mcp" class={action}>{copy.howToSetUp}</a>
+            </div>
+          ) : listFailed ? (
+            <Notice tone="alert" className="mt-3">{copy.disconnectFailed}</Notice>
+          ) : (
+            <>
+              <p class:list={[rowBody, 'pt-2']}>{copy.assistantsLede}</p>
+              {assistants && assistants.length > 0 ? (
+                <ul>
+                  {assistants.map((a) => (
+                    <li class={row}>
+                      <div class="min-w-0 space-y-0.5">
+                        <p class:list={[rowTitle, 'break-words']}>{a.name ?? copy.unnamed}</p>
+                        <p class:list={[rowBody, 'break-words']}>
+                          {a.domain ? copy.verified(a.domain) : copy.unverified}
+                          {a.redirectHost && <> · {copy.sendsTo(a.redirectHost)}</>}
+                        </p>
+                        <p class={rowBody}>{a.canLog ? copy.canLog : copy.canRead} · {copy.connectedOn(date(a.connectedAt))}</p>
+                      </div>
+                      <form method="POST" action={accountHref} class="shrink-0">
+                        <input type="hidden" name="intent" value="disconnect" />
+                        <input type="hidden" name="grant" value={a.grantId} />
+                        <button type="submit" class={action}>{copy.disconnect}</button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div class={row}>
+                  <p class={rowBody}>{copy.assistantsNone}</p>
+                  <a href="/mcp" class={action}>{copy.howToConnect}</a>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        <section id="access" aria-labelledby="settings-access-title" class="scroll-mt-4" data-testid="settings-access">
+          <h2 id="settings-access-title" class={groupTitle}>{copy.accessTitle}</h2>
+          <form method="POST" action={`${AUTH_BASE_PATH}/logout`} class={row}>
+            <div class="min-w-0">
+              <p class={rowTitle}>{copy.signOut}</p>
+              <p class={rowBody}>{copy.signOutNote}</p>
+            </div>
+            <button type="submit" class={action}>{copy.signOutAction}</button>
+          </form>
+          {revokeFailed && <Notice tone="alert" className="mt-3">{copy.revokeFailed}</Notice>}
+          <details open={revokeFailed} class="mt-3 border border-destructive px-3 text-destructive" data-testid="settings-revoke">
+            <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
+              <span class="min-w-0">
+                <span class="block text-ui font-bold">{copy.revoke}</span>
+                <span class="mt-0.5 block text-meta leading-snug">{copy.revokeNote}</span>
+              </span>
+              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">{copy.review}</span>
+            </summary>
+            <form method="POST" action={accountHref} class="border-t border-destructive py-3">
+              <input type="hidden" name="intent" value="revoke" />
+              <label class="flex min-h-11 items-center gap-2 text-meta">
+                <input type="checkbox" name="confirmRevoke" value="yes" required />
+                {copy.revokeConfirm}
+              </label>
+              <button type="submit" class="btn btn-outline mt-2 text-destructive">{copy.revoke}</button>
+            </form>
+          </details>
+        </section>
+
+        <SiteFooter currentPath={accountHref} compact account={account} />
+      </div>
+    </div>
+  </div>
+</Base>

@@ -2,12 +2,11 @@ import { settings as copy, publicSafety } from '../copy';
 import { readPublicPalate } from '../atproto/public-read';
 import { memberCodeUrl, qrPath } from '../map/coaster';
 import { sampleTerrain } from '../palate/terrain';
-import { ratingsOf, terrainOf } from '../palate/taste-reading';
+import { terrainOf } from '../palate/taste-reading';
 import { getAuth } from '../atproto/auth';
-import { AUTH_BASE_PATH, signedOutPath } from '../atproto/paths';
+import { AUTH_BASE_PATH, publicMapLinks, publicMapPath, signedOutPath } from '../atproto/paths';
 import { POST_SCOPE, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
 import { oauthSession } from '../atproto/session';
-import { publicMapLinks, publicMapPath } from '../atproto/paths';
 import { getPalateProfile, shareToFeed } from '../atproto/publish';
 import { authorizeContext } from '../mcp/authorize-context.server';
 import { disconnectAssistant, listAssistants, type ConnectedAssistant } from '../settings/assistants.server';
@@ -30,10 +29,12 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
   const form = await request.formData().catch(() => null);
   const intent = form?.get('intent');
   if (intent === 'revoke') {
+    // A collapsed disclosure is not confirmation. Require the explicit form choice too.
+    if (form?.get('confirmRevoke') !== 'yes') return '/settings?revokefailed=1#access';
     try {
       const session = await oauthSession(request);
       const auth = await getAuth();
-      if (!session || session.did !== account.did || !auth) return '/settings?revokefailed=1';
+      if (!session || session.did !== account.did || !auth) return '/settings?revokefailed=1#access';
       const context = await authorizeContext(url);
       const grants = context ? await listAssistants(context.oauth, account.did) : [];
       if (context) for (const grant of grants) await disconnectAssistant(context.oauth, account.did, grant.grantId);
@@ -42,13 +43,13 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
         method: 'POST',
         headers: { Cookie: request.headers.get('Cookie') ?? '' },
       }));
-      if (!logout || (logout.status !== 204 && logout.status !== 303)) return '/settings?revokefailed=1';
+      if (!logout || (logout.status !== 204 && logout.status !== 303)) return '/settings?revokefailed=1#access';
       const headers = new Headers(logout.headers);
       headers.set('Location', signedOutPath);
       return new Response(null, { status: 303, headers });
     } catch (error) {
       console.error('Could not revoke Cotidal access:', error);
-      return '/settings?revokefailed=1';
+      return '/settings?revokefailed=1#access';
     }
   }
   if (intent === 'share') {
@@ -124,7 +125,6 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
     palate.status === 'ok'
       ? sampleTerrain(terrainOf(palate.taste?.start ?? null, palate.palate, palate.taste?.pours ?? []), 0.5)
       : null;
-  const rated = palate.status === 'ok' ? ratingsOf(palate.taste?.pours ?? []) : new Map<string, number>();
   const codeHref = memberCodeUrl(url.origin, account.did);
   const qr = qrPath(codeHref);
 
@@ -135,7 +135,6 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
     assistantNotice,
     mapNotice,
     ground,
-    rated,
     codeHref,
     qr,
     name: 'actor' in palate && palate.actor?.handle ? `@${palate.actor.handle}` : publicSafety.unidentified,

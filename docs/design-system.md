@@ -407,10 +407,13 @@ Pressure points before building:
 
 ## Settings (`/settings`, `settings.astro`)
 
-Rows: a thing, a line about it, its one action on the right. Who you are with
-**Sign out**; **Sharing** (Your link, Share to your feed); **Chat
-assistants** (Disconnect, or how to set one up); **Start over**. Plain form
-posts, no script.
+Settings leads with the signed-in identity and a focused column of controls,
+not a second map. It groups the public map, the printable permanent QR,
+taste preferences, connected assistants, and account access. Sign-out on this
+device is separate from full revoke. Full revoke uses a disclosure and an
+explicit confirmation checkbox. The QR stays collapsed on screen until
+requested; printing still targets the coaster. All controls use ordinary
+links, disclosures and form posts, with no client script.
 
 ## A bar's menu (`MenuView.tsx`, `menu-rank.ts`)
 
