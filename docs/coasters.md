@@ -42,11 +42,17 @@ regions. Region coasters are retired: a person isn't given a region.
 
 ## Open
 
-- **The code's look.** A plain QR looks bad. Cheapest first: style a
-  standard code at error correction `H` (a drink glyph in the middle, round
-  modules, brand inks; still scans with any camera); a custom pattern as
-  decoration beside a small plain code (a camera can't read a custom code
-  alone); NFC, which belongs with print.
+- **Square mosaic prototype, work in progress.** With `npm run dev`, open
+  `/coaster-preview` to see a sample QR as a full-face taste chart. The whale
+  tail and waves come from changing the dot size and ink within data modules;
+  the rust dots show an illustrative taste area. The four-module blank margin
+  and the code's functional patterns are untouched. The sample URL uses
+  `example.com`, not a real profile. The built site returns 404 at this route,
+  and this does not change the coaster in Settings or any public link.
+- **Before the mosaic launches:** use an opt-in preview to render the owner’s
+  real, public taste map and permanent DID link. Verify the print domain.
+  Proof-scan the actual coaster at size and on the intended stock using iPhone
+  and Android cameras in bar lighting. Screen decoding is not a print test.
 - **Venue coasters:** a bar's menu on the chart with a code to it; waits on
   capture and claim.
 - **Print:** ~4″ round pulpboard, one or two spot colours, rings at least

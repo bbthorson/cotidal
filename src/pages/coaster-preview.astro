@@ -1,0 +1,68 @@
+---
+import { coaster } from '@/lib/copy';
+import { buildMosaicPreview } from '@/lib/map/coaster-mosaic';
+
+// Deliberately unavailable in production builds. Settings and public links are unchanged.
+export const prerender = false;
+if (!import.meta.env.DEV) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+Astro.response.headers.set('Cache-Control', 'no-store');
+const copy = coaster.prototype;
+const { size, marks, inks } = buildMosaicPreview();
+const plate = size + 4;
+const middle = plate / 2;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{copy.pageTitle}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{copy.title}</h1>
+      <p>{copy.status}</p>
+      <figure>
+        <svg role="img" aria-labelledby="coaster-title coaster-desc" viewBox={`0 0 ${plate} ${plate}`}>
+          <title id="coaster-title">{copy.chartTitle}</title>
+          <desc id="coaster-desc">{copy.chartDescription}</desc>
+          <rect x=".045" y=".045" width={plate - .09} height={plate - .09} rx=".8" class="face" />
+          <g class="axis-labels" text-anchor="middle" dominant-baseline="central">
+            <text x={middle} y="1.03">{copy.axis.sweet}</text>
+            <text x={middle} y={plate - 1.03}>{copy.axis.savory}</text>
+            <text transform={`translate(1.03 ${middle}) rotate(-90)`}>{copy.axis.rich}</text>
+            <text transform={`translate(${plate - 1.03} ${middle}) rotate(90)`}>{copy.axis.crisp}</text>
+          </g>
+          <g transform="translate(2 2)">
+            {marks.map((m) => m.shape === 'dot'
+              ? <circle cx={m.x + .5} cy={m.y + .5} r={m.radius} fill={inks[m.ink]} />
+              : m.shape === 'square'
+                ? <rect x={m.x} y={m.y} width="1" height="1" fill={inks[m.ink]} shape-rendering="crispEdges" />
+                : <rect
+                    x={m.x + (m.shape === 'vertical' ? .5 - m.radius : 0)}
+                    y={m.y + (m.shape === 'horizontal' ? .5 - m.radius : 0)}
+                    width={m.shape === 'vertical' ? 2 * m.radius : 1}
+                    height={m.shape === 'horizontal' ? 2 * m.radius : 1}
+                    rx={m.ink === 'paleAxis' ? 0 : .22}
+                    fill={inks[m.ink]}
+                  />)}
+          </g>
+        </svg>
+        <figcaption>{copy.beforeLaunch}</figcaption>
+      </figure>
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(body) { margin: 0; background: #e6dfd0; color: #25382d; font-family: system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+  h1 { font-family: Georgia, serif; font-weight: normal; line-height: 1.2; margin: 0; }
+  p, figcaption { line-height: 1.5; font-size: .95rem; }
+  figure { margin: 1rem 0 0; }
+  svg { display: block; width: 100%; height: auto; }
+  .face { fill: #fffaf0; stroke: #8f8a74; stroke-width: .09; }
+  .axis-labels { font-size: .87px; font-weight: 700; letter-spacing: .24px; fill: #556459; }
+  figcaption { margin-top: 1rem; }
+</style>

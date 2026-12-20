@@ -191,6 +191,15 @@ export const coaster = {
   printNote: 'Print this page and the code prints on its own, the size of a coaster.',
   /** On your public map: where your code is. */
   findIt: 'Your code is in Settings.',
+  prototype: {
+    pageTitle: 'Personal coaster prototype | Cotidal',
+    title: 'Personal coaster prototype',
+    status: 'Work in progress. Sample link and illustrative taste only. Not ready for print or launch.',
+    chartTitle: 'Square taste chart QR code with a whale’s tail and waves',
+    chartDescription: 'A chart cross and four edge labels frame the mosaic. A rust patch shows a sample taste area. The code points to example.com, not a real account.',
+    axis: { sweet: 'SWEET', savory: 'SAVORY', rich: 'RICH', crisp: 'CRISP' },
+    beforeLaunch: 'Before launch: verify the real owner map and permanent profile URL, then scan a physical proof on iPhone and Android in bar lighting.',
+  },
 } as const;
 
 /** Labels read only by assistive technology. */
