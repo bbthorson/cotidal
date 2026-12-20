@@ -37,6 +37,7 @@ interface PourFormProps {
   recentVenues?: string[];
   /** Signed in: offer cross-posting and the optional detail fields. */
   isMember: boolean;
+  publicFeedDrink?: string;
   /** Open the More detail disclosure immediately (when opened via "More detail" on a waiting pick). */
   openDetail?: boolean;
   submitting: boolean;
@@ -56,16 +57,21 @@ export function PourForm({
   initialDrink = '',
   draft,
   venue,
-  onVenueChange,
+  onVenueChange: setVenue,
   recentVenues = [],
   isMember,
+  publicFeedDrink,
   openDetail = false,
   submitting,
   error,
   onSubmit,
 }: PourFormProps) {
   const id = useId();
-  const f = usePourForm({ draft, initialDrink, isMember, venue, error, onSubmit });
+  const f = usePourForm({ draft, initialDrink, isMember, publicFeedDrink, venue, error, onSubmit });
+  const onVenueChange = (value: string) => {
+    f.setPublicFeed(false);
+    setVenue(value);
+  };
 
   // A missing answer is said under its field, and the field takes focus, so
   // the message is where the eye and the thumb already are — not under the button.
@@ -396,6 +402,22 @@ export function PourForm({
         </div>
       )}
 
+      {f.offerPublicFeed && (
+        <div className="space-y-1 border border-foreground p-3">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
+            <input
+              type="checkbox"
+              checked={f.publicFeed}
+              onChange={(e) => f.setPublicFeed(e.target.checked)}
+              aria-describedby={`${id}-public-feed-audience`}
+              className="h-4 w-4 shrink-0 cursor-pointer accent-secondary"
+            />
+            {pour.publicFeedChoice}
+          </label>
+          <p id={`${id}-public-feed-audience`} className="text-meta leading-relaxed text-muted-foreground">{pour.publicFeedAudience}</p>
+        </div>
+      )}
+
       {isMember && !(f.shareableBar && f.shareWithBar) && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
           <input
@@ -412,7 +434,8 @@ export function PourForm({
         <p id={`${id}-audience`} className="text-meta text-muted-foreground" role="status">
           {!isMember ? pour.deviceAudience
             : f.shareableBar && f.shareWithBar ? pour.barAudience(f.shareableBar)
-              : f.crosspost ? pour.feedAudience : pour.accountAudience}
+              : f.crosspost ? pour.feedAudience
+                : f.publicFeed ? pour.publicFeedRepo : pour.accountAudience}
         </p>
         <button
           type="submit"
@@ -420,7 +443,7 @@ export function PourForm({
           disabled={submitting}
           className="btn btn-primary w-full disabled:cursor-wait"
         >
-          {submitting ? pour.submitting : pour.submit}
+          {submitting ? pour.submitting : f.publicFeed ? pour.publicFeedSubmit : pour.submit}
         </button>
         {f.shownError && (
           <p role="alert" className="text-meta text-destructive">

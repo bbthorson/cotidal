@@ -39,6 +39,7 @@ import { YourPours } from './YourPours';
 function ExploreContent({
   register,
   member,
+  publicFeedDrink,
   initialQuery,
   initialEntry,
   initialDrink,
@@ -48,6 +49,7 @@ function ExploreContent({
 }: {
   register: Register;
   member: { did: string; handle: string | null } | null;
+  publicFeedDrink?: string;
   initialQuery: string;
   initialEntry: DrinkEntryData | null;
   initialDrink: string | null;
@@ -168,6 +170,7 @@ function ExploreContent({
       content = (
         <RatePanel
           request={mode.request}
+          publicFeedDrink={publicFeedDrink}
           ratePour={ratePour}
           onClose={closeRate}
           register={register}
@@ -452,6 +455,7 @@ export default function Explore({
   register,
   signInEnabled,
   member,
+  publicFeedDrink,
   initialQuery = '',
   initialEntry = null,
   initialDrink = null,
@@ -463,6 +467,7 @@ export default function Explore({
   signInEnabled: boolean;
   /** The server's answer (`accountFor`): who is reading, before anything loads. */
   member: { did: string; handle: string | null } | null;
+  publicFeedDrink?: string;
   /** `?q=` from the header's search, which works before the island does. */
   initialQuery?: string;
   /** The write-up of the drink the address opens (`?drink=`), drawn with the page rather than fetched. */
@@ -480,6 +485,7 @@ export default function Explore({
       <ExploreContent
         register={register}
         member={member}
+        publicFeedDrink={publicFeedDrink}
         initialQuery={initialQuery}
         initialEntry={initialEntry}
         initialDrink={initialDrink}
