@@ -172,10 +172,11 @@ native `<details>` account menu that works without JavaScript.
    to `/?about=1#how-it-works`; For bars (`/bars`) stays in the footer. There
    are no Drinks or Regions menu items, and the interactive map has no footer.
 3. **The account control** says what the server knows (`accountFor`):
-   `@handle` → `/settings` for a member (showing **Settings →**);
-   **Sign in** for a guest; **Account** on a prerendered page. On the app,
-   Sign in opens the sheet in place (`?signin=1`); elsewhere it goes to
-   `/sign-in`. Sign out is on `/settings` only, a plain form post.
+   a member's `@handle` is a non-link identity row, with **Settings**
+   directly below it. A guest sees **Sign in**, and a page that does not
+   resolve the reader's account says **Account**. On the app, Sign in opens
+   the sheet in place (`?signin=1`); elsewhere it goes to `/sign-in`.
+   Sign out is on `/settings` only, a plain form post.
 4. **Current page:** bold ink in the Account menu.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
 6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the
@@ -411,9 +412,11 @@ Settings leads with the signed-in identity and a focused column of controls,
 not a second map. It groups the public map, the printable permanent QR,
 taste preferences, connected assistants, and account access. Sign-out on this
 device is separate from full revoke. Full revoke uses a disclosure and an
-explicit confirmation checkbox. The QR stays collapsed on screen until
-requested; printing still targets the coaster. All controls use ordinary
-links, disclosures and form posts, with no client script.
+explicit confirmation checkbox. The permanent link and QR are in one
+native disclosure: **Show** when closed, **Hide** when open. Printing
+still targets the coaster. All controls use ordinary links, disclosures
+and form posts, with no client script. The dev-only mosaic and the print
+checks are in [Coasters](coasters.md).
 
 ## A bar's menu (`MenuView.tsx`, `menu-rank.ts`)
 
