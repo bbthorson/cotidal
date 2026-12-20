@@ -30,6 +30,12 @@ export const reveal = {
   eyebrow: 'Your coordinate lands in',
   continue: 'See your menu',
   retake: 'Not you? Retake the questions',
+  saving: 'Saving your quiz to your account…',
+  saved: 'Quiz saved to your account.',
+  queued: 'Quiz saved on this device, but not yet on your account.',
+  notKept: 'Could not save your quiz. Keep this page open and try again.',
+  answersNotSaved: 'Could not save your quiz answers.',
+  retry: 'Retry quiz save',
 } as const;
 
 /** After a pour is logged: the payoff of signing in, shown every time. */
