@@ -183,3 +183,15 @@ test('Shared pours: a draft keeps a bar account only with a bar and a DID that p
   expect(cleanDraft({ drink: 'Negroni', atHome: true, account: { did: BAR } })?.account).toBeUndefined();
   expect(cleanDraft({ drink: 'Negroni', bar: 'Attaboy', account: { did: 'nope' } })?.account).toBeUndefined();
 });
+
+
+test('A felt intensity is optional, stays separate from liking and preserves explicit zero', () => {
+  const result = entryFromFields({ ...fields, hedonic: 8, mouthDryness: 0, note: 'Juicy at first' }, false);
+  if (!('entry' in result)) throw new Error('expected a complete entry');
+  const saved = guestPourRecord(result.entry, { slug: undefined, at: null, createdAt: '2026-11-24T00:00:00.000Z' });
+  expect(saved).toMatchObject({ rating: { hedonic: 8 }, perceivedIntensities: { astringency: 0 }, note: 'Juicy at first' });
+  expect(saved.rating.wouldOrderAgain).toBeUndefined();
+  expect(guestPourRecord(entry, { slug: undefined, at: null, createdAt: '2026-11-24T00:00:00.000Z' }).perceivedIntensities).toBeUndefined();
+  expect(toLogOptions({ ...entry, mouthDryness: 35, detail: { intensities: { bitterness: 17 } } }).perceivedIntensities)
+    .toEqual({ bitterness: 17, astringency: 35 });
+});

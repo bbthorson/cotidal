@@ -24,14 +24,14 @@ export interface LastPour {
   bar?: string;
   /** The open bar's ranked menu before this pour, when logged at that bar. */
   barMenuBefore?: string[];
-  /** True when logged via "Another", keeping the waiting pick active. */
+  /** True when the user rated a reorder, keeping the waiting pick active. */
   keepPick?: boolean;
 }
 
 export interface SubmitPourOptions {
   /** Override draft (used by inline rating on a waiting pick to carry its bar geo point). */
   draft?: PourDraft;
-  /** Keep the waiting pick for the next round ("Another"), refreshing its timestamp. */
+  /** Keep an explicitly rated reorder waiting for the next round. */
   keepPick?: boolean;
 }
 

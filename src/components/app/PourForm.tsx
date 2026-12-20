@@ -7,6 +7,7 @@ import {
   DEVIATIONS,
   GLASSWARE,
   GLMS_ANCHORS,
+  MOUTH_DRYNESS,
   type BaseSpirit,
   type Glassware,
 } from '@/lib/atproto/vocab';
@@ -224,25 +225,39 @@ export function PourForm({
         {missingAt('rating')}
       </div>
 
-      {/* What was off: each one moves the coordinate */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel as="span">
-          {pour.deviationsLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
-        </FieldLabel>
-        <div className="flex flex-wrap gap-2">
-          {DEVIATIONS.map((dev) => {
-            const active = f.deviations.includes(dev);
-            return (
-              <Chip
-                key={dev}
-                active={active}
-                onClick={() => f.toggleDeviation(dev)}
-              >
-                {pour.deviations[dev]}
-              </Chip>
-            );
-          })}
+      <fieldset className="flex min-w-0 flex-col gap-3 border-t border-border pt-3">
+        <legend className="label-caps">
+          {pour.feltLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+        </legend>
+        <p id={`${id}-felt`} className="text-ui">{pour.mouthDryness}</p>
+        <div role="group" aria-labelledby={`${id}-felt`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2">
+          {MOUTH_DRYNESS.map((strength) => (
+            <button
+              key={strength}
+              type="button"
+              onClick={() => f.toggleMouthDryness(strength)}
+              aria-pressed={f.mouthDryness === strength}
+              className={cn('chip min-h-11', f.mouthDryness === strength && 'border-foreground bg-foreground text-card')}
+            >
+              {pour.mouthDrynessChoices[strength]}
+            </button>
+          ))}
         </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <FieldLabel htmlFor={`${id}-note`}>
+          {pour.noteLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+        </FieldLabel>
+        <textarea
+          id={`${id}-note`}
+          value={f.note}
+          onChange={(e) => f.setNote(e.target.value)}
+          placeholder={pour.notePlaceholder}
+          rows={2}
+          maxLength={1000}
+          className={cn(inputClass, 'resize-none py-3')}
+        />
       </div>
 
       {/* Check-all-that-apply notes: what was in the glass, not whether you liked it */}
@@ -266,19 +281,25 @@ export function PourForm({
         </div>
       </div>
 
+      {/* What was off: each one moves the coordinate */}
       <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor={`${id}-note`}>
-          {pour.noteLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+        <FieldLabel as="span">
+          {pour.deviationsLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
         </FieldLabel>
-        <textarea
-          id={`${id}-note`}
-          value={f.note}
-          onChange={(e) => f.setNote(e.target.value)}
-          placeholder={pour.notePlaceholder}
-          rows={2}
-          maxLength={1000}
-          className={cn(inputClass, 'resize-none py-3')}
-        />
+        <div className="flex flex-wrap gap-2">
+          {DEVIATIONS.map((dev) => {
+            const active = f.deviations.includes(dev);
+            return (
+              <Chip
+                key={dev}
+                active={active}
+                onClick={() => f.toggleDeviation(dev)}
+              >
+                {pour.deviations[dev]}
+              </Chip>
+            );
+          })}
+        </div>
       </div>
 
       {isMember && (
@@ -388,8 +409,14 @@ export function PourForm({
       )}
 
       <div className="flex flex-col gap-2">
+        <p id={`${id}-audience`} className="text-meta text-muted-foreground" role="status">
+          {!isMember ? pour.deviceAudience
+            : f.shareableBar && f.shareWithBar ? pour.barAudience(f.shareableBar)
+              : f.crosspost ? pour.feedAudience : pour.accountAudience}
+        </p>
         <button
           type="submit"
+          aria-describedby={`${id}-audience`}
           disabled={submitting}
           className="btn btn-primary w-full disabled:cursor-wait"
         >

@@ -8,9 +8,6 @@ export const STALE_PICK_HOURS = 12;
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
-/** Hedonic score logged by a one-tap "Another" reorder (strong positive evidence). */
-export const REORDER_HEDONIC = 8;
-
 export interface PickAge {
   stale: boolean;
   label: string;

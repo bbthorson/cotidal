@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { pour, waitingPick } from '@/lib/copy';
 import { clearPick, loadPick, type DrinkPick } from '@/lib/device-store';
-import { draftFromPick, entryFromPick, pickAge, REORDER_HEDONIC } from '@/lib/pours/pick-age';
+import { draftFromPick, entryFromPick, pickAge } from '@/lib/pours/pick-age';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 import type { PourEntry } from '@/lib/pours/pour-entry';
 import type { SubmitPourOptions } from '@/hooks/useRatePour';
@@ -9,7 +9,7 @@ import { Notice } from './ui';
 
 /**
  * A drink picked on the map, waiting to be rated: ruled in ink at the head of
- * the card, with the nine hedonic cells inline so one tap logs the pour and
+ * the card, with the nine liking cells inline so one explicit tap logs the pour and
  * shows `Moved` without scrolling the map away on a phone.
  *
  * "What was off" and "More detail" open the full `RatePanel` (which scrolls the
@@ -19,6 +19,7 @@ import { Notice } from './ui';
  */
 export function WaitingPick({
   displayName,
+  isMember,
   version,
   submitting,
   error,
@@ -26,6 +27,7 @@ export function WaitingPick({
   onOpenDetail,
 }: {
   displayName: (name: string) => string;
+  isMember: boolean;
   /** Changes when the screen has just kept or rated a pick, so the strip reads the device again. */
   version?: number;
   submitting?: boolean;
@@ -36,6 +38,7 @@ export function WaitingPick({
   onOpenDetail: (draft: PourDraft, openDetail?: boolean) => void;
 }) {
   const [pick, setPick] = useState<DrinkPick | null>(null);
+  const [another, setAnother] = useState(false);
   useEffect(() => setPick(loadPick()), [version]);
   if (!pick) return null;
 
@@ -69,6 +72,8 @@ export function WaitingPick({
         </span>
       </div>
 
+      <p className="mt-2 text-meta text-muted-foreground">{isMember ? pour.accountAudience : pour.deviceAudience}</p>
+      {another && <p role="status" className="mt-1 text-meta">{waitingPick.anotherHint}</p>}
       <div role="radiogroup" aria-label={pour.ratingLabel} className="segmented mt-2.5 grid grid-cols-9">
         {pour.hedonic.map((label, i) => {
           const n = i + 1;
@@ -80,7 +85,7 @@ export function WaitingPick({
               aria-checked={false}
               aria-label={`${n}: ${label}`}
               disabled={submitting}
-              onClick={() => tapRating(n)}
+              onClick={() => tapRating(n, another)}
               className="segment text-ui font-bold tabular-nums"
             >
               {n}
@@ -104,7 +109,8 @@ export function WaitingPick({
           <button
             type="button"
             disabled={submitting}
-            onClick={() => tapRating(REORDER_HEDONIC, true)}
+            onClick={() => setAnother(!another)}
+            aria-pressed={another}
             className="link-caps font-bold text-secondary hover:underline hover:underline-offset-4"
           >
             {waitingPick.another}
@@ -132,6 +138,7 @@ export function WaitingPick({
           onClick={() => {
             clearPick();
             setPick(null);
+    setAnother(false);
           }}
           className="link-caps ml-auto text-muted-foreground hover:text-foreground"
         >
