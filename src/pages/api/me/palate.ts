@@ -22,6 +22,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   const session = await oauthSession(request);
   if (!session) return fail(apiErrors.notConnected, 401);
+  const expectedAccount = request.headers.get('X-Cotidal-Account');
+  if (expectedAccount !== null && expectedAccount !== session.did) return fail(apiErrors.notConnected, 401);
 
   const parsed = ProfileSchema.safeParse(body.data);
   if (!parsed.success) return fail(apiErrors.invalidProfile, 400);
