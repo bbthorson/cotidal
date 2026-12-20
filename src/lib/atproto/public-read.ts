@@ -270,6 +270,10 @@ export type PublicRepoResult =
       getRecord(collection: string, rkey: string): Promise<{ status: number; value: unknown | null }>;
       /** One page of a collection, newest first: the records' values, and where the next page starts. */
       listRecords(collection: string, page?: { limit?: number; cursor?: string }): Promise<{ values: unknown[]; cursor: string | null }>;
+      /** A bounded newest-first page retaining record identities for moderation. */
+      listRecordEntries(collection: string, limit: number): Promise<{ uri: string; value: unknown }[]>;
+      /** The PDS must affirm that this exact repository is active. */
+      isActive(): Promise<boolean>;
       /** The repository's latest revision, which changes whenever anything in it does; `null` when the PDS will not say. */
       latestRev(): Promise<string | null>;
     };
@@ -300,6 +304,8 @@ export async function resolvePublicRepo(
       actor: { did: sample.person.did, handle: sample.handle, sample: true },
       pds: new URL('https://sample.cotidal.invalid'),
       ...sampleRepository(sample.person),
+      listRecordEntries: async () => [],
+      isActive: async () => false,
     };
   }
 
@@ -338,18 +344,36 @@ export async function resolvePublicRepo(
       return { status, value: (body as { value?: unknown }).value ?? null };
     };
 
-    const listRecords = async (collection: string, page: { limit?: number; cursor?: string } = {}) => {
+    const listRecordPage = async (collection: string, page: { limit?: number; cursor?: string } = {}) => {
       const listUrl = new URL('/xrpc/com.atproto.repo.listRecords', doc.pds);
       listUrl.searchParams.set('repo', did);
       listUrl.searchParams.set('collection', collection);
       listUrl.searchParams.set('limit', String(Math.max(1, Math.min(100, page.limit ?? 100))));
       if (page.cursor) listUrl.searchParams.set('cursor', page.cursor);
       const { status, body } = await getJson(listUrl, fetchImpl, MAX_LIST_BYTES);
-      if (status === 400 || status === 404) return { values: [], cursor: null };
+      if (status === 400 || status === 404) return { records: [], cursor: null };
       if (!body) throw new Unavailable(`listRecords ${status}`);
       const b = body as { records?: unknown; cursor?: unknown };
-      const values = Array.isArray(b.records) ? b.records.map((r) => (r as { value?: unknown })?.value ?? null) : [];
-      return { values, cursor: typeof b.cursor === 'string' && b.cursor ? b.cursor : null };
+      return { records: Array.isArray(b.records) ? b.records.slice(0, page.limit ?? 100) : [], cursor: typeof b.cursor === 'string' && b.cursor ? b.cursor : null };
+    };
+
+    const listRecords = async (collection: string, page: { limit?: number; cursor?: string } = {}) => {
+      const { records, cursor } = await listRecordPage(collection, page);
+      return { values: records.map((r) => (r as { value?: unknown })?.value ?? null), cursor };
+    };
+    const listRecordEntries = async (collection: string, limit: number) => {
+      const { records } = await listRecordPage(collection, { limit });
+      return records.flatMap((r) => {
+        const record = r as { uri?: unknown; value?: unknown } | null;
+        return typeof record?.uri === 'string' ? [{ uri: record.uri, value: record.value }] : [];
+      });
+    };
+    const isActive = async () => {
+      const url = new URL('/xrpc/com.atproto.sync.getRepoStatus', doc.pds);
+      url.searchParams.set('did', did);
+      const { body } = await getJson(url, fetchImpl);
+      const status = body as { active?: unknown; did?: unknown } | null;
+      return status?.did === did && status.active === true;
     };
 
     const latestRev = async () => {
@@ -360,7 +384,7 @@ export async function resolvePublicRepo(
       return typeof rev === 'string' && /^[a-z2-7]{13}$/.test(rev) ? rev : null;
     };
 
-    return { status: 'ok', actor, pds: doc.pds, getRecord, listRecords, latestRev };
+    return { status: 'ok', actor, pds: doc.pds, getRecord, listRecords, listRecordEntries, isActive, latestRev };
   } catch (e) {
     if (e instanceof Unavailable) return { status: 'unavailable', actor };
     console.error('resolvePublicRepo:', e);

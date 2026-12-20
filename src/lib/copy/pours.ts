@@ -183,6 +183,13 @@ export const pour = {
     'rich-velvet-body': 'Rich velvet body',
   },
   crosspost: 'Also post it to your Bluesky feed',
+  publicFeedChoice: 'Show this rating in Cotidal’s public drink feed',
+  publicFeedAudience: 'Cotidal can show your handle, rating and the day on the drink page and, if it matches, the participating bar’s page. Your notes and precise location won’t appear in those feeds.',
+  publicFeedRepo: 'This pour is saved as a public record in your account. Cotidal can feature the rating; this does not post to Bluesky.',
+  publicFeedSubmit: 'Log and post rating',
+  publicFeedUnavailable: 'This rating can’t be posted to the Cotidal feed. Uncheck the feed option to log it without posting.',
+  publicFeedSaved: 'Rating saved with Cotidal feed sharing on.',
+  publicFeedLink: 'See recent public pours',
   /** Offered only at a bar that has opened its space (docs/data-model.md, Bars as spaces). */
   shareWithBar: (bar: string) => `Share with ${bar} only`,
   shareWithBarNote: 'Not in your public pours and not posted anywhere. It still moves your map.',
@@ -200,4 +207,14 @@ export const pour = {
     'Check the details and choose how much you liked it. Nothing is saved until you log it.',
   failed: 'That pour did not save. Try again.',
   home: 'Home',
+} as const;
+
+export const publicPours = {
+  drinkTitle: 'Recent public pours',
+  venueTitle: 'Recent public pours here',
+  lede: 'Individual ratings drinkers chose to share. Not an average or a recommendation.',
+  rating: (value: number) => `${value} / 9`,
+  ratingLabel: (value: number) => `${value} out of 9`,
+  rate: 'Rate this drink',
+  report: 'Report this feed',
 } as const;

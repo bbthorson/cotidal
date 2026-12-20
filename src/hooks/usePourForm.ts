@@ -19,6 +19,7 @@ export function usePourForm({
   draft,
   initialDrink,
   isMember,
+  publicFeedDrink,
   venue,
   error,
   onSubmit,
@@ -26,6 +27,7 @@ export function usePourForm({
   draft?: PourDraft;
   initialDrink: string;
   isMember: boolean;
+  publicFeedDrink?: string;
   venue: string;
   error: string | null;
   onSubmit: (entry: PourEntry) => void;
@@ -40,6 +42,7 @@ export function usePourForm({
   const [cata, setCata] = useState<CataNote[]>(draft?.cata ?? []);
   const [note, setNote] = useState(draft?.note ?? '');
   const [crosspost, setCrosspost] = useState(false);
+  const [publicFeed, setPublicFeed] = useState(false);
   const [shareWithBar, setShareWithBar] = useState(false);
   const [baseSpirit, setBaseSpirit] = useState<BaseSpirit | ''>('');
   const [glassware, setGlassware] = useState<Glassware | ''>('');
@@ -57,10 +60,16 @@ export function usePourForm({
   const shareableBar =
     isMember && !isHomePour && draft?.account?.sharedPours && draft.bar && draft.bar === venue.trim() ? draft.bar : null;
 
+  const matchedDrink = matchDrink(drinkName);
+  const offerPublicFeed = isMember && !!publicFeedDrink && matchedDrink?.slug === publicFeedDrink && !(shareableBar && shareWithBar);
+  // If drink or venue changes, confirm sharing the new context rather than carrying consent over.
+  const changeDrink = (name: string) => { setDrinkName(name); setPublicFeed(false); };
+  const changeAtHome = (value: boolean) => { setIsHomePour(value); setPublicFeed(false); };
+
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = entryFromFields(
-      { drinkName, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost, shareWithBar: shareWithBar && !!shareableBar, baseSpirit, glassware, garnish, intensities },
+      { drinkName, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost, publicFeed: offerPublicFeed && publicFeed, shareWithBar: shareWithBar && !!shareableBar, baseSpirit, glassware, garnish, intensities },
       isMember
     );
     if ('error' in result) {
@@ -73,11 +82,11 @@ export function usePourForm({
 
   return {
     drinkName,
-    setDrinkName,
+    setDrinkName: changeDrink,
     // A drink the map has no point for: logged all the same, and said so before it is.
-    unlisted: !!drinkName.trim() && !matchDrink(drinkName),
+    unlisted: !!drinkName.trim() && !matchedDrink,
     isHomePour,
-    setIsHomePour,
+    setIsHomePour: changeAtHome,
     hedonic,
     setHedonic,
     mouthDryness,
@@ -90,10 +99,16 @@ export function usePourForm({
     setNote,
     crosspost,
     setCrosspost,
+    offerPublicFeed,
+    publicFeed: offerPublicFeed && publicFeed,
+    setPublicFeed,
     shareableBar,
     shareWithBar,
     setShareWithBar: (value: boolean) => {
-      if (value) setCrosspost(false);
+      if (value) {
+        setCrosspost(false);
+        setPublicFeed(false);
+      }
       setShareWithBar(value);
     },
     baseSpirit,

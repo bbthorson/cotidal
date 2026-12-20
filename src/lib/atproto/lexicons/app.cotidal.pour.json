@@ -91,6 +91,10 @@
           },
           "note": { "type": "string", "maxLength": 3000, "maxGraphemes": 1000 },
           "isHomePour": { "type": "boolean" },
+          "publicFeed": {
+            "type": "boolean",
+            "description": "True only when the author chose to have this public pour featured in Cotidal's drink and eligible venue feeds. Absent or false is not permission; a space record is never eligible."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

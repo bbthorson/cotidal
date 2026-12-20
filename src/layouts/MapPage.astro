@@ -14,6 +14,8 @@ interface Props {
   image?: { path: string; alt: string };
   /** The page's own address for search engines (`Base`'s `canonical`). */
   canonical?: string;
+  /** Preserve build-time metadata on public recipes, even when the body has live pours. */
+  useBuildMetadata?: boolean;
   /** Keep the page out of search: a made-up person's map. */
   noindex?: boolean;
   currentPath: string;
@@ -52,13 +54,13 @@ interface Props {
  * reader with no coordinate is asked to find theirs at the foot, decided on
  * the server (`readerHasTaste`), so a prerendered page never asks.
  */
-const { title, description, image, canonical, noindex, currentPath, label, eyebrow, back, heading, rest, asksForCoordinate = false } = Astro.props;
+const { title, description, image, canonical, useBuildMetadata, noindex, currentPath, label, eyebrow, back, heading, rest, asksForCoordinate = false } = Astro.props;
 const account = Astro.props.account ?? (await accountFor(Astro.request, Astro.isPrerendered));
 const findYours = !asksForCoordinate && readerHasTaste(account, Astro.isPrerendered ? null : Astro.request.headers.get('cookie')) === false;
 const hasMap = Astro.slots.has('map');
 ---
 
-<AppShell title={title} description={description} image={image} canonical={canonical} noindex={noindex}>
+<AppShell title={title} description={description} image={image} canonical={canonical} useBuildMetadata={useBuildMetadata} noindex={noindex}>
   <MapScreen label={label} rest={rest}>
     <AppBar slot="bar" currentPath={currentPath} account={account} title={eyebrow} back={back} heading={heading} />
     {hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} tide />}

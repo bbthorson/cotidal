@@ -33,8 +33,8 @@ export async function restoredDid(request: Request): Promise<string | null> {
  * - `member`: a signed-in visitor, read from the session cookie (no token
  *   refresh: rendering a page is not a reason to call the PDS).
  * - `guest`: nobody signed in. `canSignIn` is false when sign-in is off here.
- * - `unknown`: the page was prerendered at build time, before any visitor, so
- *   it cannot know and must not guess (`/drinks/<slug>`).
+ * - `unknown`: the page was prerendered or deliberately renders the same chrome
+ *   for everyone, such as a public recipe.
  */
 export type Account =
   | { kind: 'member'; did: string; handle: string | null }

@@ -21,6 +21,8 @@ interface Props {
    * (`map-url.ts`); a page that answers at more than one path names its one.
    */
   canonical?: string;
+  /** Preserve build-time metadata on public recipes, even when the body has live pours. */
+  useBuildMetadata?: boolean;
 }
 
 const {
@@ -29,16 +31,18 @@ const {
   image = { path: SHARE_IMAGES.site, alt: share.siteAlt },
   noindex = false,
   canonical,
+  useBuildMetadata = Astro.isPrerendered,
 } = Astro.props;
 
 /**
  * A scraper wants an absolute image URL. A server-rendered page knows the
  * origin it was asked on; a prerendered page has no request, so it resolves
- * against the canonical production origin.
+ * against the canonical production origin. Recipes may render live pours
+ * while keeping the metadata they used when prerendered.
  */
-const imageUrl = new URL(image.path, Astro.isPrerendered ? DEFAULT_SITE_ORIGIN : Astro.url).toString();
+const imageUrl = new URL(image.path, useBuildMetadata ? DEFAULT_SITE_ORIGIN : Astro.url).toString();
 const canonicalPath = canonical ?? Astro.url.pathname;
-const pageUrl = Astro.isPrerendered ? null : new URL(canonicalPath, Astro.url).toString();
+const pageUrl = useBuildMetadata ? null : new URL(canonicalPath, Astro.url).toString();
 ---
 
 <!DOCTYPE html>

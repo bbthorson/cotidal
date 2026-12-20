@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { QUADRANT_ORDER, quadrantIdFor, regionPath } from '../src/lib/map/coordinates';
 import { drinkDatabase } from '../src/lib/drinks/data';
-import { quadrants, drinks, explore, hero, nav as nav_, notFound, site } from '../src/lib/copy';
+import { quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
 import { SAMPLE_FRAMES, SAMPLE_POURS } from '../src/lib/palate/sample-palate';
 import { AUTH_ERROR_MESSAGES } from '@bbthorson/atproto-cf-auth/client';
 
@@ -281,4 +281,19 @@ test('Not found: an unknown address answers 404 with the site, not the framework
   const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(ground).toBe('rgb(244, 241, 230)');
   expect(scripts, `unexpected scripts: ${scripts.join(', ')}`).toHaveLength(0);
+});
+
+
+test('Drinks: the disabled pilot does not render a feed or change recipe metadata', async ({ page }) => {
+  const res = await page.request.get('/drinks/greyhound/?feed=recent');
+  expect(res.status()).toBe(200);
+  const html = await res.text();
+  expect(html).not.toContain(publicPours.drinkTitle);
+  expect(html).not.toContain('id="public-pours"');
+  expect(html).toContain('"@type":"Recipe"');
+  expect(html).not.toContain('aggregateRating');
+  expect(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]).toMatch(/\/drinks\/greyhound\/?$/);
+  const missing = await page.request.get('/drinks/absent-drink/');
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain(notFound.title);
 });

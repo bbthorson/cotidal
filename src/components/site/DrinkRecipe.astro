@@ -1,0 +1,140 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import MapPage from '../../layouts/MapPage.astro';
+import { PalateMap } from '../app/PalateMap';
+import { Readout, ScreenHeader } from '../app/ui';
+import { DrinkEntry } from '../app/DrinkEntry';
+import { drinkEntryData } from '../../lib/drinks/drink-entry.server';
+import { loadRegister } from '../../lib/drinks/register.server';
+import { titleOf } from '../../lib/drinks/register';
+import { formatCoordinate } from '../../lib/map/coordinates';
+import { site, drinks as copy, explore, share } from '../../lib/copy';
+import { drinkDatabase } from '../../lib/drinks/data';
+import { quadrantFor, regionPath } from '../../lib/map/coordinates';
+import { neighboursOf } from '../../lib/map/map-draw';
+import { drinkMapHref, drinkPagePath, questionsForDrink } from '../../lib/site-nav';
+import { SHARE_IMAGES, shareImagePath } from '../../lib/share';
+import { DEFAULT_SITE_ORIGIN } from '../../lib/pages/sitemap';
+import { RATE_PARAM } from '../../lib/atproto/paths';
+import PublicPours from './PublicPours.astro';
+import { drinkPublicPours } from '../../lib/pours/public-feed.server';
+import { publicReportLink } from '../../lib/pages/public-report.server';
+import { publicPours } from '../../lib/copy';
+
+/**
+ * A drink is a place on the map: the page is the map with the drink marked,
+ * its neighbours named and its region washed, the tide turning behind them,
+ * and the entry in the card (docs/map-first.md, Decided). No
+ * terrain is drawn: the page does not know who is reading, and a sample
+ * palate behind a drink would read as a verdict on it.
+ *
+ * Server-rendered, with no client JavaScript. Editorial and recipe metadata
+ * remain the same whether there are any public pours or not.
+ */
+interface Props {
+  entry: CollectionEntry<'drinks'>;
+}
+
+const { entry } = Astro.props;
+const d = entry.data;
+
+/**
+ * The coordinate is read from `drinkDatabase`, which is the single source of
+ * truth for it. Frontmatter deliberately cannot override the map.
+ */
+const drink = drinkDatabase.find((item) => item.name === d.name);
+const quadrant = drink ? quadrantFor(drink.x, drink.y) : null;
+const cardImage = quadrant
+  ? { path: shareImagePath(quadrant.id), alt: share.regionAlt(quadrant.name) }
+  : undefined;
+
+/** The drinks nearest it, named on the map and listed under the entry, linked where they have entries of their own. */
+const register = await loadRegister();
+const neighbours = drink ? neighboursOf(drink, drinkDatabase, 5) : [];
+const { pilot, rows } = await drinkPublicPours(entry.id);
+const feedReport = rows.length ? await publicReportLink(Astro.url.origin, drinkPagePath(entry.id)) : null;
+const rateHref = `/?${new URLSearchParams({ [RATE_PARAM]: d.name })}`;
+// Keep the public recipe identical for everyone. During the pilot a short-lived
+// same-isolate source cache, not an HTML cache, governs removing a feed row.
+Astro.response.headers.set('Cache-Control', pilot ? 'no-store' : 'public, max-age=300');
+
+/** Structured data for search and answer engines (SEO / AEO). */
+const recipeJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Recipe',
+  name: d.title,
+  description: d.summary,
+  image: new URL(cardImage?.path ?? SHARE_IMAGES.site, DEFAULT_SITE_ORIGIN).toString(),
+  recipeCategory: d.family,
+  recipeIngredient: d.ingredients.map((i) =>
+    `${i.amount} ${i.name}${i.optional ? ` (${copy.optionalLabel})` : ''}`
+  ),
+  recipeInstructions: [
+    d.build.method,
+    ...(d.build.garnish ? [`${copy.garnishLabel}: ${d.build.garnish}`] : []),
+  ],
+  ...(quadrant ? { keywords: [d.family, quadrant.name, quadrant.axis].join(', ') } : {}),
+};
+---
+
+<MapPage
+  title={`${d.title} · ${site.name}`}
+  description={d.summary}
+  image={cardImage}
+  currentPath={drinkPagePath(entry.id)}
+  canonical={`${drinkPagePath(entry.id)}/`}
+  useBuildMetadata
+  account={{ kind: 'unknown' }}
+  asksForCoordinate
+  label={d.title}
+  eyebrow={`${copy.eyebrow} · ${d.family}`}
+  back={{ href: drinkMapHref(entry.id), label: copy.backLabel }}
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(recipeJsonLd)} />
+
+  <PalateMap
+    slot="map"
+    label={explore.chartLabel}
+    selected={drink?.name ?? null}
+    named={neighbours.map((n) => n.name)}
+    region={quadrant?.id ?? null}
+    tide
+  />
+
+  <article>
+    <ScreenHeader title={d.title} gloss={d.summary}>
+      {
+        drink && quadrant && (
+          <Readout
+            className="mt-6"
+            cells={[
+              { label: copy.coordinateLabel, value: formatCoordinate(drink.x, drink.y), figure: true },
+              { label: quadrant.axis, value: quadrant.name, href: regionPath(quadrant.id) },
+            ]}
+          />
+        )
+      }
+    </ScreenHeader>
+
+    <!-- Compare to your palate: the card's one action, for a member and a stranger alike -->
+    {
+      drink && (
+        <section class="mt-6 border-y border-foreground py-5">
+          <p class="label-caps text-secondary">{copy.compareLabel}</p>
+          <h2 class="mt-1.5 font-serif text-plate font-bold text-foreground">{copy.compareTitle(d.title)}</h2>
+          <p class="mt-2 text-meta leading-relaxed text-muted-foreground">{copy.compareBody}</p>
+          <a href={questionsForDrink(entry.id)} class="btn btn-primary mt-4 w-full">
+            {copy.compareCta}
+          </a>
+        </section>
+      )
+    }
+
+    <DrinkEntry
+      entry={drinkEntryData(entry)}
+      neighbours={neighbours.map((n) => ({ ...n, title: titleOf(register, n.name), href: register[n.name] ? drinkPagePath(register[n.name].slug) : undefined }))}
+    />
+    {pilot && <p class="mt-6"><a class="btn btn-outline" href={rateHref}>{publicPours.rate}</a></p>}
+  </article>
+  <PublicPours rows={rows} report={feedReport} />
+</MapPage>
