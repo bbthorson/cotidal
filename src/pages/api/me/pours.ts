@@ -3,6 +3,7 @@ import type { LogDrinkOptions } from '@/lib/api-client';
 import { getPours } from '@/lib/atproto/publish';
 import { apiErrors } from '@/lib/copy';
 import { logPour, sessionStore } from '@/lib/pours/pours.server';
+import { invalidatePublicPours, publicFeedDrinkFor } from '@/lib/pours/public-feed.server';
 import { accountLimit, accountReadFailed, accountSession, accountWriteFailed, fail, readJson, respond } from './_shared';
 
 const read = 'GET /api/me/pours';
@@ -28,10 +29,19 @@ export const POST: APIRoute = async ({ request }) => {
   const auth = await accountSession(request);
   if (auth.kind !== 'ready') return accountWriteFailed(write, auth.kind);
   const appUrl = new URL(request.url).origin;
-  const result = await logPour(sessionStore(auth.session), body.data, { appUrl });
+  const configuredDrink = body.data?.publicFeed === true ? await publicFeedDrinkFor(auth.session.did) : undefined;
+  const publicFeedDrink = configuredDrink && await (await import('@/lib/drinks/drink-entry.server')).loadDrinkEntry(configuredDrink) ? configuredDrink : undefined;
+  const result = await logPour(sessionStore(auth.session), body.data, { appUrl, publicFeedDrink });
   if (!result.ok) {
     const outcome = result.status === 400 ? 'invalid' : result.status === 403 ? 'denied' : result.status === 409 ? 'conflict' : 'write-failed';
     return fail(write, outcome, result.status, result.error);
   }
-  return respond(write, 'ok', 200, { success: true, profile: result.profile, uri: result.uri, ...(result.crosspost ? { crosspost: result.crosspost } : {}) });
+  if (publicFeedDrink) invalidatePublicPours();
+  return respond(write, 'ok', 200, {
+    success: true,
+    profile: result.profile,
+    uri: result.uri,
+    ...(result.crosspost ? { crosspost: result.crosspost } : {}),
+    ...(publicFeedDrink ? { publicFeedDrink } : {}),
+  });
 };
