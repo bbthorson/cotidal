@@ -1,4 +1,6 @@
 ---
+import { publicSafety } from '../../lib/copy';
+import { publicReportLink } from '../../lib/pages/public-report.server';
 import MapPage from '../../layouts/MapPage.astro';
 import { ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
@@ -46,6 +48,9 @@ if (result.status === 'ok' && result.venue.menu) {
       if (item.placed && !pins.some((p) => p.drink.name === item.placed!.name)) pins.push({ drink: item.placed, rank: pins.length + 1 });
 }
 
+const reportHref = result.status === 'ok'
+  ? await publicReportLink(Astro.url.origin, `/v/${encodeURIComponent(result.actor.did)}`) : null;
+
 const formatDate = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -56,6 +61,7 @@ const formatDate = (iso: string) => {
 
 <MapPage
   title={title}
+  description={result.status === 'ok' ? (result.venue.description ?? publicSafety.venuePreview(result.venue.name)) : undefined}
   currentPath={`/v/${encodeURIComponent(handle)}`}
   label={result.status === 'ok' ? result.venue.name : copy.eyebrow}
   eyebrow={result.status === 'ok' || result.status === 'no-venue' ? (result.actor.handle ? `@${result.actor.handle}` : copy.eyebrow) : copy.eyebrow}
@@ -68,6 +74,7 @@ const formatDate = (iso: string) => {
       <>
         <div class="space-y-3">
           <ScreenHeader title={result.venue.name} gloss={result.venue.description ?? undefined} />
+          {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
             {result.venue.menu && (
               <a
