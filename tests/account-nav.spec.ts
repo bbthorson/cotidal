@@ -199,3 +199,16 @@ test('Header: cold Map opens the app, How it works goes to the guide, and a drin
   await expect(page).toHaveURL(/\/\?drink=negroni$/);
   await expect(page.getByRole('heading', { name: 'Negroni', exact: true })).toBeVisible();
 });
+
+test('Settings is still protected for guests on both its read and action paths', async ({ request }) => {
+  const read = await request.get('/settings', { maxRedirects: 0 });
+  expect(read.status()).toBe(303);
+  expect(read.headers()['location']).toBe('/sign-in');
+  const post = await request.post('/settings', {
+    maxRedirects: 0,
+    headers: { Origin: new URL(read.url()).origin },
+    form: { intent: 'revoke', confirmRevoke: 'yes' },
+  });
+  expect(post.status()).toBe(303);
+  expect(post.headers()['location']).toBe('/sign-in');
+});
