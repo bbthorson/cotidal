@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { clashingAversions } from '@/lib/drinks/ingredient-match';
+import { menuCautions } from '@/lib/drinks/ingredient-match';
 import type { MenuItem } from '@/lib/drinks/menu-rank';
 import { compass, mcp } from '@/lib/copy';
 import { quadrantFor } from '@/lib/map/coordinates';
@@ -31,11 +31,9 @@ export function MenuLines({
   return (
     <ul className="mt-4 border-t border-foreground">
       {items.map((item) => {
-        const clashes = !item.drink
-          ? clashingAversions(`${item.label} ${item.description ?? ''}`, aversions).map((k) => mcp.flavours[k])
-          : [];
+        const clashes = menuCautions(item, aversions).map((k) => mcp.flavours[k]);
         return (
-          <li key={item.label} className="flex min-h-11 items-center gap-3 border-b border-border py-1.5">
+          <li key={`${item.label}-${item.nonAlcoholic ? 'zero' : 'regular'}`} className="flex min-h-11 items-center gap-3 border-b border-border py-1.5">
             <div className="mr-auto min-w-0">
               <div className="flex flex-wrap items-baseline gap-x-2.5">
                 <span className="font-serif text-prose font-bold text-foreground">{item.label}</span>
