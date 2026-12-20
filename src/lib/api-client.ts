@@ -2,6 +2,7 @@ import type { UserProfile } from '@/lib/palate/profile';
 import type { PourRecord, PerceivedIntensities, ElicitationRecord } from '@/lib/atproto/records';
 import type { BaseSpirit, Glassware } from '@/lib/atproto/vocab';
 import { apiErrors } from '@/lib/copy';
+import { readPhotoOcrOutcome, type PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
 import { clearPendingAnswers, loadPendingAnswers, saveLastQuiz, savePendingAnswers } from '@/lib/device-store';
 
 export interface LogDrinkOptions {
@@ -35,23 +36,6 @@ export interface MemberSnapshot {
   profile: UserProfile | null;
   pours: PourRecord[];
   quiz: ElicitationRecord | null;
-}
-
-/** Why a drink suits you; `null` when the request failed, so the page shows nothing rather than a stand-in. */
-export async function explainDrinkMatch(drinkName: string, userProfile: unknown): Promise<string | null> {
-  try {
-    const res = await fetch('/api/explain-drink', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ drinkName, userProfile }),
-    });
-
-    const data = await res.json();
-    return data.text || null;
-  } catch (error) {
-    console.error('Failed to explain drink match:', error);
-    return null;
-  }
 }
 
 export type AccountReadIssue = 'signed-out' | 'unavailable';
@@ -167,6 +151,7 @@ export interface CaptureMenuResponse {
   }[];
   method: 'photo' | 'manual';
   requiresSignIn?: boolean;
+  ocr?: PhotoOcrOutcome;
   outcome: string | null;
 }
 
@@ -189,6 +174,7 @@ export async function captureMenu(payload: {
       items: Array.isArray(data.items) ? data.items : [],
       method: data.method === 'photo' ? 'photo' : 'manual',
       requiresSignIn: !!data.requiresSignIn,
+      ocr: readPhotoOcrOutcome(data.ocr),
       outcome: res.headers.get('x-generation'),
     };
   } catch {

@@ -36,8 +36,13 @@ export function useMenuCapture(isMember: boolean, register: Register, setItems: 
     setScanning(false);
     if (res?.requiresSignIn) setAskSignIn(true);
     else if (res?.outcome === 'rate-limited') setMessage(compass.atMenu.photoRateLimited);
+    else if (res?.ocr === 'timed-out') setMessage(compass.atMenu.photoTimedOut);
+    else if (res?.ocr === 'unavailable' || (photo && !res)) setMessage(compass.atMenu.photoUnavailable);
     else if (!res || res.lines.length === 0) setMessage(compass.atMenu.photoEmpty);
-    else setItems((prev) => mergeCapturedItems(prev, res, register));
+    else {
+      setItems((prev) => mergeCapturedItems(prev, res, register));
+      if (res.ocr === 'partial') setMessage(compass.atMenu.photoPartial);
+    }
   };
 
   return { scanning, message, requiresSignIn: !isMember, askSignIn: askSignIn && !isMember, fileInput, start, onFile };

@@ -51,9 +51,7 @@ the server with no directive, so there is one copy of the map.
   at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`. A guest's
   palate and quiz run on the device. Server pages call `src/lib/` directly
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
-- **Staged, unwired capabilities** (tested, no UI calls them yet): drink
-  explanations (`src/pages/api/explain-drink.ts`, see `docs/generation.md`)
-  and venue analytics (`src/lib/drinks/venue-analytics.ts`).
+- **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`).
 - **Menu audit:** the bar view uses `summarizeCoverage` from
   `src/lib/drinks/menu-audit.ts` to show its menu's footprint. The broader
   `auditMenu` helper is exercised in tests but is not called by an app screen.

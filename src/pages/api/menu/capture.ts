@@ -5,9 +5,10 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { loadRegister } from '@/lib/drinks/register.server';
 import { captureMenuLines, enrichWithClef } from '@/lib/drinks/menu-capture';
 import type { MenuItem } from '@/lib/drinks/menu-rank';
+import { recognizeMenuPhoto } from '@/lib/drinks/menu-ocr.server';
+import type { PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
 import {
   generationHeaders,
-  runVisionTranscribe,
   type GenerationOutcome,
 } from '@/lib/generation';
 
@@ -18,10 +19,22 @@ import {
  * - Guests and offline environments always get deterministic parsing for text.
  * - Photo transcription (Gemma 4 Vision) and Clef-flash house-cocktail
  *   enrichment are members-only and metered per DID.
- * - Always answers 200 with usable JSON; the reason travels in `x-generation`.
+ * - A refused or failed photo never blocks typing or pasting a menu.
  */
 
-const MAX_IMAGE_BASE64 = 5_600_000; // ~4 MiB decoded
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_IMAGE_BASE64 = Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
+
+/** Cheap bounds and a MIME signature check; workers never decode the full image. */
+function matchesImage(image: string, mimeType: 'image/jpeg' | 'image/png' | 'image/webp'): boolean {
+  if (image.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) return false;
+  const padding = image.endsWith('==') ? 2 : image.endsWith('=') ? 1 : 0;
+  if (image.length / 4 * 3 - padding > MAX_IMAGE_BYTES) return false;
+  const start = atob(image.slice(0, 16));
+  if (mimeType === 'image/png') return start.startsWith('\x89PNG\r\n\x1a\n');
+  if (mimeType === 'image/webp') return start.startsWith('RIFF') && start.slice(8, 12) === 'WEBP';
+  return start.startsWith('\xff\xd8\xff');
+}
 
 const InputSchema = z
   .object({
@@ -31,7 +44,8 @@ const InputSchema = z
   })
   .refine((d) => Boolean(d.text?.trim() || d.image), {
     message: 'Provide menu text or an image.',
-  });
+  })
+  .refine((d) => !d.image || matchesImage(d.image, d.mimeType ?? 'image/jpeg'), { message: 'Invalid menu photo.' });
 
 export interface SerializedCaptureItem {
   label: string;
@@ -80,6 +94,7 @@ function respond(
     lines: string[];
     items: SerializedCaptureItem[];
     method: 'photo' | 'manual';
+    ocr: PhotoOcrOutcome;
     requiresSignIn?: boolean;
   },
   outcome: GenerationOutcome
@@ -127,6 +142,7 @@ export const POST: APIRoute = async ({ request }) => {
         lines: textLines,
         items: serializeItems(deterministicItems),
         method,
+        ocr: 'skipped',
         ...(image ? { requiresSignIn: true } : {}),
       },
       'unauthenticated'
@@ -139,37 +155,37 @@ export const POST: APIRoute = async ({ request }) => {
         lines: textLines,
         items: serializeItems(deterministicItems),
         method,
+        ocr: 'skipped',
       },
       'rate-limited'
     );
   }
 
   let lines = textLines;
-  let usedModel = false;
-
+  let ocr: PhotoOcrOutcome = 'skipped';
   if (image) {
-    const transcribed = await runVisionTranscribe(image, mimeType);
-    if (!transcribed || transcribed.length === 0) {
-      return respond({ lines: [], items: [], method: 'photo' }, 'unavailable');
+    const result = await recognizeMenuPhoto({ base64: image, mimeType });
+    ocr = result.outcome;
+    if (ocr !== 'ok' && ocr !== 'partial') {
+      // If the request also supplied text, use it. A photo alone has no offline transcript.
+      return respond({ lines, items: serializeItems(deterministicItems), method, ocr }, 'unavailable');
     }
-    lines = transcribed;
-    usedModel = true;
+    lines = [...result.lines];
   }
 
-  const baseItems = captureMenuLines(lines, register);
+  const baseItems = image ? captureMenuLines(lines, register) : deterministicItems;
+  // The pre-existing optional classifier sits after OCR and the deterministic parser.
+  // It is not part of the OCR adapter or a photo retry.
   const { items: enrichedItems, enriched } = await enrichWithClef(
     baseItems,
     undefined,
     image ? { data: image, mime_type: mimeType } : undefined
   );
-  if (enriched > 0) usedModel = true;
 
-  return respond(
-    {
-      lines,
-      items: serializeItems(enrichedItems),
-      method,
-    },
-    usedModel ? 'model' : 'unavailable'
-  );
+  return respond({
+    lines,
+    items: serializeItems(enrichedItems),
+    method,
+    ocr,
+  }, image || enriched > 0 ? 'model' : 'deterministic');
 };
