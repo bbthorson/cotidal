@@ -43,7 +43,7 @@ one earns promotion.
 | **Rating** (in the card) | One pour, rated | Rate this, a waiting pick, a chat's draft link |
 | **The questions** (in the card, `/?quiz=1`) | Placing the coordinate | The front door, a drink's page, Start over |
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Settings, the card, a link someone sent |
-| **Settings** | The account: sign out, your link, assistants, start over | Your handle |
+| **Settings** | The account: sign out, your link, assistants, start over | Settings below your identity in the Account menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
 | **For bars** (`/bars`, `/v/<handle>`) | Claiming a bar and publishing its menu; a claimed bar's menu as pins | Footer |
 | **Shared with your bar** (`/bars/shared`, `?bar=<handle>` for staff) | What patrons shared with a bar, read fresh; members only | `/bars#space`, the link a bar sends its staff |
@@ -66,6 +66,31 @@ is no `/drinks`. A region's card has four parts from four places: what it is
 (`src/content/regions/<id>.md`), what it says about you (one template in
 `copy/`, describing what the product does and nothing more), its drinks (from
 the map) and what they share (counted from their ingredient lists).
+
+### Search and authored drinks
+
+Use `/drinks/<slug>` as the canonical search page for an authored drink.
+Greyhound and Negroni are the working examples: the route has a drink title,
+summary, recipe and `Recipe` structured data in the initial HTML. Keep the
+interactive `/?drink=<slug>` view. It can already render the same prose on
+the server, as Greyhound does, but currently uses the generic map title and
+home canonical rather than recipe metadata. A catalog-only drink has a map
+point, not automatically a recipe page. Mexican Martini is an example: the
+map view opens, but there is no authored `/drinks/mexican-martini/` route.
+
+**Deployment check, Dec 20, 2026:** The Workers origin served `robots.txt`
+and `sitemap.xml`. The robots sitemap URL and all 116 listed URLs (113 of
+them drink pages) named `cotidal.app`, which returned NXDOMAIN on public
+DNS at that check. The 113 are authored routes, not the full drink catalog.
+Some configured social image URLs also name that domain. This is a public
+routing and discovery check, not proof of what a search engine has indexed.
+
+**Open:** choose the production host. Then check that robots, sitemap,
+canonical and social URLs agree on it, with one successful, self-canonical
+route per authored drink. Keep catalog-only map views and filtered feeds
+out of the recipe sitemap. Do not create a page from a bare venue-and-drink
+match; a distinct venue-confirmed offering needs a stable identity and
+original content before it is a candidate for its own search page.
 
 ## The return visit
 
