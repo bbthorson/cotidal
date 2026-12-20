@@ -10,7 +10,10 @@ import { formatCoordinate } from '../../lib/map/coordinates';
 import { explore, site, venuePage as copy } from '../../lib/copy';
 import { accountFor } from '../../lib/atproto/session';
 import { readerHasTaste } from '../../lib/device-presence';
-import { questionsForVenue } from '../../lib/site-nav';
+import { questionsForVenue, drinkPagePath } from '../../lib/site-nav';
+import { loadDrinkEntry } from '../../lib/drinks/drink-entry.server';
+import PublicPours from '../../components/site/PublicPours.astro';
+import { venuePublicPours } from '../../lib/pours/public-feed.server';
 
 /**
  * `/v/<handle>` — a bar's live AT Protocol venue & menu page: the map with
@@ -51,6 +54,9 @@ if (result.status === 'ok' && result.venue.menu) {
 const reportHref = result.status === 'ok'
   ? await publicReportLink(Astro.url.origin, `/v/${encodeURIComponent(result.actor.did)}`) : null;
 
+const pours = result.status === 'ok' && result.venue.domainVerified ? await venuePublicPours(result.actor.did) : null;
+const feedDrink = pours?.rows.length ? await loadDrinkEntry(pours.drink) : null;
+if (pours) Astro.response.headers.set('Cache-Control', 'no-store');
 const formatDate = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -156,6 +162,7 @@ const formatDate = (iso: string) => {
             {result.venue.menuStyle === 'bespoke' ? copy.bespokeMenu : copy.noMenu}
           </p>
         )}
+        {feedDrink && pours && <PublicPours rows={pours.rows} report={reportHref} drink={{ title: feedDrink.title, href: drinkPagePath(pours.drink) }} />}
       </>
     ) : result.status === 'no-venue' ? (
       <ScreenHeader title={copy.noVenueTitle} gloss={copy.noVenueBody} />
