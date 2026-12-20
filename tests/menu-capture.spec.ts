@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { compass } from '../src/lib/copy';
 
 const GUEST_PALATE = {
   x: 4,
@@ -39,4 +40,57 @@ test.describe('Menu capture & MCP handoff', () => {
     await page.getByTestId('menu-scan-photo').click();
     await expect(page.getByTestId('photo-signin-nudge')).toBeVisible();
   });
+});
+
+
+test('a timed-out photo leaves paste usable and a partial scan keeps reviewable drinks', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const did = 'did:plc:abcdefghijklmnopqrstuvwx';
+  await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null } }));
+  await page.route((url) => url.pathname === '/' && url.searchParams.has('menu'), async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const response = await route.fetch();
+    const html = await response.text();
+    const member = `&quot;member&quot;:[0,{&quot;did&quot;:[0,&quot;${did}&quot;],&quot;handle&quot;:[0,&quot;fixture.example&quot;]}]`;
+    const fixture = html.replace('&quot;member&quot;:[0,null]', member);
+    expect(fixture).not.toBe(html);
+    await route.fulfill({ response, body: fixture });
+  });
+  let scans = 0;
+  await page.route('**/api/menu/capture', (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ mimeType: 'image/jpeg' });
+    scans++;
+    return route.fulfill(scans === 1 ? {
+      headers: { 'x-generation': 'unavailable' },
+      json: { method: 'photo', ocr: 'timed-out', items: [], lines: [] },
+    } : {
+      headers: { 'x-generation': 'model' },
+      json: { method: 'photo', ocr: 'partial', items: [], lines: ['## Cocktails', 'Negroni'] },
+    });
+  });
+  const photo = {
+    name: 'sample.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADAAAAAeCAIAAADlxgqWAAAAVklEQVR4nO3UMQqAQAwFUb94/yvHziIgw8KiKeZ1W+00P6mqY5Lz74DOIGIQGRd0tXeSbz5+OzfxDgGDiEGkz/6xa/+rK3b2xCBiEDGIGEQMIgaRcUE3OMQPNRyQXCUAAAAASUVORK5CYII=', 'base64'),
+  };
+  await page.goto('/?menu=1');
+  await expect(page.getByTestId('menu-scan-photo')).toHaveText(compass.atMenu.scanPhoto);
+  const input = page.getByLabel(compass.atMenu.scanPhoto);
+  await input.setInputFiles(photo);
+  const timedOut = page.getByText(compass.atMenu.photoTimedOut, { exact: true });
+  await expect(timedOut).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(compass.atMenu.pasteToggle) }).click();
+  const paste = page.getByRole('textbox', { name: compass.atMenu.pasteLabel });
+  await expect(paste).toBeVisible();
+  await timedOut.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('ocr-timeout-phone.png') });
+  await paste.fill('Greyhound');
+  await page.getByRole('button', { name: compass.atMenu.pasteAdd }).click();
+  await input.setInputFiles(photo);
+  const partial = page.getByText(compass.atMenu.photoPartial, { exact: true });
+  await expect(partial).toBeVisible();
+  await expect(page.getByText('Greyhound').first()).toBeVisible();
+  await expect(page.getByText('Negroni').first()).toBeVisible();
+  await partial.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('ocr-partial-phone.png') });
+  expect(scans).toBe(2);
 });
