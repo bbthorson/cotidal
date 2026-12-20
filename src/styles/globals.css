@@ -563,6 +563,25 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
 /* Printing a page with a code on it (Settings) prints the code alone, the size
    of a coaster: the figure is the coaster. */
 @media print {
+  /* Print the coaster even when it is collapsed. Strip other Settings rows
+     out of the print layout so the fixed figure appears on one sheet only. */
+  [data-print-details]::details-content {
+    content-visibility: visible;
+  }
+  [data-settings-sheet] :not(:has([data-print]), [data-print], [data-print] *) {
+    display: none;
+  }
+  [data-settings-sheet], [data-settings-sheet] :has([data-print]) {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  body:has([data-settings-sheet]) {
+    background: white;
+  }
   body * {
     visibility: hidden;
   }
