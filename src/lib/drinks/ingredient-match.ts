@@ -86,6 +86,21 @@ export function clashingAversions(text: string, aversions: AversionFlags): Avers
   return out;
 }
 
+/** Shared flavour hints for pasted menus, not allergy or ingredient-safety claims. */
+export function menuCautions(item: {
+  label: string;
+  description?: string;
+  drink: Drink | null;
+  relative?: Drink | null;
+  directional?: unknown;
+}, aversions: AversionFlags): AversionKey[] {
+  const drink = item.drink ?? (item.directional ? null : item.relative);
+  const fromDescription = clashingAversions(`${item.label} ${item.description ?? ''}`, aversions);
+  return (['smoke', 'bitter', 'anise'] as const).filter((k) => aversions[k] && (
+    fromDescription.includes(k) || (k === 'smoke' ? drink?.hasSmoke : k === 'bitter' ? drink?.isBitter : drink?.hasAnise)
+  ));
+}
+
 const TRAILING_PRICE_RE = /\s*(?:[·|•–—-]\s*)?((?:\$|€|£)\s*\d+(?:\.\d{1,2})?)\s*$/;
 
 /** Extract a trailing menu price (`$18`, `€15.50`, `£14`) if present on a raw line. */

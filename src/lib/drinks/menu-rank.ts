@@ -1,7 +1,8 @@
-import { drinkDatabase, type Drink, type Tolerances, type User } from '@/lib/drinks/data';
+import { drinkDatabase, type Drink, type User } from '@/lib/drinks/data';
 import { baseName, drinkOf, matchDrink } from '@/lib/drinks/search';
 import {
   extractMenuPrice,
+  menuCautions,
   isNonAlcoholic,
   parseSectionHeader,
   placeDirectional,
@@ -10,9 +11,10 @@ import {
   type DirectionalPlacement,
 } from '@/lib/drinks/ingredient-match';
 import { byRelevance, DISLIKED_AT, relevanceOf, type MinimalDrinkLog, type Relevance } from '@/lib/palate/scoring';
-import { buildTerrain, type TerrainStart } from '@/lib/palate/terrain';
+import { buildTerrain, type Terrain, type TerrainStart } from '@/lib/palate/terrain';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import type { PourRecord } from '@/lib/atproto/records';
+import type { Aversions } from '@/lib/palate/taste-reading';
 
 /**
  * A menu someone typed or pasted, and the order to have it in. Used by
@@ -24,6 +26,8 @@ import type { PourRecord } from '@/lib/atproto/records';
 export interface MenuItem {
   /** As typed, or the register's title when it was picked from the map. */
   label: string;
+  /** As printed or pasted, before alias/price normalization. */
+  source?: string;
   /** Optional ingredient description parsed from a pasted menu line. */
   description?: string;
   /** Optional menu section header (`Les Martinis`, `Non-Alcoholic`, etc.). */
@@ -60,7 +64,7 @@ export function addMenuLine(
   const nonAlcoholic = isNonAlcoholic(text, section);
   const drink = nonAlcoholic ? null : placeDrink(name, register);
   const shown = drink ? titleOf(register, drink.name) : name;
-  if (items.some((i) => baseName(i.label) === baseName(shown))) return items;
+  if (items.some((i) => baseName(i.label) === baseName(shown) && !!i.nonAlcoholic === nonAlcoholic)) return items;
   const directional = !drink && description ? placeDirectional(text, undefined, { section, name }) : null;
   const relative =
     !drink && !nonAlcoholic
@@ -70,6 +74,7 @@ export function addMenuLine(
     ...items,
     {
       label: shown,
+      source: entry.trim(),
       ...(description ? { description } : {}),
       ...(section ? { section } : {}),
       ...(price ? { price } : {}),
@@ -94,6 +99,29 @@ export function addMenuLines(items: MenuItem[], block: string, register: Registe
     next = addMenuLine(next, raw, register, currentSection);
   }
   return next;
+}
+
+/** Keep the section names when a bar's published menu opens in the app or the assistant. */
+export function publishedMenuLines(sections: readonly {
+  name?: string | null;
+  items: readonly { name: string; description: string | null }[];
+}[]): string[] {
+  const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
+  return sections.flatMap((section) => [
+    `## ${flat(section.name ?? '') || 'Menu'}`,
+    ...section.items.map(({ name, description }) => description ? `${flat(name)} — ${flat(description)}` : flat(name)),
+  ]);
+}
+
+/** Keep section boundaries across a quiz or return visit. */
+export function capturedMenuLines(items: readonly MenuItem[]): string[] {
+  let section: string | undefined;
+  return items.flatMap((item) => {
+    const line = item.source ?? (item.description ? `${item.label} — ${item.description}` : item.label);
+    if (item.section === section) return [line];
+    section = item.section;
+    return [`## ${section ?? 'Menu'}`, line];
+  });
 }
 
 export type ScoredDrink = Drink & Relevance;
@@ -139,7 +167,7 @@ export function scoreDrinks(
     .filter((drink) => {
       const latest = logs
         .filter((log) => log.drinkName.toLowerCase() === drink.name.toLowerCase())
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+        .sort((a, b) => a.createdAt && b.createdAt ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() : 0)[0];
       return !(latest && latest.hedonicScale <= DISLIKED_AT);
     })
     .map((drink) => ({
@@ -169,39 +197,41 @@ export function pourLogs(pours: PourRecord[]): MinimalDrinkLog[] {
 
 export interface RankedDrink extends Relevance {
   drink: Drink;
+  item: MenuItem;
+  cautions: (keyof Aversions)[];
 }
 
-/**
- * The menu's placed drinks, highest on your terrain first. `where` is the
- * bar's name, "Home Pour" at home, or null for neither. Lines the map does
- * not know are not ranked: they stay in `items` for the caller to show apart.
- */
+type MenuTaste = Parameters<typeof relevanceOf>[0] & {
+  variance?: { x: number; y: number };
+  dislikesSmoke?: boolean;
+  dislikesAnise?: boolean;
+  dislikesBitter?: boolean;
+};
+
+/** The browser and public tools sort catalog matches the same way. Estimates never get a rank. */
+export function rankPlacedMenu(
+  items: readonly MenuItem[],
+  you: MenuTaste,
+  logs: MinimalDrinkLog[],
+  where: string | null,
+  terrain: Terrain,
+  aversions: Aversions,
+): RankedDrink[] {
+  return items.flatMap((item) => {
+    if (!item.drink) return [];
+    return [{ item, drink: item.drink, cautions: menuCautions(item, aversions), ...relevanceOf(you, item.drink, logs, where, terrain) }];
+  }).sort((a, b) => Number(!!a.cautions.length) - Number(!!b.cautions.length) || byRelevance(a, b));
+}
+
+/** The website can use local details (including the venue of a past pour) when available. */
 export function rankMenu(
   items: MenuItem[],
-  you: {
-    x: number;
-    y: number;
-    vibeTags?: Record<string, number> | null;
-    tolerances?: Tolerances | null;
-    variance?: { x: number; y: number };
-  },
+  you: MenuTaste,
   pours: PourRecord[],
   where: string | null,
-  start: TerrainStart = startFrom(you)
+  start: TerrainStart = startFrom(you),
 ): RankedDrink[] {
-  const logs = pourLogs(pours);
-  const terrain = buildTerrain(start, pours);
-  const placed = [...new Map(items.filter((i) => i.drink).map((i) => [i.drink!.name, i.drink!])).values()];
-  return placed
-    .map((drink) => ({
-      drink,
-      ...relevanceOf(
-        { x: you.x, y: you.y, vibeTags: you.vibeTags ?? null, tolerances: you.tolerances ?? null },
-        drink,
-        logs,
-        where,
-        terrain
-      ),
-    }))
-    .sort(byRelevance);
+  return rankPlacedMenu(items, you, pourLogs(pours), where, buildTerrain(start, pours), {
+    smoke: you.dislikesSmoke ?? false, bitter: you.dislikesBitter ?? false, anise: you.dislikesAnise ?? false,
+  });
 }
