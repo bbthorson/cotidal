@@ -57,7 +57,7 @@ export function useExplore(
   initialRegion: QuadrantId | null = null
 ) {
   const isMember = !!member;
-  const { profile, setProfile, forgetProfile, pours, start, reload } = useMemberData(isMember);
+  const { profile, setProfile, forgetProfile, pours, start, reload, quizSave } = useMemberData(member?.did ?? null);
   const history = useMemo(() => pours ?? [], [pours]);
   const rate = useRateSheet();
   const user = useMemo(() => userFromProfile(profile), [profile]);
@@ -375,6 +375,7 @@ export function useExplore(
     isMember,
     profile,
     setProfile,
+    quizSave,
     forgetProfile,
     pours,
     history,
