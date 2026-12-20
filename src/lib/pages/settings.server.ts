@@ -7,7 +7,7 @@ import { getAuth } from '../atproto/auth';
 import { AUTH_BASE_PATH, signedOutPath } from '../atproto/paths';
 import { POST_SCOPE, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
 import { oauthSession } from '../atproto/session';
-import { publicMapPath } from '../atproto/paths';
+import { publicMapLinks, publicMapPath } from '../atproto/paths';
 import { getPalateProfile, shareToFeed } from '../atproto/publish';
 import { authorizeContext } from '../mcp/authorize-context.server';
 import { disconnectAssistant, listAssistants, type ConnectedAssistant } from '../settings/assistants.server';
@@ -140,6 +140,6 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
     qr,
     name: 'actor' in palate && palate.actor?.handle ? `@${palate.actor.handle}` : publicSafety.unidentified,
     revokeFailed: has('revokefailed'),
-    mapHref: publicMapPath(account.did),
+    mapHref: publicMapLinks(account.did, 'actor' in palate ? palate.actor : null).readable,
   };
 }
