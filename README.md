@@ -10,8 +10,11 @@ short adaptive quiz lays a first hill on it; every drink you rate raises or
 lowers the ground around that drink, so your taste becomes terrain, and the
 drinks on your high ground are what you should be drinking.
 
-What you answer and rate is written to **your own** AT Protocol repository,
-not ours. The reasoning is in [docs/data-model.md](docs/data-model.md).
+Guests can take the quiz, work with a typed or pasted menu and log pours on
+this device. Signed-in quiz answers and ordinary pours are written to **your
+own** AT Protocol repository, not ours. An eligible pour can instead be
+shared with a claimed bar. See [the data model](docs/data-model.md#what-stays-on-the-device)
+for what is saved and who can see it.
 
 ## Stack
 
@@ -24,22 +27,39 @@ not ours. The reasoning is in [docs/data-model.md](docs/data-model.md).
 | Drink data | `src/lib/drinks/data.ts` (positions on the map), `src/content/drinks/` and `src/content/regions/` (prose) |
 | Model | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) + [AI Gateway](https://developers.cloudflare.com/ai-gateway/), at the edges only ([docs/generation.md](docs/generation.md)) |
 
-Deploys are handled by Cloudflare's own Git integration, which builds and
-releases the Worker on push. There is deliberately no deploy workflow in
-`.github/workflows/`: CI (`ci.yml`) only lints, typechecks, builds and tests.
+Cloudflare Workers Builds releases the production Worker from `main`.
+[GitHub CI](.github/workflows/ci.yml) checks code and runs tests; it does not
+deploy. See the [operations runbook](docs/operations.md) before testing with
+a signed-in account, releasing or rolling back.
 
 The routes, and what each promises, are in [docs/routes.md](docs/routes.md).
 How the code is laid out is in [AGENTS.md](AGENTS.md).
 
 ## Getting started
 
+From the checkout root, use the Node version in [`.nvmrc`](.nvmrc) and the
+npm version in [`package.json`](package.json) (`packageManager`). With `nvm`
+and the current pins, a fresh checkout looks like this:
+
 ```bash
-npm install
-npm run dev        # open http://127.0.0.1:9002 — sign-in needs 127.0.0.1, not localhost
+nvm install
+nvm use
+npm install --global npm@11.20.0
+node --version
+npm --version
+npm ci
+npm run dev
 ```
 
-Copy `.dev.vars.example` to `.dev.vars` for local secrets. Sign-in also needs
-`SESSION_SECRET` (AGENTS.md, AT Protocol).
+Open `http://127.0.0.1:9002`. The signed-out app and the fixture tests need
+no Cloudflare account, credentials, AT Protocol account or model key. Keep
+the adapter local. For local OAuth testing only, copy
+[`.dev.vars.example`](.dev.vars.example) to the gitignored `.dev.vars`, use
+a fresh local-only `SESSION_SECRET` (at least 32 random characters), and open
+the exact `127.0.0.1` origin rather than `localhost`. `ATPROTO_ENABLED` is
+already set in the base Worker config; restart after changing local vars.
+Test with a disposable AT Protocol identity, not your usual account. Do not
+copy production secrets or test real account writes from a local checkout.
 
 ### Scripts
 
@@ -50,17 +70,21 @@ npm run typecheck  # lexicons + astro check + tsc
 npm run lexicons   # validate lexicon schemas against Zod and the reference parser
 npm run knip       # unused files, dependencies and exports
 npm run check      # lint + typecheck + knip
-npm test           # everything, as CI runs it
+npm test           # unit tests, then a production build and browser tests
 npm run test:unit  # logic tests (Vitest, tests/unit): no server, seconds
 npm run test:e2e   # build, then pages and routes (Playwright) against the preview
 npm run images     # regenerate icons and share cards in public/ (after a build)
 ```
 
-The browser tests run against the preview build: with `CI` set, Playwright
-serves `npm run preview`. One file: `npm run test:unit -- tests/unit/drink-content.test.ts`
-or `npm run test:e2e -- tests/landing-static.spec.ts`. Against `npm run dev`,
-React 19's development build on workerd breaks server rendering and about a
-third of the suite fails.
+For the first browser run, install Playwright's Chromium with
+`npx playwright install chromium` (`npx playwright install --with-deps chromium`
+on a supported Linux CI image that needs system libraries). To run the same
+checks as GitHub CI: `npm run check` and `npm test`. For one file, use
+`npm run test:unit -- tests/unit/drink-content.test.ts` or
+`npm run test:e2e -- tests/landing-static.spec.ts`. The `test:e2e` script
+sets `CI=1` so Playwright uses `npm run preview` after building. A bare
+`npx playwright test` without `CI` runs against the dev server, where
+React's development build on workerd has server-rendering failures.
 
 The suite needs no model key: nothing in the quiz calls a model, and model
 boundaries are mocked. In sandboxes without a matching browser, set
@@ -75,7 +99,7 @@ immediately and reports "webServer exited early". Setting
 detection off:
 
 ```bash
-ASTRO_DEV_BACKGROUND=1 ASTRO_PREVIEW_BACKGROUND=1 CI=1 npx playwright test
+ASTRO_DEV_BACKGROUND=1 ASTRO_PREVIEW_BACKGROUND=1 npm run test:e2e
 ```
 
 In Claude Code on the web, `.claude/hooks/session-start.sh` sets both. This
@@ -94,6 +118,8 @@ changing code.
 - Records and network: [data-model](docs/data-model.md),
   [lexicon-adoption](docs/lexicon-adoption.md), [mcp](docs/mcp.md),
   [drink-sources](docs/drink-sources.md)
+- Operating: [preview, release and rollback](docs/operations.md),
+  [AT Protocol rollout checks](docs/atproto-rollout.md)
 
 ## License
 

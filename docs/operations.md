@@ -1,0 +1,99 @@
+---
+summary: How to test locally, prepare an isolated signed-in Worker, release from main and roll back safely.
+read_when: Preparing a preview, changing OAuth or a Worker binding, releasing, or responding to a failed deployment.
+---
+
+# Cotidal operations
+
+## Start local
+
+Use the pinned tools and fixture checks in [Getting started](../README.md#getting-started).
+With no local secrets, the app runs signed out and does not call a billed model
+for the tests. With `remoteBindings: false` in the [Astro config](../astro.config.mjs),
+local Cloudflare resources are simulated. Do not turn on remote bindings to fix a
+local failure. Workers AI bindings are always remote, including in local
+development; the fixture suite mocks model calls. Avoid invoking model
+features during a credential-free check. Run the browser tests against the
+built preview, not the dev server.
+
+## Isolated signed-in preview
+
+The checked-in [`wrangler.toml`](../wrangler.toml) targets the `cotidal` Worker;
+it does not declare a staging environment. This runbook is a checklist for
+setting one up, not evidence that a preview or its resources already exist.
+
+1. With the operator's approval, choose a separate staging Worker and HTTPS
+   origin. A Wrangler environment with explicitly separate resources is one
+   way to set it up. A branch preview is usable only after checking its actual
+   binding map. A Cloudflare **Version URL** alone is not isolation: it uses
+   production resources ([Version URLs][version-urls]). Put no production
+   route or custom domain on the preview. Use its actual HTTPS origin for
+   browser sign-in and for assistant endpoints.
+2. Create and verify a staging-only `ATPROTO_SESSIONS` KV namespace,
+   `AUTH_LOCK` Durable Object in the staging Worker and staging-only
+   `SESSION_SECRET` (at least 32 random characters). Set `ATPROTO_ENABLED`
+   explicitly in the staging environment; leave production unchanged.
+   Do not copy production resource IDs, secrets,
+   migration state, test data from production, or an AI Gateway. Leave the AI binding and
+   model credentials out of an auth-only staging environment. If a test needs billed
+   inference, use an explicitly approved staging-only setup and limits.
+   [Wrangler environments][environments] do not inherit bindings or vars.
+3. For member MCP specifically, add a **separate staging** `OAUTH_KV`.
+   Public `/mcp` works without it. A confidential-client key, if used, must
+   also be staging-only and stored as a Worker secret. Do not add `ATPROTO_DB`
+   just to test the connector; any D1 migration is separate and needs its own
+   staging database and compatibility check. See [MCP](mcp.md#staged-member-connector-mcpme).
+4. Check the origin and resources again, then use disposable AT Protocol
+   accounts and synthetic content. Worker isolation does not isolate a real
+   AT Protocol repository: never test writes with a real account or venue.
+   Check guest and signed-in paths, sign-in, account read and device sign-out.
+   For member MCP: public `/mcp` still lists read and draft tools; enabled
+   `/mcp/me` challenges anonymous access; deny grants, test read-only and
+   explicit write scopes, verify what is written and where, and verify that
+   revoked credentials stop working. Device sign-out is not assistant
+   revocation. Revoke test grants and remove disposable records afterward.
+   Use [the AT Protocol rollout checks](atproto-rollout.md) before any
+   scope or permission-set change.
+
+## Release from `main`
+
+1. Check the PR's GitHub CI jobs, including the built browser suite. GitHub
+   does not deploy. [`wrangler.toml`](../wrangler.toml) names `cotidal` and
+   describes the Workers Builds production branch. Before an approved
+   release, confirm the actual branch, Worker and active bindings in
+   Cloudflare, and record the currently serving version ID and known-good
+   Git SHA. Check for a migration or an external write that cannot be rolled
+   back with code.
+2. Merge only with release approval. Follow the matching SHA in Workers
+   Builds and then **Deployments**. A passing GitHub check or build alone
+   does not establish that the new version is serving. If the build fails
+   before deployment, confirm the previous version is still serving before
+   considering rollback. Do not deploy from a review branch.
+3. Check the new serving version and smoke-test the front door, guest quiz,
+   local menu entry and public MCP in a fresh browser or MCP client. The
+   expected member status is `404` while the member connector is disabled.
+   Keep account, permission, billed model and PDS write checks in staging
+   unless the operator has separately approved a production check.
+
+## Roll back
+
+1. Record the bad version/SHA, the last known-good version and the failing
+   behavior. Check if the bad release already changed a binding, Durable
+   Object class, D1 state, grant or AT Protocol record. Do not delete or
+   recreate production resources to force a rollback.
+2. With operator approval, use **Workers & Pages → cotidal → Deployments**,
+   open the known-good version's menu and choose **Rollback**. Cloudflare
+   directs 100% of traffic to that version. See [Cloudflare's rollback
+   guide][rollback] for retention and binding limits. If the version is
+   unavailable or incompatible with current resources, stop and use a
+   reviewed forward fix; do not guess at a resource or data migration.
+3. Confirm the active version and repeat the release smoke checks. Check
+   actual config and data separately: Worker rollback does not undo KV, D1
+   or AT Protocol writes, or revoke grants. If access has to be revoked, use
+   the relevant explicit revocation path. Follow up with a reviewed revert
+   or fix on `main` so the next Git-triggered release does not reintroduce
+   the bad code.
+
+[version-urls]: https://developers.cloudflare.com/workers/configuration/previews/
+[environments]: https://developers.cloudflare.com/workers/wrangler/environments/
+[rollback]: https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/

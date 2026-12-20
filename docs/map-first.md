@@ -124,10 +124,11 @@ one for both. Two people who agree get no invented contrast. A height decides
 
 ## Where a bar's menu comes from
 
-Built: a menu is typed or pasted (anyone) or photographed and read by a model
-(members, `POST /api/menu/capture`); the lines are placed by `matchDrink` and
-kept on the device. Not built: keeping the photo as a sighting, an index by
-bar, and the bar confirming. The design:
+Built: anyone can type or paste a menu, and signed-in members can scan a
+menu photo (`POST /api/menu/capture`). The person reviews what was read;
+the working menu stays on the device. A claimed bar can publish its own
+menu separately. Not built: saving a patron's photo as a network sighting,
+indexing sightings by bar, or asking a bar to confirm a sighting.
 
 | State | What exists | On the map |
 |---|---|---|
@@ -138,10 +139,11 @@ bar, and the bar confirming. The design:
 - **Confirming is publishing.** The bar reviews patrons' photos and publishes
   its own menu; nothing anyone else wrote is edited. Recording *which* photos
   it approved needs a new lexicon field (a list of `strongRef`s).
-- **The model only transcribes.** The person checks the lines before saving,
-  and placement stays deterministic, so the model never makes a coordinate.
-- **A guest can't photograph** (no session, no repo for the blob); "no
-  account required" needs a guest allowance of its own.
+- **A model can transcribe or classify, not make a map coordinate.** The
+  person checks the lines before saving, and placement is deterministic.
+  See [generation](generation.md) for the signed-in model path and fallback.
+- **A guest can't scan a photo:** the capture API requires a member session.
+  Typing and pasting do not use that photo allowance.
 - **The index** of sightings by bar is a cache of public records (D1 or KV
   for Cotidal's own writes; the firehose for other apps'), never the source.
 - **Which bar:** a typed name is only `venueRef.entity.name`; with a

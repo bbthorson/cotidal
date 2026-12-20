@@ -25,9 +25,11 @@ decides, so nothing flashes and a stranger's page stays script-free.
 `?about=1` (`frontDoorHref`) asks for the front door outright, which is how
 How it works reaches it from inside the app.
 
-Signing in buys the account (any phone), the public map and chat assistants,
-not logging or the menu: everything works signed out, on the device, so it
-is offered only where it would keep something.
+Signing in keeps your taste across devices and makes your public map
+available. You can take the quiz, log on this device, and type or paste a
+menu without an account or location permission. Reading a menu photo
+requires sign-in. [Public MCP](mcp.md) can read published data and draft a
+link without signing in; its separate member connector is staged, not live.
 
 **Candidate features are routes, not front-door tiles.** A front door with six
 equal choices is a portal, not an argument. Routes live in the footer until
@@ -68,7 +70,10 @@ the map) and what they share (counted from their ingredient lists).
 ## The return visit
 
 **Drink → log → the map changes.** That loop is why `/` is the one screen
-and rating lives in its card.
+and rating lives in its card. A guest pour is stored on the device. A
+signed-in pour normally goes to the member's public repo. At a claimed bar
+that accepts shared pours, the drinker can choose the bar instead; that is
+not a public fallback or a feed post. See [record audiences](data-model.md#what-stays-on-the-device).
 
 ## The supply side
 
@@ -80,8 +85,10 @@ the bar's is the menu. **A bar that claims itself in two years lights up
 every old log at once**, because reconciliation happens in the app view
 (`docs/data-model.md`). The business case: `docs/data-model.md`, Venues.
 
-Menu capture is the same corpus from the other end: a patron photographing
-a menu gets a recommendation and leaves a sighting. Design the two together.
+A patron can photograph a menu to get a recommendation, but that does not
+publish the photo or a sighting. [Patron sightings, the index and venue
+confirmation](map-first.md#where-a-bars-menu-comes-from) are planned, not
+required for a venue to publish its own menu.
 
 ## Friends
 
