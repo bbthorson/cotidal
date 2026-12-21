@@ -20,11 +20,31 @@ export const SEARCH_ID = 'map-search';
  * before the island does and with script off; once the island is up, a
  * submit opens the first result in place.
  */
-export function SearchBox({ e }: { e: Explore }) {
+type SearchBoxProps = {
+  e: Pick<
+    Explore,
+    | 'query'
+    | 'setQuery'
+    | 'searching'
+    | 'drinkHits'
+    | 'barHits'
+    | 'nearHits'
+    | 'offerBar'
+    | 'name'
+    | 'reasonFor'
+    | 'chooseDrink'
+    | 'venue'
+    | 'ranked'
+    | 'openBar'
+    | 'rate'
+  >;
+};
+
+export function SearchBox({ e }: SearchBoxProps) {
   return <Box e={e} />;
 }
 
-function Box({ e }: { e: Explore }) {
+function Box({ e }: SearchBoxProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);

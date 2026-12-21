@@ -42,6 +42,8 @@ the server with no directive, so there is one copy of the map.
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
+  `useExplore` puts the map screen together from `useTaste`, `useSearch` and
+  `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
   Rules are plain functions in `src/lib/<domain>/`, tested in `tests/unit/`.
   ESLint enforces the boundaries: `src/lib/` imports nothing from `hooks/` or
   `components/`, `src/lib/views/` stays pure (no React, no `device-store`, no
