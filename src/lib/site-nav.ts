@@ -79,6 +79,17 @@ export const questionsForVenue = (handle: string) => `${mapHref}?venue=${encodeU
 /** Where a member manages their account, and where a page that cannot know sends everyone. */
 export const accountHref = '/settings';
 
+/**
+ * A link as written on the page at `currentPath`: on the front door, a link to
+ * one of its own sections is that section's anchor alone, a jump down the page
+ * rather than the same page loaded again.
+ */
+export const linkFrom = (currentPath: string, href: string) =>
+  currentPath === frontDoorHref && href.startsWith(`${frontDoorHref}#`) ? href.slice(frontDoorHref.length) : href;
+
+/** Home in the footer goes to `/`; on the front door that is the page itself, so it is not listed there. */
+export const footerListsHome = (currentPath: string) => currentPath !== frontDoorHref;
+
 /** `/` is current only on itself: every path starts with it. */
 export const isCurrent = (currentPath: string, match: string) =>
   match === mapHref ? currentPath === mapHref : currentPath.startsWith(match);
