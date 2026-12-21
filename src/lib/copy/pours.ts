@@ -82,6 +82,7 @@ export const pour = {
   deviceAudience: 'This pour stays on this device while you’re signed out.',
   accountAudience: 'This pour is a public record in your account. It won’t post to your feed.',
   feedAudience: 'This pour is a public record and will also be posted to your Bluesky feed.',
+  feedAndPublicFeedAudience: 'This pour is a public record, will also be posted to your Bluesky feed, and Cotidal can feature the rating.',
   barAudience: (bar: string) => `This pour goes to ${bar} only, not to your public log or feed. It can still change your taste map.`,
   /** Index 0 is 1 on the scale. */
   hedonic: [

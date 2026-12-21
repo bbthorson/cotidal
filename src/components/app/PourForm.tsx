@@ -15,6 +15,7 @@ import { pour } from '@/lib/copy';
 import { glmsWord, type PourEntry } from '@/lib/pours/pour-entry';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 import { usePourForm } from '@/hooks/usePourForm';
+import type { Sharing } from '@/lib/pours/pour-sharing';
 import { cn } from '@/lib/utils';
 import { Chip } from './ui';
 
@@ -45,6 +46,24 @@ interface PourFormProps {
   onSubmit: (entry: PourEntry) => void;
 }
 
+/** Who reads the pour, said above Log it. */
+function audienceLine({ audience, shareableBar }: Pick<Sharing, 'audience' | 'shareableBar'>): string {
+  switch (audience) {
+    case 'device':
+      return pour.deviceAudience;
+    case 'bar':
+      return pour.barAudience(shareableBar ?? '');
+    case 'feed':
+      return pour.feedAudience;
+    case 'public-feed':
+      return pour.publicFeedRepo;
+    case 'feed-and-public-feed':
+      return pour.feedAndPublicFeedAudience;
+    case 'account':
+      return pour.accountAudience;
+  }
+}
+
 /**
  * The one pour form (design system: plates, segmented controls, tags). One
  * field per idea, labels above, 16px values so iOS does not zoom. It draws;
@@ -67,11 +86,7 @@ export function PourForm({
   onSubmit,
 }: PourFormProps) {
   const id = useId();
-  const f = usePourForm({ draft, initialDrink, isMember, publicFeedDrink, venue, error, onSubmit });
-  const onVenueChange = (value: string) => {
-    f.setPublicFeed(false);
-    setVenue(value);
-  };
+  const f = usePourForm({ draft, initialDrink, isMember, publicFeedDrink, venue, onVenueChange: setVenue, error, onSubmit });
 
   // A missing answer is said under its field, and the field takes focus, so
   // the message is where the eye and the thumb already are — not under the button.
@@ -167,7 +182,7 @@ export function PourForm({
               aria-describedby={describedBy('where')}
               type="text"
               value={venue}
-              onChange={(e) => onVenueChange(e.target.value)}
+              onChange={(e) => f.setVenue(e.target.value)}
               placeholder={pour.barPlaceholder}
               className={inputClass}
             />
@@ -178,7 +193,7 @@ export function PourForm({
                   {pour.recentLabel}
                 </span>
                 {recentVenues.slice(0, 5).map((v) => (
-                  <Chip key={v} active={venue === v} onClick={() => onVenueChange(venue === v ? '' : v)}>
+                  <Chip key={v} active={venue === v} onClick={() => f.setVenue(venue === v ? '' : v)}>
                     {v}
                   </Chip>
                 ))}
@@ -386,28 +401,28 @@ export function PourForm({
         </details>
       )}
 
-      {f.shareableBar && (
+      {f.sharing.shareableBar && (
         <div className="flex flex-col gap-1">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
             <input
               type="checkbox"
-              checked={f.shareWithBar}
+              checked={f.sharing.shareWithBar}
               onChange={(e) => f.setShareWithBar(e.target.checked)}
               className="h-4 w-4 cursor-pointer accent-secondary"
               data-testid="share-with-bar"
             />
-            {pour.shareWithBar(f.shareableBar)}
+            {pour.shareWithBar(f.sharing.shareableBar)}
           </label>
           <p className="text-meta text-muted-foreground">{pour.shareWithBarNote}</p>
         </div>
       )}
 
-      {f.offerPublicFeed && (
+      {f.sharing.offerPublicFeed && (
         <div className="space-y-1 border border-foreground p-3">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
             <input
               type="checkbox"
-              checked={f.publicFeed}
+              checked={f.sharing.publicFeed}
               onChange={(e) => f.setPublicFeed(e.target.checked)}
               aria-describedby={`${id}-public-feed-audience`}
               className="h-4 w-4 shrink-0 cursor-pointer accent-secondary"
@@ -418,11 +433,11 @@ export function PourForm({
         </div>
       )}
 
-      {isMember && !(f.shareableBar && f.shareWithBar) && (
+      {f.sharing.offerCrosspost && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
           <input
             type="checkbox"
-            checked={f.crosspost}
+            checked={f.sharing.crosspost}
             onChange={(e) => f.setCrosspost(e.target.checked)}
             className="h-4 w-4 cursor-pointer accent-secondary"
           />
@@ -432,10 +447,7 @@ export function PourForm({
 
       <div className="flex flex-col gap-2">
         <p id={`${id}-audience`} className="text-meta text-muted-foreground" role="status">
-          {!isMember ? pour.deviceAudience
-            : f.shareableBar && f.shareWithBar ? pour.barAudience(f.shareableBar)
-              : f.crosspost ? pour.feedAudience
-                : f.publicFeed ? pour.publicFeedRepo : pour.accountAudience}
+          {audienceLine(f.sharing)}
         </p>
         <button
           type="submit"
@@ -443,7 +455,7 @@ export function PourForm({
           disabled={submitting}
           className="btn btn-primary w-full disabled:cursor-wait"
         >
-          {submitting ? pour.submitting : f.publicFeed ? pour.publicFeedSubmit : pour.submit}
+          {submitting ? pour.submitting : f.sharing.publicFeed ? pour.publicFeedSubmit : pour.submit}
         </button>
         {f.shownError && (
           <p role="alert" className="text-meta text-destructive">

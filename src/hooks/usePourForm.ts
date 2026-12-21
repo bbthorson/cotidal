@@ -3,6 +3,7 @@ import { matchDrink } from '@/lib/drinks/search';
 import type { AskedIntensity, BaseSpirit, CataNote, Deviation, Glassware, MouthDryness } from '@/lib/atproto/vocab';
 import { entryFromFields, type PourEntry, type PourField } from '@/lib/pours/pour-entry';
 import type { PourDraft } from '@/lib/pours/pour-draft';
+import { chooseShareWithBar, contextChanged, NO_SHARING, sharingFor, type SharingChoices } from '@/lib/pours/pour-sharing';
 
 /** Add it if absent, take it out if present. */
 function toggled<T>(list: T[], item: T): T[] {
@@ -12,8 +13,9 @@ function toggled<T>(list: T[], item: T): T[] {
 /**
  * The pour form's fields and what a tap does to them, so `PourForm.tsx` only
  * draws. What the fields add up to, and what is missing, is
- * `entryFromFields` (`src/lib/pour-entry.ts`). The bar is the caller's
- * (`venue`), so the sheet can re-weight its quick picks by where you are.
+ * `entryFromFields` (`src/lib/pours/pour-entry.ts`); who it is shared with is
+ * `sharingFor` (`pour-sharing.ts`). The bar is the caller's (`venue`), so the
+ * sheet can re-weight its quick picks by where you are.
  */
 export function usePourForm({
   draft,
@@ -21,6 +23,7 @@ export function usePourForm({
   isMember,
   publicFeedDrink,
   venue,
+  onVenueChange,
   error,
   onSubmit,
 }: {
@@ -29,6 +32,7 @@ export function usePourForm({
   isMember: boolean;
   publicFeedDrink?: string;
   venue: string;
+  onVenueChange: (venue: string) => void;
   error: string | null;
   onSubmit: (entry: PourEntry) => void;
 }) {
@@ -41,9 +45,7 @@ export function usePourForm({
   const [deviations, setDeviations] = useState<Deviation[]>(draft?.deviations ?? []);
   const [cata, setCata] = useState<CataNote[]>(draft?.cata ?? []);
   const [note, setNote] = useState(draft?.note ?? '');
-  const [crosspost, setCrosspost] = useState(false);
-  const [publicFeed, setPublicFeed] = useState(false);
-  const [shareWithBar, setShareWithBar] = useState(false);
+  const [choices, setChoices] = useState<SharingChoices>(NO_SHARING);
   const [baseSpirit, setBaseSpirit] = useState<BaseSpirit | ''>('');
   const [glassware, setGlassware] = useState<Glassware | ''>('');
   const [garnish, setGarnish] = useState('');
@@ -56,20 +58,17 @@ export function usePourForm({
     setMissing(null);
   }, [drinkName, isHomePour, venue, hedonic]);
 
-  // The bar the draft named, when it accepts shared pours and the pour is still there.
-  const shareableBar =
-    isMember && !isHomePour && draft?.account?.sharedPours && draft.bar && draft.bar === venue.trim() ? draft.bar : null;
-
   const matchedDrink = matchDrink(drinkName);
-  const offerPublicFeed = isMember && !!publicFeedDrink && matchedDrink?.slug === publicFeedDrink && !(shareableBar && shareWithBar);
-  // If drink or venue changes, confirm sharing the new context rather than carrying consent over.
-  const changeDrink = (name: string) => { setDrinkName(name); setPublicFeed(false); };
-  const changeAtHome = (value: boolean) => { setIsHomePour(value); setPublicFeed(false); };
+  const sharing = sharingFor({ isMember, draft, venue, isHomePour, drinkSlug: matchedDrink?.slug ?? null, publicFeedDrink }, choices);
+  // A new drink, place or at home is a new context: its sharing is asked again, not carried over.
+  const changeDrink = (name: string) => { setDrinkName(name); setChoices(contextChanged); };
+  const changeAtHome = (value: boolean) => { setIsHomePour(value); setChoices(contextChanged); };
+  const changeVenue = (value: string) => { onVenueChange(value); setChoices(contextChanged); };
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = entryFromFields(
-      { drinkName, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost, publicFeed: offerPublicFeed && publicFeed, shareWithBar: shareWithBar && !!shareableBar, baseSpirit, glassware, garnish, intensities },
+      { drinkName, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost: sharing.crosspost, publicFeed: sharing.publicFeed, shareWithBar: sharing.shareWithBar, baseSpirit, glassware, garnish, intensities },
       isMember
     );
     if ('error' in result) {
@@ -87,6 +86,7 @@ export function usePourForm({
     unlisted: !!drinkName.trim() && !matchedDrink,
     isHomePour,
     setIsHomePour: changeAtHome,
+    setVenue: changeVenue,
     hedonic,
     setHedonic,
     mouthDryness,
@@ -97,20 +97,11 @@ export function usePourForm({
     toggleCata: (c: CataNote) => setCata((prev) => toggled(prev, c)),
     note,
     setNote,
-    crosspost,
-    setCrosspost,
-    offerPublicFeed,
-    publicFeed: offerPublicFeed && publicFeed,
-    setPublicFeed,
-    shareableBar,
-    shareWithBar,
-    setShareWithBar: (value: boolean) => {
-      if (value) {
-        setCrosspost(false);
-        setPublicFeed(false);
-      }
-      setShareWithBar(value);
-    },
+    /** Who the pour goes to: what is offered, what counts, and the audience line. */
+    sharing,
+    setCrosspost: (value: boolean) => setChoices((c) => ({ ...c, crosspost: value })),
+    setPublicFeed: (value: boolean) => setChoices((c) => ({ ...c, publicFeed: value })),
+    setShareWithBar: (value: boolean) => setChoices((c) => chooseShareWithBar(c, value)),
     baseSpirit,
     setBaseSpirit,
     glassware,
