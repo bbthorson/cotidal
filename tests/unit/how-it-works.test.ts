@@ -49,9 +49,9 @@ test('How it works: the menu is said the way relevanceOf ranks it', () => {
   // "less again about a different kind of drink"
   expect(KIN_ACROSS).toBeLessThan(1);
   expect(menu).toContain('less again about a different kind of drink');
-  // "most about the drink itself and less about its neighbours"
+  // "most about the drink itself and less about its neighbors"
   const byName = (n: string) => drinkDatabase.find((d) => d.name === n)!;
   const t = buildTerrain({ x: 0, y: 0 }, [{ drink: { name: 'Negroni' }, rating: { hedonic: 9 } }]);
   expect(drinkHeight(t, byName('Negroni')).rating).toBeGreaterThan(drinkHeight(t, byName('Bijou')).rating);
-  expect(menu).toContain('A rating says most about the drink itself and less about its neighbours');
+  expect(menu).toContain('A rating says most about the drink itself and less about its neighbors');
 });

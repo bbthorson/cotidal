@@ -9,7 +9,7 @@ build:
 ingredients:
   - { amount: "Grist", name: "Malted barley, unmalted flaked barley, and roasted unmalted barley (roasted at 232°C)" }
   - { amount: "Water", name: "Hard, mineral-rich Wicklow Mountain spring water" }
-  - { amount: "Gas blend", name: "70% nitrogen / 30% carbon dioxide (draught service)" }
+  - { amount: "Gas blend", name: "70% nitrogen / 30% carbon dioxide (draft service)" }
   - { amount: "Hops & Yeast", name: "High-alpha bittering hops and proprietary Guinness house yeast strain" }
 documented:
   - claim: "Arthur Guinness signed the famous 9,000-year lease on the St. James's Gate Brewery in Dublin on December 31, 1759, for £45 per annum."

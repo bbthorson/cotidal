@@ -106,20 +106,20 @@ export const mcp = {
     getPalate: {
       title: 'Read a palate',
       description:
-        'Read someone’s taste on the Cotidal map, by Bluesky handle or DID: how they lean in the map’s words, the flavours they avoid, how many pours they have rated, and the top of their menu with what put each drink there.',
+        'Read someone’s taste on the Cotidal map, by Bluesky handle or DID: how they lean in the map’s words, the flavors they avoid, how many pours they have rated, and the top of their menu with what put each drink there.',
       handle: 'A Bluesky handle (alice.bsky.social, @alice) or a DID.',
     },
     recommend: {
       title: 'Recommend drinks',
       description:
-        'The drinks standing highest on someone’s taste, highest first, leaving out anything with a flavour they avoid or that they rated low. Each comes with what put it there (“Near their Manhattan (9)”) and which way it lies from the nearest of their high places (“crisper, more savory”).',
+        'The drinks standing highest on someone’s taste, highest first, leaving out anything with a flavor they avoid or that they rated low. Each comes with what put it there (“Near their Manhattan (9)”) and which way it lies from the nearest of their high places (“crisper, more savory”).',
       count: 'How many drinks to return.',
       type: 'Only drinks of this kind.',
     },
     rankMenu: {
       title: 'Rank a menu',
       description:
-        'Rank only drinks Cotidal can match to its catalog, using the public palate. Lead with the first pick and its reason. Keep drinks with avoided flavours at the end and mention their caution. Keep all other items separate and unranked: an ingredient estimate or a related classic is not a predicted liking score. Use mapUrl to reopen the menu; if handoffComplete is false, say the link only carries part of the menu. The website uses the palate on that device or account, which may differ from the public profile.',
+        'Rank only drinks Cotidal can match to its catalog, using the public palate. Lead with the first pick and its reason. Keep drinks with avoided flavors at the end and mention their caution. Keep all other items separate and unranked: an ingredient estimate or a related classic is not a predicted liking score. Use mapUrl to reopen the menu; if handoffComplete is false, say the link only carries part of the menu. The website uses the palate on that device or account, which may differ from the public profile.',
       items: 'Menu items as printed: each a drink line, or { name, description?, ingredients? }. Include section headers (such as ## Zero proof) if available.',
     },
     compare: {
@@ -131,7 +131,7 @@ export const mcp = {
     recommendForGroup: {
       title: 'Recommend for a group',
       description:
-        'Find drinks or bottles a group of 2 to 8 people can share: respects every person’s avoided flavours, leaves out what anyone rated low, and puts first the drinks that suit best the person at the table they suit least. Also names the two whose tastes part most.',
+        'Find drinks or bottles a group of 2 to 8 people can share: respects every person’s avoided flavors, leaves out what anyone rated low, and puts first the drinks that suit best the person at the table they suit least. Also names the two whose tastes part most.',
       handles: 'Bluesky handles or DIDs for the people at the table (at least 2; on /mcp/me the signed-in member is included automatically if omitted).',
       count: 'How many shared drinks to return.',
       type: 'Only drinks of this kind.',
@@ -139,7 +139,7 @@ export const mcp = {
     getDrink: {
       title: 'Read a drink',
       description:
-        'Look up a drink on the Cotidal map by name: its coordinate, region, flavour flags, tags, and recipe build from the register. Given someone’s handle, also what put it where it stands for them, how far and which way it lies from the nearest of their high places, and any flavour in it they avoid: use this for “what about X?” instead of guessing.',
+        'Look up a drink on the Cotidal map by name: its coordinate, region, flavor flags, tags, and recipe build from the register. Given someone’s handle, also what put it where it stands for them, how far and which way it lies from the nearest of their high places, and any flavor in it they avoid: use this for “what about X?” instead of guessing.',
       name: 'The drink’s name (use search_drinks if unsure).',
       handle: 'A Bluesky handle or DID, to read the drink against their taste.',
     },
@@ -237,5 +237,5 @@ export const mcp = {
   relatedMenu: 'Reminds us of a classic, but this version is not a ranked pick.',
   zeroProofMenu: 'Listed as zero-proof. Kept separate from the ranking.',
   avoids: (flavours: string[]) => `Has ${flavours.join(' and ')}, which they avoid.`,
-  flavours: { smoke: 'smoke', bitter: 'bitterness', anise: 'anise' },
+  flavours: { smoke: 'smoke', bitter: 'bitterness', anise: 'anise (licorice)' },
 } as const;

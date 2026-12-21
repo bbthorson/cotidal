@@ -24,7 +24,7 @@ sources:
   - { title: "The Last Word", author: "Robert Simonson", year: 2016, url: "https://www.nytimes.com/2016/05/25/dining/last-word-cocktail.html" }
 ---
 
-Equal parts of four things, two of which are aggressively flavoured liqueurs.
+Equal parts of four things, two of which are aggressively flavored liqueurs.
 On paper it reads like a dare. In the glass the Chartreuse's hundred-and-thirty
 herbs and the maraschino's stone-fruit funk cancel each other's excesses and
 leave something bright and strange that tastes like none of its parts.
@@ -35,5 +35,5 @@ found it again, and roughly the month it re-entered circulation. Compare that to
 the Margarita, where four people claim the same drink and none of them wrote it
 down.
 
-The lesson generalises: cocktails have documented origins exactly when someone
+The lesson generalizes: cocktails have documented origins exactly when someone
 had a commercial reason to print the recipe. Everything else is oral history.

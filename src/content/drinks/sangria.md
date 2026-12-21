@@ -15,7 +15,7 @@ ingredients:
   - { amount: "2 tbsp", name: "Sugar" }
   - { name: "Soda water", optional: true }
 documented:
-  - claim: "European Union law lists “Sangría/Sangria” as a sales denomination for an aromatised wine-based drink."
+  - claim: "European Union law lists “Sangría/Sangria” as a sales denomination for an aromatized wine-based drink."
     source: "Regulation (EU) No 251/2014, Annex II, Part B"
 claimed:
   - claim: "Sangria is an ancient drink, descended from Roman spiced wines."

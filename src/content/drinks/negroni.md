@@ -30,7 +30,7 @@ sources:
 
 Three ingredients in equal measure, none of them hiding. Campari does the work:
 bitter in a way that does not resolve, held in place by sweet vermouth that
-gives it somewhere to sit rather than cancelling it out. The gin keeps the whole
+gives it somewhere to sit rather than canceling it out. The gin keeps the whole
 thing upright.
 
 It is the most-ordered bitter drink in the world and still the one people send

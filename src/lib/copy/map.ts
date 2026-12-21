@@ -29,7 +29,7 @@ export const compass = {
   failed: 'OpenStreetMap did not answer.',
   unlocated: 'Your device could not find where you are.',
   retry: 'Try again',
-  noneNear: 'OpenStreetMap has no bars mapped within about a kilometre.',
+  noneNear: 'OpenStreetMap has no bars mapped within about a kilometer.',
   nearTitle: 'Near you',
   kinds: { bar: 'Bar', pub: 'Pub', biergarten: 'Beer garden', nightclub: 'Club' },
   pouredHere: (n: number) => (n === 1 ? 'You have poured here once' : `You have poured here ${n} times`),
@@ -147,7 +147,7 @@ export const mapPage = {
   held: 'Held',
   /** The last entry: where the track starts. */
   started: 'The questions',
-  startedCentre: 'The centre of the chart',
+  startedCentre: 'The center of the chart',
   startedAt: (coordinate: string) => `Started at ${coordinate}`,
 
   ledgerTitle: 'Recent pours',

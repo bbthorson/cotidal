@@ -25,7 +25,7 @@ sources:
 ---
 
 Tommy's is the version that changed what the Margarita is for. Take out the
-orange liqueur and the sugar stops being a flavour of its own; the agave nectar
+orange liqueur and the sugar stops being a flavor of its own; the agave nectar
 echoes the spirit instead of competing with it, and a good tequila suddenly has
 somewhere to be heard. A bad one has nowhere to hide, which is the trade.
 

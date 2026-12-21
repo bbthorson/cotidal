@@ -37,6 +37,16 @@ export const hero = {
   sampleLabel: 'A sample palate',
   /** Under the fold of the card, pulled up: how it works, briefly, then the whole account. */
   howTitle: 'How it works',
+  /** How it works in three steps, for someone deciding whether to start; the whole account (`howItWorks`) is folded beneath. */
+  steps: [
+    { title: 'Answer a few questions', body: 'About what you reach for, and whether you avoid smoke, bitterness or anise (licorice). They put a point on the map.' },
+    { title: 'Show it a menu', body: 'Type or paste what a bar is pouring. It ranks the drinks by your own answers and ratings.' },
+    { title: 'Rate what you drink', body: 'Each drink you rate raises or lowers the ground around it on your map, and your menu follows.' },
+  ],
+  /** The trust line under the steps: what moves your point, and what never does. Said in full in `howItWorks`, What it doesn’t use. */
+  noModel: 'Only your answers and ratings move your point. No AI model places or moves it.',
+  /** The fold over the whole account (`howItWorks`): open, it is every rule as the code keeps it. */
+  wholeAccount: 'Read the whole account',
   /** Then signing in, for someone who has a map on another device. */
   signInTitle: 'Already have a map?',
   signInBody: 'Sign in with Bluesky and it comes with you: your coordinate and your pours are kept in your own account.',
@@ -60,7 +70,7 @@ export const principles = [
     icon: 'lock',
     title: 'Kept in your own account',
     body:
-      'Sign in and your coordinate, the answers behind it and every pour are saved to your own Bluesky account, not to us. They’re public there, and they’re yours. If this app disappears tomorrow, your log stays with you.',
+      'Sign in and your coordinate, the answers behind it and every pour are saved to your own Bluesky account, not to us. They’re public there, and they’re yours. Nothing appears in your Bluesky feed unless you share it. If this app disappears tomorrow, your log stays with you.',
   },
   {
     icon: 'compass',
@@ -85,7 +95,7 @@ export const howItWorks = {
       id: 'questions',
       title: 'The questions',
       paragraphs: [
-        'The first 4 questions are the same for everyone. After those, each question is chosen to tell us the most about where you sit, or to settle whether you avoid smoke, bitterness or anise.',
+        'The first 4 questions are the same for everyone. After those, each question is chosen to tell us the most about where you sit, or to settle whether you avoid smoke, bitterness or anise (licorice).',
         'The questions stop once both directions on the chart are sure enough and those three aversions are settled: never fewer than 4, never more than 8.',
         'Each answer is weighed against every point on the chart: how likely is someone sitting there to pick what you picked? Your point is where all your answers agree best. The order makes no difference.',
         'People don’t answer like machines, so the chart also estimates how steady your answers are. When answers disagree, your point stays unsure rather than settling confidently halfway between them.',
@@ -104,7 +114,7 @@ export const howItWorks = {
       paragraphs: [
         'You rate a drink from 1 to 9. A 7 or higher pulls your point toward that drink, a 3 or lower pushes it away, and anything in between leaves it where it is.',
         'Each step shrinks as your point grows surer, so your hundredth rating moves it less than your first. One drink never moves your point more than a tenth of the way across the chart.',
-        '“What was off” adds a fixed nudge: too sweet moves you toward savory, too rich toward crisp. Too smoky, too bitter or too anise marks a flavour you avoid, and those drinks leave your menu.',
+        '“What was off” adds a fixed nudge: too sweet moves you toward savory, too rich toward crisp. Too smoky, too bitter or too much anise marks a flavor you avoid, and those drinks leave your menu.',
         'A drink not on the map has no place to pull toward, so only “what was off” counts for it.',
       ],
     },
@@ -114,9 +124,9 @@ export const howItWorks = {
       paragraphs: [
         'Your menu ranks drinks by your own ratings of the drinks around them. Near drinks you rated high, a drink comes up; near drinks you rated low, it goes down. Where you haven’t rated anything nearby, your answers decide: the closer a drink sits to where they put you, the higher it comes.',
         'You can like more than one part of the map. Ratings in two places make two places your menu reaches for, rather than a point halfway between them.',
-        'A rating says most about the drink itself and less about its neighbours. It says less again about a different kind of drink: a cocktail you loved says less about the wine beside it than about the cocktail beside it.',
+        'A rating says most about the drink itself and less about its neighbors. It says less again about a different kind of drink: a cocktail you loved says less about the wine beside it than about the cocktail beside it.',
         'Only among drinks that stand about level do the kinds of drink your answers point to decide the order. Each drink on your menu says which of your ratings put it there.',
-        'Anything you rated 3 or less last time comes off your menu, and so does any drink with a flavour you avoid.',
+        'Anything you rated 3 or less last time comes off your menu, and so does any drink with a flavor you avoid.',
       ],
     },
     {
@@ -131,7 +141,7 @@ export const howItWorks = {
       title: 'What is kept, and where',
       paragraphs: [
         'Before you sign in, your coordinate, answers and ratings stay on this device — and come with you when you sign in.',
-        'Once you sign in, your coordinate, every answer as you gave it and every drink you rate are saved to your own Bluesky account. They’re public there, and they’re yours. Retaking the questions adds a new set beside the old one.',
+        'Once you sign in, your coordinate, every answer as you gave it and every drink you rate are saved to your own Bluesky account. They’re public there, and they’re yours. Nothing appears in your Bluesky feed unless you share it. Retaking the questions adds a new set beside the old one.',
         'Signing out clears your coordinate from this device. It stays in your account.',
       ],
     },
@@ -178,7 +188,7 @@ export const feedPost = {
  * read aloud where the card is shown, so it says what is drawn.
  */
 export const share = {
-  siteAlt: 'The cotidal chart: four lines from a centre point, one band filled, a coordinate inside it.',
+  siteAlt: 'The cotidal chart: four lines from a center point, one band filled, a coordinate inside it.',
   regionAlt: (name: string) => `The cotidal chart with ${name} filled.`,
 } as const;
 
