@@ -1,0 +1,333 @@
+import { barPublish as copy, barSpace as spaceCopy, publicSafety } from '../copy';
+import type { Account } from '../atproto/session';
+import { oauthSession } from '../atproto/session';
+import { beginConsent, canWriteRepo, readGrantedScope, scopedConsentEnabled, VENUE_PUBLISH_SCOPES } from '../atproto/consent';
+import { getAuth } from '../atproto/auth';
+import {
+  addStaff,
+  barSpaceStore,
+  openBarSpace,
+  readBarSpace,
+  removeStaff,
+  type BarSpaceState,
+  type BarSpaceStore,
+  type OpenBarSpaceResult,
+  type StaffChangeResult,
+} from '../atproto/bar-space.server';
+import { parseActor, resolvePublicRepo } from '../atproto/public-read';
+import { VENUE_BAR_SCOPE } from '../atproto/spaces';
+import { publishVenueAndMenu } from '../atproto/venue-publish';
+import { verifyVenueDomain } from '../atproto/venue-verify';
+import { barsHref, sharedPoursHref, signIn } from '../site-nav';
+
+/**
+ * `/bars` on the server (src/pages/bars.astro draws what this returns).
+ *
+ * The page is one plain POST form per action, told apart by `intent`:
+ * - none: claim a bar (verify the website names this account, then write
+ *   `app.cotidal.venue` and its menu) and go to the bar's page;
+ * - `grant-publish`: sign in again asking for the scopes a claim writes with;
+ * - `space`: open the bar's `app.cotidal.bar` space;
+ * - `staff-add`, `staff-remove`: change who may read what patrons share.
+ * The space and staff need `VENUE_BAR_SCOPE`, which no sign-in asks for: the
+ * first time, the bar signs in again for it and comes back to `#space`.
+ */
+
+type Member = Extract<Account, { kind: 'member' }>;
+type Session = NonNullable<Awaited<ReturnType<typeof oauthSession>>>;
+
+export interface Notice {
+  tone: 'alert' | 'status';
+  text: string;
+}
+
+/** The claim form's fields, as typed (or prefilled from the address). */
+export interface VenueValues {
+  name: string;
+  description: string;
+  website: string;
+  hours: string;
+  reservationsUrl: string;
+  menuStyle: 'written' | 'bespoke';
+  osmId: string;
+  fsqId: string;
+  menuTitle: string;
+  menuLines: string;
+}
+
+/** What `bars.astro` draws. */
+export interface BarsView {
+  /** The claim form's error, if it has one. */
+  error: string | null;
+  values: VenueValues;
+  /** Whether this session may write a venue and its menu (always, without scoped consent). */
+  canPublishVenue: boolean;
+  /** The outcome of a space or staff change, said above the space section. */
+  spaceNotice: Notice | null;
+  /** A handle typed to add as staff, kept when adding it failed. */
+  staffInput: string;
+  spaceState: BarSpaceState | null;
+  /** The staff, by handle where one resolves. */
+  staffRows: { did: string; label: string }[];
+  /** Where staff read what was shared with this bar, once its space is open. */
+  staffLink: string | null;
+  /** Who is signed in, as the page names them. */
+  actorLabel: string;
+}
+
+const SPACE_INTENTS = ['space', 'staff-add', 'staff-remove'];
+
+/** The claim form as a link prefills it (`/bars?name=…&website=…`, from a bar's page). */
+export function prefilledValues(params: URLSearchParams): VenueValues {
+  return {
+    name: (params.get('name') ?? '').trim().slice(0, 200),
+    description: '',
+    website: (params.get('website') ?? '').trim().slice(0, 500),
+    hours: (params.get('hours') ?? '').trim().slice(0, 500),
+    reservationsUrl: '',
+    menuStyle: 'written',
+    osmId: (params.get('osm') ?? '').trim().slice(0, 64),
+    fsqId: (params.get('fsq') ?? '').trim().slice(0, 64),
+    menuTitle: '',
+    menuLines: '',
+  };
+}
+
+/** The claim form as posted. */
+export function postedValues(form: FormData): VenueValues {
+  const field = (name: string) => String(form.get(name) ?? '').trim();
+  return {
+    name: field('name'),
+    description: field('description'),
+    website: field('website'),
+    hours: field('hours'),
+    reservationsUrl: field('reservationsUrl'),
+    menuStyle: field('menuStyle') === 'bespoke' ? 'bespoke' : 'written',
+    osmId: field('osmId'),
+    fsqId: field('fsqId'),
+    menuTitle: field('menuTitle'),
+    menuLines: field('menuLines'),
+  };
+}
+
+const isHttp = (url: string) => /^https?:\/\//i.test(url);
+
+/** What is wrong with a claim before anything is checked on the network; `null` if nothing. */
+export function claimError(values: VenueValues): string | null {
+  if (!values.name) return copy.needName;
+  if (!values.website) return copy.needWebsite;
+  if (!isHttp(values.website)) return copy.invalidWebsite;
+  if (values.reservationsUrl && !isHttp(values.reservationsUrl)) return copy.invalidReservations;
+  return null;
+}
+
+/** Opening the space, said. */
+export function openedNotice(result: Exclude<OpenBarSpaceResult, 'no-grant'>): Notice {
+  if (result === 'opened') return { tone: 'status', text: spaceCopy.opened };
+  return { tone: 'alert', text: result === 'no-venue' ? spaceCopy.noVenue : spaceCopy.unsupported };
+}
+
+/** A staff change, said; `label` names who was added. */
+export function staffNotice(result: Exclude<StaffChangeResult, 'no-grant'>, label: string): Notice {
+  switch (result) {
+    case 'added':
+      return { tone: 'status', text: spaceCopy.staffAdded(label) };
+    case 'removed':
+      return { tone: 'status', text: spaceCopy.staffRemoved };
+    case 'no-space':
+      return { tone: 'alert', text: spaceCopy.staffNeedsSpace };
+    case 'refused':
+      return { tone: 'alert', text: spaceCopy.staffRefused };
+    default:
+      return { tone: 'alert', text: spaceCopy.staffInvalid };
+  }
+}
+
+const seeOther = (location: string) => new Response(null, { status: 303, headers: { Location: location } });
+
+/** Off to sign in again asking for `VENUE_BAR_SCOPE`, then back to `#space`; `null` if it couldn't start. */
+async function stepUp(request: Request, did: string): Promise<Response | null> {
+  const auth = await getAuth();
+  const started = auth ? await auth.authorize(request, { handle: did, extraScope: VENUE_BAR_SCOPE, returnTo: `${barsHref}#space` }) : null;
+  if (started?.ok) {
+    const headers = new Headers({ Location: started.url });
+    for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
+    return new Response(null, { status: 303, headers });
+  }
+  if (started) console.error('Could not start the bar-scope sign-in:', started.error, started.cause);
+  return null;
+}
+
+interface SpaceOutcome {
+  response?: Response;
+  notice?: Notice;
+  /** The staff field as it should read afterwards. */
+  staffInput: string;
+}
+
+/** `intent=space`, `staff-add` or `staff-remove`. */
+export async function handleSpaceIntent(
+  request: Request,
+  member: Member,
+  store: BarSpaceStore,
+  intent: string,
+  form: FormData
+): Promise<SpaceOutcome> {
+  const needsGrant = async (): Promise<SpaceOutcome> => {
+    const response = await stepUp(request, member.did);
+    return response ? { response, staffInput } : { notice: { tone: 'alert', text: spaceCopy.signInFailed }, staffInput };
+  };
+  let staffInput = '';
+  try {
+    if (intent === 'space') {
+      const result = await openBarSpace(store);
+      return result === 'no-grant' ? await needsGrant() : { notice: openedNotice(result), staffInput };
+    }
+    let staffDid: string | null = null;
+    let staffLabel = '';
+    if (intent === 'staff-add') {
+      staffInput = String(form.get('staff') ?? '').trim().slice(0, 253);
+      const actor = parseActor(staffInput);
+      const found = actor ? await resolvePublicRepo(actor) : null;
+      if (found?.status !== 'ok') {
+        return { notice: { tone: 'alert', text: found?.status === 'unavailable' ? spaceCopy.staffLookupFailed : spaceCopy.staffNotFound }, staffInput };
+      }
+      staffDid = found.actor.did;
+      staffLabel = found.actor.handle ? `@${found.actor.handle}` : publicSafety.unidentified;
+    } else {
+      staffDid = String(form.get('did') ?? '').trim();
+      if (!staffDid) return { staffInput };
+    }
+    const result = intent === 'staff-add' ? await addStaff(store, staffDid) : await removeStaff(store, staffDid);
+    if (result === 'no-grant') return await needsGrant();
+    return { notice: staffNotice(result, staffLabel), staffInput: result === 'added' ? '' : staffInput };
+  } catch (e) {
+    console.error('Could not change the bar space:', e);
+    return { notice: { tone: 'alert', text: spaceCopy.failed }, staffInput };
+  }
+}
+
+/** A claim: check it, verify the website names this account, then write it and go to the bar's page. */
+export async function handleClaim(
+  member: Member,
+  session: Session | null,
+  values: VenueValues,
+  canPublishVenue: boolean
+): Promise<{ response: Response } | { error: string }> {
+  if (!canPublishVenue) return { error: copy.allowPublishingHint };
+  const invalid = claimError(values);
+  if (invalid) return { error: invalid };
+  const check = await verifyVenueDomain(values.website, member.did, member.handle);
+  if (!check.ok) {
+    if (check.reason === 'invalid-url') return { error: copy.invalidWebsite };
+    if (check.reason === 'unavailable') return { error: copy.domainCheckFailed };
+    return { error: copy.domainMismatch(check.domain ?? values.website, member.did) };
+  }
+  if (!session) return { response: seeOther(signIn.href) };
+  try {
+    await publishVenueAndMenu(session, {
+      name: values.name,
+      description: values.description || undefined,
+      website: values.website,
+      hours: values.hours || undefined,
+      reservationsUrl: values.reservationsUrl || undefined,
+      menuStyle: values.menuStyle,
+      externalIds:
+        values.osmId || values.fsqId
+          ? { ...(values.osmId ? { osm: values.osmId } : {}), ...(values.fsqId ? { fsq: values.fsqId } : {}) }
+          : undefined,
+      menuTitle: values.menuTitle || undefined,
+      menuLines: values.menuStyle === 'bespoke' ? undefined : values.menuLines || undefined,
+    });
+    return { response: seeOther(`/v/${encodeURIComponent(member.handle ?? member.did)}`) };
+  } catch (e) {
+    console.error('Could not publish venue:', e);
+    return { error: copy.publishFailed };
+  }
+}
+
+/** The space section as it stands, after any change: its state, and the staff by handle. */
+async function readSpaceSection(member: Member | null, store: BarSpaceStore | null) {
+  let spaceState: BarSpaceState | null = null;
+  if (store) {
+    try {
+      spaceState = await readBarSpace(store);
+    } catch (e) {
+      console.error('Could not read the bar space:', e);
+    }
+  }
+  // A DID stands in when a handle doesn't resolve.
+  const staffRows =
+    spaceState?.status === 'open' && spaceState.manage
+      ? await Promise.all(
+          spaceState.staff.map(async (m) => {
+            const found = await resolvePublicRepo(m.did).catch(() => null);
+            return { did: m.did, label: found?.status === 'ok' && found.actor.handle ? `@${found.actor.handle}` : publicSafety.unidentified };
+          })
+        )
+      : [];
+  // Staff name the bar they read by its handle, if it has one.
+  const staffLink =
+    member && spaceState?.status === 'open' ? `${sharedPoursHref}?bar=${encodeURIComponent(member.handle ?? member.did)}` : null;
+  return { spaceState, staffRows, staffLink };
+}
+
+/** `/bars`, read or posted: a redirect, or what the page draws. */
+export async function loadBarsPage(request: Request, url: URL, account: Account): Promise<Response | BarsView> {
+  const member = account.kind === 'member' ? account : null;
+  const form = request.method === 'POST' && member ? await request.formData() : null;
+  const intent = String(form?.get('intent') ?? '');
+
+  let error: string | null = null;
+  let values = prefilledValues(url.searchParams);
+  let spaceNotice: Notice | null = null;
+  let staffInput = '';
+
+  const session = member ? await oauthSession(request) : null;
+  const scoped = await scopedConsentEnabled();
+  const granted = scoped && session ? await readGrantedScope(session) : '';
+  const canPublishVenue =
+    !scoped ||
+    (canWriteRepo(granted, 'app.cotidal.venue', 'create') &&
+      canWriteRepo(granted, 'app.cotidal.venue', 'update') &&
+      canWriteRepo(granted, 'app.cotidal.menu', 'create'));
+
+  if (intent === 'grant-publish' && scoped && session) {
+    const auth = await getAuth();
+    // Back to the same claim, with what the link had filled in.
+    const destination = new URL(barsHref, url);
+    for (const key of ['name', 'website', 'hours', 'osm', 'fsq']) {
+      const value = url.searchParams.get(key);
+      if (value) destination.searchParams.set(key, value.slice(0, 500));
+    }
+    const response = auth && (await beginConsent(auth, request, session, VENUE_PUBLISH_SCOPES, `${destination.pathname}${destination.search}#claim`));
+    if (response) return response;
+    error = spaceCopy.signInFailed;
+  }
+
+  const store = session ? barSpaceStore(session) : null;
+
+  if (form && member && SPACE_INTENTS.includes(intent)) {
+    if (!store) return seeOther(signIn.href);
+    const outcome = await handleSpaceIntent(request, member, store, intent, form);
+    if (outcome.response) return outcome.response;
+    spaceNotice = outcome.notice ?? null;
+    staffInput = outcome.staffInput;
+  } else if (form && member && intent !== 'grant-publish') {
+    values = postedValues(form);
+    const outcome = await handleClaim(member, session, values, canPublishVenue);
+    if ('response' in outcome) return outcome.response;
+    error = outcome.error;
+  }
+
+  const space = await readSpaceSection(member, store);
+  return {
+    error,
+    values,
+    canPublishVenue,
+    spaceNotice,
+    staffInput,
+    ...space,
+    actorLabel: member ? (member.handle ? `@${member.handle}` : publicSafety.unidentified) : '',
+  };
+}
