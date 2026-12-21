@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFollowedPalates } from '@/lib/atproto/follows-overlap';
+import { readFollowedHandles, readFollowedPalates } from '@/lib/atproto/follows-overlap';
 import type { PublicPalateResult } from '@/lib/atproto/public-read';
 import { buildTerrain } from '@/lib/palate/terrain';
 
@@ -97,5 +97,45 @@ describe('readFollowedPalates with a budget', () => {
     // One batch of six began inside the budget; the second did not.
     expect(read).toHaveLength(6);
     expect(result).toHaveLength(6);
+  });
+});
+
+describe('readFollowedHandles', () => {
+  const answer = (follows: unknown[], status = 200) =>
+    (async (url: string) => {
+      answer.urls.push(String(url));
+      return new Response(JSON.stringify({ follows }), { status });
+    }) as unknown as typeof fetch;
+  answer.urls = [] as string[];
+
+  it('suggests the handles followed, as handles, with their names, once each', async () => {
+    const fetch = answer([
+      { did: 'did:plc:alice', handle: 'Alice.bsky.social', displayName: ' Alice ' },
+      { did: 'did:plc:bob', handle: 'bob.bsky.social' },
+      { did: 'did:plc:alice2', handle: 'alice.bsky.social' },
+    ]);
+    expect(await readFollowedHandles('did:plc:me', { fetch })).toEqual([
+      { handle: 'alice.bsky.social', displayName: 'Alice' },
+      { handle: 'bob.bsky.social', displayName: null },
+    ]);
+    expect(answer.urls.at(-1)).toContain('limit=100');
+  });
+
+  it('leaves out handles that do not check or no longer resolve, and yourself', async () => {
+    const fetch = answer([
+      { did: 'did:plc:gone', handle: 'handle.invalid' },
+      { did: 'did:plc:bad', handle: 'not a handle' },
+      { did: 'did:plc:none' },
+      { did: 'did:plc:me', handle: 'me.bsky.social' },
+    ]);
+    expect(await readFollowedHandles('did:plc:me', { fetch })).toEqual([]);
+  });
+
+  it('is empty when the follow list cannot be read', async () => {
+    expect(await readFollowedHandles('did:plc:me', { fetch: answer([], 500) })).toEqual([]);
+    const throws = (async () => {
+      throw new Error('offline');
+    }) as unknown as typeof fetch;
+    expect(await readFollowedHandles('did:plc:me', { fetch: throws })).toEqual([]);
   });
 });
