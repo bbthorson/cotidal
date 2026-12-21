@@ -791,13 +791,6 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   }
 }
 
-/* The map's floating Rate a drink (Explore.tsx, a phone only): out of the way
-   while the search has the keyboard, which would otherwise lift it over the
-   results (`SEARCH_ID`). */
-body:has(#map-search input:focus) .rate-float {
-  display: none;
-}
-
 /* A region's name is set for a map a phone's width; on a smaller one (the
    questions on an iPhone SE) it steps down so neighbours do not run together.
    Unlayered, so it outranks the name's own size utility. */

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, mapPage, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compass, compare as compareCopy, explore, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -399,9 +399,6 @@ function ExploreContent({
           <SearchBox e={e} />
           {mode.kind === 'home' && (
             <>
-              <button type="button" onClick={() => e.rate.open()} className="btn btn-outline mt-3 hidden w-full lg:flex">
-                {mapPage.rateDrink}
-              </button>
               <WaitingPick
                 displayName={e.name}
                 isMember={e.isMember}

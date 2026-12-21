@@ -18,6 +18,12 @@ const seed = (p: typeof profile) => {
 const theMap = (page: import('@playwright/test').Page) => page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`);
 const card = (page: import('@playwright/test').Page) => page.getByRole('region', { name: explore.cardLabel });
 const rating = (page: import('@playwright/test').Page) => page.getByRole('region', { name: ratePage.title });
+/** Rating starts from a drink: found in the search, opened in the card, then its own Rate this. */
+const rateFromItsCard = async (page: import('@playwright/test').Page, drink: string) => {
+  await card(page).getByRole('searchbox', { name: compass.searchLabel }).fill(drink);
+  await page.locator('[data-result]').first().click();
+  await card(page).getByRole('button', { name: chart.logThis }).click();
+};
 
 test('Map: one screen, the search in its card, and one action of its own', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -31,8 +37,9 @@ test('Map: one screen, the search in its card, and one action of its own', async
   await expect(header.locator('summary')).toBeVisible();
   await expect(page.locator('footer')).toHaveCount(0);
   await expect(theMap(page)).toBeVisible();
-  // The card's one action is rating; choosing a drink is the map's, the search's and the card's lists.
-  await expect(card(page).getByRole('button', { name: mapPage.rateDrink })).toHaveCount(1);
+  // The card's one action is picking from a menu; rating is a drink's own (Rate this), from its card.
+  await expect(card(page).getByRole('button', { name: compass.atMenu.homeTitle })).toHaveCount(1);
+  await expect(card(page).getByRole('button', { name: chart.logThis })).toHaveCount(0);
   // On a phone the visible reading pages are in Menu.
   await header.locator('summary').click();
   const menuNav = page.getByRole('navigation', { name: a11y.mainNav });
@@ -98,7 +105,7 @@ test('Map: your menu says what put each drink there, and a drink opens in the ca
 test('Map: rating happens in the card, and a guest’s pour is kept on the device', async ({ page }) => {
   await page.addInitScript(seed, profile);
   await page.goto(appPath);
-  await card(page).getByRole('button', { name: mapPage.rateDrink }).click();
+  await rateFromItsCard(page, 'negroni');
   await expect(rating(page).getByRole('heading', { name: ratePage.heading })).toBeVisible();
   // No dialog: the card holds it, and Close takes it away.
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -133,11 +140,14 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
 
 test('Map: your pours, your track, and what each pour did to it', async ({ page }) => {
   await page.goto(appPath);
+  // The card is server-rendered: a tap before the island hydrates is lost.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await card(page).getByRole('button', { name: coldState.guestCta }).click();
+  await expect(rating(page)).toBeVisible();
 
   // Two pours as a guest, from the centre: one liked, which moves you, and one in the middle, which holds you.
   for (const [drink, score] of [['Negroni', 9], ['Margarita', 5]] as const) {
-    if (!(await rating(page).isVisible())) await card(page).getByRole('button', { name: mapPage.rateDrink }).click();
+    if (!(await rating(page).isVisible())) await rateFromItsCard(page, drink);
     await rating(page).getByLabel(pour.drinkLabel).fill(drink);
     await rating(page).getByRole('group', { name: pour.whereLabel }).getByRole('button', { name: pour.atHome }).click();
     await rating(page).getByRole('radio', { name: new RegExp(`^${score}:`) }).click();
@@ -146,6 +156,8 @@ test('Map: your pours, your track, and what each pour did to it', async ({ page 
     await rating(page).getByRole('button', { name: moved.back }).click();
     await expect(rating(page)).toHaveCount(0);
   }
+  // Rated from its card, the last drink is open again: back to where to next.
+  await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
 
   await expect(page.getByText(taste.label)).toBeVisible();
   await page.getByTestId('open-your-pours').click();
@@ -206,30 +218,22 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   await expect.poll(async () => Math.abs((await card(page).boundingBox())!.y - (barBox.y + barBox.height))).toBeLessThan(2);
 });
 
-test('Map: Rate a drink floats at a phone\'s thumb on where to next, sits in the card\'s head from lg, and gives way to a drink\'s own', async ({ page }) => {
+test('Map: where to next has one action, Pick from a menu, and a drink carries its own Rate this', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(appPath);
-  const rate = page.getByRole('button', { name: mapPage.rateDrink });
-  await expect(rate).toHaveCount(1);
-  const box = (await rate.boundingBox())!;
-  expect(box.y + box.height).toBeGreaterThan(844 - 80);
-  expect(box.x + box.width).toBeGreaterThan(390 - 40);
-  // Where to next is a heading for a screen reader, not a title on the screen.
-  await expect(page.getByRole('heading', { name: explore.heading })).toHaveClass(/sr-only/);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(appPath);
+    await expect(card(page).getByRole('button', { name: compass.atMenu.homeTitle })).toBeVisible();
+    await expect(page.getByRole('button', { name: chart.logThis })).toHaveCount(0);
+    // Where to next is a heading for a screen reader, not a title on the screen.
+    await expect(page.getByRole('heading', { name: explore.heading })).toHaveClass(/sr-only/);
+  }
 
-  // A drink carries its own action.
   await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
   await page.locator('[data-result]').first().click();
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
-  await expect(rate).toHaveCount(0);
-
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(appPath);
-  await expect(rate).toHaveCount(1);
-  const [b, c] = [(await rate.boundingBox())!, (await card(page).boundingBox())!];
-  expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width);
-  expect(b.y).toBeLessThan(c.y + 200);
+  await card(page).getByRole('button', { name: chart.logThis }).click();
+  await expect(rating(page)).toBeVisible();
 });
 
 test('Map: the map stays where it is when a bar or a drink is opened', async ({ page }) => {

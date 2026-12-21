@@ -184,9 +184,11 @@ native `<details>` account menu that works without JavaScript.
 7. **The search is the first thing in the map's card**, not the bar: it is
    content. `SearchBox.tsx` is a plain GET form to `/?q=` until the island
    is up. It steps aside while rating and on the reveal.
-8. **One action per app screen.** The map's is **Rate a drink**: floating at
-   the foot on a phone (hidden while the keyboard is up), in the card's head
-   from `lg`, and only on where to next.
+8. **One action per app screen.** The map's is **Pick from a menu**, at the
+   head of the card on where to next. Rating has no button there: a drink is
+   rated from its own card (**Rate this**), a pick from its strip
+   (`WaitingPick`), a drink not on the map from the search, a chat's draft
+   from its link.
 9. **One page title:** every card opens with `ScreenHeader` (title, optional
    action, `gloss` or `lede`, optional readout). The eyebrow is the app bar's
    (`MapPage`'s `eyebrow`); rating keeps its own.
@@ -324,7 +326,7 @@ collapsed). Controls cross: an open bar with a companion ranks that bar's menu
 for both (`rankForTable` in `MenuView`), and a drink-type chip narrows it too.
 It holds one of:
 
-- **Where to next:** **Rate a drink**, two stacked solo lanes from
+- **Where to next:** **Pick from a menu**, two stacked solo lanes from
   `useHomeLists` / `splitHomeLanes` (**Wheelhouse** — safe bets combining
   proven favorites and high-confidence matches via `rating - 0.5 · sd` — and
   **Worth a shot** — untried drinks with high uncertainty and plausible upside

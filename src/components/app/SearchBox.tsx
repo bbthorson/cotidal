@@ -5,8 +5,8 @@ import { formatDistance } from '@/lib/drinks/osm';
 import type { Explore } from '@/hooks/useExplore';
 import { cn } from '@/lib/utils';
 
-/** The search's id: what the floating Rate a drink steps aside for while it has the keyboard (`.rate-float`). */
-export const SEARCH_ID = 'map-search';
+/** The search's id, which the server-rendered page is checked for. */
+const SEARCH_ID = 'map-search';
 
 /**
  * The one search, the first thing in the map's card: drinks by name or what
