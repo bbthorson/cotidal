@@ -33,7 +33,14 @@ test('How it works: in full on the front door, with no script and none of the co
 test('How it works: reached from the footer and the menu, by its anchor; there is no page of its own', async ({ request }) => {
   const html = await (await request.get('/')).text();
   const footer = html.slice(html.lastIndexOf('<footer'), html.lastIndexOf('</footer>'));
-  expect(footer).toContain('href="/?about=1#how-it-works"');
+  // On the front door it is a jump down the page, and Home, the page itself, is not listed.
+  expect(footer).toContain('href="#how-it-works"');
+  expect(footer).not.toContain(`>${nav.home}<`);
   expect(html).toContain(`>${nav.howItWorks}<`);
+  // Anywhere else it is the front door's section, loaded, beside Home.
+  const drink = await (await request.get('/drinks/negroni')).text();
+  const drinkFooter = drink.slice(drink.lastIndexOf('<footer'), drink.lastIndexOf('</footer>'));
+  expect(drinkFooter).toContain('href="/?about=1#how-it-works"');
+  expect(drinkFooter).toContain(`>${nav.home}<`);
   expect((await request.get('/how-it-works')).status()).toBe(404);
 });

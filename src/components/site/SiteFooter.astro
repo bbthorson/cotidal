@@ -1,6 +1,6 @@
 ---
 import { nav, footer } from '../../lib/copy';
-import { destinations, isCurrent, isVisibleDestination, questionsHref } from '../../lib/site-nav';
+import { destinations, footerListsHome, isCurrent, isVisibleDestination, linkFrom, questionsHref } from '../../lib/site-nav';
 import type { Account } from '../../lib/atproto/session';
 
 interface Props {
@@ -15,10 +15,10 @@ const { currentPath = '/', compact = false, account = { kind: 'unknown' }, findY
 
 // The reading pages; the app and the account live in the header (site-nav.ts).
 const links = [
-  { href: '/', label: nav.home, active: currentPath === '/' || currentPath.startsWith('/?') },
+  ...(footerListsHome(currentPath) ? [{ href: '/', label: nav.home, active: currentPath === '/' || currentPath.startsWith('/?') }] : []),
   ...destinations
     .filter((d) => d.footer && isVisibleDestination(d, account.kind))
-    .map((d) => ({ href: d.href, label: d.label, active: isCurrent(currentPath, d.match) })),
+    .map((d) => ({ href: linkFrom(currentPath, d.href), label: d.label, active: isCurrent(currentPath, d.match) })),
 ];
 ---
 

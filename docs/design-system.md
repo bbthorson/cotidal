@@ -168,8 +168,11 @@ native `<details>` account menu that works without JavaScript.
    filter is the card's, beside the search (rule 7).
 2. **Destinations:** the brand points to `/`; the Map menu item opens the
    interactive map even for a first-time guest (`/?q=`). How it works links
-   to `/?about=1#how-it-works`; For bars (`/bars`) stays in the footer. There
-   are no Drinks or Regions menu items, and the interactive map has no footer.
+   to `/?about=1#how-it-works`, and on the front door itself to
+   `#how-it-works`, a jump down the page (`linkFrom`); the footer lists Home
+   everywhere but the front door, the page it names (`footerListsHome`). For
+   bars (`/bars`) stays in the footer. There are no Drinks or Regions menu
+   items, and the interactive map has no footer.
 3. **The account control** says what the server knows (`accountFor`):
    a member's `@handle` is a non-link identity row, with **Settings**
    directly below it. A guest sees **Sign in**, and a page that does not

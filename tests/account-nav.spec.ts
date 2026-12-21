@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
 import { a11y, account, coldState, compass, nav, taste } from '../src/lib/copy';
-import { destinations } from '../src/lib/site-nav';
+import { destinations, frontDoorHref, linkFrom } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
 /**
@@ -114,7 +114,7 @@ test('Navigation: the footer lists the public reading pages; the app and the acc
   const footer = html.slice(html.lastIndexOf('<footer'), html.lastIndexOf('</footer>'));
   // The map is `/`, which the footer links as Home, so it is checked by label.
   for (const d of destinations) {
-    expect(footer.includes(d.href === '/' ? `>${d.label}<` : `href="${d.href}"`), d.href).toBe(d.footer && !d.memberOnly);
+    expect(footer.includes(d.href === '/' ? `>${d.label}<` : `href="${linkFrom(frontDoorHref, d.href)}"`), d.href).toBe(d.footer && !d.memberOnly);
     // Everything in the footer is a reading page.
     if (d.footer) expect(d.app, d.href).toBe(false);
   }
