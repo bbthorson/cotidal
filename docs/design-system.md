@@ -502,6 +502,22 @@ and `src/components/`:
   by pure, isomorphic functions in `src/lib/views/` (no React, no
   `device-store`, no `*.server.ts`).
 
+**Stylelint** (`stylelint.config.mjs`), as errors in `src/**/*.css` and the
+`<style>` of any `.astro` file:
+
+- No colour written out (`#hex`, `rgb(…)`, `hsl(10 20% 30%)`, `white`) except
+  where a token is defined: a custom property. Everything else is
+  `hsl(var(--token))`.
+- A `font-size` is a step of the scale (`var(--text-ui)`) and a
+  `font-family` a face (`var(--font-body)`), both from the `@theme`.
+- A media query names a breakpoint (`width >= theme(--breakpoint-lg)`), so
+  it changes where `lg:` does. Container queries measure their own box.
+- No `!important`.
+
+A length the layout and the markup share is a token in the `@theme` too
+(`--spacing-app-bar`, `--spacing-card-panel`, `--spacing-card-inset`), used
+as a class (`min-h-app-bar`) in one and `var()` in the other.
+
 **Static analysis** (`npm run check`): lint, `npm run lexicons`,
 `astro check`, `tsc --noEmit`, `knip`.
 
@@ -509,5 +525,5 @@ and `src/components/`:
 `/sign-in`; the front door's one action on a phone's first screen; regions as
 filters; sign-in with JavaScript off), `tests/visual-identity.spec.ts` (paper
 `rgb(244, 241, 230)` and forest ink `rgb(35, 52, 43)` computed as tokened),
-`tests/unit/class-merge.test.ts` (`FONT_SIZES` equals the config),
+`tests/unit/class-merge.test.ts` (`FONT_SIZES` equals the `@theme`'s sizes),
 `tests/unit/drink-content.test.ts`.

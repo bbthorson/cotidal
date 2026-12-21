@@ -1,10 +1,10 @@
 /* Class names are read from these folders only: the lint rules on tokens
    (eslint.config.mjs) cover the same three, and nothing else draws. */
 @import 'tailwindcss' source(none);
+@import 'tw-animate-css';
 @source '../pages';
 @source '../components';
 @source '../layouts';
-@import 'tw-animate-css';
 
 @custom-variant data-open (&[data-state="open"]);
 
@@ -25,6 +25,12 @@
   --spacing-tabbar: calc(3.5rem + max(env(safe-area-inset-bottom, 0px), 1rem));
   /* Room left under a page for the card pinned over its foot */
   --spacing-card-clearance: 20rem;
+  /* The app bar at the top of every page (AppBar.astro): what sticks under it
+     sticks this far down. */
+  --spacing-app-bar: 3rem;
+  /* From `lg`, the card is a panel this wide, this far in from the window. */
+  --spacing-card-panel: 24rem;
+  --spacing-card-inset: 1rem;
 
   /* The pinned drink card scrolls past this */
   --max-height-card: 24rem;
@@ -242,6 +248,10 @@
        and on the questions where your answers point so far. Never a fill
        for anything else. On the ink ground the same patch is sage, thinly. */
     --shoal: 156 17% 88%;
+
+    /* The sheet a printer feeds: white, not the screen's paper. Printing the
+       coaster (Settings) lays it on this. */
+    --print-sheet: 0 0% 100%;
     --reveal-shoal: var(--reveal-muted) / 0.12;
 
   }
@@ -423,7 +433,7 @@
    the site header and footer step out of the way while they are showing.
    Pure CSS so it holds before hydration: the island server-renders the
    marker, and nothing flashes. Desktop keeps the chrome. */
-@media (max-width: 1023px) {
+@media (width < theme(--breakpoint-lg)) {
   body:has([data-focus-mode]) [data-site-chrome] {
     display: none;
   }
@@ -561,14 +571,16 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     aspect-ratio: 1;
   }
 
-
+  /* On a phone the map takes the screen less what the card shows at rest,
+     which depends on what the card holds (`data-rest`, MapScreen.tsx). */
   .map-screen {
+    --card-at-rest: 20rem;
     display: flex;
     flex-direction: column;
   }
   .map-filter-bar {
     position: sticky;
-    top: 3rem;
+    top: var(--spacing-app-bar);
   }
   .map-workspace {
     display: flex;
@@ -576,13 +588,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   }
   .map-workspace > .map-region {
     position: sticky;
-    top: 3rem;
-    height: min(100vw, calc(100svh - 20rem));
+    top: var(--spacing-app-bar);
+    height: min(100vw, calc(100svh - var(--card-at-rest)));
   }
-  @media (max-width: 1023px) {
+  @media (width < theme(--breakpoint-lg)) {
     /* The front door: the card at rest holds the lede and one action, so the map gives way. */
-    .map-screen[data-rest='tall'] .map-workspace > .map-region {
-      height: min(100vw, calc(100svh - 24rem));
+    .map-screen[data-rest='tall'] {
+      --card-at-rest: 24rem;
     }
     /* The menu is a decision first; the chart follows the card on a phone. */
     .map-screen[data-rest='menu'] .map-workspace > .map-card {
@@ -594,17 +606,21 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       height: clamp(14rem, 67vw, 22rem);
     }
     /* The questions: focus mode hides the top bar, so the map docks at top: 0 and gives way for every plate. */
+    .map-screen[data-rest='quiz'] {
+      --card-at-rest: 28.5rem;
+    }
     .map-screen[data-rest='quiz'] .map-workspace > .map-region {
       top: 0;
-      height: min(100vw, calc(100svh - 28.5rem));
     }
   }
   .map-workspace > .map-card {
     position: relative;
-    min-height: calc(100svh - 3rem);
+    min-height: calc(100svh - var(--spacing-app-bar));
   }
 
-  @media (min-width: 1024px) {
+  /* From `lg` the card is a panel down the left, `card-inset` from the
+     window's edges, and the map fills the rest. */
+  @media (width >= theme(--breakpoint-lg)) {
     .map-screen {
       flex: 1 1 0%;
       min-height: 0;
@@ -624,12 +640,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       inset: 0;
       height: auto;
       /* Clear of the panel: its width and the ground either side of it. */
-      padding: 1rem 1rem 1rem 26rem;
+      padding: var(--spacing-card-inset) var(--spacing-card-inset) var(--spacing-card-inset)
+        calc(var(--spacing-card-panel) + 2 * var(--spacing-card-inset));
     }
     .map-workspace > .map-card {
       position: absolute;
-      inset: 1rem auto 1rem 1rem;
-      width: 24rem;
+      inset: var(--spacing-card-inset) auto var(--spacing-card-inset) var(--spacing-card-inset);
+      width: var(--spacing-card-panel);
       min-height: 0;
     }
   }
@@ -757,7 +774,7 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     box-shadow: none;
   }
   body:has([data-settings-sheet]) {
-    background: white;
+    background: hsl(var(--print-sheet));
   }
   body * {
     visibility: hidden;
@@ -786,11 +803,11 @@ body:has(#map-search input:focus) .rate-float {
    Unlayered, so it outranks the name's own size utility. */
 @container (max-width: 300px) {
   .map-region-name {
-    font-size: 0.9375rem;
+    font-size: var(--text-ui);
   }
 }
 @container (max-height: 300px) {
   .map-region-name {
-    font-size: 0.9375rem;
+    font-size: var(--text-ui);
   }
 }

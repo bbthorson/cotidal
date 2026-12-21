@@ -64,7 +64,7 @@ first, silently.
 | Layer | Truth | Drift is caught by |
 |---|---|---|
 | Records | `src/lib/atproto/lexicons/*.json` | `npm run lexicons` |
-| Styling | `globals.css`: the tokens and their `@theme` | `npm run lint`: arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes are errors in `pages/`, `layouts/`, `components/` |
+| Styling | `globals.css`: the tokens and their `@theme` | `npm run lint`: in classes (ESLint), arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes; in CSS (Stylelint), raw colours, sizes and faces off the scale, and widths for breakpoints |
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
