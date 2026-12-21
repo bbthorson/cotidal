@@ -1,4 +1,4 @@
-import { drinkDatabase, type Drink } from '../drinks/data';
+import { DRINK_TYPES, drinkDatabase, type Drink } from '../drinks/data';
 import { compareTerrains, type MapPoint } from './overlap';
 import { DISLIKED_AT } from './scoring';
 import { avoids } from './taste-reading';
@@ -11,7 +11,7 @@ import { drinkHeight, SEA_LEVEL, type Height, type Terrain } from './terrain';
  * - `filterDrinksByType` (Drink-type scope filter)
  */
 
-export const DRINK_TYPES = ['Cocktail', 'Wine', 'Beer', 'Spirit'] as const;
+export { DRINK_TYPES };
 export type DrinkType = (typeof DRINK_TYPES)[number];
 
 export interface SampledGround {

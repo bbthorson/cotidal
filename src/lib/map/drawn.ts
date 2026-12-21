@@ -23,14 +23,14 @@ export const MAX_MARKS = 60;
 export const STAPLE_SLUGS = [
   // Crisp · Sweet
   'aperol-spritz', 'daiquiri', 'margarita', 'mojito', 'paloma', 'moscow-mule', 'tom-collins',
-  'french-75', 'whiskey-sour', 'mai-tai', 'cuba-libre', 'screwdriver', 'prosecco', 'moscato-d-asti',
+  'french-75', 'whiskey-sour', 'mai-tai', 'cuba-libre', 'screwdriver', 'prosecco', 'moscato-d-asti', 'cider-off-dry',
   // Rich · Sweet
   'espresso-martini', 'white-russian', 'cosmopolitan', 'pina-colada', 'irish-coffee', 'amaretto-sour',
   'sidecar', 'clover-club', 'mint-julep', 'whiskey-and-coke', 'port-tawny', 'milk-stout',
   // Crisp · Savory
   'gin-and-tonic', 'vodka-tonic', 'dry-martini', 'vodka-martini', 'dirty-martini', 'vodka-soda', 'gimlet', 'bloody-mary', 'michelada',
   'last-word', 'sancerre', 'pinot-grigio', 'provence-rose', 'champagne-brut', 'pinot-noir-burgundy',
-  'pilsner-german', 'ipa-west-coast', 'hefeweizen',
+  'pilsner-german', 'ipa-west-coast', 'hefeweizen', 'hard-seltzer',
   // Rich · Savory
   'negroni', 'old-fashioned', 'manhattan', 'boulevardier', 'sazerac', 'penicillin', 'black-russian',
   'guinness', 'islay-scotch', 'cabernet-sauvignon-napa', 'malbec-mendoza', 'chardonnay-oaked',

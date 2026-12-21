@@ -52,7 +52,9 @@ describe('with no pours, it is the quiz', () => {
       const after = Math.hypot(ranked[i].drink.x - start.x, ranked[i].drink.y - start.y);
       expect(after).toBeGreaterThanOrEqual(before - 1e-9);
     }
-    expect(ranked[0].drink.name).toBe(byDistance[0].name);
+    // Drinks can share a point, so the nearest is a distance, not a name.
+    const dist = (d: { x: number; y: number }) => Math.hypot(d.x - start.x, d.y - start.y);
+    expect(dist(ranked[0].drink)).toBeCloseTo(dist(byDistance[0]), 9);
   });
 
   test('it is highest at the quiz point and returns to sea level far from it', () => {

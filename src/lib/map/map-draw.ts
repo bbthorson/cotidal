@@ -85,6 +85,9 @@ export interface Box {
   y1: number;
 }
 
+/** Marks closer than this, in pixels, are at one point: drinks placed at the same coordinate. */
+const SAME_POINT = 0.5;
+
 const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 
 /**
@@ -93,7 +96,9 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 &
  * anything in `keepClear`, and never past `bounds`. A label that `yields`
  * also stays off every box in `yieldTo` (the region names, the other drinks'
  * marks). A label that
- * fits nowhere is left out; its drink is still in the card's lists.
+ * fits nowhere is left out; its drink is still in the card's lists. Drinks
+ * can share a point: once one of them is labelled, the others there are not,
+ * so a mark never carries two names, one on each side.
  */
 export function placeLabels(
   wants: readonly LabelWant[],
@@ -103,7 +108,9 @@ export function placeLabels(
 ): PlacedLabel[] {
   const taken: Box[] = [...keepClear];
   const placed: PlacedLabel[] = [];
+  const labelled: { x: number; y: number }[] = [];
   for (const w of [...wants].sort((a, b) => b.priority - a.priority)) {
+    if (labelled.some((p) => Math.abs(p.x - w.x) < SAME_POINT && Math.abs(p.y - w.y) < SAME_POINT)) continue;
     for (const side of ['right', 'left'] as const) {
       const x = side === 'right' ? w.x + w.offset : w.x - w.offset - w.width;
       const box = { x0: x - 2, y0: w.y - w.height / 2, x1: x + w.width + 2, y1: w.y + w.height / 2 };
@@ -111,6 +118,7 @@ export function placeLabels(
       if (taken.some((t) => overlaps(t, box))) continue;
       if (w.yields && yieldTo.some((t) => overlaps(t, box))) continue;
       taken.push(box);
+      labelled.push(w);
       placed.push({ id: w.id, x, y: w.y, side });
       break;
     }
