@@ -27,9 +27,7 @@ export function MapScreen({
   bodyRef,
   rest = 'standard',
   bar,
-  barAction,
   barAccount,
-  mapBar,
   children,
 }: {
   /**
@@ -44,12 +42,8 @@ export function MapScreen({
    * a named slot.
    */
   bar?: ReactNode;
-  /** Optional interactive action on the right of the top bar (e.g. filter trigger on `/`). */
-  barAction?: ReactNode;
-  /** Separate account menu for the interactive map, after the action in reading order. */
+  /** Separate account menu for the interactive map. */
   barAccount?: ReactNode;
-  /** Optional filter strip directly below the app bar and above the map (on `/`). */
-  mapBar?: ReactNode;
   /** The map (`PalateMap`). Optional only to the type checker, as `bar`. */
   map?: ReactNode;
   /** The card's accessible name. */
@@ -72,15 +66,10 @@ export function MapScreen({
           className="map-top-bar sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-foreground bg-card px-4 text-foreground lg:px-5"
         >
           <div className="min-w-0 flex-1">{bar}</div>
-          {barAction && <div className="shrink-0">{barAction}</div>}
           {barAccount && <div className="shrink-0">{barAccount}</div>}
         </Bar>
       )}
-      {mapBar && (
-        <div data-testid="map-filter-bar" className="map-filter-bar z-20 shrink-0 border-b border-border bg-background px-4 py-2 lg:px-5">
-          {mapBar}
-        </div>
-      )}
+      {/* Nothing sits between the app bar and the map, so the map never moves when the card changes. */}
       <div className="map-workspace">
         <div className="map-region">{map}</div>
         <section
