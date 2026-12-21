@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { compare as compareCopy, explore, mapPage, overlays as overlayCopy, publicMap } from '@/lib/copy';
+import { compare as compareCopy, explore, overlays as overlayCopy, publicMap } from '@/lib/copy';
 import { publicMapPath } from '@/lib/atproto/paths';
 import { TOP } from '@/lib/palate/overlap';
 import type { Explore } from '@/hooks/useExplore';
@@ -21,12 +21,11 @@ export function HomePanel({
   home,
   member,
 }: {
-  e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours' | 'rate'>;
+  e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours'>;
   overlays: OverlaysState;
   home: HomeLists;
   member: { did: string; handle: string | null } | null;
 }) {
-  const openRate = () => e.rate.open();
   const list = (l: HomeList, after?: ReactNode) => (
     <>
       <SectionTitle aside={l.aside}>{l.title}</SectionTitle>
@@ -37,12 +36,9 @@ export function HomePanel({
   const contrast = overlays.tableContrast;
 
   return (
-    <div className="pb-20 pt-3 lg:pb-0">
+    <div className="pt-3">
       {/* The card's head says where you are and each section names itself, so the title is for a screen reader alone. */}
       <h1 className="sr-only">{explore.heading}</h1>
-      <button type="button" onClick={openRate} className="rate-float btn btn-primary fixed bottom-safe-b right-4 z-30 px-5 shadow-mcm lg:hidden">
-        {mapPage.rateDrink}
-      </button>
 
       {overlays.lens === 'with' && overlays.comparison && overlays.companions[0] && (
         <section className="mt-4" data-testid="overlay-with-comparison">

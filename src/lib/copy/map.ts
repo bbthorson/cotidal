@@ -150,10 +150,8 @@ export const mapPage = {
   startedCentre: 'The centre of the chart',
   startedAt: (coordinate: string) => `Started at ${coordinate}`,
 
-  /** The way into rating a drink that was not handed over (a pick, "Rate this", a chat's draft). */
-  rateDrink: 'Rate a drink',
   ledgerTitle: 'Recent pours',
-  ledgerEmpty: 'No pours yet. Rate a drink and it lands here.',
+  ledgerEmpty: 'No pours yet. Open a drink to rate it, and it lands here.',
   /** The three EKF readings beyond x/y, shown once at least 3 pours have trained them. */
   tolerancesTitle: 'Beyond the chart',
   tolerances: {
