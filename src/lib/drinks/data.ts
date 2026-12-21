@@ -2,7 +2,7 @@ import { VIBE_TAGS } from '../atproto/vocab';
 import { placeStyle, type StyleProfile } from './placement';
 
 /** The kinds of drink on the map, in the order a filter lists them. Declared once, here. */
-export const DRINK_TYPES = ['Cocktail', 'Wine', 'Beer', 'Cider', 'Spirit'] as const;
+export const DRINK_TYPES = ['Cocktail', 'Wine', 'Beer', 'Cider', 'Seltzer', 'Spirit'] as const;
 
 /** Declared once, in vocab.ts, because the palate lexicon lists them as `knownValues`. */
 export type VibeTag = (typeof VIBE_TAGS)[number];
@@ -301,6 +301,11 @@ export const drinkDatabase: Drink[] = [
     styled({ name: "Apfelwein", slug: "apfelwein", type: "Cider", ...plain, tags: ['crushable', 'social', 'polarizing'], aliases: ["Ebbelwoi", "Äppelwoi", "Apple Wine"], profile: { body: 1, residualSugarGpl: 3, structure: 0 } }),
     styled({ name: "Perry", slug: "perry", type: "Cider", ...plain, tags: ['crushable', 'classic'], aliases: ["Poiré"], profile: { body: 2, residualSugarGpl: 20, structure: 1 } }),
     styled({ name: "Ice Cider", slug: "ice-cider", type: "Cider", ...plain, tags: ['sweet', 'prestige'], aliases: ["Cidre de Glace"], profile: { body: 5, residualSugarGpl: 150, structure: 0 } }),
+    // Seltzer and its kin, sold by the can: placed as a wine is, from the sugar on the can's label, typical
+    // for the kind (docs/drink-sources.md, Seltzer). A brand is an alias of its kind, never a drink of its own.
+    styled({ name: "Hard Seltzer", slug: "hard-seltzer", type: "Seltzer", ...plain, tags: ['crushable', 'social'], aliases: ["Spiked Seltzer", "Hard Sparkling Water", "White Claw", "Truly", "Bud Light Seltzer", "Vizzy", "High Noon"], profile: { body: 1, residualSugarGpl: 5, structure: 0 } }),
+    styled({ name: "Hard Lemonade", slug: "hard-lemonade", type: "Seltzer", ...plain, tags: ['sweet', 'crushable', 'social'], aliases: ["Spiked Lemonade", "Mike's Hard Lemonade"], profile: { body: 2, residualSugarGpl: 90, structure: 0 } }),
+    styled({ name: "Hard Iced Tea", slug: "hard-iced-tea", type: "Seltzer", ...plain, tags: ['sweet', 'crushable', 'comfort'], aliases: ["Spiked Iced Tea", "Twisted Tea"], profile: { body: 2, residualSugarGpl: 65, structure: 1 } }),
 ];
 
 import { QuestionTier, QuestionOption, Question, questions } from '../palate/discovery-questions';

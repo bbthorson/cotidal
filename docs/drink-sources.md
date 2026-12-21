@@ -127,3 +127,13 @@ places a wine, was tried and does not beat the first
   each is an instance of a style, a candidate alias once its flavours are
   told apart. Cider is its own kind in the terrain (`kindOf`): a rating of
   one carries to wine and beer at `KIN_ACROSS`, as between those two.
+- **Seltzer** (December 2026) is the type for what is sold by the can as its
+  own kind: hard seltzer, hard lemonade and hard iced tea (Wikidata's hard
+  seltzer and alcopop). Placed by style from the sugar on the can's label,
+  typical for the kind (a seltzer 1–2 g a can, a lemonade or a tea 20–35 g;
+  check the labels before an entry). Tannin from the tea is structure. A
+  brand (White Claw, Truly, Twisted Tea) is an alias of its kind, since
+  every can is ordered by its brand; a canned cocktail (a canned Negroni)
+  stays the cocktail. In the terrain it is the same kind as cocktails and
+  spirits: a can of seltzer is drunk as a highball is. Chu-hi waits: as
+  mixed at an izakaya it is a shochu highball, a cocktail.

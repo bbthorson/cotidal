@@ -29,8 +29,8 @@ const KINDS = {
   cocktail: { classes: ['Q134768'], type: 'Cocktail' },
   beer: { classes: ['Q1998962'], type: 'Beer' },
   cider: { classes: ['Q167296', 'Q2047030'], type: 'Cider' }, // cider, perry
-  seltzer: { classes: ['Q66363580', 'Q1571448'], type: null }, // hard seltzer, alcopop: no type on the map yet
-} as const satisfies Record<string, { classes: readonly string[]; type: Drink['type'] | null }>;
+  seltzer: { classes: ['Q66363580', 'Q1571448'], type: 'Seltzer' }, // hard seltzer, alcopop
+} as const satisfies Record<string, { classes: readonly string[]; type: Drink['type'] }>;
 type KindId = keyof typeof KINDS;
 
 /** Classes that mark a product or brand rather than a style or recipe. */
@@ -167,7 +167,7 @@ function report(items: Item[], fetched: string): string {
     const styles = fresh.filter((x) => !x.item.product);
     const products = fresh.filter((x) => x.item.product);
     const type = KINDS[kind].type;
-    out.push(`## ${kind} (${ofKind.length} items${type ? `; on the map as ${type}` : '; no type on the map yet'})`, '');
+    out.push(`## ${kind} (${ofKind.length} items; on the map as ${type})`, '');
     out.push(`${known.length} already on the map, ${split.length} matching more than one drink, ${styles.length} new, ${products.length} new brands or products.`, '');
 
     const aliasRows = known.flatMap(({ item, r }) => (r.status === 'known' && r.newNames.length ? [`| ${r.drink.name} | ${r.newNames.join('; ')} | ${item.qid} |`] : []));

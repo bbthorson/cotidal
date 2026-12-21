@@ -45,6 +45,11 @@ test('Drink match: a name finds its drink without the parenthetical, its case or
   expect(matchDrink('Sidra')?.slug).toBe('sidra-asturian');
   expect(matchDrink('Poire')?.slug).toBe('perry');
   expect(matchDrink('Ebbelwoi')?.slug).toBe('apfelwein');
+  // A can is ordered by its brand: the brand is an alias of its kind.
+  expect(matchDrink('White Claw')?.slug).toBe('hard-seltzer');
+  expect(matchDrink('spiked seltzer')?.slug).toBe('hard-seltzer');
+  expect(matchDrink("Mike's Hard Lemonade")?.slug).toBe('hard-lemonade');
+  expect(matchDrink('Twisted Tea')?.slug).toBe('hard-iced-tea');
   // A Kir is not a Kir Royal, nor a Vodka Martini a Martini.
   expect(matchDrink('Kir')?.name).toBe('Kir');
   expect(matchDrink('Vodka Martini')?.name).toBe('Vodka Martini');

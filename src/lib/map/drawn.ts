@@ -30,7 +30,7 @@ export const STAPLE_SLUGS = [
   // Crisp · Savory
   'gin-and-tonic', 'vodka-tonic', 'dry-martini', 'vodka-martini', 'dirty-martini', 'vodka-soda', 'gimlet', 'bloody-mary', 'michelada',
   'last-word', 'sancerre', 'pinot-grigio', 'provence-rose', 'champagne-brut', 'pinot-noir-burgundy',
-  'pilsner-german', 'ipa-west-coast', 'hefeweizen',
+  'pilsner-german', 'ipa-west-coast', 'hefeweizen', 'hard-seltzer',
   // Rich · Savory
   'negroni', 'old-fashioned', 'manhattan', 'boulevardier', 'sazerac', 'penicillin', 'black-russian',
   'guinness', 'islay-scotch', 'cabernet-sauvignon-napa', 'malbec-mendoza', 'chardonnay-oaked',
