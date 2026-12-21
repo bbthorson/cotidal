@@ -1,15 +1,18 @@
-import { useState, type SubmitEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import type { HandleSuggestion } from '@bbthorson/atproto-cf-auth/client';
 import { compass, explore, overlays as copy } from '@/lib/copy';
 import type { Explore } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { cn } from '@/lib/utils';
+import { useHandleTypeahead } from '@/hooks/useHandleTypeahead';
+import { HandleSuggestions, suggestionId } from './HandleSuggestions';
 import { DrinkRow } from './DrinkRow';
 import { NearList } from './Near';
 import { Notice, SectionTitle } from './ui';
 
 type CompanionControls = Pick<OverlaysState, 'companions' | 'addCompanion' | 'loading' | 'error' | 'clearError'>;
 
-/** Inline `@handle` form for adding a friend or table member. */
+/** Inline `@handle` form for adding a friend or table member, suggesting accounts as a handle is typed. */
 function CompanionForm({
   overlays,
   onClose,
@@ -18,15 +21,42 @@ function CompanionForm({
   onClose: () => void;
 }) {
   const [handle, setHandle] = useState('');
+  const typeahead = useHandleTypeahead(handle);
+  const listboxId = useId();
+  const listOpen = typeahead.suggestions.length > 0;
 
-  const submit = async (ev: SubmitEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    const raw = handle.trim();
-    if (!raw) return;
-    const ok = await overlays.addCompanion(raw);
+  const add = async (raw: string) => {
+    if (!raw.trim()) return;
+    const ok = await overlays.addCompanion(raw.trim());
     if (ok) {
       setHandle('');
       onClose();
+    }
+  };
+
+  const submit = async (ev: SubmitEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    typeahead.close();
+    await add(handle);
+  };
+
+  const choose = (suggestion: HandleSuggestion) => {
+    setHandle(suggestion.handle);
+    typeahead.close(suggestion.handle);
+    void add(suggestion.handle);
+  };
+
+  const onKeyDown = (ev: KeyboardEvent<HTMLInputElement>) => {
+    if (!listOpen) return;
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      typeahead.moveActive(ev.key === 'ArrowDown' ? 1 : -1);
+    } else if (ev.key === 'Enter' && typeahead.active) {
+      ev.preventDefault();
+      choose(typeahead.active);
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      typeahead.close();
     }
   };
 
@@ -38,22 +68,41 @@ function CompanionForm({
   return (
     <div className="border-y border-border py-2.5">
       <form onSubmit={submit} className="flex gap-2">
-        <input
-          type="text"
-          value={handle}
-          onChange={(ev) => {
-            setHandle(ev.target.value);
-            if (overlays.error) overlays.clearError();
-          }}
-          placeholder={copy.handlePlaceholder}
-          aria-label={copy.handleLabel}
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className="field min-h-10 flex-1"
-          data-testid="overlay-handle-input"
-        />
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={handle}
+            onChange={(ev) => {
+              setHandle(ev.target.value);
+              if (overlays.error) overlays.clearError();
+            }}
+            onKeyDown={onKeyDown}
+            onBlur={() => typeahead.close()}
+            placeholder={copy.handlePlaceholder}
+            aria-label={copy.handleLabel}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={listOpen}
+            aria-controls={listboxId}
+            aria-activedescendant={listOpen && typeahead.activeIndex >= 0 ? suggestionId(listboxId, typeahead.activeIndex) : undefined}
+            className="field min-h-10 w-full"
+            data-testid="overlay-handle-input"
+          />
+          {listOpen && (
+            <HandleSuggestions
+              id={listboxId}
+              label={copy.suggestionsLabel}
+              suggestions={typeahead.suggestions}
+              activeIndex={typeahead.activeIndex}
+              onActive={typeahead.setActive}
+              onChoose={choose}
+            />
+          )}
+        </div>
         <button type="submit" disabled={overlays.loading} className="btn btn-outline shrink-0 px-3">
           {overlays.loading ? copy.adding : copy.add}
         </button>
