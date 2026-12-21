@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { drinkDatabase } from '../../src/lib/drinks/data';
+import { DRINK_TYPES, drinkDatabase } from '../../src/lib/drinks/data';
 import { quadrantIdFor } from '../../src/lib/map/coordinates';
 import { capMarks, comparedDrinks, drawnDrinks, isStaple, MAX_MARKS, STAPLE_SLUGS, staples } from '../../src/lib/map/drawn';
 
@@ -18,7 +18,7 @@ describe('What the map draws', () => {
     const perRegion = new Map<string, number>();
     for (const d of staples) perRegion.set(quadrantIdFor(d.x, d.y), (perRegion.get(quadrantIdFor(d.x, d.y)) ?? 0) + 1);
     for (const region of ['surf', 'eddy', 'salt-line', 'deep']) expect(perRegion.get(region) ?? 0).toBeGreaterThanOrEqual(8);
-    expect(new Set(staples.map((d) => d.type))).toEqual(new Set(['Cocktail', 'Wine', 'Beer', 'Spirit']));
+    expect(new Set(staples.map((d) => d.type))).toEqual(new Set(DRINK_TYPES));
     const points = staples.map((d) => `${d.x},${d.y}`);
     expect(new Set(points).size).toBe(points.length);
   });

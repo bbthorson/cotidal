@@ -1,5 +1,5 @@
 /**
- * Where a wine or beer sits on the map, from three things said about its
+ * Where a wine, beer, cider or seltzer sits on the map, from three things said about its
  * style rather than two numbers picked by eye.
  *
  * The first 94 drinks were placed by hand. Placing more the same way does not

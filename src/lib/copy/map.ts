@@ -360,10 +360,10 @@ export const regionPage = {
     `Your coordinate lands in ${name} when your answers lean ${axisWords(axis).toLowerCase()}. That is all it is: a position, worked out from the options you picked. The menu starts from that point, so the closer you sit to the drinks below, the sooner it reaches for them. Log what you drink and the menu learns from your ratings, here and in any other part of the map you like.`,
   /** Under the list: how a drink came to be in it. */
   placedNote:
-    'A drink is here because the chart places it here. Cocktails and spirits are placed by hand; wines and beers are placed from their style profile, never from a recipe’s proportions.',
+    'A drink is here because the chart places it here. Cocktails and spirits are placed by hand; wines, beers, ciders and seltzers are placed from their style profile, never from a recipe’s proportions.',
   sharedLabel: 'What they share',
   sharedNote: (total: number) =>
-    `Counted from the ingredients of the ${total} drinks written up here; an ingredient given as alternatives counts toward each. Wines, beers and spirits served alone list what they are made from, and share nothing on this list.`,
+    `Counted from the ingredients of the ${total} drinks written up here; an ingredient given as alternatives counts toward each. Wines, beers, ciders and spirits served alone list what they are made from, and share nothing on this list.`,
   sharedCount: (count: number, total: number) => `${count} of ${total}`,
 } as const;
 
@@ -476,6 +476,8 @@ export const overlays = {
     Cocktail: 'Cocktails',
     Wine: 'Wine',
     Beer: 'Beer',
+    Cider: 'Cider',
+    Seltzer: 'Seltzers',
     Spirit: 'Spirits',
   } as const,
   typeLabel: 'Filter by drink type',

@@ -106,8 +106,8 @@ unmatched drink is kept and moves nothing but its deviations.
 (`app.cotidal.defs#drinkSlug`) and read it back through `drinkOf` (slug, then
 name). A slug never changes once a record points at it.
 
-**Placement:** the first 94 drinks were placed by hand. A wine or beer added
-since is placed from its style `profile` (body 1–5, residual sugar g/L,
+**Placement:** the first 94 drinks were placed by hand. A wine, beer, cider or
+seltzer added since is placed from its style `profile` (body 1–5, residual sugar g/L,
 structure 0–4) by `placeStyle`, fit to the hand-placed ones (`CALIBRATION`,
 2.9 points RMS). Its `x`/`y` are computed, never typed
 (`tests/unit/placement.test.ts`). Outside sources: `docs/drink-sources.md`.

@@ -42,6 +42,8 @@ const DRINK_TYPE_MAP: Record<string, DrinkTypeParam> = {
   cocktail: 'Cocktail',
   wine: 'Wine',
   beer: 'Beer',
+  cider: 'Cider',
+  seltzer: 'Seltzer',
   spirit: 'Spirit',
 };
 

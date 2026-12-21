@@ -87,10 +87,16 @@ export interface TerrainPour {
   rating: { hedonic: number };
 }
 
-/** Which kind a drink is, for how far a rating of it carries: cocktails and spirits are one. */
-export type Kind = 'spirits' | 'wine' | 'beer';
-export const kindOf = (d: Pick<Drink, 'type'>): Kind => (d.type === 'Wine' ? 'wine' : d.type === 'Beer' ? 'beer' : 'spirits');
-const KINDS: readonly Kind[] = ['spirits', 'wine', 'beer'];
+/**
+ * Which kind a drink is, for how far a rating of it carries: cocktails and
+ * spirits are one, and seltzer with them: a can of it is drunk as a highball
+ * is. Cider is its own: people take to it or not as a kind, apart from wine
+ * and beer, whatever its corner of the map.
+ */
+export type Kind = 'spirits' | 'wine' | 'beer' | 'cider';
+const KIND_OF: Record<Drink['type'], Kind> = { Cocktail: 'spirits', Spirit: 'spirits', Wine: 'wine', Beer: 'beer', Cider: 'cider', Seltzer: 'spirits' };
+export const kindOf = (d: Pick<Drink, 'type'>): Kind => KIND_OF[d.type];
+const KINDS: readonly Kind[] = ['spirits', 'wine', 'beer', 'cider'];
 
 /** A rated pour placed on the map. */
 interface Observation {

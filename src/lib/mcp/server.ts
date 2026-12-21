@@ -5,6 +5,7 @@ import { mcp, quadrants } from '../copy';
 import { CATA, DEVIATIONS } from '../atproto/vocab';
 import { DRAFT_LIMITS } from '../pours/pour-draft';
 import { regionPath } from '../map/coordinates';
+import { DRINK_TYPES } from '../drinks/data';
 import {
   comparePalates,
   draftPour,
@@ -30,7 +31,6 @@ import {
  * request's context.
  */
 
-const DRINK_TYPES = ['Cocktail', 'Wine', 'Beer', 'Spirit'] as const;
 
 /** A string from a stranger: bounded before it reaches a lookup. */
 const handle = (description: string) => z.string().trim().min(1).max(256).describe(description);
