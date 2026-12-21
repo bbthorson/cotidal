@@ -48,7 +48,7 @@ export function ScreenHeader({
     <div className="pb-5">
       {eyebrow && <p className="label-caps">{eyebrow}</p>}
       <div className={cn('flex flex-wrap items-baseline justify-between gap-x-4 gap-y-3', eyebrow && 'mt-2')}>
-        <h1 className="break-words font-serif text-title font-bold text-foreground">{title}</h1>
+        <h1 className="wrap-break-word font-serif text-title font-bold text-foreground">{title}</h1>
         {action}
       </div>
       {gloss && <p className="mt-2 font-serif text-ui italic leading-relaxed text-muted-foreground">{gloss}</p>}

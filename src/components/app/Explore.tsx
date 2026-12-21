@@ -196,21 +196,7 @@ function ExploreContent({
           regionOpen={e.region}
           onClose={e.closeDrink}
           onChooseDrink={e.chooseDrink}
-          onRate={(drinkName) =>
-            e.rate.open(
-              e.barName
-                ? {
-                    drink: drinkName,
-                    draft: {
-                      drink: drinkName,
-                      bar: e.barName,
-                      ...(e.venue?.at ? { at: e.venue.at } : {}),
-                      ...(e.venue?.account && e.venue.name === e.barName ? { account: e.venue.account } : {}),
-                    },
-                  }
-                : { drink: drinkName }
-            )
-          }
+          onRate={e.rateDrink}
           onPick={e.pick}
           onQuiz={quiz.openQuiz}
         />

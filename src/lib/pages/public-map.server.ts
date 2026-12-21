@@ -4,7 +4,7 @@ import { readPublicPalate, type PublicPalateResult } from '../atproto/public-rea
 import { getLatestElicitation, getPours } from '../atproto/publish';
 import { publicMapLinks, publicMapPath } from '../atproto/paths';
 import { oauthSession } from '../atproto/session';
-import { readFollowedPalates, type FollowedOverlap } from '../atproto/follows-overlap';
+import { readFollowedHandles, readFollowedPalates, type FollowedHandle, type FollowedOverlap } from '../atproto/follows-overlap';
 import type { MapPoint } from '../palate/overlap';
 import { compareWith } from '../palate/compare';
 import { leanings, sampleTerrain } from '../palate/terrain';
@@ -16,6 +16,9 @@ import { titleOf } from '../drinks/register';
 import { readMapView } from '../map/map-url';
 import { comparedDrinks } from '../map/drawn';
 import { rankForTable } from '../palate/overlays';
+
+/** How long the page waits for your follow list before drawing the compare field without suggestions. */
+const FOLLOWED_HANDLES_MS = 1500;
 
 /**
  * Server-side loader for `/p/[actor]` (and `/?palate=...` rewrites).
@@ -55,7 +58,8 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
   const subjectWhose = isSelf ? compareCopy.yours : compareCopy.theirs(subjectWho);
 
   const terrain = groundOf(result);
-  const [follows, selfPours, selfQuiz] =
+  // The people you follow are suggested in the compare field as you type (no script: a `<datalist>`), read alongside the rest.
+  const [follows, selfPours, selfQuiz, followedHandles] =
     isSelf && session && subject && terrain
       ? await Promise.all([
           url.searchParams.get('findFollows') === '1'
@@ -63,8 +67,14 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
             : Promise.resolve([] as FollowedOverlap[]),
           getPours(session, 50).catch(() => []),
           getLatestElicitation(session).catch(() => null),
+          readFollowedHandles(session.did, { timeoutMs: FOLLOWED_HANDLES_MS }),
         ])
-      : [[], [], null] as [FollowedOverlap[], Awaited<ReturnType<typeof getPours>>, Awaited<ReturnType<typeof getLatestElicitation>>];
+      : ([[], [], null, []] as [
+          FollowedOverlap[],
+          Awaited<ReturnType<typeof getPours>>,
+          Awaited<ReturnType<typeof getLatestElicitation>>,
+          FollowedHandle[],
+        ]);
   const register = subject ? await loadRegister() : {};
 
   const taste = result.status === 'ok' ? (result.taste ?? null) : null;
@@ -160,6 +170,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     otherWho,
     subjectWhose,
     follows,
+    followedHandles,
     lookedForFollows: isSelf && url.searchParams.get('findFollows') === '1',
     register,
     selfPours,

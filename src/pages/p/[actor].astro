@@ -40,6 +40,7 @@ const {
   otherWho,
   subjectWhose,
   follows,
+  followedHandles,
   lookedForFollows,
   register,
   selfPours,
@@ -174,7 +175,7 @@ const ctaClass = 'btn btn-primary w-full';
       />
 
       {comparison && (
-        <section class="space-y-4" data-testid="overlap">
+        <section data-testid="overlap">
           <p class="text-meta text-muted-foreground">{publicMap.compareKey(otherWho, otherIsYou)}</p>
           <Comparison
             comparison={comparison}
@@ -249,7 +250,8 @@ const ctaClass = 'btn btn-primary w-full';
                 required
                 placeholder={publicMap.comparePlaceholder}
                 aria-label={publicMap.compareLabel}
-                autocomplete="off"
+                list={followedHandles.length > 0 ? 'compare-follows' : undefined}
+                autocomplete={followedHandles.length > 0 ? undefined : 'off'}
                 autocapitalize="none"
                 autocorrect="off"
                 spellcheck="false"
@@ -258,6 +260,11 @@ const ctaClass = 'btn btn-primary w-full';
               />
               <button type="submit" class="btn btn-outline shrink-0 px-4">{publicMap.compareSubmit}</button>
             </div>
+            {followedHandles.length > 0 && (
+              <datalist id="compare-follows" data-testid="compare-follows">
+                {followedHandles.map((f) => <option value={f.handle} label={f.displayName ?? undefined} />)}
+              </datalist>
+            )}
           </form>
         </section>
       )}

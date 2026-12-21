@@ -461,6 +461,7 @@ export const overlays = {
   addAnother: 'Add to table',
   handleLabel: 'Bluesky handle',
   handlePlaceholder: 'friend.bsky.social',
+  suggestionsLabel: 'Matching accounts',
   add: 'Add',
   adding: 'Loading…',
   cancel: 'Cancel',

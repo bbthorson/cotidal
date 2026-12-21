@@ -82,6 +82,7 @@ export const pour = {
   deviceAudience: 'This pour stays on this device while you’re signed out.',
   accountAudience: 'This pour is a public record in your account. It won’t post to your feed.',
   feedAudience: 'This pour is a public record and will also be posted to your Bluesky feed.',
+  feedAndPublicFeedAudience: 'This pour is a public record, will also be posted to your Bluesky feed, and Cotidal can feature the rating.',
   barAudience: (bar: string) => `This pour goes to ${bar} only, not to your public log or feed. It can still change your taste map.`,
   /** Index 0 is 1 on the scale. */
   hedonic: [
@@ -182,7 +183,12 @@ export const pour = {
     'briny-mineral': 'Briny mineral',
     'rich-velvet-body': 'Rich velvet body',
   },
-  crosspost: 'Also post it to your Bluesky feed',
+  reachLabel: 'Who sees it',
+  reach: {
+    account: 'Your public log',
+    feed: 'Also your Bluesky feed',
+  },
+  reachBar: (bar: string) => `${bar} only`,
   publicFeedChoice: 'Show this rating in Cotidal’s public drink feed',
   publicFeedAudience: 'Cotidal can show your handle, rating and the day on the drink page and, if it matches, the participating bar’s page. Your notes and precise location won’t appear in those feeds.',
   publicFeedRepo: 'This pour is saved as a public record in your account. Cotidal can feature the rating; this does not post to Bluesky.',
@@ -191,8 +197,6 @@ export const pour = {
   publicFeedSaved: 'Rating saved with Cotidal feed sharing on.',
   publicFeedLink: 'See recent public pours',
   /** Offered only at a bar that has opened its space (docs/data-model.md, Bars as spaces). */
-  shareWithBar: (bar: string) => `Share with ${bar} only`,
-  shareWithBarNote: 'Not in your public pours and not posted anywhere. It still moves your map.',
   submit: 'Log it',
   submitting: 'Saving…',
   crosspostFailed: 'Your rating saved, but it did not post to Bluesky.',

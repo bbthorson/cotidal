@@ -79,7 +79,7 @@ export function Moved({
         <span className="label-caps text-reveal-muted">
           {moved.eyebrow} · {displayName(drink?.name ?? drinkName)} · {scoreLabel}
         </span>
-        <h1 ref={heading} tabIndex={-1} className="font-serif text-hero font-normal italic outline-none">
+        <h1 ref={heading} tabIndex={-1} className="font-serif text-hero font-normal italic outline-hidden">
           {stayed ? moved.unlistedTitle : held ? moved.heldTitle : moved.title(distance)}
         </h1>
         <p className="mt-1 font-serif text-prose">

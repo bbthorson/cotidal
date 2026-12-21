@@ -1,13 +1,12 @@
 import { useId, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { MenuItem, RankedDrink } from '@/lib/drinks/menu-rank';
-import type { RisenDrink } from '@/lib/drinks/open-bar';
+import type { RisenDrink, Venue } from '@/lib/drinks/open-bar';
 import { chart, compass, explore, menu, overlays as overlayCopy, venuePage } from '@/lib/copy';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DrinkType, TableMember } from '@/lib/palate/overlays';
 import { appendBarLine, appendBarLines, buildBarView } from '@/lib/views/bar-view';
-import type { Venue } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { questionsHref } from '@/lib/site-nav';

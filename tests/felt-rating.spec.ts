@@ -42,11 +42,16 @@ test('Rating: member sees the audience before saving and keeps a felt answer on 
   await page.goto('/?draft=1&drink=Negroni&at=home');
   const form = page.getByRole('region',{name:ratePage.title});
   await expect(form.getByText(pour.accountAudience)).toBeVisible();
-  const feed = form.getByRole('checkbox',{name:pour.crosspost});
-  await expect(feed).not.toBeChecked();
-  await feed.check();
+  // One choice of who sees it: your public log unless you choose your feed too.
+  const reach = form.getByRole('radiogroup',{name:pour.reachLabel});
+  const log = reach.getByRole('radio',{name:pour.reach.account});
+  const feed = reach.getByRole('radio',{name:pour.reach.feed});
+  await expect(log).toHaveAttribute('aria-checked','true');
+  await feed.click();
+  await expect(feed).toHaveAttribute('aria-checked','true');
+  await expect(log).toHaveAttribute('aria-checked','false');
   await expect(form.getByText(pour.feedAudience)).toBeVisible();
-  await feed.uncheck();
+  await log.click();
   await form.getByRole('radio',{name:/^7:/}).click();
   const dry = form.getByRole('button',{name:pour.mouthDrynessChoices[0]});
   await dry.click();

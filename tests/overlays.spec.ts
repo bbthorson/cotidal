@@ -151,3 +151,54 @@ test('Overlays: Where and With chips cross on an open bar, and rated drinks show
   await expect(page.getByTestId('companion-chip-surf.test')).toBeVisible();
   await expect(page.getByText(copy.groupMenuNote(2))).toBeVisible();
 });
+
+test('Overlays: a handle suggests matching accounts as it is typed, and choosing one compares with it', async ({ page }) => {
+  // Bluesky's typeahead, as sign-in uses it: answered here so nothing leaves the test.
+  const searched: string[] = [];
+  await page.route('https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead*', (route) => {
+    searched.push(new URL(route.request().url()).searchParams.get('q') ?? '');
+    return route.fulfill({
+      json: {
+        actors: [
+          { did: 'did:plc:surfsurfsurfsurfsurfsurf', handle: 'surf.test', displayName: 'Surf' },
+          { did: 'did:plc:deepdeepdeepdeepdeepdeep', handle: 'deep.test', displayName: 'Deep' },
+        ],
+      },
+    });
+  });
+  await page.addInitScript(seedOnce, profile);
+  await page.goto(appPath);
+
+  await page.getByTestId('overlay-with-btn').click();
+  const field = page.getByRole('combobox', { name: copy.handleLabel });
+  await field.pressSequentially('su');
+  const list = page.getByRole('listbox', { name: copy.suggestionsLabel });
+  await expect(list.getByRole('option')).toHaveCount(2);
+  await expect(field).toHaveAttribute('aria-expanded', 'true');
+
+  // The keys move through the list and Enter takes the one marked.
+  await field.press('ArrowDown');
+  await expect(list.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+  await field.press('Enter');
+
+  await expect(page.getByTestId('companion-chip-surf.test')).toBeVisible();
+  await expect(page).toHaveURL(/with=surf\.test/);
+  await expect(list).toBeHidden();
+  expect(searched).toContain('su');
+});
+
+test('Overlays: Escape closes the suggestions and leaves the handle as typed', async ({ page }) => {
+  await page.route('https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead*', (route) =>
+    route.fulfill({ json: { actors: [{ did: 'did:plc:deepdeepdeepdeepdeepdeep', handle: 'deep.test' }] } })
+  );
+  await page.addInitScript(seedOnce, profile);
+  await page.goto(appPath);
+
+  await page.getByTestId('overlay-with-btn').click();
+  const field = page.getByRole('combobox', { name: copy.handleLabel });
+  await field.pressSequentially('de');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await field.press('Escape');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(field).toHaveValue('de');
+});

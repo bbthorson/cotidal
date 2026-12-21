@@ -73,8 +73,10 @@ test('Questionnaire: the questions run in the card over the map, and the shoal o
   };
   const before = await area();
   for (let i = 0; i < 3; i++) {
-    await page.getByRole('group', { name: a11y.answerOptions }).getByRole('button').first().click();
-    await page.waitForTimeout(700);
+    const plates = page.getByRole('group', { name: a11y.answerOptions });
+    await plates.getByRole('button').first().click();
+    // The chosen plate stays pressed until the next question replaces it.
+    await expect(plates.getByRole('button', { pressed: true })).toHaveCount(0);
   }
   await expect.poll(area).toBeLessThan(before);
 });
@@ -140,7 +142,7 @@ test('Questionnaire: on an iPhone, a question and every one of its plates fit on
       expect(last.y + last.height, `${viewport.width}×${viewport.height}, question ${i + 1}`).toBeLessThanOrEqual(viewport.height);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       await plates.getByRole('button').first().click();
-      await page.waitForTimeout(700);
+      await expect(plates.getByRole('button', { pressed: true })).toHaveCount(0);
     }
     await page.context().close();
   }

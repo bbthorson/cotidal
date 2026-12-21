@@ -5,7 +5,7 @@ import { extendTailwindMerge } from "tailwind-merge"
  * tailwind-merge knows Tailwind's own scale, not ours. Untold, it reads
  * `text-prose` or `text-title` as a colour and drops it when a colour class
  * follows (`text-title … text-foreground`), so a drink name rendered at body
- * size. These are the `fontSize` keys in tailwind.config.ts
+ * size. These are the `--text-*` sizes in the `@theme` of globals.css
  * (tests/unit/class-merge.test.ts holds the two lists equal).
  */
 export const FONT_SIZES = [

@@ -1,3 +1,4 @@
+import { isValidHandle } from '@atproto/syntax';
 import { readPublicPalate, type PublicPalateResult, type ReadOptions } from './public-read';
 import { publicMapPath } from './paths';
 import { compareTerrains, type TerrainSide } from '../palate/overlap';
@@ -18,6 +19,8 @@ import { taste as tasteCopy } from '../copy';
 const PUBLIC_BSKY_API = 'https://public.api.bsky.app';
 const TIMEOUT_MS = 4000;
 const MAX_FOLLOWS = 30;
+/** The most a handle field suggests: one page of `getFollows`. */
+const MAX_SUGGESTED = 100;
 const CONCURRENCY = 6;
 
 export interface FollowedOverlap {
@@ -40,18 +43,18 @@ interface BskyFollow {
   displayName?: string;
 }
 
-async function fetchFollows(did: string, fetchImpl: typeof fetch): Promise<BskyFollow[]> {
+async function fetchFollows(did: string, fetchImpl: typeof fetch, limit = MAX_FOLLOWS, timeoutMs = TIMEOUT_MS): Promise<BskyFollow[]> {
   const url = new URL('/xrpc/app.bsky.graph.getFollows', PUBLIC_BSKY_API);
   url.searchParams.set('actor', did);
-  url.searchParams.set('limit', String(MAX_FOLLOWS));
+  url.searchParams.set('limit', String(limit));
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchImpl(url.toString(), { signal: controller.signal });
     if (!res.ok) return [];
     const data = (await res.json()) as { follows?: BskyFollow[] };
-    return Array.isArray(data.follows) ? data.follows.slice(0, MAX_FOLLOWS) : [];
+    return Array.isArray(data.follows) ? data.follows.slice(0, limit) : [];
   } catch {
     return [];
   } finally {
@@ -119,4 +122,29 @@ export async function readFollowedPalates(
   }
 
   return out.sort((a, b) => b.inCommon - a.inCommon || (a.handle ?? a.did).localeCompare(b.handle ?? b.did));
+}
+
+export interface FollowedHandle {
+  handle: string;
+  displayName: string | null;
+}
+
+/**
+ * The handles `did` follows, for a field that names someone to compare with
+ * to suggest as it is typed (a `<datalist>`, so the page needs no script).
+ * Only the follow list is read, not anyone's palate: suggesting someone
+ * claims nothing about them. A handle that does not check, or no longer
+ * resolves (`handle.invalid`), is left out. Never throws; slow is empty.
+ */
+export async function readFollowedHandles(did: string, options: { fetch?: typeof fetch; timeoutMs?: number } = {}): Promise<FollowedHandle[]> {
+  const follows = await fetchFollows(did, options.fetch ?? fetch, MAX_SUGGESTED, options.timeoutMs);
+  const seen = new Set<string>();
+  const out: FollowedHandle[] = [];
+  for (const f of follows) {
+    const handle = f.handle?.trim().toLowerCase();
+    if (!handle || handle === 'handle.invalid' || !isValidHandle(handle) || f.did === did || seen.has(handle)) continue;
+    seen.add(handle);
+    out.push({ handle, displayName: f.displayName?.trim() || null });
+  }
+  return out;
 }

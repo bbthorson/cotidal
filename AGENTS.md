@@ -42,6 +42,8 @@ the server with no directive, so there is one copy of the map.
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
+  `useExplore` puts the map screen together from `useTaste`, `useSearch` and
+  `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
   Rules are plain functions in `src/lib/<domain>/`, tested in `tests/unit/`.
   ESLint enforces the boundaries: `src/lib/` imports nothing from `hooks/` or
   `components/`, `src/lib/views/` stays pure (no React, no `device-store`, no
@@ -64,16 +66,16 @@ first, silently.
 | Layer | Truth | Drift is caught by |
 |---|---|---|
 | Records | `src/lib/atproto/lexicons/*.json` | `npm run lexicons` |
-| Styling | `globals.css` tokens + `tailwind.config.ts` | `npm run lint`: arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes are errors in `pages/`, `layouts/`, `components/` |
+| Styling | `globals.css`: the tokens and their `@theme` | `npm run lint`: in classes (ESLint), arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes; in CSS (Stylelint), raw colours, sizes and faces off the scale, and widths for breakpoints |
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
-| What the device keeps | `src/lib/device-store.ts` | convention: nothing else touches `localStorage` or the presence cookie (`device-presence.ts`: `1` or absent, never the coordinate) |
+| What the device keeps | `src/lib/device-store.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never the coordinate) |
 | Icons and share cards | `src/lib/mark.ts`, `src/pages/share/[card].astro`; `npm run images` writes `public/` | `tests/unit/mark.test.ts`, `tests/unit/share.test.ts` |
 
 Add a field to a lexicon before using it, a token before styling with it,
 and a string to `copy/` before rendering it. A new font size goes in
-`tailwind.config.ts` **and** `FONT_SIZES` in `src/lib/utils.ts`.
+the `@theme` in `globals.css` **and** `FONT_SIZES` in `src/lib/utils.ts`.
 
 ## Key modules
 
@@ -278,14 +280,18 @@ its DID).
   server, no browser); pages and routes are Playwright in `tests/*.spec.ts`
   against the preview build. Run the suite as CI does: `npm test`. Against
   `npm run dev`, about a third fails (React 19's dev build on workerd).
+- What the screens look like is `tests/visual/` (`npm run test:visual`, needs
+  Docker): screenshots compared pixel for pixel in Playwright's pinned
+  image. A change you meant updates them (`-- --update-snapshots`); review
+  the images in the same commit (`docs/operations.md`, Screenshots).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
   model boundaries: the suite passes with no API key.
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`
-  support below 6.1), Tailwind 4 (replaces the config the lint rules read),
-  and Vite+ (replaces `vite` under Astro; Oxlint skips `.astro` templates).
+  support below 6.1) and Vite+ (replaces `vite` under Astro; Oxlint skips
+  `.astro` templates).
 - `npm` is the package manager; `packageManager` pins the npm Workers Builds
   uses.
 - In Claude Code on the web, `.claude/hooks/session-start.sh` installs

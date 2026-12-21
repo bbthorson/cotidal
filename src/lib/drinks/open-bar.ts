@@ -1,3 +1,8 @@
+import type { DrinkPick, OpenBar } from '../device-store';
+import type { Register } from './register';
+import { addMenuLines, capturedMenuLines, type MenuItem } from './menu-rank';
+import type { BarAccount, PourDraft, RateRequest } from '../pours/pour-draft';
+
 /** An open bar stays active on the device for a few hours unless explicitly left. */
 export const OPEN_BAR_TTL_HOURS = 4;
 const HOUR_MS = 60 * 60 * 1000;
@@ -46,4 +51,98 @@ export function risenDrink(
     }
   }
   return best;
+}
+
+/** A bar open on the map. No name means no bar named: a menu in hand, at home. `at` is where the bar is. */
+export interface Venue {
+  name: string | null;
+  at?: { lat: number; lon: number };
+  /** OpenStreetMap element id (`node/123` or `way/456`) when opened from nearby bars. */
+  osmId?: string;
+  /** Preloaded menu lines (from `/v/<handle>`). */
+  initialLines?: string[];
+  /** The bar's account, when opened from its page (`/v/<handle>`). */
+  account?: BarAccount;
+}
+
+/** The menu a list of typed or saved lines makes, each line matched to a drink (`addMenuLines`). */
+export function menuItemsFrom(lines: readonly string[], register: Register): MenuItem[] {
+  return lines.length > 0 ? addMenuLines([], lines.join('\n'), register) : [];
+}
+
+/** The bar's name as a pour would carry it: the venue's own, or the one typed for a menu in hand; null with none. */
+export function barNameOf(venue: Venue | null, typedBar: string): string | null {
+  return venue ? (venue.name ?? typedBar).trim() || null : null;
+}
+
+/** Bar names compare by their words, not their case or spacing. */
+const foldBar = (name: string | null | undefined) => (name ?? '').trim().toLowerCase();
+
+/**
+ * Where a bar's menu is, for a pour logged there: the bar open now (`'open'`),
+ * the one saved on the device a few hours ago (`'saved'`), or neither.
+ */
+export function barMenuSource(
+  target: string,
+  open: { venue: Venue | null; barName: string | null },
+  saved: OpenBar | null,
+  now = Date.now()
+): 'open' | 'saved' | null {
+  const folded = foldBar(target);
+  if (!folded) return null;
+  if (open.venue && foldBar(open.barName) === folded) return 'open';
+  if (saved && isOpenBarFresh(saved.openedAt, now) && foldBar(saved.name) === folded) return 'saved';
+  return null;
+}
+
+/** A saved bar opened again: where it is and whose it is, and its menu's lines when asked for. */
+export function venueFromSaved(saved: OpenBar, withLines = false): Venue {
+  return {
+    name: saved.name,
+    ...(saved.at ? { at: saved.at } : {}),
+    ...(saved.osmId ? { osmId: saved.osmId } : {}),
+    ...(saved.account ? { account: saved.account } : {}),
+    ...(withLines && saved.lines.length > 0 ? { initialLines: saved.lines } : {}),
+  };
+}
+
+/** What to keep on the device for the open bar, or null when there is nothing to keep (no name, no menu). */
+export function openBarRecord(venue: Venue, barName: string | null, items: readonly MenuItem[], now = new Date()): OpenBar | null {
+  const lines = capturedMenuLines(items);
+  if (!barName && lines.length === 0) return null;
+  return {
+    name: barName,
+    ...(venue.at ? { at: venue.at } : {}),
+    ...(venue.osmId ? { osmId: venue.osmId } : {}),
+    ...(venue.account ? { account: venue.account } : {}),
+    lines,
+    openedAt: now.toISOString(),
+  };
+}
+
+/**
+ * The bar a pour or a pick is at: its name, and where it is and whose it is
+ * only when the name is the venue's own (a name typed for a menu in hand
+ * names no place and no account). With a venue but no name, at home.
+ */
+function barOf(venue: Venue | null, barName: string | null): Pick<PourDraft, 'bar' | 'atHome' | 'at' | 'account'> {
+  if (!barName) return venue ? { atHome: true } : {};
+  const own = barName === venue?.name;
+  return {
+    bar: barName,
+    ...(own && venue?.at ? { at: venue.at } : {}),
+    ...(own && venue?.account ? { account: venue.account } : {}),
+  };
+}
+
+/** A drink kept to be rated later, at the bar that is open or with none. */
+export function pickFor(drink: string, venue: Venue | null, barName: string | null, now = new Date()): DrinkPick {
+  return { drink, ...barOf(venue, barName), pickedAt: now.toISOString() };
+}
+
+/** What Rate this opens: the drink, and at a named bar a draft that carries the bar. */
+export function rateRequestFor(drink: string, venue: Venue | null, barName: string | null): RateRequest {
+  if (!barName) return { drink };
+  const { atHome: _home, ...bar } = barOf(venue, barName);
+  return { drink, draft: { drink, ...bar } };
 }

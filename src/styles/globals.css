@@ -1,10 +1,184 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Class names are read from these folders only: the lint rules on tokens
+   (eslint.config.mjs) cover the same three, and nothing else draws. */
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+@source '../pages';
+@source '../components';
+@source '../layouts';
+
+@custom-variant data-open (&[data-state="open"]);
+
+/* The tokens as Tailwind utilities: every value a class may name. A colour
+   here points at its token in the base layer below; a size or a spacing is
+   named here once rather than approximated on each screen. Tailwind 4 already
+   reads any multiple of its spacing step (`h-0.75` is 3px, `min-h-13` 52px),
+   any border width (`border-t-3`) and any ratio (`aspect-2/1`). */
+@theme {
+  /* The brand's tracking, decided once. Tailwind's own `wider` / `widest`
+     are not used (eslint.config.mjs). */
+  --tracking-wordmark: 0.15em;
+  --tracking-label: 0.2em;
+
+  --spacing-safe-b: max(env(safe-area-inset-bottom, 0px), 1rem);
+  /* The phone's bottom tab bar: its 56px row plus `safe-b` beneath it.
+     Whatever sits above the bar (the drink card) or must clear it (the page's foot) uses this. */
+  --spacing-tabbar: calc(3.5rem + max(env(safe-area-inset-bottom, 0px), 1rem));
+  /* Room left under a page for the card pinned over its foot */
+  --spacing-card-clearance: 20rem;
+  /* The app bar at the top of every page (AppBar.astro): what sticks under it
+     sticks this far down. */
+  --spacing-app-bar: 3rem;
+  /* From `lg`, the card is a panel this wide, this far in from the window. */
+  --spacing-card-panel: 24rem;
+  --spacing-card-inset: 1rem;
+
+  /* The pinned drink card scrolls past this */
+  --max-height-card: 24rem;
+  /* A sheet centred on a wide screen keeps 2rem of ground above and below,
+     so its offset shadow shows rather than running off the window. */
+  --max-height-sheet: calc(100dvh - 4rem);
+
+  /* The map's card on a phone, pulled up over the map and let down again. */
+  --transition-property-height: height;
+
+  /* The specimen-book type scale (docs/design-system.md), named for the
+     role. A new size also goes in FONT_SIZES (src/lib/utils.ts). */
+
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.5;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.55;
+  --text-field: 1rem;
+  --text-field--line-height: 1.5;
+  --text-prose: 1.0625rem;
+  --text-prose--line-height: 1.6;
+  --text-plate: 1.1875rem;
+  --text-plate--line-height: 1.3;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.3;
+  --text-subtitle: 1.5rem;
+  --text-subtitle--line-height: 1.2;
+  --text-title: 1.875rem;
+  --text-title--line-height: 1.15;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.05;
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 1.05;
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 1.05;
+  --text-hero-lg: 3.75rem;
+  --text-hero-lg--line-height: 1.05;
+  /* Not `reveal`: that is a colour, and `text-reveal` would mean both. */
+  --text-region: 3.5rem;
+  --text-region--line-height: 1;
+
+  --font-body: var(--font-pt-sans), sans-serif;
+  --font-serif: var(--font-playfair), serif;
+  --font-condensed: var(--font-barlow), sans-serif;
+  --font-code: monospace;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-destructive: hsl(var(--destructive));
+
+  --color-reveal: hsl(var(--reveal));
+  --color-reveal-foreground: hsl(var(--reveal-foreground));
+  --color-reveal-muted: hsl(var(--reveal-muted));
+  --color-reveal-mark: hsl(var(--reveal-mark));
+  --color-reveal-trace: hsl(var(--reveal-trace));
+  --color-reveal-rule: hsl(var(--reveal-rule));
+  --color-reveal-hairline: hsl(var(--reveal-hairline));
+  --color-reveal-dim: hsl(var(--reveal-dim));
+  --color-reveal-shoal: hsl(var(--reveal-shoal));
+
+  --color-scrim: hsl(var(--scrim));
+  --color-shoal: hsl(var(--shoal));
+
+  --color-chart-axis: hsl(var(--chart-axis));
+  --color-chart-ring: hsl(var(--chart-ring));
+  --color-chart-cross: hsl(var(--chart-cross));
+
+  --color-border: hsl(var(--border));
+  --color-ring: hsl(var(--ring));
+
+  /* Square corners (docs/design-system.md, Corners): printed matter. Every
+     named radius is 0 except `sm`, 2px and kept for inputs; `full` stays for
+     the dots on the map. */
+  --radius: 0;
+  --radius-sm: 2px;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+
+  /* Shadows for a paper ground: a letterpress offset in terracotta, and a
+     sheet lifted a millimetre off the stock. */
+  --shadow-mcm: 4px 4px 0 0 hsl(var(--primary));
+  --shadow-bar:
+    0 1px 2px 0 hsl(var(--shade) / 0.06),
+    0 8px 24px -12px hsl(var(--shade-deep) / 0.18);
+
+  /* The one thing that moves on the reveal, the dot landing; and the point
+     settling on the big map when the questions finish, in place. */
+  --animate-land: land 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+  --animate-settle: settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 50%) scale(2.4);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 50%) scale(1);
+    }
+  }
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+/* Focus variants; the ring itself is the base rule further down. Cells
+   inside a frame — segmented controls, tabs, list rows — draw it inside,
+   where an outer ring would be clipped or cross a neighbour. Utilities, not
+   components, because `.tab`, `.segment` and `.btn-reveal` apply them. */
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+/* On the reveal ground the ring is the lifted terracotta of your dot. */
+@utility focus-ring-reveal {
+  &:focus-visible {
+    outline-color: hsl(var(--reveal-mark));
+  }
+}
 
 @layer base {
   :root {
-    /* Font stacks — these back the `font-*` utilities in tailwind.config.ts.
+    /* Font stacks — these back the `font-*` utilities in the @theme above.
        Without them every font-body / font-serif / font-condensed class
        silently falls through to the browser default. */
     --font-pt-sans: 'PT Sans';
@@ -32,9 +206,6 @@
     --destructive: 0 65% 42%;
     --border: 41 29% 81%;
     --ring: 8 55% 40%;
-    /* Printed matter has square corners. Sheets, plates and buttons are 0;
-       `rounded-sm` (2px) is the one exception, for inputs. */
-    --radius: 0px;
 
     /* The reveal ground (evolution B): forest ink laid as the stock, paper as
        the ink. Used only where the product reveals something — your
@@ -77,23 +248,16 @@
        and on the questions where your answers point so far. Never a fill
        for anything else. On the ink ground the same patch is sage, thinly. */
     --shoal: 156 17% 88%;
+
+    /* The sheet a printer feeds: white, not the screen's paper. Printing the
+       coaster (Settings) lays it on this. */
+    --print-sheet: 0 0% 100%;
     --reveal-shoal: var(--reveal-muted) / 0.12;
 
   }
 }
 
 @layer components {
-  /* Focus variants; the ring itself is the base rule at the end of this file.
-     Cells inside a frame — segmented controls, tabs, list rows — draw it
-     inside, where an outer ring would be clipped or cross a neighbour. */
-  .focus-ring-inset:focus-visible {
-    outline-offset: -2px;
-  }
-  /* On the reveal ground the ring is the lifted terracotta of your dot. */
-  .focus-ring-reveal:focus-visible {
-    outline-color: hsl(var(--reveal-mark));
-  }
-
   /* Buttons. Square, condensed caps, an ink edge. `.btn` is the shape; a
      colour class says what it is. Width and padding stay with the layout. */
   .btn {
@@ -146,7 +310,7 @@
   /* A text field. 16px (`text-field`) so iOS does not zoom when it takes focus.
      A caller that marks an error or a stronger edge overrides the border. */
   .field {
-    @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none;
+    @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-hidden;
   }
 
   /* A segmented control: cells in an ink frame, one pressed. The layout (grid
@@ -186,7 +350,9 @@
   }
 }
 
-@layer utilities {
+/* Also components, not utilities: a utility written beside one of these
+   (`label-caps text-primary`) overrides it, as it does a button. */
+@layer components {
   /* Paper tooth. The same noise as before, read as grain rather than grime. */
   .bar-texture {
     position: relative;
@@ -267,7 +433,7 @@
    the site header and footer step out of the way while they are showing.
    Pure CSS so it holds before hydration: the island server-renders the
    marker, and nothing flashes. Desktop keeps the chrome. */
-@media (max-width: 1023px) {
+@media (width < theme(--breakpoint-lg)) {
   body:has([data-focus-mode]) [data-site-chrome] {
     display: none;
   }
@@ -339,13 +505,25 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
 }
 
 @layer base {
-  * {
+  /* A border with no colour of its own draws the rule token, not the text
+     colour (Tailwind 4's default). */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
     @apply border-border;
+  }
+  /* A button says it can be pressed, as a link does (Tailwind 4's base no
+     longer does). */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
   }
   /* Focus. Anything you can tab to shows the same terracotta ring, set off
      from it by a gap of the ground it sits on. An outline rather than a
      ring-* box-shadow, so it never replaces an element's own shadow. Fields
-     that mark focus with their border opt out with focus:outline-none. */
+     that mark focus with their border opt out with focus:outline-hidden. */
   :focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
@@ -393,14 +571,16 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     aspect-ratio: 1;
   }
 
-
+  /* On a phone the map takes the screen less what the card shows at rest,
+     which depends on what the card holds (`data-rest`, MapScreen.tsx). */
   .map-screen {
+    --card-at-rest: 20rem;
     display: flex;
     flex-direction: column;
   }
   .map-filter-bar {
     position: sticky;
-    top: 3rem;
+    top: var(--spacing-app-bar);
   }
   .map-workspace {
     display: flex;
@@ -408,13 +588,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   }
   .map-workspace > .map-region {
     position: sticky;
-    top: 3rem;
-    height: min(100vw, calc(100svh - 20rem));
+    top: var(--spacing-app-bar);
+    height: min(100vw, calc(100svh - var(--card-at-rest)));
   }
-  @media (max-width: 1023px) {
+  @media (width < theme(--breakpoint-lg)) {
     /* The front door: the card at rest holds the lede and one action, so the map gives way. */
-    .map-screen[data-rest='tall'] .map-workspace > .map-region {
-      height: min(100vw, calc(100svh - 24rem));
+    .map-screen[data-rest='tall'] {
+      --card-at-rest: 24rem;
     }
     /* The menu is a decision first; the chart follows the card on a phone. */
     .map-screen[data-rest='menu'] .map-workspace > .map-card {
@@ -426,17 +606,21 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       height: clamp(14rem, 67vw, 22rem);
     }
     /* The questions: focus mode hides the top bar, so the map docks at top: 0 and gives way for every plate. */
+    .map-screen[data-rest='quiz'] {
+      --card-at-rest: 28.5rem;
+    }
     .map-screen[data-rest='quiz'] .map-workspace > .map-region {
       top: 0;
-      height: min(100vw, calc(100svh - 28.5rem));
     }
   }
   .map-workspace > .map-card {
     position: relative;
-    min-height: calc(100svh - 3rem);
+    min-height: calc(100svh - var(--spacing-app-bar));
   }
 
-  @media (min-width: 1024px) {
+  /* From `lg` the card is a panel down the left, `card-inset` from the
+     window's edges, and the map fills the rest. */
+  @media (width >= theme(--breakpoint-lg)) {
     .map-screen {
       flex: 1 1 0%;
       min-height: 0;
@@ -456,12 +640,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       inset: 0;
       height: auto;
       /* Clear of the panel: its width and the ground either side of it. */
-      padding: 1rem 1rem 1rem 26rem;
+      padding: var(--spacing-card-inset) var(--spacing-card-inset) var(--spacing-card-inset)
+        calc(var(--spacing-card-panel) + 2 * var(--spacing-card-inset));
     }
     .map-workspace > .map-card {
       position: absolute;
-      inset: 1rem auto 1rem 1rem;
-      width: 24rem;
+      inset: var(--spacing-card-inset) auto var(--spacing-card-inset) var(--spacing-card-inset);
+      width: var(--spacing-card-panel);
       min-height: 0;
     }
   }
@@ -589,7 +774,7 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     box-shadow: none;
   }
   body:has([data-settings-sheet]) {
-    background: white;
+    background: hsl(var(--print-sheet));
   }
   body * {
     visibility: hidden;
@@ -618,11 +803,11 @@ body:has(#map-search input:focus) .rate-float {
    Unlayered, so it outranks the name's own size utility. */
 @container (max-width: 300px) {
   .map-region-name {
-    font-size: 0.9375rem;
+    font-size: var(--text-ui);
   }
 }
 @container (max-height: 300px) {
   .map-region-name {
-    font-size: 0.9375rem;
+    font-size: var(--text-ui);
   }
 }

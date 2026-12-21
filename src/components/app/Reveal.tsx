@@ -33,7 +33,7 @@ export function Reveal({ x, y, onContinue, onMenu, resumeMenu, onRetake, saving,
     <div data-focus-mode className="flex flex-col pb-2 pt-6">
       <div className="flex flex-col gap-2.5">
         <span className="label-caps text-reveal-muted">{reveal.eyebrow}</span>
-        <h1 ref={heading} tabIndex={-1} className="font-serif text-region font-normal italic outline-none">
+        <h1 ref={heading} tabIndex={-1} className="font-serif text-region font-normal italic outline-hidden">
           {region.name}.
         </h1>
         <p className="mt-1.5 font-serif text-plate leading-normal">{region.gloss}</p>

@@ -1,4 +1,5 @@
 ---
+import Base from '@/layouts/Base.astro';
 import { coaster } from '@/lib/copy';
 import { buildMosaicPreview } from '@/lib/map/coaster-mosaic';
 
@@ -11,24 +12,16 @@ const { size, marks, inks } = buildMosaicPreview();
 const plate = size + 4;
 const middle = plate / 2;
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>{copy.pageTitle}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{copy.title}</h1>
-      <p>{copy.status}</p>
-      <figure>
-        <svg role="img" aria-labelledby="coaster-title coaster-desc" viewBox={`0 0 ${plate} ${plate}`}>
+<Base title={copy.pageTitle} noindex>
+    <div class="mx-auto max-w-2xl px-4 pb-8 pt-6">
+      <h1 class="font-serif text-title text-foreground">{copy.title}</h1>
+      <p class="mt-2 text-ui text-muted-foreground">{copy.status}</p>
+      <figure class="mt-4">
+        <svg role="img" aria-labelledby="coaster-title coaster-desc" viewBox={`0 0 ${plate} ${plate}`} class="block h-auto w-full">
           <title id="coaster-title">{copy.chartTitle}</title>
           <desc id="coaster-desc">{copy.chartDescription}</desc>
-          <rect x=".045" y=".045" width={plate - .09} height={plate - .09} rx=".8" class="face" />
-          <g class="axis-labels" text-anchor="middle" dominant-baseline="central">
+          <rect x=".045" y=".045" width={plate - .09} height={plate - .09} rx=".8" stroke-width=".09" class="fill-card stroke-muted-foreground" />
+          <g class="fill-muted-foreground font-condensed font-bold" font-size=".87" letter-spacing=".24" text-anchor="middle" dominant-baseline="central">
             <text x={middle} y="1.03">{copy.axis.sweet}</text>
             <text x={middle} y={plate - 1.03}>{copy.axis.savory}</text>
             <text transform={`translate(1.03 ${middle}) rotate(-90)`}>{copy.axis.rich}</text>
@@ -49,20 +42,8 @@ const middle = plate / 2;
                   />)}
           </g>
         </svg>
-        <figcaption>{copy.beforeLaunch}</figcaption>
+        <figcaption class="mt-4 text-ui text-muted-foreground">{copy.beforeLaunch}</figcaption>
       </figure>
-    </main>
-  </body>
-</html>
+    </div>
+</Base>
 
-<style>
-  :global(body) { margin: 0; background: #e6dfd0; color: #25382d; font-family: system-ui, sans-serif; }
-  main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
-  h1 { font-family: Georgia, serif; font-weight: normal; line-height: 1.2; margin: 0; }
-  p, figcaption { line-height: 1.5; font-size: .95rem; }
-  figure { margin: 1rem 0 0; }
-  svg { display: block; width: 100%; height: auto; }
-  .face { fill: #fffaf0; stroke: #8f8a74; stroke-width: .09; }
-  .axis-labels { font-size: .87px; font-weight: 700; letter-spacing: .24px; fill: #556459; }
-  figcaption { margin-top: 1rem; }
-</style>

@@ -1,0 +1,59 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * What the main screens look like, pixel for pixel, on a phone and a desktop
+ * (playwright.visual.config.ts). Behaviour is the other specs' business: these
+ * catch what no assertion names, such as a default ring, radius, shadow or
+ * border changing under a Tailwind upgrade. A difference is either a change
+ * you meant (update the images and review them) or a regression.
+ *
+ * Every state is reached by its address and a seeded device, never by taps,
+ * so a shot does not depend on how a flow gets there.
+ */
+
+const profile = { x: 4, y: -2, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
+
+const seed = (p: typeof profile) => localStorage.setItem('user_profile', JSON.stringify(p));
+
+/** Settled: the island hydrated, the fonts in, nothing still loading. */
+async function settle(page: Page) {
+  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+  await page.evaluate(() => document.fonts.ready);
+}
+
+interface Shot {
+  name: string;
+  path: string;
+  seeded?: boolean;
+  fullPage?: boolean;
+}
+
+const shots: Shot[] = [
+  // Script-free pages
+  { name: 'front-door', path: '/', fullPage: true },
+  { name: 'drink-page', path: '/drinks/negroni', fullPage: true },
+  { name: 'public-map', path: '/?palate=deep.test' },
+  { name: 'compare', path: '/?palate=deep.test&with=surf.test' },
+  { name: 'sign-in', path: '/sign-in', fullPage: true },
+  // The app, as a stranger and with a coordinate on the device
+  { name: 'quiz', path: '/?quiz=1' },
+  { name: 'app-home', path: '/?q=', seeded: true },
+  { name: 'drink-card', path: '/?drink=negroni', seeded: true },
+  { name: 'region', path: '/?region=surf', seeded: true },
+  {
+    name: 'bar-menu',
+    path: '/?menu=1&bar=Attaboy&item=Last%20Word&item=Negroni&item=Daiquiri%20(Classic)&item=House%20Special',
+    seeded: true,
+  },
+  { name: 'rate', path: '/?rate=negroni', seeded: true },
+];
+
+for (const shot of shots) {
+  test(shot.name, async ({ page }) => {
+    if (shot.seeded) await page.addInitScript(seed, profile);
+    await page.goto(shot.path);
+    await settle(page);
+    await expect(page).toHaveScreenshot(`${shot.name}.png`, { fullPage: shot.fullPage ?? false });
+  });
+}

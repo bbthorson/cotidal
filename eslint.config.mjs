@@ -15,8 +15,11 @@ import globals from 'globals';
  * the token rules below are the point of this config.
  */
 
-/** Tailwind arbitrary values: `bg-[#hex]`, `text-[13px]`, `shadow-[0_0_…]`. */
-const ARBITRARY_VALUE = /(^|\s)-?[a-z][a-zA-Z-]*-\[[^\]]+\]/;
+/**
+ * Tailwind arbitrary values: `bg-[#hex]`, `text-[13px]`, `shadow-[0_0_…]`, and
+ * v4's shorthand for a variable, `bg-(--paper)`.
+ */
+const ARBITRARY_VALUE = /(^|[\s:])-?[a-z][a-zA-Z-]*-(\[[^\]]+\]|\([^)]+\))/;
 
 /** A raw colour anywhere in a class string. */
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
@@ -34,10 +37,13 @@ const OPACITY_MODIFIER =
  * Tailwind's own type sizes (`text-sm`, `text-xl`…) and tracking (`tracking-wider`).
  * The system names its sizes by role (`text-meta`, `text-heading`…) and its
  * tracking (`tracking-label`, `tracking-wordmark`): a size is chosen once,
- * in tailwind.config.ts, rather than approximated on each screen.
+ * in the `@theme` of globals.css, rather than approximated on each screen.
  */
 const DEFAULT_SCALE =
   /(^|[\s:])(text-(xs|sm|base|lg|xl|[2-9]xl)|tracking-(wide|wider|widest))(\s|$)/;
+
+const DEVICE_STORE_MESSAGE =
+  'Only src/lib/device-store.ts touches device storage and the presence cookie; call its functions.';
 
 /** A focus ring drawn by hand, which the base `:focus-visible` rule already draws. */
 const HAND_FOCUS = /focus-visible:(ring|outline)/;
@@ -93,11 +99,11 @@ const SCALE_MESSAGE =
   'Use the named type scale, not Tailwind\'s: `text-label`, `text-meta`, `text-ui`, ' +
   '`text-field`, `text-prose`, `text-plate`, `text-heading`, `text-subtitle`, `text-title`, ' +
   '`text-display`… (docs/design-system.md), and `tracking-label` or `tracking-wordmark`. ' +
-  'If the role you need is missing, add it to tailwind.config.ts first.';
+  'If the role you need is missing, add it to the @theme in globals.css first.';
 
 const TOKEN_MESSAGE =
   'Use a design token, not a literal. Colours, sizes and shadows belong in ' +
-  'globals.css / tailwind.config.ts — see docs/brand.md. If the token you ' +
+  'the @theme in globals.css — see docs/brand.md. If the token you ' +
   'need does not exist, add it there first.';
 
 /**
@@ -193,6 +199,31 @@ export default [
   },
 
   /**
+   * What the device keeps has one owner (AGENTS.md, Single sources of truth):
+   * device-store.ts reads and writes storage and the presence cookie, and
+   * device-presence.ts says what the cookie holds. Anything else asks them.
+   */
+  {
+    files: ['src/**/*.{ts,tsx,astro}'],
+    ignores: ['src/lib/device-store.ts', 'src/lib/device-presence.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'localStorage', message: DEVICE_STORE_MESSAGE },
+        { name: 'sessionStorage', message: DEVICE_STORE_MESSAGE },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'localStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'window', property: 'sessionStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'globalThis', property: 'localStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'globalThis', property: 'sessionStorage', message: DEVICE_STORE_MESSAGE },
+        { object: 'document', property: 'cookie', message: DEVICE_STORE_MESSAGE },
+      ],
+    },
+  },
+
+  /**
    * `src/env.d.ts` is Astro's ambient-types entry point and a triple-slash
    * reference is the only way to pull in `.astro/types.d.ts`, which is
    * generated (and gitignored) rather than importable. Without it the content
@@ -234,9 +265,12 @@ export default [
           paths: [
             { name: 'react', message: 'src/lib/views/ must be pure TypeScript — keep React in hooks and components.' },
             { name: 'react-dom', message: 'src/lib/views/ must be pure TypeScript — keep React in hooks and components.' },
-            { name: '@/lib/device-store', message: 'src/lib/views/ must be pure and isomorphic — read device storage in hooks.' },
           ],
           patterns: [
+            {
+              group: ['**/device-store'],
+              message: 'src/lib/views/ must be pure and isomorphic — read device storage in hooks.',
+            },
             {
               group: ['@/hooks/*', '../hooks/*', '../../hooks/*'],
               message: 'src/lib/views/ must not import from src/hooks/.',

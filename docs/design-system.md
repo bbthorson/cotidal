@@ -7,7 +7,7 @@ read_when: Building or changing anything a person sees; check the token tables b
 
 Every token, component and screen, and how the rules are enforced. Why it
 looks this way and how it speaks: `docs/brand.md`. A token is defined here
-and in `globals.css` (mapped to Tailwind in `tailwind.config.ts`), nowhere else.
+and in `globals.css` (mapped to Tailwind in its `@theme` block), nowhere else.
 
 ## Token Dictionary
 
@@ -80,7 +80,7 @@ Sizes are named for the role, not the number. Tailwind's own sizes (`text-sm`, `
 
 **Caps are for structure.** Condensed caps set buttons, navigation, eyebrows, field and column labels and map axes. What a reader picks from or reads — chips, tags, a pour's sender and place, a distance, a count — is sentence case in PT Sans (`text-meta`). Nothing is smaller than `text-label` (12px); the old 10px and 11px sizes are gone.
 
-A new size is added to `fontSize` in `tailwind.config.ts` **and** to `FONT_SIZES` in `src/lib/utils.ts` (`tests/unit/class-merge.test.ts` holds the two equal), so `cn()` does not read it as a colour.
+A new size is added as a `--text-<name>` in the `@theme` of `globals.css` **and** to `FONT_SIZES` in `src/lib/utils.ts` (`tests/unit/class-merge.test.ts` holds the two equal), so `cn()` does not read it as a colour.
 
 Fonts (`Base.astro`): Playfair Display 400, 400 italic and 700; PT Sans 400/700; Barlow Condensed 400/600/700. `font-mono` resolves to Barlow — monospace is not a brand face.
 
@@ -502,6 +502,22 @@ and `src/components/`:
   by pure, isomorphic functions in `src/lib/views/` (no React, no
   `device-store`, no `*.server.ts`).
 
+**Stylelint** (`stylelint.config.mjs`), as errors in `src/**/*.css` and the
+`<style>` of any `.astro` file:
+
+- No colour written out (`#hex`, `rgb(…)`, `hsl(10 20% 30%)`, `white`) except
+  where a token is defined: a custom property. Everything else is
+  `hsl(var(--token))`.
+- A `font-size` is a step of the scale (`var(--text-ui)`) and a
+  `font-family` a face (`var(--font-body)`), both from the `@theme`.
+- A media query names a breakpoint (`width >= theme(--breakpoint-lg)`), so
+  it changes where `lg:` does. Container queries measure their own box.
+- No `!important`.
+
+A length the layout and the markup share is a token in the `@theme` too
+(`--spacing-app-bar`, `--spacing-card-panel`, `--spacing-card-inset`), used
+as a class (`min-h-app-bar`) in one and `var()` in the other.
+
 **Static analysis** (`npm run check`): lint, `npm run lexicons`,
 `astro check`, `tsc --noEmit`, `knip`.
 
@@ -509,5 +525,5 @@ and `src/components/`:
 `/sign-in`; the front door's one action on a phone's first screen; regions as
 filters; sign-in with JavaScript off), `tests/visual-identity.spec.ts` (paper
 `rgb(244, 241, 230)` and forest ink `rgb(35, 52, 43)` computed as tokened),
-`tests/unit/class-merge.test.ts` (`FONT_SIZES` equals the config),
+`tests/unit/class-merge.test.ts` (`FONT_SIZES` equals the `@theme`'s sizes),
 `tests/unit/drink-content.test.ts`.

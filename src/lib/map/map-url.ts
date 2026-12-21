@@ -95,9 +95,12 @@ export function tableParam(value: string | null | undefined): string[] {
   return out;
 }
 
+/** A rating link (`?rate=`, `?draft=1&…`): its `drink=` is the pour's, not the view's. */
+const isRatingLink = (params: URLSearchParams) => params.has('rate') || params.get('draft') === '1';
+
 /** What an address asks the map to draw. */
 export function readMapView(params: URLSearchParams): MapView {
-  const rating = params.has('rate') || params.get('draft') === '1';
+  const rating = isRatingLink(params);
   const drinkValue = rating ? '' : (params.get(VIEW_PARAMS.drink) ?? '').trim();
   return {
     drink: drinkValue ? drinkOf({ slug: drinkValue, name: drinkValue }) : null,
@@ -188,3 +191,22 @@ export function readMenuHandoff(params: URLSearchParams): MenuHandoff | null {
   return { bar, items };
 }
 
+
+/**
+ * The address after a tap opens or closes a drink or a region on `/`: the
+ * current address with `drink=` and `region=` set for the view and every
+ * other parameter kept as it was, or null when it should not change. A rating
+ * link owns its `drink=` for the pour, so it is left alone.
+ */
+export function withDrinkAndRegion(href: string, drink: Pick<Drink, 'slug'> | null, region: QuadrantId | null): string | null {
+  const url = new URL(href);
+  if (isRatingLink(url.searchParams)) return null;
+  if (drink?.slug) url.searchParams.set(VIEW_PARAMS.drink, drink.slug);
+  else url.searchParams.delete(VIEW_PARAMS.drink);
+  const id = regionParam(region);
+  if (id) url.searchParams.set(VIEW_PARAMS.region, id);
+  else url.searchParams.delete(VIEW_PARAMS.region);
+  const path = (u: URL) => u.pathname + u.search + u.hash;
+  const next = path(url);
+  return next === path(new URL(href)) ? null : next;
+}

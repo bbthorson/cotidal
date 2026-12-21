@@ -8,7 +8,7 @@ import { usePrerendered } from '@/hooks/usePrerendered';
 import { drinkEntryPath, type DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { Side } from '@/lib/palate/compare';
 import { buildDrinkView } from '@/lib/views/drink-view';
-import type { Venue } from '@/hooks/useExplore';
+import type { Venue } from '@/lib/drinks/open-bar';
 import { Comparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
 import { Readout, ScreenHeader } from './ui';

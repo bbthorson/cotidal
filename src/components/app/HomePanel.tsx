@@ -21,7 +21,7 @@ export function HomePanel({
   home,
   member,
 }: {
-  e: Explore;
+  e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours' | 'rate'>;
   overlays: OverlaysState;
   home: HomeLists;
   member: { did: string; handle: string | null } | null;
