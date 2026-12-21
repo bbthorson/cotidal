@@ -32,6 +32,11 @@ describe('labels', () => {
     if (minor) expect(minor.side).toBe('left');
   });
 
+  test('a point already labelled names no second drink, even with room on its other side', () => {
+    const placed = placeLabels([want('first', 200, 10), want('second', 200, 5), want('near', 320, 1, 20)], bounds);
+    expect(placed.map((p) => p.id)).toEqual(['first', 'near']);
+  });
+
   test('no two labels overlap, and none crosses the edge or what is kept clear', () => {
     const wants = Array.from({ length: 40 }, (_, i) => want(`d${i}`, 20 + ((i * 37) % 360), i % 7, 50 + (i % 5) * 10));
     const clear = [{ x0: 180, y0: 80, x1: 220, y1: 120 }];
