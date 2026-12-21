@@ -6,9 +6,21 @@ import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
 import { barsFromPours, foldName, lastPourByDrink } from '@/lib/pours/pour-history';
 import { drinksAtSameSpot, namesMatching, searchLibrary, unlistedBar } from '@/lib/drinks/search';
-import { addMenuLines, capturedMenuLines, publishedMenuLines, rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
-import { isOpenBarFresh, risenDrink, type RisenDrink } from '@/lib/drinks/open-bar';
-import { readMapView, readMenuHandoff, VIEW_PARAMS } from '@/lib/map/map-url';
+import { rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
+import {
+  barMenuSource,
+  barNameOf,
+  menuItemsFrom,
+  openBarRecord,
+  pickFor,
+  rateRequestFor,
+  risenDrink,
+  venueFromSaved,
+  type RisenDrink,
+  type Venue,
+} from '@/lib/drinks/open-bar';
+import { arrivalFor, venueFromPublished, type PublishedVenue } from '@/lib/map/arrival';
+import { readMapView, withDrinkAndRegion } from '@/lib/map/map-url';
 import type { Side } from '@/lib/palate/compare';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
@@ -18,20 +30,7 @@ import { useMemberData } from '@/hooks/useMemberData';
 import { useMenu } from '@/hooks/useMenu';
 import { useNearby } from '@/hooks/useNearby';
 import { useRateSheet } from '@/hooks/useRateSheet';
-import { cleanBarAccount, type BarAccount } from '@/lib/pours/pour-draft';
 import { useTrack } from '@/hooks/useTrack';
-
-/** A bar open on the map. No name means no bar named: a menu in hand, at home. `at` is where the bar is. */
-export interface Venue {
-  name: string | null;
-  at?: { lat: number; lon: number };
-  /** OpenStreetMap element id (`node/123` or `way/456`) when opened from nearby bars. */
-  osmId?: string;
-  /** Preloaded menu lines (from `/v/<handle>`). */
-  initialLines?: string[];
-  /** The bar's account, when opened from its page (`/v/<handle>`). */
-  account?: BarAccount;
-}
 
 /**
  * Everything the map screen knows and can do, so `Explore.tsx` only draws it.
@@ -123,7 +122,7 @@ export function useExplore(
 
   const setQuery = (next: string) => setQueryState(next);
 
-  const barName = venue ? (venue.name ?? typedBar).trim() || null : null;
+  const barName = barNameOf(venue, typedBar);
   const ranked = useMemo(
     () => (venue && profile ? rankMenu(items, profile, history, barName ?? compass.atMenu.homeTitle, terrainStart ?? undefined) : []),
     [venue, profile, items, history, barName, terrainStart]
@@ -131,24 +130,14 @@ export function useExplore(
 
   // Persist the open bar on the device so it survives picks and reloads for a few hours.
   useEffect(() => {
-    if (!venue) return;
-    const resolvedName = (venue.name ?? typedBar).trim() || null;
-    const lines = capturedMenuLines(items);
-    if (!resolvedName && lines.length === 0) return;
-    saveOpenBar({
-      name: resolvedName,
-      ...(venue.at ? { at: venue.at } : {}),
-      ...(venue.osmId ? { osmId: venue.osmId } : {}),
-      ...(venue.account ? { account: venue.account } : {}),
-      lines,
-      openedAt: new Date().toISOString(),
-    });
+    const record = venue ? openBarRecord(venue, barNameOf(venue, typedBar), items) : null;
+    if (record) saveOpenBar(record);
   }, [venue, typedBar, items]);
 
   const openBar = useCallback(
     (next: Venue) => {
       setVenue(next);
-      setItems(next.initialLines?.length ? addMenuLines([], next.initialLines.join('\n'), register) : []);
+      setItems(menuItemsFrom(next.initialLines ?? [], register));
       setTypedBar('');
       setBarFeedback(null);
       setPoursOpen(false);
@@ -160,17 +149,9 @@ export function useExplore(
   );
   const syncMapUrl = useCallback((drinkName: string | null, regionId: QuadrantId | null) => {
     if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    // Rating links own `drink=` for the pour, not the view.
-    if (url.searchParams.has('rate') || url.searchParams.get('draft') === '1') return;
-    const slug = drinkName ? drinkDatabase.find((d) => d.name === drinkName)?.slug : undefined;
-    if (slug) url.searchParams.set(VIEW_PARAMS.drink, slug);
-    else url.searchParams.delete(VIEW_PARAMS.drink);
-    if (regionId) url.searchParams.set(VIEW_PARAMS.region, regionId);
-    else url.searchParams.delete(VIEW_PARAMS.region);
-    const next = url.pathname + url.search + url.hash;
-    const current = window.location.pathname + window.location.search + window.location.hash;
-    if (next !== current) window.history.pushState({}, '', next);
+    const drink = drinkName ? drinkDatabase.find((d) => d.name === drinkName) ?? null : null;
+    const next = withDrinkAndRegion(window.location.href, drink, regionId);
+    if (next) window.history.pushState({}, '', next);
   }, []);
 
   const leaveBar = () => {
@@ -209,14 +190,12 @@ export function useExplore(
   /** Snapshot the open bar's ranked menu before a pour is logged there. */
   const barMenuFor = useCallback(
     (targetBar: string): string[] => {
-      const folded = targetBar.trim().toLowerCase();
-      if (!folded || !profile) return [];
-      if (venue && barName?.toLowerCase() === folded) return ranked.map((r) => r.drink.name);
+      if (!profile) return [];
       const saved = loadOpenBar();
-      if (!saved || !isOpenBarFresh(saved.openedAt)) return [];
-      if (saved.name?.trim().toLowerCase() !== folded) return [];
-      const savedItems = saved.lines.length > 0 ? addMenuLines([], saved.lines.join('\n'), register) : [];
-      return rankMenu(savedItems, profile, history, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
+      const source = barMenuSource(targetBar, { venue, barName }, saved);
+      if (source === 'open') return ranked.map((r) => r.drink.name);
+      if (source !== 'saved' || !saved) return [];
+      return rankMenu(menuItemsFrom(saved.lines, register), profile, history, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
     },
     [venue, barName, ranked, profile, register, history, terrainStart]
   );
@@ -224,22 +203,14 @@ export function useExplore(
   /** After rating a pour at a bar, return to that bar's re-ranked menu and name which drink rose. */
   const returnToBar = useCallback(
     (targetBar: string, before: readonly string[] | undefined, ratedDrink: string): boolean => {
-      const folded = targetBar.trim().toLowerCase();
-      if (!folded) return false;
-      const openMatches = !!venue && barName?.toLowerCase() === folded;
       const saved = loadOpenBar();
-      const savedMatches = !!saved && isOpenBarFresh(saved.openedAt) && saved.name?.trim().toLowerCase() === folded;
-      if (!openMatches && !savedMatches) return false;
+      const source = barMenuSource(targetBar, { venue, barName }, saved);
+      if (!source) return false;
 
       let nextItems = items;
-      if (!openMatches && saved) {
-        nextItems = saved.lines.length > 0 ? addMenuLines([], saved.lines.join('\n'), register) : [];
-        setVenue({
-          name: saved.name,
-          ...(saved.at ? { at: saved.at } : {}),
-          ...(saved.osmId ? { osmId: saved.osmId } : {}),
-          ...(saved.account ? { account: saved.account } : {}),
-        });
+      if (source === 'saved' && saved) {
+        nextItems = menuItemsFrom(saved.lines, register);
+        setVenue(venueFromSaved(saved));
         setItems(nextItems);
         setTypedBar('');
       }
@@ -267,62 +238,32 @@ export function useExplore(
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Arrivals: ?drink=<slug> (not on ?draft= or ?rate= links), ?menu=1, ?venue=<handle>, or a fresh open bar.
+  // Arrivals (`arrivalFor`): ?drink=<slug>, ?menu=1, ?venue=<handle>, or a fresh open bar.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    // The map's address (`map-url.ts`): `drink=` is the view's, except on a rating link, where it is the pour's.
-    const { drink, region: regionId } = readMapView(params);
+    const { region: regionId, action } = arrivalFor(new URLSearchParams(window.location.search), loadOpenBar(), !!loadPick());
     if (regionId) setRegion(regionId);
-    if (drink) {
-      setSelected(drink.name);
-      return;
-    }
-    const handoff = readMenuHandoff(params);
-    if (handoff) {
-      openBar({
-        name: handoff.bar,
-        ...(handoff.items.length > 0 ? { initialLines: handoff.items } : {}),
-      });
-      return;
-    }
-    const handle = params.get('venue')?.trim();
-    if (handle) {
-      let cancelled = false;
-      fetch(`/api/venue?handle=${encodeURIComponent(handle)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then(
-          (
-            data: {
-              status?: string;
-              actor?: { did?: string };
-              venue?: { name: string; sharedPours?: boolean; menu?: { sections: { name?: string | null; items: { name: string; description: string | null }[] }[] } | null };
-            } | null
-          ) => {
-            if (cancelled || !data || data.status !== 'ok' || !data.venue) return;
-            const initialLines = publishedMenuLines(data.venue.menu?.sections ?? []);
-            const account = cleanBarAccount({ did: data.actor?.did, sharedPours: data.venue.sharedPours });
-            openBar({ name: data.venue.name, initialLines, ...(account ? { account } : {}) });
-          }
-        )
-        .catch(() => {});
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    // Restore a recent open bar unless it expired or a waiting pick leads the card.
-    const saved = loadOpenBar();
-    if (saved) {
-      if (!isOpenBarFresh(saved.openedAt)) {
+    switch (action.kind) {
+      case 'drink':
+        setSelected(action.drink);
+        return;
+      case 'open':
+        openBar(action.venue);
+        return;
+      case 'forget-bar':
         clearOpenBar();
-      } else if (!loadPick()) {
-        openBar({
-          name: saved.name,
-          ...(saved.at ? { at: saved.at } : {}),
-          ...(saved.osmId ? { osmId: saved.osmId } : {}),
-          ...(saved.account ? { account: saved.account } : {}),
-          ...(saved.lines.length > 0 ? { initialLines: saved.lines } : {}),
-        });
+        return;
+      case 'fetch-venue': {
+        let cancelled = false;
+        fetch(`/api/venue?handle=${encodeURIComponent(action.handle)}`)
+          .then((r) => (r.ok ? (r.json() as Promise<PublishedVenue>) : null))
+          .then((data) => {
+            const published = venueFromPublished(data);
+            if (!cancelled && published) openBar(published);
+          })
+          .catch(() => {});
+        return () => {
+          cancelled = true;
+        };
       }
     }
   }, [openBar]);
@@ -336,13 +277,7 @@ export function useExplore(
 
   /** Keep a drink as the pick, waiting to be rated: at the bar that is open, or with no bar. */
   const pick = (drinkName: string) => {
-    savePick({
-      drink: drinkName,
-      ...(barName ? { bar: barName } : venue ? { atHome: true } : {}),
-      ...(barName && venue?.at && barName === venue.name ? { at: venue.at } : {}),
-      ...(barName && venue?.account && barName === venue.name ? { account: venue.account } : {}),
-      pickedAt: new Date().toISOString(),
-    });
+    savePick(pickFor(drinkName, venue, barName));
     setPickVersion((v) => v + 1);
     setVenue(null);
     setItems([]);
@@ -350,6 +285,9 @@ export function useExplore(
     setSelected(null);
     setUp(false);
   };
+
+  /** Rate this: the drink, at the bar that is open when one is named. */
+  const rateDrink = (drinkName: string) => rate.open(rateRequestFor(drinkName, venue, barName));
 
   // What your pours add up to.
   const stats = buildPourStats(history, track);
@@ -437,6 +375,7 @@ export function useExplore(
     openBar,
     leaveBar,
     pick,
+    rateDrink,
     pickVersion: pickVersion + rate.version,
     rate,
 

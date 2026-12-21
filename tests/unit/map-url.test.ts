@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { actorParam, readMapView, viewHref } from '@/lib/map/map-url';
+import { actorParam, readMapView, viewHref, withDrinkAndRegion } from '@/lib/map/map-url';
 
 /**
  * The map's address (`map-url.ts`): one vocabulary, `drink=` and `palate=`,
@@ -54,5 +54,36 @@ describe('writing an address', () => {
 
   test('a palate that does not check is left out rather than written', () => {
     expect(viewHref('/', { palate: 'not a handle' })).toBe('/');
+  });
+});
+
+describe('a tap on a drink or a region', () => {
+  const ORIGIN = 'https://cotidal.example';
+  const tap = (path: string, drink: { slug: string } | null, region: 'surf' | null) => withDrinkAndRegion(ORIGIN + path, drink, region);
+
+  test('sets drink= and region= and keeps every other parameter', () => {
+    expect(tap('/?palate=alice.bsky.social&q=gin#card', { slug: 'negroni' }, 'surf')).toBe('/?palate=alice.bsky.social&q=gin&drink=negroni&region=surf#card');
+  });
+
+  test('closing takes them out', () => {
+    expect(tap('/?drink=negroni&region=surf&palate=alice.bsky.social', null, null)).toBe('/?palate=alice.bsky.social');
+  });
+
+  test('is nothing when the address would not change', () => {
+    expect(tap('/?drink=negroni', { slug: 'negroni' }, null)).toBeNull();
+    expect(tap('/', null, null)).toBeNull();
+  });
+
+  test('leaves a rating link alone: its drink= is the pour’s', () => {
+    expect(tap('/?rate=negroni', { slug: 'daiquiri' }, null)).toBeNull();
+    expect(tap('/?draft=1&drink=negroni', null, 'surf')).toBeNull();
+  });
+
+  test('what is written reads back as the same view', () => {
+    const next = tap('/?palate=alice.bsky.social', negroni, 'surf');
+    const view = read(new URL(next!, ORIGIN).search.slice(1));
+    expect(view.drink?.name).toBe(negroni.name);
+    expect(view.region).toBe('surf');
+    expect(view.palate).toBe('alice.bsky.social');
   });
 });
