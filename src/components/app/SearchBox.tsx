@@ -75,7 +75,7 @@ function Box({ e }: { e: Explore }) {
             }}
             placeholder={inMenu ? explore.searchThisMenu : compass.placeholder}
             autoComplete="off"
-            className="search-plain min-h-10 w-full min-w-0 border-0 bg-transparent px-1 text-field text-foreground outline-none placeholder:text-muted-foreground"
+            className="search-plain min-h-10 w-full min-w-0 border-0 bg-transparent px-1 text-field text-foreground outline-hidden placeholder:text-muted-foreground"
           />
         </label>
         {e.query && (

@@ -35,7 +35,7 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
         <div>
           <h1 class="font-serif text-title font-bold leading-tight">{copy.title}</h1>
           <p class="mt-1 text-meta text-muted-foreground" data-testid="settings-account">
-            {copy.signedInAs} <strong class="break-words text-foreground">{name}</strong>
+            {copy.signedInAs} <strong class="wrap-break-word text-foreground">{name}</strong>
           </p>
         </div>
 
@@ -116,8 +116,8 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
                   {assistants.map((a) => (
                     <li class={row}>
                       <div class="min-w-0 space-y-0.5">
-                        <p class:list={[rowTitle, 'break-words']}>{a.name ?? copy.unnamed}</p>
-                        <p class:list={[rowBody, 'break-words']}>
+                        <p class:list={[rowTitle, 'wrap-break-word']}>{a.name ?? copy.unnamed}</p>
+                        <p class:list={[rowBody, 'wrap-break-word']}>
                           {a.domain ? copy.verified(a.domain) : copy.unverified}
                           {a.redirectHost && <> · {copy.sendsTo(a.redirectHost)}</>}
                         </p>

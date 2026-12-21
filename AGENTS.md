@@ -64,7 +64,7 @@ first, silently.
 | Layer | Truth | Drift is caught by |
 |---|---|---|
 | Records | `src/lib/atproto/lexicons/*.json` | `npm run lexicons` |
-| Styling | `globals.css` tokens + `tailwind.config.ts` | `npm run lint`: arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes are errors in `pages/`, `layouts/`, `components/` |
+| Styling | `globals.css`: the tokens and their `@theme` | `npm run lint`: arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes are errors in `pages/`, `layouts/`, `components/` |
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
@@ -73,7 +73,7 @@ first, silently.
 
 Add a field to a lexicon before using it, a token before styling with it,
 and a string to `copy/` before rendering it. A new font size goes in
-`tailwind.config.ts` **and** `FONT_SIZES` in `src/lib/utils.ts`.
+the `@theme` in `globals.css` **and** `FONT_SIZES` in `src/lib/utils.ts`.
 
 ## Key modules
 
@@ -288,10 +288,8 @@ its DID).
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`
-  support below 6.1), Tailwind 4 (moves the theme from `tailwind.config.ts`
-  into CSS, which `tests/unit/class-merge.test.ts` reads, and changes the
-  defaults of bare `ring`, `rounded`, `shadow` and `border`, which no test
-  would see), and Vite+ (replaces `vite` under Astro; Oxlint skips `.astro` templates).
+  support below 6.1) and Vite+ (replaces `vite` under Astro; Oxlint skips
+  `.astro` templates).
 - `npm` is the package manager; `packageManager` pins the npm Workers Builds
   uses.
 - In Claude Code on the web, `.claude/hooks/session-start.sh` installs

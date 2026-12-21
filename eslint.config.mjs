@@ -15,8 +15,11 @@ import globals from 'globals';
  * the token rules below are the point of this config.
  */
 
-/** Tailwind arbitrary values: `bg-[#hex]`, `text-[13px]`, `shadow-[0_0_…]`. */
-const ARBITRARY_VALUE = /(^|\s)-?[a-z][a-zA-Z-]*-\[[^\]]+\]/;
+/**
+ * Tailwind arbitrary values: `bg-[#hex]`, `text-[13px]`, `shadow-[0_0_…]`, and
+ * v4's shorthand for a variable, `bg-(--paper)`.
+ */
+const ARBITRARY_VALUE = /(^|[\s:])-?[a-z][a-zA-Z-]*-(\[[^\]]+\]|\([^)]+\))/;
 
 /** A raw colour anywhere in a class string. */
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
@@ -34,7 +37,7 @@ const OPACITY_MODIFIER =
  * Tailwind's own type sizes (`text-sm`, `text-xl`…) and tracking (`tracking-wider`).
  * The system names its sizes by role (`text-meta`, `text-heading`…) and its
  * tracking (`tracking-label`, `tracking-wordmark`): a size is chosen once,
- * in tailwind.config.ts, rather than approximated on each screen.
+ * in the `@theme` of globals.css, rather than approximated on each screen.
  */
 const DEFAULT_SCALE =
   /(^|[\s:])(text-(xs|sm|base|lg|xl|[2-9]xl)|tracking-(wide|wider|widest))(\s|$)/;
@@ -96,11 +99,11 @@ const SCALE_MESSAGE =
   'Use the named type scale, not Tailwind\'s: `text-label`, `text-meta`, `text-ui`, ' +
   '`text-field`, `text-prose`, `text-plate`, `text-heading`, `text-subtitle`, `text-title`, ' +
   '`text-display`… (docs/design-system.md), and `tracking-label` or `tracking-wordmark`. ' +
-  'If the role you need is missing, add it to tailwind.config.ts first.';
+  'If the role you need is missing, add it to the @theme in globals.css first.';
 
 const TOKEN_MESSAGE =
   'Use a design token, not a literal. Colours, sizes and shadows belong in ' +
-  'globals.css / tailwind.config.ts — see docs/brand.md. If the token you ' +
+  'the @theme in globals.css — see docs/brand.md. If the token you ' +
   'need does not exist, add it there first.';
 
 /**

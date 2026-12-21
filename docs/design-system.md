@@ -7,7 +7,7 @@ read_when: Building or changing anything a person sees; check the token tables b
 
 Every token, component and screen, and how the rules are enforced. Why it
 looks this way and how it speaks: `docs/brand.md`. A token is defined here
-and in `globals.css` (mapped to Tailwind in `tailwind.config.ts`), nowhere else.
+and in `globals.css` (mapped to Tailwind in its `@theme` block), nowhere else.
 
 ## Token Dictionary
 
@@ -80,7 +80,7 @@ Sizes are named for the role, not the number. Tailwind's own sizes (`text-sm`, `
 
 **Caps are for structure.** Condensed caps set buttons, navigation, eyebrows, field and column labels and map axes. What a reader picks from or reads — chips, tags, a pour's sender and place, a distance, a count — is sentence case in PT Sans (`text-meta`). Nothing is smaller than `text-label` (12px); the old 10px and 11px sizes are gone.
 
-A new size is added to `fontSize` in `tailwind.config.ts` **and** to `FONT_SIZES` in `src/lib/utils.ts` (`tests/unit/class-merge.test.ts` holds the two equal), so `cn()` does not read it as a colour.
+A new size is added as a `--text-<name>` in the `@theme` of `globals.css` **and** to `FONT_SIZES` in `src/lib/utils.ts` (`tests/unit/class-merge.test.ts` holds the two equal), so `cn()` does not read it as a colour.
 
 Fonts (`Base.astro`): Playfair Display 400, 400 italic and 700; PT Sans 400/700; Barlow Condensed 400/600/700. `font-mono` resolves to Barlow — monospace is not a brand face.
 
