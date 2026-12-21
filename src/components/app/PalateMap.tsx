@@ -67,6 +67,7 @@ export function PalateMap({
   named,
   region = null,
   tide = false,
+  regionNamesOnPhone = true,
   onSelect,
   name = (n) => n,
   label = explore.mapLabel,
@@ -104,6 +105,13 @@ export function PalateMap({
   region?: QuadrantId | null;
   /** The tide turning about the centre, on a page that has nothing of yours to draw. */
   tide?: boolean;
+  /**
+   * The four regions' names on a phone's width. On the app's map at rest they
+   * sit over drinks a phone cannot move them off, so it leaves them out there
+   * and names a region where it is the subject (the questions, an open region).
+   * From `lg` the map is wide enough, and they are always drawn.
+   */
+  regionNamesOnPhone?: boolean;
   /** Listen for taps. Without it the map is a picture. */
   onSelect?: (drinkName: string) => void;
   name?: (drinkName: string) => string;
@@ -298,7 +306,7 @@ export function PalateMap({
       )}
 
       {/* The regions, named like seas: names for parts of the map, not for you. */}
-      <div aria-hidden="true" className="pointer-events-none font-serif italic text-muted-foreground">
+      <div aria-hidden="true" data-region-names className={cn('pointer-events-none font-serif italic text-muted-foreground', !regionNamesOnPhone && 'max-lg:hidden')}>
         {quadrants.map((q) => {
           const s = REGION_AT[q.id];
           return (

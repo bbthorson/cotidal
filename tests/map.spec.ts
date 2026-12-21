@@ -248,6 +248,19 @@ test('Map: where to next has one action, Pick from a menu, and a drink is rated 
   await expect(rating(page).getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
 });
 
+test('Map: on a phone the map at rest leaves the regions unnamed, and names them where a region is the subject; from lg it names them', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+  const deep = () => theMap(page).locator('[data-region-names]').getByText(quadrants.find((q) => q.id === 'deep')!.name);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(appPath);
+  await expect(deep()).toBeHidden();
+  await page.goto('/?region=deep');
+  await expect(deep()).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto(appPath);
+  await expect(deep()).toBeVisible();
+});
+
 for (const width of [390, 1280]) {
   test(`Map: the map, the search and the filter stay where they are when a drink is opened, with a filter on, at ${width}px`, async ({ page }) => {
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
