@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { a11y, account, coldState, nav, taste } from '../src/lib/copy';
+import { a11y, account, coldState, compass, nav, taste } from '../src/lib/copy';
 import { destinations, frontDoorHref, linkFrom } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
@@ -142,33 +142,29 @@ test('Shared with your bar: a guest is asked to sign in, sees no pours and no fo
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
-  test(`Header: Filter comes before the right-aligned Account menu at ${viewport.width}px`, async ({ page }) => {
+  test(`Header: the account menu is the bar's only control, and the filter sits beside the search in the card at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
     await page.goto(appPath);
     const header = page.locator('header');
-    const brand = header.getByRole('link', { name: 'Cotidal' });
-    const filter = header.getByTestId('map-filter-toggle');
     const menu = header.locator('summary');
-    await expect(filter).toBeVisible();
+    await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
     await expect(menu).toHaveAccessibleName(a11y.accountMenu);
-    const f = (await filter.boundingBox())!;
     const m = (await menu.boundingBox())!;
-    expect(f.x + f.width).toBeLessThanOrEqual(m.x);
     expect(viewport.width - (m.x + m.width)).toBeLessThanOrEqual(20);
-    await brand.focus();
-    await page.keyboard.press('Tab');
-    await expect(filter).toBeFocused();
+
+    const search = page.getByRole('searchbox', { name: compass.searchLabel });
+    const filter = page.getByTestId('map-filter-toggle');
+    const [s, f] = [(await search.boundingBox())!, (await filter.boundingBox())!];
+    expect(f.x).toBeGreaterThan(s.x + s.width - 1);
+    expect(Math.abs(f.y + f.height / 2 - (s.y + s.height / 2))).toBeLessThan(12);
+    await filter.focus();
     await page.keyboard.press('Enter');
     await expect(filter).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('map-filter-bar')).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(filter).toHaveAttribute('aria-expanded', 'false');
-    await page.keyboard.press('Tab');
-    await expect(menu).toBeFocused();
-    if (process.env.COTIDAL_HEADER_CAPTURE) await page.screenshot({ path: `${process.env.COTIDAL_HEADER_CAPTURE}-${viewport.width}.png` });
-    await page.keyboard.press('Space');
-    await expect(header.getByRole('navigation', { name: a11y.mainNav })).toBeVisible();
+    await menu.click();
     const dropdown = (await header.getByRole('navigation', { name: a11y.mainNav }).boundingBox())!;
     expect(dropdown.x + dropdown.width).toBeLessThanOrEqual(viewport.width);
   });

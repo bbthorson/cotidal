@@ -4,6 +4,7 @@ import { clearOpenBar, loadOpenBar, loadPick, savePick } from '@/lib/device-stor
 import type { Register } from '@/lib/drinks/register';
 import { drinksAtSameSpot } from '@/lib/drinks/search';
 import { pickFor, rateRequestFor, type Venue } from '@/lib/drinks/open-bar';
+import type { PourDraft } from '@/lib/pours/pour-draft';
 import { arrivalFor, venueFromPublished, type PublishedVenue } from '@/lib/map/arrival';
 import { readMapView, withDrinkAndRegion } from '@/lib/map/map-url';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
@@ -172,7 +173,11 @@ export function useExplore(
     setUp(false);
   };
   /** Rate this: the drink, at the bar that is open when one is named. */
-  const rateDrink = (drinkName: string) => rate.open(rateRequestFor(drinkName, bar.venue, bar.barName));
+  /** Rate this: the full form on the drink, at the open bar; `elsewhere` leaves the place to be said. */
+  const rateDrink = (drinkName: string, opts?: { openDetail?: boolean; elsewhere?: boolean }) =>
+    rate.open(opts?.elsewhere ? { drink: drinkName } : { ...rateRequestFor(drinkName, bar.venue, bar.barName), ...(opts?.openDetail ? { openDetail: true } : {}) });
+  /** What a one-tap rating of a drink says of where it was had: the open bar's draft, or the drink alone (at home). */
+  const rateDraftFor = (drinkName: string): PourDraft => rateRequestFor(drinkName, bar.venue, bar.barName).draft ?? { drink: drinkName };
 
   // A region is a filter: the card lists all its drinks; the map draws as many as it can show (`capMarks`).
   const regionDrinks = useMemo(
@@ -208,6 +213,7 @@ export function useExplore(
     leaveBar,
     pick,
     rateDrink,
+    rateDraftFor,
     pickVersion: pickVersion + rate.version,
     rate,
 

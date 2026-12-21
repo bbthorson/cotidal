@@ -40,7 +40,7 @@ one earns promotion.
 | Screen | For | Reached from |
 |---|---|---|
 | **The map** (`/`) | Everything: your terrain, every drink, and the card (search, your menu, a bar's menu, a drink, your pours) | Header, Menu, the front door |
-| **Rating** (in the card) | One pour, rated | Rate this, a waiting pick, a chat's draft link |
+| **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
 | **The questions** (in the card, `/?quiz=1`) | Placing the coordinate | The front door, a drink's page, Start over |
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Settings, the card, a link someone sent |
 | **Settings** | The account: sign out, your link, assistants, start over | Settings below your identity in the Account menu |

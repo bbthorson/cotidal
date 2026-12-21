@@ -49,6 +49,23 @@ export function draftFromPick(pick: DrinkPick): PourDraft | null {
   });
 }
 
+/**
+ * A one-tap rating of a drink as a draft says it (`rateRequestFor`, or a pick's
+ * draft): at the draft's bar, or at home when it names none.
+ */
+export function entryFromDraft(draft: PourDraft, hedonic: number): PourEntry {
+  const isHomePour = !!draft.atHome || !draft.bar;
+  return {
+    drinkName: draft.drink,
+    hedonic,
+    isHomePour,
+    venue: isHomePour ? '' : (draft.bar ?? ''),
+    deviations: [],
+    note: '',
+    crosspost: false,
+  };
+}
+
 /** Turn a waiting pick + one-tap rating into a PourEntry for useRatePour. */
 export function entryFromPick(pick: DrinkPick, hedonic: number, wouldOrderAgain?: boolean): PourEntry {
   const isHomePour = !!pick.atHome || !pick.bar;
