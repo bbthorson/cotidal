@@ -371,6 +371,7 @@ function ExploreContent({
           emptyBar={layers.emptyBar}
           selected={layers.selected}
           region={e.region}
+          regionNamesOnPhone={quiz.open || !!e.region}
           named={layers.named}
           hover={e.hover}
           onSelect={e.chooseDrink}

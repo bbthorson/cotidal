@@ -298,7 +298,10 @@ accounts (`atproto-cf-auth:recent-accounts`).
 
 **The map** (`PalateMap.tsx`, `map-draw.ts`): the plane framed on a ruled
 ground running to the window's edges; the four regions in italic, as names
-for parts of the map, never for you; the axis words; **your terrain** as a
+for parts of the map, never for you (on a phone the map at rest leaves them
+out, since they sit over the dots and the drinks' own names say more; they
+stay where a region is the subject, in the questions and an open region, and
+from `lg`); the axis words; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
 nothing supports it) with dashed contours; the drinks the view draws as rings
 (the staples, or a filter's own; `docs/map-first.md`, What the map draws);

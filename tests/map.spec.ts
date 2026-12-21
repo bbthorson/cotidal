@@ -236,6 +236,19 @@ test('Map: where to next has one action, Pick from a menu, and a drink carries i
   await expect(rating(page)).toBeVisible();
 });
 
+test('Map: on a phone the map at rest leaves the regions unnamed, and names them where a region is the subject; from lg it names them', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+  const deep = () => theMap(page).locator('[data-region-names]').getByText(quadrants.find((q) => q.id === 'deep')!.name);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(appPath);
+  await expect(deep()).toBeHidden();
+  await page.goto('/?region=deep');
+  await expect(deep()).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto(appPath);
+  await expect(deep()).toBeVisible();
+});
+
 test('Map: the map stays where it is when a bar or a drink is opened', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
