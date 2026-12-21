@@ -401,19 +401,28 @@ export function PourForm({
         </details>
       )}
 
-      {f.sharing.shareableBar && (
-        <div className="flex flex-col gap-1">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
-            <input
-              type="checkbox"
-              checked={f.sharing.shareWithBar}
-              onChange={(e) => f.setShareWithBar(e.target.checked)}
-              className="h-4 w-4 cursor-pointer accent-secondary"
-              data-testid="share-with-bar"
-            />
-            {pour.shareWithBar(f.sharing.shareableBar)}
-          </label>
-          <p className="text-meta text-muted-foreground">{pour.shareWithBarNote}</p>
+      {f.sharing.reach && (
+        <div className="flex flex-col gap-2">
+          <FieldLabel as="span">{pour.reachLabel}</FieldLabel>
+          <div
+            role="radiogroup"
+            aria-label={pour.reachLabel}
+            className={cn('segmented grid', f.sharing.reaches.length > 2 ? 'segmented-stack' : 'grid-cols-2')}
+          >
+            {f.sharing.reaches.map((reach) => (
+              <button
+                key={reach}
+                type="button"
+                role="radio"
+                aria-checked={f.sharing.reach === reach}
+                onClick={() => f.setReach(reach)}
+                className="segment px-3"
+                data-testid={reach === 'bar' ? 'share-with-bar' : undefined}
+              >
+                {reach === 'bar' ? pour.reachBar(f.sharing.shareableBar ?? '') : pour.reach[reach]}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -431,18 +440,6 @@ export function PourForm({
           </label>
           <p id={`${id}-public-feed-audience`} className="text-meta leading-relaxed text-muted-foreground">{pour.publicFeedAudience}</p>
         </div>
-      )}
-
-      {f.sharing.offerCrosspost && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
-          <input
-            type="checkbox"
-            checked={f.sharing.crosspost}
-            onChange={(e) => f.setCrosspost(e.target.checked)}
-            className="h-4 w-4 cursor-pointer accent-secondary"
-          />
-          {pour.crosspost}
-        </label>
       )}
 
       <div className="flex flex-col gap-2">

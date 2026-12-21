@@ -3,7 +3,7 @@ import { matchDrink } from '@/lib/drinks/search';
 import type { AskedIntensity, BaseSpirit, CataNote, Deviation, Glassware, MouthDryness } from '@/lib/atproto/vocab';
 import { entryFromFields, type PourEntry, type PourField } from '@/lib/pours/pour-entry';
 import type { PourDraft } from '@/lib/pours/pour-draft';
-import { chooseShareWithBar, contextChanged, NO_SHARING, sharingFor, type SharingChoices } from '@/lib/pours/pour-sharing';
+import { chooseReach, contextChanged, NO_SHARING, sharingFor, type Reach, type SharingChoices } from '@/lib/pours/pour-sharing';
 
 /** Add it if absent, take it out if present. */
 function toggled<T>(list: T[], item: T): T[] {
@@ -99,9 +99,8 @@ export function usePourForm({
     setNote,
     /** Who the pour goes to: what is offered, what counts, and the audience line. */
     sharing,
-    setCrosspost: (value: boolean) => setChoices((c) => ({ ...c, crosspost: value })),
+    setReach: (reach: Reach) => setChoices((c) => chooseReach(c, reach)),
     setPublicFeed: (value: boolean) => setChoices((c) => ({ ...c, publicFeed: value })),
-    setShareWithBar: (value: boolean) => setChoices((c) => chooseShareWithBar(c, value)),
     baseSpirit,
     setBaseSpirit,
     glassware,

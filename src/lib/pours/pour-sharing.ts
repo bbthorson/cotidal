@@ -1,22 +1,24 @@
 import type { PourDraft } from './pour-draft';
 
 /**
- * Who a pour is shared with, as the form offers it. A member's pour is a
- * public record in their account, and they may add one of three: their
- * Bluesky feed (`crosspost`), the drink's public feed when the pilot runs for
- * it (`publicFeed`), or the bar they are at, when it takes shared pours
- * (`shareWithBar`: to the bar only, so the other two are off). A guest's pour
- * stays on the device. Consent is given in a context: changing the drink, the
- * place or at home takes the public-feed answer back, to be asked again.
- * `entryFromFields` holds the entry to the same rules.
+ * Who a pour is shared with, as the form offers it: one choice of who sees
+ * it (`reach`). A member's pour is a public record in their account
+ * (`account`), also posted to their Bluesky feed (`feed`), or sent to the bar
+ * they are at and nowhere else (`bar`, when the bar takes shared pours). Apart
+ * from that, the drink's public feed, while its pilot runs, can feature the
+ * rating (`publicFeed`): never for a pour sent to the bar only. A guest's pour
+ * stays on the device, with no choice. Consent is given in a context:
+ * changing the drink, the place or at home takes the public-feed answer back,
+ * to be asked again. `entryFromFields` holds the entry to the same rules.
  */
+export type Reach = 'account' | 'feed' | 'bar';
+
 export interface SharingChoices {
-  crosspost: boolean;
+  reach: Reach;
   publicFeed: boolean;
-  shareWithBar: boolean;
 }
 
-export const NO_SHARING: SharingChoices = { crosspost: false, publicFeed: false, shareWithBar: false };
+export const NO_SHARING: SharingChoices = { reach: 'account', publicFeed: false };
 
 export interface SharingContext {
   isMember: boolean;
@@ -37,7 +39,10 @@ export type Audience = 'device' | 'account' | 'feed' | 'public-feed' | 'feed-and
 export interface Sharing {
   /** The bar the pour can go to: the one the draft named, taking shared pours, and still the place. */
   shareableBar: string | null;
-  offerCrosspost: boolean;
+  /** The reaches offered, in order; none for a guest. */
+  reaches: Reach[];
+  /** The reach chosen, as it counts: a bar that is no longer the place is your account. */
+  reach: Reach | null;
   offerPublicFeed: boolean;
   /** The choices as they count, each only where it is offered. */
   crosspost: boolean;
@@ -50,10 +55,11 @@ export function sharingFor(ctx: SharingContext, choices: SharingChoices): Sharin
   const { isMember, draft } = ctx;
   const shareableBar =
     isMember && !ctx.isHomePour && draft?.account?.sharedPours && draft.bar && draft.bar === ctx.venue.trim() ? draft.bar : null;
-  const shareWithBar = !!shareableBar && choices.shareWithBar;
-  const offerCrosspost = isMember && !shareWithBar;
+  const reaches: Reach[] = !isMember ? [] : shareableBar ? ['account', 'feed', 'bar'] : ['account', 'feed'];
+  const reach = !isMember ? null : reaches.includes(choices.reach) ? choices.reach : 'account';
+  const shareWithBar = reach === 'bar';
+  const crosspost = reach === 'feed';
   const offerPublicFeed = isMember && !!ctx.publicFeedDrink && ctx.drinkSlug === ctx.publicFeedDrink && !shareWithBar;
-  const crosspost = offerCrosspost && choices.crosspost;
   const publicFeed = offerPublicFeed && choices.publicFeed;
   const audience: Audience = !isMember
     ? 'device'
@@ -66,12 +72,12 @@ export function sharingFor(ctx: SharingContext, choices: SharingChoices): Sharin
           : publicFeed
             ? 'public-feed'
             : 'account';
-  return { shareableBar, offerCrosspost, offerPublicFeed, crosspost, publicFeed, shareWithBar, audience };
+  return { shareableBar, reaches, reach, offerPublicFeed, crosspost, publicFeed, shareWithBar, audience };
 }
 
-/** Sharing with the bar sends the pour there only, so it takes the feed and the public feed off. */
-export function chooseShareWithBar(choices: SharingChoices, value: boolean): SharingChoices {
-  return value ? { ...choices, shareWithBar: true, crosspost: false, publicFeed: false } : { ...choices, shareWithBar: false };
+/** Choose who sees the pour. The bar only means the bar only, so it takes the public feed off too. */
+export function chooseReach(choices: SharingChoices, reach: Reach): SharingChoices {
+  return reach === 'bar' ? { reach, publicFeed: false } : { ...choices, reach };
 }
 
 /** The drink, the place or at home changed: the public-feed answer was for the old one, so ask again. */
