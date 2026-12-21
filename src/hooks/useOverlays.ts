@@ -36,7 +36,7 @@ const MAX_COMPANIONS = 5;
 /**
  * Overlay state (`With someone / Table × Drink type`) for `/`:
  * - **Lens:** `self` | `with` (1 companion) | `table` (2–5 companions)
- * - **Scope:** `drinkType` (`Cocktail` | `Wine` | `Beer` | `Spirit` | `null`), composing with bar menus and regions
+ * - **Scope:** `drinkType` (`Cocktail` | `Wine` | `Beer` | `Cider` | `Spirit` | `null`), composing with bar menus and regions
  *
  * Syncs `?with=`, `?table=`, and `?type=` with browser history.
  */

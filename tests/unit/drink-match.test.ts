@@ -37,6 +37,14 @@ test('Drink match: a name finds its drink without the parenthetical, its case or
   expect(matchDrink('Calimocho')?.name).toBe('Kalimotxo');
   expect(matchDrink('Gluhwein')?.name).toBe('Mulled Wine');
   expect(matchDrink('Vodka Cranberry')?.name).toBe('Cape Codder');
+  // A plain "Cider" or "Hard Cider" on a menu is the off-dry kind; dry and sweet are named.
+  expect(matchDrink('Cider')?.slug).toBe('cider-off-dry');
+  expect(matchDrink('Hard Cider')?.slug).toBe('cider-off-dry');
+  expect(matchDrink('Dry Cider')?.slug).toBe('dry-cider');
+  expect(matchDrink('cidre de normandie')?.slug).toBe('cidre-normandy');
+  expect(matchDrink('Sidra')?.slug).toBe('sidra-asturian');
+  expect(matchDrink('Poire')?.slug).toBe('perry');
+  expect(matchDrink('Ebbelwoi')?.slug).toBe('apfelwein');
   // A Kir is not a Kir Royal, nor a Vodka Martini a Martini.
   expect(matchDrink('Kir')?.name).toBe('Kir');
   expect(matchDrink('Vodka Martini')?.name).toBe('Vodka Martini');

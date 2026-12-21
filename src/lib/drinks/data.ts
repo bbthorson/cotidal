@@ -1,6 +1,9 @@
 import { VIBE_TAGS } from '../atproto/vocab';
 import { placeStyle, type StyleProfile } from './placement';
 
+/** The kinds of drink on the map, in the order a filter lists them. Declared once, here. */
+export const DRINK_TYPES = ['Cocktail', 'Wine', 'Beer', 'Cider', 'Spirit'] as const;
+
 /** Declared once, in vocab.ts, because the palate lexicon lists them as `knownValues`. */
 export type VibeTag = (typeof VIBE_TAGS)[number];
 
@@ -31,7 +34,7 @@ export type Drink = {
      * record points at it: it is how a pour finds its drink without its name.
      */
     slug: string;
-    type: "Cocktail" | "Wine" | "Beer" | "Spirit";
+    type: (typeof DRINK_TYPES)[number];
     x: number;
     y: number;
     hasSmoke: boolean;
@@ -288,6 +291,16 @@ export const drinkDatabase: Drink[] = [
     styled({ name: "Witbier", slug: "witbier", type: "Beer", ...plain, tags: ['crushable', 'social'], aliases: ["Belgian Wit", "Wit"], profile: { body: 2, residualSugarGpl: 4, structure: 0 } }),
     styled({ name: "Belgian Tripel", slug: "belgian-tripel", type: "Beer", ...plain, tags: ['complex', 'warm'], aliases: ["Tripel"], profile: { body: 4, residualSugarGpl: 10, structure: 1 } }),
     styled({ name: "Imperial Stout", slug: "imperial-stout", type: "Beer", ...gripping, tags: ['bold', 'warm', 'complex'], aliases: ["Russian Imperial Stout"], profile: { body: 5, residualSugarGpl: 25, structure: 3 } }),
+    // Cider: body, residual sugar and tannin, as for a wine. Outside what CALIBRATION was fitted to (docs/drink-sources.md, Cider).
+    styled({ name: "Dry Cider", slug: "dry-cider", type: "Cider", ...plain, tags: ['crushable', 'social'], aliases: ["Brut Cider"], profile: { body: 2, residualSugarGpl: 5, structure: 0 } }),
+    styled({ name: "Cider (Off-Dry)", slug: "cider-off-dry", type: "Cider", ...plain, tags: ['crushable', 'social', 'comfort'], aliases: ["Hard Cider", "Semi-Dry Cider", "Medium Cider"], profile: { body: 2, residualSugarGpl: 25, structure: 0 } }),
+    styled({ name: "Sweet Cider", slug: "sweet-cider", type: "Cider", ...plain, tags: ['sweet', 'crushable', 'comfort'], profile: { body: 3, residualSugarGpl: 50, structure: 0 } }),
+    styled({ name: "English Cider", slug: "english-cider", type: "Cider", ...gripping, tags: ['classic', 'complex'], aliases: ["West Country Cider", "Farmhouse Cider", "Scrumpy"], profile: { body: 3, residualSugarGpl: 10, structure: 2 } }),
+    styled({ name: "Cidre (Normandy)", slug: "cidre-normandy", type: "Cider", ...plain, tags: ['classic', 'social'], aliases: ["Cidre Brut", "French Cider", "Cidre de Normandie", "Cidre Normand", "Breton Cider", "Cidre Breton", "Cidre Bouché"], profile: { body: 2, residualSugarGpl: 30, structure: 2 } }),
+    styled({ name: "Sidra (Asturian)", slug: "sidra-asturian", type: "Cider", ...plain, tags: ['polarizing', 'social', 'classic'], aliases: ["Sidra Natural", "Asturian Cider", "Basque Cider", "Sagardoa"], profile: { body: 1, residualSugarGpl: 1, structure: 1 } }),
+    styled({ name: "Apfelwein", slug: "apfelwein", type: "Cider", ...plain, tags: ['crushable', 'social', 'polarizing'], aliases: ["Ebbelwoi", "Äppelwoi", "Apple Wine"], profile: { body: 1, residualSugarGpl: 3, structure: 0 } }),
+    styled({ name: "Perry", slug: "perry", type: "Cider", ...plain, tags: ['crushable', 'classic'], aliases: ["Poiré"], profile: { body: 2, residualSugarGpl: 20, structure: 1 } }),
+    styled({ name: "Ice Cider", slug: "ice-cider", type: "Cider", ...plain, tags: ['sweet', 'prestige'], aliases: ["Cidre de Glace"], profile: { body: 5, residualSugarGpl: 150, structure: 0 } }),
 ];
 
 import { QuestionTier, QuestionOption, Question, questions } from '../palate/discovery-questions';

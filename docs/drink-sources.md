@@ -1,5 +1,5 @@
 ---
-summary: Outside sources that could supply drink profiles, names and recipes (TheCocktailDB, API Ninjas, Wikipedia, Wikidata, BJCP), what each gives and on what terms, checked November 2026.
+summary: Outside sources that could supply drink profiles, names and recipes (TheCocktailDB, API Ninjas, Wikipedia, Wikidata, BJCP), what each gives and on what terms, checked November 2026; the Wikidata candidates script; how cider is placed.
 read_when: Adding drinks in bulk, importing recipes or style figures, or considering any third-party drink data.
 ---
 
@@ -61,9 +61,25 @@ spec in an entry says. Coverage beyond the well-known drinks is unchecked.
 
 Reading them: the MediaWiki APIs (`api.php`) rate-limit the cloud sessions'
 shared address. A page's raw text (`index.php?title=…&action=raw`) and an
-item's JSON (`Special:EntityData/<Q>.json`) were served; a bulk pull would
-go through `query.wikidata.org` (SPARQL), untried. Hosts must be allowed in
+item's JSON (`Special:EntityData/<Q>.json`) were served. A bulk pull goes
+through `query.wikidata.org` (SPARQL), one class a query with the class as a
+constant: through `VALUES` the service times out. Hosts must be allowed in
 the environment's network settings.
+
+**The candidates script** (`scripts/wikidata-candidates.ts`) reads cocktails,
+beer styles, cider and perry, and hard seltzers and alcopops, and lists
+against `matchDrink`: the other names Wikidata has for drinks on the map,
+names that reach two drinks, and what is not on the map (with ingredients in
+parts), brands apart. It writes nothing to `data.ts`; `--save` keeps the
+answers to re-read with `--from`. Read December 2026, with an English label:
+706 cocktails (153 on the map), 183 beer styles (16), 31 ciders and perries,
+19 seltzers and alcopops, mostly brands. Commons (`commons.wikimedia.org`)
+is photographs, each under its own licence, and not a source of data.
+
+Its other names need reading, not importing: beside the useful ones ("cosmo",
+"G and T", "Scrumpy") are wrong ones (the Caesar as "Red Eye") and typing
+slips. Beer styles carry no figures (no ABV, IBU or gravity): only names and
+identifiers, so a style's profile still comes from the BJCP.
 
 RapidAPI's "Alcohol and Brewery APIs" is a marketplace, not a source; none of
 it carries sensory figures.
@@ -99,3 +115,15 @@ places a wine, was tried and does not beat the first
   figures in `data.ts`. Confirm the guidelines' terms first.
 - **Wine:** no API gives residual sugar or tannin. Use appellation rules (EU
   law sets sparkling sugar categories) and producers' technical sheets.
+- **Cider** (December 2026) is placed as a wine is: body, residual sugar,
+  and tannin as structure (the bittersweet apples of English and Norman
+  cider). Nine styles, from dry to ice cider, with the figures typical for
+  each; check them against the BJCP cider guidelines (dry, medium and sweet
+  by gravity) and appellation rules (Québec's for ice cider, the AOP
+  Pays d'Auge's) before an entry is written. No cider is in `CALIBRATION`,
+  so a hand placement of one or two would show whether the wine-and-beer
+  fit carries over. A plain "Cider" or "Hard Cider" on a menu is the
+  off-dry kind. Brands (Strongbow, Angry Orchard) are not on the map yet:
+  each is an instance of a style, a candidate alias once its flavours are
+  told apart. Cider is its own kind in the terrain (`kindOf`): a rating of
+  one carries to wine and beer at `KIN_ACROSS`, as between those two.
