@@ -1,6 +1,6 @@
 import type { Drink } from '@/lib/drinks/data';
 import type { PourRecord } from '@/lib/atproto/records';
-import { chart, compare as compareCopy, compass, drinks, explore, quadrants } from '@/lib/copy';
+import { chart, compare as compareCopy, compass, drinks, explore, pour, quadrants, waitingPick } from '@/lib/copy';
 import { formatCoordinate, regionPath, type QuadrantId } from '@/lib/map/coordinates';
 import { questionsHref } from '@/lib/site-nav';
 import type { Register } from '@/lib/drinks/register';
@@ -11,7 +11,8 @@ import { buildDrinkView } from '@/lib/views/drink-view';
 import type { Venue } from '@/lib/drinks/open-bar';
 import { Comparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
-import { Readout, ScreenHeader } from './ui';
+import { RatingCells } from './RatingCells';
+import { Notice, Readout, ScreenHeader } from './ui';
 
 export interface DrinkPanelProps {
   drink: Drink;
@@ -28,7 +29,15 @@ export interface DrinkPanelProps {
   regionOpen: QuadrantId | null;
   onClose: () => void;
   onChooseDrink: (drinkName: string) => void;
-  onRate: (drinkName: string) => void;
+  /** Open the full rating form: on this drink at the open bar, or (`elsewhere`) with no place said. */
+  onRate: (drinkName: string, opts?: { openDetail?: boolean; elsewhere?: boolean }) => void;
+  /** One tap on the rating row: logs the pour where `ratingPlace` says, and shows what it moved. */
+  onQuickRate: (drinkName: string, hedonic: number) => void;
+  /** Where a tap on the rating row logs the pour: the open bar's name, or null for at home. */
+  ratingPlace: string | null;
+  isMember: boolean;
+  submitting?: boolean;
+  error?: string | null;
   onPick: (drinkName: string) => void;
   onQuiz: () => void;
 }
@@ -53,6 +62,11 @@ export function DrinkPanel({
   onClose,
   onChooseDrink,
   onRate,
+  onQuickRate,
+  ratingPlace,
+  isMember,
+  submitting,
+  error,
   onPick,
   onQuiz,
 }: DrinkPanelProps) {
@@ -126,9 +140,46 @@ export function DrinkPanel({
           </>
         ) : (
           <>
-            <button type="button" onClick={() => onRate(drink.name)} className="btn btn-primary w-full">
-              {chart.logThis}
-            </button>
+            <section aria-label={chart.hadIt} data-testid="drink-rating" className="border-y border-foreground py-3">
+              <span className="label-caps">{chart.hadIt}</span>
+              <p className="mt-1 text-meta text-muted-foreground">
+                {ratingPlace ? chart.hadItAt(ratingPlace) : chart.hadItHome}
+                {' · '}
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => onRate(drink.name, { elsewhere: true })}
+                  className="link-inline"
+                >
+                  {chart.hadItElsewhere}
+                </button>
+              </p>
+              <p className="mt-1 text-meta text-muted-foreground">{isMember ? pour.accountAudience : pour.deviceAudience}</p>
+              <RatingCells disabled={submitting} onRate={(n) => onQuickRate(drink.name, n)} />
+              {error && (
+                <Notice tone="alert" className="mt-2">
+                  {error}
+                </Notice>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => onRate(drink.name)}
+                  className="link-caps text-muted-foreground hover:text-foreground"
+                >
+                  {waitingPick.whatWasOff}
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => onRate(drink.name, { openDetail: true })}
+                  className="link-caps text-muted-foreground hover:text-foreground"
+                >
+                  {pour.moreDetail}
+                </button>
+              </div>
+            </section>
             <button type="button" onClick={() => onPick(drink.name)} className="btn btn-outline w-full">
               {atBar ? compass.pickAt(venue?.name ?? '') : chart.pickThis}
             </button>

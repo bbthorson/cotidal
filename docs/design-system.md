@@ -163,10 +163,9 @@ One list (`destinations` in `src/lib/site-nav.ts`) and one account control
 native `<details>` account menu that works without JavaScript.
 
 1. **The app bar** sits above the map and card: logo + brand name on the
-   left (with an optional page name after a middle dot), then the interactive
-   map's drink-type Filter when available, then the account menu at far
-   right. Filter opens the strip (`Cocktails`, `Wine`, `Beer`, `Spirits`)
-   just below the bar; when closed, an active type stays as a removable chip.
+   left (with an optional page name after a middle dot), then the account
+   menu at far right. Nothing sits between it and the map. The drink-type
+   filter is the card's, beside the search (rule 7).
 2. **Destinations:** the brand points to `/`; the Map menu item opens the
    interactive map even for a first-time guest (`/?q=`). How it works links
    to `/?about=1#how-it-works`, and on the front door itself to
@@ -186,10 +185,11 @@ native `<details>` account menu that works without JavaScript.
    bar and footer below `lg`, in CSS.
 7. **The search is the first thing in the map's card**, not the bar: it is
    content. `SearchBox.tsx` is a plain GET form to `/?q=` until the island
-   is up. It steps aside while rating and on the reveal.
-8. **One action per app screen.** The map's is **Pick from a menu**, at the
-   head of the card on where to next. Rating has no button there: a drink is
-   rated from its own card (**Rate this**), a pick from its strip
+   is up. It steps aside while rating and on the reveal. The drink-type
+   filter is the button beside it, its chips in a row under it.
+8. **One action per app screen.** The map's is **Pick from a menu**, under
+   the search on where to next. Rating has no button there: a drink is
+   rated on its own card (its rating row), a pick from its strip
    (`WaitingPick`), a drink not on the map from the search, a chat's draft
    from its link.
 9. **One page title:** every card opens with `ScreenHeader` (title, optional
@@ -207,6 +207,13 @@ native `<details>` account menu that works without JavaScript.
     opened the page (For bars, Chat assistants, Public map, Rate a drink),
     plus the kind of item after a middle dot (`Drinks · Aperitivo`). None on
     the landing page. Sentence case in `copy/`; caps are CSS.
+15. **A fixed frame.** The app bar, the map, the card and the search at the
+    card's head keep their places when the card changes what it holds: a
+    screen swaps what is inside a place, never whether the place is there.
+    A control that applies on a screen it cannot change there stays, rather
+    than going and moving what is under it. `tests/map.spec.ts` holds the
+    map, the search and the filter's row still while a drink opens with a
+    filter on.
 
 ## One kind of page
 
@@ -326,9 +333,11 @@ picker with your bars, bars near you, and **Have a menu?** — or the active bar
 chip with `×`). Active companion chips (`@handle ×` and **Add to table**) only
 appear in this row when a group decision is active; starting one lives quietly
 at the foot of the card (**Deciding with someone?**). Drink-type filters
-(`Cocktails`, `Wine`, `Beer`, `Spirits`) live in the collapsible filter bar
-directly below the top app bar above the map (an active chip stays visible when
-collapsed). Controls cross: an open bar with a companion ranks that bar's menu
+(`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the filter
+button beside the search, as a row of chips under it (an active chip stays
+visible when collapsed). The filter narrows what the map draws on every screen
+that shows the search (a drink and a region too), so the button and its chip
+stay wherever the search does. Controls cross: an open bar with a companion ranks that bar's menu
 for both (`rankForTable` in `MenuView`), and a drink-type chip narrows it too.
 It holds one of:
 
@@ -347,7 +356,9 @@ It holds one of:
   pours** link at the foot of where to next opens it in the card (figures,
   `TrackFigure`, `PourLedger`, what signing in keeps, and Start over).
 - **A drink:** region and coordinate, what put it there, your last pour,
-  Also here, **Rate this**, **Pick this** (at an open bar), its entry. Ringed
+  Also here, its rating row (**Had it? Rate it**), **Pick this** (at an
+  open bar), its entry; with no coordinate yet, **Rate this** opens the
+  form, which starts with the questions or a guest. Ringed
   on the map.
 - **A bar's menu** and **rating a pour** (below).
 
@@ -450,6 +461,13 @@ still at that bar.
 bartender takes the order.
 
 ## Rating a pour (in the card)
+
+**A drink's rating row (`DrinkPanel.tsx`)** is the same nine cells as a
+waiting pick (`RatingCells.tsx`): one tap logs the pour (`entryFromDraft`)
+and shows `Moved`; **Done** returns to the drink, now with your last pour.
+The row says where the pour is: at the open bar, or at home with none
+open; **Somewhere else** opens the full form with the place left to say,
+and **What was off** and **More detail** open it on the drink.
 
 **A waiting pick (`WaitingPick.tsx`)** leads the card with its rating: the
 drink, the bar, how long ago (`pick-age.ts`), and the nine hedonic cells
