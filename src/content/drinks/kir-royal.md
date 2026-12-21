@@ -21,7 +21,7 @@ sources:
   - { title: "Kir", author: "International Bartenders Association", url: "https://iba-world.com/iba-cocktail/kir/" }
 ---
 
-One part cassis to nine of wine. That’s enough blackcurrant to colour the glass
+One part cassis to nine of wine. That’s enough blackcurrant to color the glass
 and sweeten it, and not so much that the Champagne stops tasting dry. Pour the
 cassis first and let the wine mix it, so there’s nothing to stir.
 

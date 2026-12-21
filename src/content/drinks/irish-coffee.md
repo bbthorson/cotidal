@@ -28,7 +28,7 @@ sources:
 ---
 
 A proper Irish Coffee is an architectural and thermodynamic triumph. It is not spiked
-coffee stirred with milk; it is a warm, dark draught consumed entirely *through* a cold,
+coffee stirred with milk; it is a warm, dark draft consumed entirely *through* a cold,
 unsweetened blanket of cream.
 
 The cream is the critical engineering challenge. If whipped too stiff, it blocks the

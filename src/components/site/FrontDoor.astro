@@ -11,7 +11,8 @@ import { frontDoorHref, mapHref, questionsHref, signIn } from '../../lib/site-na
  * (docs/map-first.md, Decided): a sample palate gaining
  * ratings behind, labelled as one, and the card. At rest the card asks a
  * stranger one thing — find your coordinate — with what it costs; pulled up
- * (on a phone, scrolled), it says how it works and offers sign-in to someone
+ * (on a phone, scrolled), it says how it works in three steps, with the whole
+ * account folded beneath, and offers sign-in to someone
  * whose map is on another device.
  *
  * The sample's frames are the real terrain code's, worked out here; the
@@ -45,28 +46,45 @@ const frames = sampleFrames();
     {!member && <p class="mt-2 text-center text-meta text-muted-foreground">{hero.cost}</p>}
   </section>
 
-  <!-- How it works, in full: the public account of the questions and the ratings (`howItWorks`), here and nowhere else. -->
+  <!-- How it works: three steps and the trust line for someone deciding whether to start; folded beneath, the public account of the questions and the ratings (`howItWorks`), here and nowhere else. A <details> needs no script. -->
   <section id="how-it-works" class="mt-12 scroll-mt-20" data-testid="how-it-works">
     <h2 class="section-title">{hero.howTitle}</h2>
-    <p class="font-serif text-ui italic leading-relaxed text-muted-foreground">{howItWorks.lede}</p>
-    <div class="mt-6 space-y-6">
+    <ol class="space-y-4" data-testid="how-steps">
       {
-        howItWorks.sections.map((s) => (
-          <div id={s.id} class="scroll-mt-20 space-y-2">
-            <h3 class="font-serif text-ui font-bold text-foreground">{s.title}</h3>
-            {s.paragraphs.map((p) => (
-              <p class="text-meta leading-relaxed text-muted-foreground">{p}</p>
-            ))}
-          </div>
+        hero.steps.map((step, i) => (
+          <li class="flex gap-3">
+            <span class="w-4 shrink-0 font-serif text-ui font-bold text-muted-foreground" aria-hidden="true">{i + 1}</span>
+            <div class="space-y-1">
+              <h3 class="font-serif text-ui font-bold text-foreground">{step.title}</h3>
+              <p class="text-meta leading-relaxed text-muted-foreground">{step.body}</p>
+            </div>
+          </li>
         ))
       }
-      <div class="space-y-2">
-        <h3 class="font-serif text-ui font-bold text-foreground">{howItWorks.laterTitle}</h3>
-        {howItWorks.later.map((line) => (
-          <p class="text-meta leading-relaxed text-muted-foreground">{line}</p>
-        ))}
+    </ol>
+    <p class="mt-6 font-serif text-ui italic leading-relaxed text-foreground">{hero.noModel}</p>
+    <details id="the-whole-account" class="mt-6 border-t border-border pt-4">
+      <summary class="link-caps cursor-pointer text-secondary">{hero.wholeAccount}</summary>
+      <p class="mt-4 font-serif text-ui italic leading-relaxed text-muted-foreground">{howItWorks.lede}</p>
+      <div class="mt-6 space-y-6">
+        {
+          howItWorks.sections.map((s) => (
+            <div id={s.id} class="scroll-mt-20 space-y-2">
+              <h3 class="font-serif text-ui font-bold text-foreground">{s.title}</h3>
+              {s.paragraphs.map((p) => (
+                <p class="text-meta leading-relaxed text-muted-foreground">{p}</p>
+              ))}
+            </div>
+          ))
+        }
+        <div class="space-y-2">
+          <h3 class="font-serif text-ui font-bold text-foreground">{howItWorks.laterTitle}</h3>
+          {howItWorks.later.map((line) => (
+            <p class="text-meta leading-relaxed text-muted-foreground">{line}</p>
+          ))}
+        </div>
       </div>
-    </div>
+    </details>
   </section>
 
   {

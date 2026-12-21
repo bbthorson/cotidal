@@ -35,6 +35,6 @@ Three drinks put a bitter aperitivo into a sour — the
 [Paper Plane](/drinks/paper-plane), the
 [Naked and Famous](/drinks/naked-and-famous) and the
 [Division Bell](/drinks/division-bell) — and the chart places all three close
-to the centre. Of the wines,
+to the center. Of the wines,
 [Moscato d'Asti](/drinks/moscato-d-asti) and
 [Riesling Kabinett](/drinks/riesling-kabinett) land here.

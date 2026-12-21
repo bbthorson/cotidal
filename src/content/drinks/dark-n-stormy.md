@@ -14,7 +14,7 @@ documented:
   - claim: "The International Bartenders Association’s official specification is 60 ml of Goslings rum and 100 ml of ginger beer, the ginger beer poured into a highball glass filled with ice and the rum floated on top, garnished with a lime wedge or slice."
     source: "International Bartenders Association, official cocktail list"
 claimed:
-  - claim: "First mixed in Bermuda by sailors, with Gosling’s rum and local ginger beer, and named for the colour of a storm cloud."
+  - claim: "First mixed in Bermuda by sailors, with Gosling’s rum and local ginger beer, and named for the color of a storm cloud."
     note: "The brand’s own story; nothing from the time is cited for it."
 sources:
   - { title: "Dark ‘N’ Stormy", author: "International Bartenders Association", url: "https://iba-world.com/iba-cocktail/dark-n-stormy/" }

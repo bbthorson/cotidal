@@ -27,7 +27,7 @@ sources:
 ---
 
 Before October 1842, virtually all beer was dark, cloudy, or top-fermented. Pilsner
-Urquell was the lightning strike that turned the drinking world towards clear, golden,
+Urquell was the lightning strike that turned the drinking world toward clear, golden,
 bottom-fermented lager.
 
 Its balance is founded on contradictions. The water in Plzeň is astonishingly soft,

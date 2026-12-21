@@ -8,7 +8,7 @@ import { hero, howItWorks, nav } from '../src/lib/copy';
  * numbers are held to the code's in tests/unit/how-it-works.test.ts.
  */
 
-test('How it works: in full on the front door, with no script and none of the code’s words', async ({ page }) => {
+test('How it works: three steps on the front door, the whole account folded beneath, with no script and none of the code’s words', async ({ page }) => {
   const scripts: string[] = [];
   page.on('response', (res) => {
     if (res.request().resourceType() === 'script' && res.url().includes('/_astro/')) scripts.push(res.url());
@@ -17,6 +17,14 @@ test('How it works: in full on the front door, with no script and none of the co
 
   const account = page.getByTestId('how-it-works');
   await expect(account.getByRole('heading', { level: 2, name: hero.howTitle })).toBeVisible();
+  // Three steps and the trust line first; the whole account folded beneath, there to open.
+  for (const step of hero.steps) await expect(account.getByRole('heading', { level: 3, name: step.title })).toBeVisible();
+  await expect(account.getByText(hero.noModel, { exact: true })).toBeVisible();
+  const whole = account.locator('details');
+  await expect(whole).not.toHaveAttribute('open');
+  await expect(account.getByText(howItWorks.lede, { exact: true })).toBeHidden();
+  await whole.locator('summary').click();
+  await expect(account.getByText(howItWorks.lede, { exact: true })).toBeVisible();
   for (const section of howItWorks.sections) {
     await expect(account.getByRole('heading', { level: 3, name: section.title })).toBeAttached();
     for (const p of section.paragraphs) await expect(account.getByText(p, { exact: true })).toBeAttached();

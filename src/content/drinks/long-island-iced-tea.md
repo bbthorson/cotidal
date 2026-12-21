@@ -2,7 +2,7 @@
 name: "Long Island Iced Tea"
 title: "Long Island Iced Tea"
 family: "highball"
-summary: "Vodka, tequila, rum, gin and Cointreau with lemon, syrup and a top of cola. No tea; the colour is the cola."
+summary: "Vodka, tequila, rum, gin and Cointreau with lemon, syrup and a top of cola. No tea; the color is the cola."
 build:
   glass: "Highball, filled with ice"
   method: "Built in the glass over ice, stirred gently."

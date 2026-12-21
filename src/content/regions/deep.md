@@ -6,7 +6,7 @@ documented:
     source: "O.H. Byron, The Modern Bartender's Guide (1884)"
   - claim: "Harry McElhone printed the Boulevardier as Campari, Italian vermouth and Canadian Club in equal thirds, credited to Erskine Gwynne: the bitter-aperitivo build with whiskey under it."
     source: "Harry McElhone, Barflies and Cocktails (1927)"
-  - claim: "EU law defines vermouth as an aromatised wine, with alcohol added, whose characteristic taste comes from Artemisia species — the wormwood genus. The regulation names neither a species nor a minimum quantity."
+  - claim: "EU law defines vermouth as an aromatized wine, with alcohol added, whose characteristic taste comes from Artemisia species — the wormwood genus. The regulation names neither a species nor a minimum quantity."
     source: "Regulation (EU) No 251/2014, Annex II"
 claimed:
   - claim: "Liking bitter drinks says something about your character."
@@ -29,7 +29,7 @@ What they turn out to have in common is old. Most of the cocktails here are
 stirred, not shaken, and most stand on one of two frames. The older is the
 cocktail as a newspaper defined it in 1806 — spirit, sugar, water, bitters —
 which is still the [Old Fashioned](/drinks/old-fashioned) and the
-[Sazerac](/drinks/sazerac). The other puts an aromatised wine beside the spirit:
+[Sazerac](/drinks/sazerac). The other puts an aromatized wine beside the spirit:
 whiskey and sweet vermouth, the [Manhattan](/drinks/manhattan), in print by
 1884. The [Rob Roy](/drinks/rob-roy), the [Martinez](/drinks/martinez) and the
 [Bijou](/drinks/bijou) are that frame with the spirit changed or a third bottle

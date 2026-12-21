@@ -13,10 +13,10 @@ ingredients:
 documented:
   - claim: "Quinine was in wide prophylactic use across British India, taken in bitter tonic preparations that were unpleasant on their own."
     source: "Nineteenth-century colonial medical records"
-  - claim: "Schweppes commercialised an Indian Quinine Tonic in 1870, which is the point at which tonic becomes a product rather than a medicine you mixed yourself."
+  - claim: "Schweppes commercialized an Indian Quinine Tonic in 1870, which is the point at which tonic becomes a product rather than a medicine you mixed yourself."
     source: "Schweppes company records"
   - claim: "The bitterness in the glass is a real alkaloid doing real work on the palate — tonic is one of the few mixers that contributes bitterness rather than only sugar and water."
-    source: "Quinine content is regulated and labelled in most markets."
+    source: "Quinine content is regulated and labeled in most markets."
 claimed:
   - claim: "The gin and tonic was invented by British officers as a way to take their antimalarial medicine."
     note: "Overstated in a specific way. A modern G&T carries a small fraction of a therapeutic quinine dose, and today's tonic is mostly sugar. The tonic was medicine and the gin was already being drunk; combining them was convenience, not pharmacy."

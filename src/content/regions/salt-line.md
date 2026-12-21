@@ -4,7 +4,7 @@ documented:
     source: "Harry Johnson, New and Improved Bartender's Manual (1888)"
   - claim: "In Casino Royale, Bond orders three measures of Gordon's, one of vodka and half a measure of Kina Lillet, shaken until ice-cold, with a large thin slice of lemon peel. The Vesper is a drink from a novel, and the novel is its source."
     source: "Ian Fleming, Casino Royale (1953), chapter 7"
-  - claim: "US food regulations allow quinine in carbonated drinks, as a bittering agent, up to 83 parts per million. The bitterness in tonic is a measured ingredient, not a flavour note."
+  - claim: "US food regulations allow quinine in carbonated drinks, as a bittering agent, up to 83 parts per million. The bitterness in tonic is a measured ingredient, not a flavor note."
     source: "21 CFR 172.575"
   - claim: "Fino and manzanilla are sherries aged under flor, a layer of yeast on the wine's surface that keeps air from it, and the sherry denomination's rules define them that way."
     source: "Pliego de condiciones, DOP Jerez-Xérès-Sherry and DOP Manzanilla-Sanlúcar de Barrameda"

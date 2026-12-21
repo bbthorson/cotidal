@@ -106,7 +106,7 @@ export const pour = {
     'not-sour-enough': 'Not sour enough',
     'too-bitter': 'Too bitter',
     'too-smoky': 'Too smoky',
-    'too-anise': 'Too much anise',
+    'too-anise': 'Too much anise (licorice)',
     'too-rich': 'Too rich',
     'too-crisp': 'Too dry',
     'too-flat': 'Too flat',
@@ -166,7 +166,7 @@ export const pour = {
   } satisfies Record<GlmsAnchor, string>,
   cataLabel: 'Other things you noticed',
   /**
-   * Check-all-that-apply aroma and flavour notes, by the id a pour stores
+   * Check-all-that-apply aroma and flavor notes, by the id a pour stores
    * (`CATA` in records.ts). Reword a label freely; never rename a key.
    */
   cata: {

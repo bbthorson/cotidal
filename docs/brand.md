@@ -139,5 +139,9 @@ Short, concrete, a little dry, said to one person: *"Cold enough to ache."*
   *perfect*, *magical*.
 - **Buttons are sentence case and start with a verb:** "Find your
   coordinate", "Log this pour".
+- **US spelling:** flavor, color, center, toward, labeled. A source's own
+  title keeps its spelling (an EU regulation on *aromatised* wine), and so
+  does a drink's (Scotch *whisky*). `tests/unit/spelling.test.ts` holds the
+  copy and the drink and region prose to it.
 - **Words for people, not the system:** an error says what to do next
   ("Couldn't save your coordinate. Try again."), never a field name.

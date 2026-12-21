@@ -2,7 +2,7 @@
 name: "Vodka Soda"
 title: "Vodka Soda"
 family: "highball"
-summary: "Vodka, soda water, and a squeeze of lime. Cold, dry, and close to flavourless, which is the point."
+summary: "Vodka, soda water, and a squeeze of lime. Cold, dry, and close to flavorless, which is the point."
 build:
   glass: "Highball or Collins glass, packed with clear ice"
   method: "Built in the glass: high-proof neutral spirit poured over dense ice, topped with intensely cold sparkling water, stirred once to integrate without knocking out bubbles."
