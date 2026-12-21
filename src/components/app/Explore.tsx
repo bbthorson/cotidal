@@ -289,10 +289,12 @@ function ExploreContent({
   }
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const canFilter = mode.kind === 'home' || mode.kind === 'venue';
-  const showFilterBar = canFilter && (filtersOpen || overlays.drinkType !== null);
+  /** The search, and the filter beside it, sit at the top of the card, except during the questions, rating or a reveal. */
+  const searchShown = mode.kind !== 'quiz' && mode.kind !== 'rate' && !reveal;
+  /** The filter narrows what the map draws on every screen that shows the search, so its row stays wherever the search does. */
+  const showFilterBar = searchShown && (filtersOpen || overlays.drinkType !== null);
 
-  const filterTrigger = canFilter ? (
+  const filterTrigger = (
     <button
       type="button"
       onClick={() => setFiltersOpen((v) => !v)}
@@ -300,7 +302,7 @@ function ExploreContent({
       aria-label={overlayCopy.typeLabel}
       data-testid="map-filter-toggle"
       className={cn(
-        'relative flex h-11 w-11 items-center justify-center transition-colors hover:text-secondary',
+        'relative flex h-11 w-11 shrink-0 items-center justify-center border border-foreground bg-card transition-colors hover:text-secondary',
         filtersOpen || overlays.drinkType ? 'text-secondary' : 'text-foreground'
       )}
     >
@@ -313,10 +315,10 @@ function ExploreContent({
         <span aria-hidden="true" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
       )}
     </button>
-  ) : undefined;
+  );
 
   const filterBar = showFilterBar ? (
-    <div role="group" aria-label={overlayCopy.typeLabel} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={overlayCopy.typeLabel} data-testid="map-filter-bar" className="mt-2 flex flex-wrap items-center gap-1.5">
       {filtersOpen
         ? DRINK_TYPES.map((type) => {
             const active = overlays.drinkType === type;
@@ -350,9 +352,7 @@ function ExploreContent({
   return (
     <MapScreen
       bar={bar}
-      barAction={filterTrigger}
       barAccount={barAccount}
-      mapBar={filterBar}
       label={explore.cardLabel}
       tone={reveal || quiz.point ? 'reveal' : 'card'}
       rest={quiz.open ? 'quiz' : mode.kind === 'venue' ? 'menu' : 'standard'}
@@ -388,15 +388,19 @@ function ExploreContent({
         />
       }
     >
-      {/* The search sits at the top of the card, except during the questions, rating or a reveal. */}
-      {mode.kind !== 'quiz' && mode.kind !== 'rate' && !reveal && (
+      {searchShown && (
         <div className="pt-3">
+          <div className="flex items-start gap-2">
+            <SearchBox e={e} />
+            {filterTrigger}
+          </div>
+          {filterBar}
+          {/* The screen's one action comes under the search, so the card's head is the same on every screen. */}
           {mode.kind === 'home' && (
-            <button type="button" onClick={startMenu} className="btn btn-primary mb-3 w-full">
+            <button type="button" onClick={startMenu} className="btn btn-primary mt-3 w-full">
               {compass.atMenu.homeTitle}
             </button>
           )}
-          <SearchBox e={e} />
           {mode.kind === 'home' && (
             <>
               <WaitingPick

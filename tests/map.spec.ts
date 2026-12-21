@@ -236,17 +236,25 @@ test('Map: where to next has one action, Pick from a menu, and a drink carries i
   await expect(rating(page)).toBeVisible();
 });
 
-test('Map: the map stays where it is when a bar or a drink is opened', async ({ page }) => {
-  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
-  await page.goto(appPath);
-  const frame = theMap(page);
-  await expect(frame).toBeVisible();
-  const before = await frame.boundingBox();
-  await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
-  await page.locator('[data-result]').first().click();
-  await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
-  expect(await frame.boundingBox()).toEqual(before);
-});
+for (const width of [390, 1280]) {
+  test(`Map: the map, the search and the filter stay where they are when a drink is opened, with a filter on, at ${width}px`, async ({ page }) => {
+    await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${appPath}&type=wine`);
+    const frame = theMap(page);
+    const search = page.getByRole('searchbox', { name: compass.searchLabel });
+    const chips = page.getByTestId('map-filter-bar');
+    await expect(chips).toBeVisible();
+    const where = async () => [await frame.boundingBox(), await search.boundingBox(), await chips.boundingBox()];
+    const before = await where();
+    await search.fill('negroni');
+    await page.locator('[data-result]').first().click();
+    await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
+    // The filter still narrows the map with a drink open, so its chip stays, where it was.
+    await expect(page.getByTestId('overlay-type-wine')).toBeVisible();
+    expect(await where()).toEqual(before);
+  });
+}
 
 test('Rating in the card: what is missing is said under its field, and the field takes focus', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
