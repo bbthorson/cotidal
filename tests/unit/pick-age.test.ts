@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { waitingPick } from '@/lib/copy';
-import { draftFromPick, entryFromPick, pickAge, STALE_PICK_HOURS } from '@/lib/pours/pick-age';
+import { draftFromPick, entryFromDraft, entryFromPick, pickAge, STALE_PICK_HOURS } from '@/lib/pours/pick-age';
 
 const NOW = Date.parse('2026-11-28T20:00:00.000Z');
 const ago = (minutes: number) => new Date(NOW - minutes * 60 * 1000).toISOString();
@@ -60,5 +60,18 @@ describe('entryFromPick & draftFromPick', () => {
       isHomePour: true,
       venue: '',
     });
+  });
+});
+
+describe('entryFromDraft', () => {
+  it('logs a one-tap rating at the draft’s bar, or at home when it names none', () => {
+    expect(entryFromDraft({ drink: 'Negroni', bar: 'Attaboy' }, 8)).toMatchObject({ drinkName: 'Negroni', hedonic: 8, isHomePour: false, venue: 'Attaboy' });
+    expect(entryFromDraft({ drink: 'Negroni' }, 3)).toMatchObject({ isHomePour: true, venue: '' });
+    expect(entryFromDraft({ drink: 'Negroni', bar: 'Attaboy', atHome: true }, 5)).toMatchObject({ isHomePour: true, venue: '' });
+  });
+
+  it('says only what was tapped: no deviations, no note, nothing shared', () => {
+    const entry = entryFromDraft({ drink: 'Negroni' }, 7);
+    expect(entry).toEqual({ drinkName: 'Negroni', hedonic: 7, isHomePour: true, venue: '', deviations: [], note: '', crosspost: false });
   });
 });

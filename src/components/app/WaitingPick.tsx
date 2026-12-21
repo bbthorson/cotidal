@@ -5,6 +5,7 @@ import { draftFromPick, entryFromPick, pickAge } from '@/lib/pours/pick-age';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 import type { PourEntry } from '@/lib/pours/pour-entry';
 import type { SubmitPourOptions } from '@/hooks/useRatePour';
+import { RatingCells } from './RatingCells';
 import { Notice } from './ui';
 
 /**
@@ -74,29 +75,7 @@ export function WaitingPick({
 
       <p className="mt-2 text-meta text-muted-foreground">{isMember ? pour.accountAudience : pour.deviceAudience}</p>
       {another && <p role="status" className="mt-1 text-meta">{waitingPick.anotherHint}</p>}
-      <div role="radiogroup" aria-label={pour.ratingLabel} className="segmented mt-2.5 grid grid-cols-9">
-        {pour.hedonic.map((label, i) => {
-          const n = i + 1;
-          return (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={false}
-              aria-label={`${n}: ${label}`}
-              disabled={submitting}
-              onClick={() => tapRating(n, another)}
-              className="segment text-ui font-bold tabular-nums"
-            >
-              {n}
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-1 flex justify-between text-meta text-muted-foreground">
-        <span>{pour.hedonic[0]}</span>
-        <span>{pour.hedonic[8]}</span>
-      </div>
+      <RatingCells disabled={submitting} onRate={(n) => tapRating(n, another)} />
 
       {error && (
         <Notice tone="alert" className="mt-2">

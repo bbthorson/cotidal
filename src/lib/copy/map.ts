@@ -267,6 +267,11 @@ export const chart = {
   youNowIn: (region: string) => `Your coordinate, now in ${region}`,
   lastPour: 'Your last pour',
   logThis: 'Rate this',
+  /** The rating row on a drink's card: one tap logs it, where it says. */
+  hadIt: 'Had it? Rate it',
+  hadItAt: (bar: string) => `At ${bar}`,
+  hadItHome: 'At home',
+  hadItElsewhere: 'Somewhere else',
   pickThis: 'Pick this',
   readEntry: 'Read the entry',
   coldDrinkPrompt: 'Find your coordinate to see how close this sits to your palate.',

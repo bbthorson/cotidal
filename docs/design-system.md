@@ -186,7 +186,7 @@ native `<details>` account menu that works without JavaScript.
    filter is the button beside it, its chips in a row under it.
 8. **One action per app screen.** The map's is **Pick from a menu**, under
    the search on where to next. Rating has no button there: a drink is
-   rated from its own card (**Rate this**), a pick from its strip
+   rated on its own card (its rating row), a pick from its strip
    (`WaitingPick`), a drink not on the map from the search, a chat's draft
    from its link.
 9. **One page title:** every card opens with `ScreenHeader` (title, optional
@@ -350,7 +350,9 @@ It holds one of:
   pours** link at the foot of where to next opens it in the card (figures,
   `TrackFigure`, `PourLedger`, what signing in keeps, and Start over).
 - **A drink:** region and coordinate, what put it there, your last pour,
-  Also here, **Rate this**, **Pick this** (at an open bar), its entry. Ringed
+  Also here, its rating row (**Had it? Rate it**), **Pick this** (at an
+  open bar), its entry; with no coordinate yet, **Rate this** opens the
+  form, which starts with the questions or a guest. Ringed
   on the map.
 - **A bar's menu** and **rating a pour** (below).
 
@@ -453,6 +455,13 @@ still at that bar.
 bartender takes the order.
 
 ## Rating a pour (in the card)
+
+**A drink's rating row (`DrinkPanel.tsx`)** is the same nine cells as a
+waiting pick (`RatingCells.tsx`): one tap logs the pour (`entryFromDraft`)
+and shows `Moved`; **Done** returns to the drink, now with your last pour.
+The row says where the pour is: at the open bar, or at home with none
+open; **Somewhere else** opens the full form with the place left to say,
+and **What was off** and **More detail** open it on the drink.
 
 **A waiting pick (`WaitingPick.tsx`)** leads the card with its rating: the
 drink, the bar, how long ago (`pick-age.ts`), and the nine hedonic cells

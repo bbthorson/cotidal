@@ -27,6 +27,7 @@ import { RatePanel, type PourMove } from './RatePanel';
 import { RegionPanel } from './RegionPanel';
 import { SearchBox } from './SearchBox';
 import { WaitingPick } from './WaitingPick';
+import { entryFromDraft } from '@/lib/pours/pick-age';
 import { YourPours } from './YourPours';
 
 /**
@@ -197,6 +198,14 @@ function ExploreContent({
           onClose={e.closeDrink}
           onChooseDrink={e.chooseDrink}
           onRate={e.rateDrink}
+          onQuickRate={(drinkName, hedonic) => {
+            const draft = e.rateDraftFor(drinkName);
+            void ratePour.submit(entryFromDraft(draft, hedonic), draft.bar ? { draft } : undefined);
+          }}
+          ratingPlace={e.rateDraftFor(mode.drink.name).bar ?? null}
+          isMember={e.isMember}
+          submitting={ratePour.submitting}
+          error={ratePour.error}
           onPick={e.pick}
           onQuiz={quiz.openQuiz}
         />
