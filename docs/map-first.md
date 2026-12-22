@@ -167,7 +167,7 @@ patron's photo as pins for anyone else.
   this bar. A bar with an account is tagged in the post, so Bluesky tells it.
 - **Other listings get a link, not the photo.** A bar uploading a patron's
   photo to Google would carry the bar's name, so `/bars` suggests linking its
-  Cotidal page (Google's menu link, OpenStreetMap's `website:menu`), and the
+  site (Google's menu link, OpenStreetMap's `website:menu`), and the
   photographer is offered Google Maps to upload it themselves.
 - **Confirming is publishing.** The bar publishes its own menu; nothing
   anyone else wrote is edited.

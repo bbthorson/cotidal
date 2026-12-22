@@ -143,6 +143,13 @@ export function parsePostLink(input: string): PostAddress | null {
   return m ? { actor: m[1], rkey: m[2] } : null;
 }
 
+/**
+ * A photo in someone's repository, by its blob's id. Bluesky's image server,
+ * not the repository's: it sizes the photo, and stops serving one that is
+ * taken down.
+ */
+export const photoSrc = (did: string, cid: string) => `https://cdn.bsky.app/img/feed_fullsize/plain/${did}/${cid}@jpeg`;
+
 export const postHref = (did: string, rkey: string) => `https://bsky.app/profile/${did}/post/${rkey}`;
 
 const PhotoEmbedSchema = z.object({
@@ -186,8 +193,7 @@ export async function readMenuPhoto(at: PostAddress, options: ReadOptions = {}):
     about,
     photo: {
       ref: { uri: `at://${did}/${FEED_POST_COLLECTION}/${at.rkey}`, cid: found.cid },
-      // Bluesky's image server, not the author's: it sizes the photo, and stops serving one that is taken down.
-      src: `https://cdn.bsky.app/img/feed_fullsize/plain/${did}/${image.image.ref.$link}@jpeg`,
+      src: photoSrc(did, image.image.ref.$link),
       alt: image.alt,
       credit: about.creditAuthor ? { handle, href: postHref(did, at.rkey) } : null,
     },

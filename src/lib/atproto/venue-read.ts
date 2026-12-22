@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { MENU_COLLECTION, StrongRefSchema, VENUE_COLLECTION } from './records';
-import type { ShownMenuPhoto } from './menu-photo.server';
+import { MENU_COLLECTION, StrongRefSchema, VENUE_COLLECTION, VenueColorSchema, type VenueColor } from './records';
+import { addressLines, readAddress } from './location';
+import { photoSrc, type ShownMenuPhoto } from './menu-photo.server';
 import { readVenuePhotos } from './venue-photos.server';
-import { resolvePublicRepo, type PublicActor, type ReadOptions, type PublicRepoResult } from './public-read';
+import { resolvePublicRepo, type PublicActor, type ReadOptions } from './public-read';
 import { domainMatchesHandle } from './venue-verify';
 import { drinkOf } from '../drinks/search';
 import type { Drink } from '../drinks/data';
@@ -22,8 +23,17 @@ const PublicVenueSchema = z.object({
   description: z.string().max(2000).optional(),
   website: z.string().max(500).optional(),
   hours: z.string().max(500).optional(),
-  location: z.unknown().optional(),
   reservationsUrl: z.string().max(500).optional(),
+  socialUrl: z.string().max(500).optional(),
+  location: z.unknown().optional(),
+  look: z
+    .object({
+      photo: z.unknown().optional(),
+      photoAlt: z.string().max(1000).optional(),
+      color: VenueColorSchema.optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
   menuStyle: z.enum(['written', 'bespoke']).optional(),
   externalIds: z
     .object({
@@ -80,13 +90,31 @@ export interface PublicMenu {
   sections: PublicMenuSection[];
 }
 
+/** The id of a photo's blob, whether as a record's JSON holds it or as `@atproto/api` hands it over. */
+export function photoCid(photo: unknown): string | null {
+  const ref = (photo as { ref?: { $link?: unknown; toString(): string } } | null | undefined)?.ref;
+  if (!ref) return null;
+  const cid = typeof ref.$link === 'string' ? ref.$link : String(ref);
+  return /^[a-z0-9]{20,100}$/i.test(cid) ? cid : null;
+}
+
+/** How a bar's own site looks. */
+export interface PublicLook {
+  photo: { src: string; alt: string | null } | null;
+  color: VenueColor | null;
+}
+
 export interface PublicVenue {
   name: string;
   description: string | null;
   website: string | null;
   hours?: string | null;
-  address?: string[];
   reservationsUrl?: string | null;
+  /** Where it is, a line at a time; empty when it hasn't said. */
+  address: string[];
+  /** Its page elsewhere, such as Instagram. */
+  socialUrl: string | null;
+  look: PublicLook;
   menuStyle?: 'written' | 'bespoke' | null;
   externalIds?: { osm?: string; fsq?: string } | null;
   /** True when the venue's website domain matches its bidirectionally verified AT Protocol handle. */
@@ -123,32 +151,13 @@ function safeWebsite(raw: string | undefined): string | null {
   }
 }
 
-const PublicAddressSchema = z.object({
-  $type: z.literal('community.lexicon.location.address'),
-  street: z.string().max(300).optional(),
-  locality: z.string().max(200).optional(),
-  region: z.string().max(100).optional(),
-  postalCode: z.string().max(40).optional(),
-});
-
-function addressLines({ street, locality, region, postalCode }: z.infer<typeof PublicAddressSchema>) {
-  return [street?.trim(), [locality?.trim(), [region?.trim(), postalCode?.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ')]
-    .filter((line): line is string => !!line);
-}
-
 export async function readPublicVenue(
   input: string,
   options: ReadOptions = {}
 ): Promise<PublicVenueResult> {
   const repo = await resolvePublicRepo(input, options);
-  return repo.status === 'ok' ? readVenueRecords(repo, options) : repo;
-}
+  if (repo.status !== 'ok') return repo;
 
-/** Project a venue and its own menu from any record reader, including an offline preview. */
-export async function readVenueRecords(
-  repo: Pick<Extract<PublicRepoResult, { status: 'ok' }>, 'actor' | 'getRecord'>,
-  options: ReadOptions = {}
-): Promise<PublicVenueResult> {
   try {
     const { value } = await repo.getRecord(VENUE_COLLECTION, VENUE_RKEY);
     if (!value) return { status: 'no-venue', actor: repo.actor };
@@ -188,8 +197,9 @@ export async function readVenueRecords(
       : [];
     const website = safeWebsite(parsedVenue.data.website);
     const reservationsUrl = safeWebsite(parsedVenue.data.reservationsUrl);
-    const parsedAddress = PublicAddressSchema.safeParse(parsedVenue.data.location);
-    const address = parsedAddress.success ? addressLines(parsedAddress.data) : [];
+    const address = readAddress(parsedVenue.data.location);
+    const look = parsedVenue.data.look;
+    const cid = photoCid(look?.photo);
     return {
       status: 'ok',
       actor: repo.actor,
@@ -197,9 +207,11 @@ export async function readVenueRecords(
         name: parsedVenue.data.name,
         description: parsedVenue.data.description ?? null,
         website,
-        ...(address.length ? { address } : {}),
         ...(parsedVenue.data.hours ? { hours: parsedVenue.data.hours } : {}),
         ...(reservationsUrl ? { reservationsUrl } : {}),
+        address: address ? addressLines(address) : [],
+        socialUrl: safeWebsite(parsedVenue.data.socialUrl),
+        look: { photo: cid ? { src: photoSrc(repo.actor.did, cid), alt: look?.photoAlt ?? null } : null, color: look?.color ?? null },
         ...(parsedVenue.data.menuStyle ? { menuStyle: parsedVenue.data.menuStyle } : {}),
         ...(parsedVenue.data.externalIds ? { externalIds: parsedVenue.data.externalIds } : {}),
         domainVerified: domainMatchesHandle(website, repo.actor.handle),

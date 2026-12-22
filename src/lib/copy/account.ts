@@ -122,20 +122,25 @@ export const connect = {
 
 export const venuesCopy = {
   eyebrow: 'For bars',
-  title: 'Claim your bar with your own domain.',
+  title: 'A website for your bar, free.',
   subtitle:
-    'Connect your bar’s website to your Bluesky account and publish your menu directly. No approval queue, no middleman, nothing for us to grant.',
+    'Sign in with your bar’s Bluesky account, type in your menu and hours, and your site is live. Patrons can also see which of your drinks fit their taste. No approval queue, and no website or domain needed.',
   todayTitle: 'On the protocol today',
   today: [
     {
-      title: 'Website matched to your account',
+      title: 'A site of your own',
       description:
-        'A venue record held in your bar’s own account. Claiming checks that your bar’s website domain resolves to that account, then renders your bar live at /v/your-domain.',
+        'Your menu, hours, address and reservations link on one page, with your photo and your color. It is drawn from a record in your bar’s own account, so the details stay yours.',
+    },
+    {
+      title: 'Domain matched, if you have one',
+      description:
+        'If your bar already has a website, we check that its domain points to your account and say so on your page. Until then, your site says which account published it.',
     },
     {
       title: 'Menus as snapshots',
       description:
-        'Each menu is published as a dated snapshot rather than overwritten, so a menu from March stays true about March. Cotidal renders your current menu with sensory coordinates.',
+        'Each menu is published as a dated snapshot rather than overwritten, so a menu from March stays true about March. Your site shows the current one, and the map shows where each drink on it falls.',
     },
     {
       title: 'Photos of your menu, credited',
@@ -145,7 +150,7 @@ export const venuesCopy = {
     {
       title: 'Pours that name your bar',
       description:
-        'Every pour a member logs records the bar by name. When you claim your domain, reconciling those pours to your bar happens without rewriting anyone’s record.',
+        'Every pour a member logs records the bar by name. Claiming your bar never rewrites anyone’s record.',
     },
   ],
   laterTitle: 'Coming next',
@@ -170,16 +175,26 @@ export const barPublish = {
   allowPublishingHint: 'Allow Cotidal to save public venue and menu records before filling out the form.',
   /** For anyone not signed in: claiming is done as the bar's own account. */
   signInToClaim: 'Sign in as your bar to claim it',
-  lede: 'Sign in with your bar’s Bluesky account and enter its website. We check that the domain resolves to your account, then publish your venue record and a dated menu snapshot to your repository.',
+  lede: 'Sign in with your bar’s Bluesky account and fill this in. It is saved, in public, to that account, and becomes your bar’s site.',
+  sampleSite: 'See an example site',
   publishingAs: 'Publishing as',
   nameLabel: 'Bar name',
   namePlaceholder: 'Attaboy',
   descriptionLabel: 'Short description (optional)',
   descriptionPlaceholder: 'Classic and bespoke cocktails on the Lower East Side.',
-  websiteLabel: 'Bar website (must match your account’s domain)',
+  socialLabel: 'Instagram or other page (optional)',
+  socialPlaceholder: 'https://www.instagram.com/…',
+  addressLabel: 'Address (optional)',
+  streetLabel: 'Street',
+  localityLabel: 'City',
+  regionLabel: 'State or region',
+  postalCodeLabel: 'Postal code',
+  countryLabel: 'Country (US)',
+  countryHint: 'Two letters, such as US, CA or GB',
+  websiteLabel: 'Your own website (optional, checked against your account)',
   websitePlaceholder: 'https://attaboy.nyc',
   hoursLabel: 'Hours (optional)',
-  hoursPlaceholder: 'Mo-Su 17:00-02:00',
+  hoursPlaceholder: 'Tue–Thu, 5 pm–midnight\nFri–Sat, 5 pm–2 am',
   reservationsLabel: 'Reservations link (optional)',
   reservationsPlaceholder: 'https://resy.com/cities/ny/...',
   menuStyleLabel: 'Menu style',
@@ -191,17 +206,23 @@ export const barPublish = {
   fsqIdPlaceholder: '4b5c6d7e8f9a0b1c2d3e4f5a',
   menuTitleLabel: 'Menu title (optional)',
   menuTitlePlaceholder: 'Winter Cocktails',
-  menuLinesLabel: 'Menu items (one drink per line, optional — ingredients)',
-  menuLinesPlaceholder: 'Paper Plane — bourbon, Aperol, Amaro Nonino, lemon\nNegroni\nDry Martini',
-  submit: 'Check domain and publish',
+  menuLinesLabel: 'Menu (optional)',
+  menuLinesPlaceholder: '## Stirred\nPaper Plane — bourbon, Aperol, Amaro Nonino, lemon $15\nNegroni $14',
+  menuLinesHint: 'One drink per line, with its ingredients after a dash and its price at the end. Start a line with ## to name a section.',
+  submit: 'Publish',
+  published: 'Saved. Your bar’s site is live.',
   needName: 'Enter your bar’s name first.',
-  needWebsite: 'Enter your bar’s website so we can check its domain matches your account.',
   invalidWebsite: 'Website must start with https:// or http://.',
+  invalidSocial: 'The link to your other page must start with https:// or http://.',
+  needCountry: 'Add your address’s country as two letters, such as US.',
   invalidReservations: 'Reservations link must start with https:// or http://.',
   domainMismatch: (domain: string, did: string) =>
-    `${domain} does not resolve to ${did}. Set your handle to ${domain} or serve your DID at https://${domain}/.well-known/atproto-did, then try again.`,
+    `${domain} does not resolve to ${did}. Set your handle to ${domain} or serve your DID at https://${domain}/.well-known/atproto-did, then try again. Or leave the website out for now: your bar’s site works without it.`,
   domainCheckFailed: 'Could not check that domain right now. Try again in a moment.',
-  publishFailed: 'Could not publish your venue record. Try again.',
+  publishFailed: 'Could not save your bar. Try again.',
+  changedElsewhere:
+    'Your bar’s details changed after you opened this form, so nothing was saved. Publish again to replace them with what is here, or reload the page to see them.',
+  detailsUnavailable: 'Your account’s server didn’t answer, so we can’t show what your bar has saved. Try again in a moment.',
   postcardNote:
     'Later: a second step will mail a postcard with a one-time code to confirm you are at that address.',
 } as const;
@@ -255,10 +276,29 @@ export const barPhotos = {
   full: 'Your page shows four photos at most. Remove one first.',
   unavailable: 'Could not read that post right now. Try again in a moment.',
   failed: 'Could not change your photos. Try again.',
-  elsewhereTitle: 'Send people to your menu',
-  elsewhereLede: 'Your Cotidal page keeps each photographer’s name beside their photo. Rather than upload their photo somewhere else, link to the page:',
-  google: 'Google: paste it as the menu link in your Business Profile.',
-  osm: 'OpenStreetMap: add it to your bar as website:menu, if you have no menu page of your own.',
+} as const;
+
+/** `/bars#site` — a claimed bar's site: its address, and its photo and color. */
+export const barLook = {
+  title: 'Your bar’s site',
+  addressLabel: 'Your site is at',
+  photoLabel: 'A photo of your bar',
+  newPhotoLabel: 'A different photo',
+  photoHint: 'JPEG, PNG or WebP, up to 15 MB. We make it smaller and remove where it was taken. It is saved to your account, in public.',
+  altLabel: 'What the photo shows',
+  altPlaceholder: 'Six stools along a zinc bar',
+  removePhoto: 'Remove this photo',
+  colorLabel: 'Your color',
+  colorHint: 'It fills the top of your site. The words on it turn black or white, whichever reads better.',
+  save: 'Save photo and color',
+  saved: 'Saved to your site.',
+  tooBig: 'That photo is over 15 MB. Choose a smaller one.',
+  notAPhoto: 'Could not read that photo. Try a JPEG or PNG.',
+  photosOff: 'Photos can’t be added right now. Nothing was changed.',
+  failed: 'Could not save that. Try again.',
+  elsewhereTitle: 'Send people to it',
+  google: 'Google: paste the address as the website, or the menu link, in your Business Profile.',
+  osm: 'OpenStreetMap: add it to your bar as its website, or as website:menu if you have another.',
   osmEdit: 'Edit your bar on OpenStreetMap',
 } as const;
 
@@ -322,6 +362,7 @@ export const venuePage = {
   unavailableBody: 'Try again in a moment.',
   osmUnavailableTitle: 'OpenStreetMap did not answer.',
   publishedOn: (date: string) => `Published ${date}`,
+  siteLabel: 'The bar’s site',
   websiteLabel: 'Website',
   menuLinkLabel: 'Menu',
   phoneLabel: 'Phone',
@@ -350,26 +391,27 @@ export const venuePage = {
   unplaced: 'House pour',
 } as const;
 
-/**
- * `/p/<handle>` — someone's coordinate at a public URL, and, for a signed-in
- * visitor, theirs beside it. Two dots and the distance between them.
- */
-
-/** One-page guest site, kept separate from the Cotidal map and claim page. */
+/** `/bars/<handle>` — a bar's own site, for its guests. */
 export const barSite = {
-  preview: 'Site preview',
-  fictional: 'Fictional venue. No real address or reservations.',
+  fictional: 'A made-up bar, to show what a bar’s site looks like.',
+  makeYours: 'Make one for your bar',
   drinks: 'Drinks',
   visit: 'Plan a visit',
   hours: 'Hours',
   address: 'Address',
   reservations: 'Reservations',
   reserve: 'Reserve a seat',
-  sampleReservations: 'In this example, seats at the bar are for walk-ins. Tables can be reserved on a live site.',
+  elsewhere: 'Elsewhere',
+  website: 'Website',
+  /** Its page on another site, by that site's name: "instagram.com". */
+  social: (host: string) => `On ${host}`,
   match: 'Find my drink',
   matchHint: 'See which drinks on this menu fit your taste.',
   menuEmpty: 'The bar has not published a menu yet.',
-  sampleName: (name: string) => `${name} (fictional)`,
-  title: (name: string) => `${name} | Cotidal site preview`,
+  bespoke: 'No printed menu: tell the bartender what you like, and they make it.',
+  /** The photo's words when the bar wrote none. */
+  photoOf: (name: string) => `${name}, photographed by the bar`,
+  publishedBy: (who: string) => `Published by ${who}.`,
+  unverified: 'Cotidal has not checked that this account belongs to the bar.',
   builtWith: 'Built with Cotidal',
-};
+} as const;

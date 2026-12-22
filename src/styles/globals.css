@@ -95,6 +95,11 @@
   --color-accent: hsl(var(--accent));
   --color-destructive: hsl(var(--destructive));
 
+  /* A bar's own colour on its site (BarSite.astro), and the ink that reads on
+     it. The page sets both when the bar chose one (`siteStyle`, venue-look.ts). */
+  --color-site: hsl(var(--secondary));
+  --color-site-foreground: hsl(var(--secondary-foreground));
+
   --color-reveal: hsl(var(--reveal));
   --color-reveal-foreground: hsl(var(--reveal-foreground));
   --color-reveal-muted: hsl(var(--reveal-muted));
@@ -278,6 +283,10 @@
      ground, filled forest on hover. */
   .btn-outline {
     @apply border-foreground bg-transparent text-foreground hover:bg-secondary hover:text-secondary-foreground disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent;
+  }
+  /* The action on a bar's own colour: its ink and ground, the other way round. */
+  .btn-site {
+    @apply border-site-foreground bg-site-foreground text-site hover:bg-site hover:text-site-foreground;
   }
   /* The primary action on the reveal ground: paper on forest. */
   .btn-reveal {

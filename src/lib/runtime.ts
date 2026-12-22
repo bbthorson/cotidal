@@ -52,6 +52,15 @@ export interface AiBinding {
   ): Promise<Record<string, unknown>>;
 }
 
+/** The subset of Cloudflare's Images binding we use. */
+export interface ImagesBinding {
+  input(stream: ReadableStream): ImageTransformer;
+}
+interface ImageTransformer {
+  transform(options: { width: number; height: number; fit: 'scale-down' }): ImageTransformer;
+  output(options: { format: string; quality: number }): Promise<{ response(): Response }>;
+}
+
 let cachedEnv: Record<string, unknown> | undefined;
 let resolved = false;
 
@@ -93,6 +102,11 @@ export function d1Binding(name: string): Promise<D1Database | undefined> {
 
 export function aiBinding(name = 'AI'): Promise<AiBinding | undefined> {
   return bindingWith<AiBinding>(name, 'run');
+}
+
+/** Named and bound by Astro's Cloudflare adapter, not by wrangler.toml. */
+export function imagesBinding(): Promise<ImagesBinding | undefined> {
+  return bindingWith<ImagesBinding>('IMAGES', 'input');
 }
 
 /** Test seam: forget the resolved environment. */

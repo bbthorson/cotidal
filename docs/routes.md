@@ -49,8 +49,8 @@ one earns promotion.
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Settings, the card, a link someone sent |
 | **Settings** | The account: sign out, your link, assistants, start over | Settings below your identity in the Account menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
-| **For bars** (`/bars`, `/v/<handle>`) | Claiming a bar and publishing its menu; a claimed bar's menu as pins | Footer |
-| **Bar site preview** (`/bars/preview`) | A fictional, noindex guest site. Its menu uses the same venue and menu reader as `/v/<handle>`. The link to the map opens that sample menu without creating a bar account. No domain is connected. | Direct preview link |
+| **For bars** (`/bars`, `/v/<handle>`) | Claiming a bar, publishing its menu and changing its site; a claimed bar's menu as pins | Footer |
+| **A bar's site** (`/bars/<handle>`) | The same records as the bar's own page, for its guests ([design](design-system.md#the-bars-site)). `/bars/174rich.test` is a made-up one | The bar gives it out; `/v/<handle>`; the example from `/bars` |
 | **Shared with your bar** (`/bars/shared`, `?bar=<handle>` for staff) | What patrons shared with a bar, read fresh; members only | `/bars#space`, the link a bar sends its staff |
 
 ## Destinations and gated actions
@@ -110,9 +110,10 @@ not a public fallback or a feed post. See [record audiences](data-model.md#what-
 
 **A bar publishing its own menu to the protocol is the most valuable thing
 this product offers a non-drinker**, and the cheapest, because the protocol
-does the hard part: claiming is proving a domain, menus are signed posts, and
+does the hard part: claiming is signing in as the bar, menus are signed posts, and
 authority comes from the signing repo, so a patron's copy is a sighting and
-the bar's is the menu. **A bar that claims itself in two years lights up
+the bar's is the menu. What a bar gets straight away is a site: most small bars
+have none, or an Instagram page, so the claim asks for no domain. **A bar that claims itself in two years lights up
 every old log at once**, because reconciliation happens in the app view
 (`docs/data-model.md`). The business case: `docs/data-model.md`, Venues.
 

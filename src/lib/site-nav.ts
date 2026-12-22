@@ -36,6 +36,14 @@ export const FRONT_DOOR_PARAM = 'about';
 export const frontDoorHref = `/?${FRONT_DOOR_PARAM}=1`;
 export const howItWorksHref = `${frontDoorHref}#how-it-works`;
 export const barsHref = '/bars';
+/** A bar's own site, drawn from its records: the address it gives out. */
+export const barSiteHref = (actor: { handle: string | null; did: string }) => `${barsHref}/${encodeURIComponent(actor.handle ?? actor.did)}`;
+/** The made-up bar's site (`sample-people.ts`). */
+export const sampleBarHref = `${barsHref}/174rich.test`;
+/** Cotidal's page about a bar: its menu on the map. */
+export const venueHref = (actor: { handle: string | null; did: string }) => `/v/${encodeURIComponent(actor.handle ?? actor.did)}`;
+/** The map with a bar's published menu open. */
+export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */

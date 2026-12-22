@@ -110,7 +110,7 @@ Every record Cotidal defines. Other docs link here rather than repeat it.
 | `app.cotidal.elicitation` | tid | Rater | One completed quiz's answers, kept to refit the response model later |
 | `app.cotidal.menu` | tid | Venue or patron | An immutable menu snapshot |
 | `app.cotidal.recipe` | tid | Author | An authored spec: technique, credits, stimulus |
-| `app.cotidal.venue` | `self` | Venue | A bar claiming itself by domain |
+| `app.cotidal.venue` | `self` | Venue | A bar's details, its site's look, and its current menu |
 | `app.cotidal.maker` | `self` | Maker | A professional profile linking recipes |
 | `app.cotidal.bar` | space, `self` | Venue (authority) | A claimed bar's permissioned space (Bars as spaces, below) |
 | `app.cotidal.defs` | — | — | `entityRef`, `venueRef`, `drinkSlug`, `drinkRef`, `stimulus`, `credit`, `price` |
@@ -155,44 +155,63 @@ means paying to boost posts.
 
 ### What a bar gets
 
-1. **The menu as a canonical publication.** Publishing writes a signed,
+1. **A site.** Many bars have no website, or an Instagram page. A claim gives
+   one at `/bars/<handle>`: menu with prices, hours, address, links, a photo
+   and a color (`look`), all drawn from the bar's record, so any other site
+   can draw it too. How it looks: [design-system.md](design-system.md#the-bars-site).
+2. **The menu as a canonical publication.** Publishing writes a signed,
    immutable `app.cotidal.menu` to the venue's repo; it can render on the
    bar's own domain and syndicates across the network. The app view places
    each drink on the map through `matchDrink`: the bar asserts no
    coordinates. It can show patrons' photos of the menu beside it, credited.
-2. **Palate intelligence.** Aggregated, anonymous patron tastes: who the
+3. **Palate intelligence.** Aggregated, anonymous patron tastes: who the
    audience is ("52% of your logged patrons sit in The Deep; 15% of your list
    does"), unmet demand, and reorder rates (`wouldOrderAgain`) instead of
    stars. Patrons share pours with the bar alone through its space.
-3. **Proof of influence.** With `recipe`, `maker` and `venue` records, a
+4. **Proof of influence.** With `recipe`, `maker` and `venue` records, a
    bar sees where its specs are poured ("34 bars, 8 cities, 1,100 pours"),
    verifiable reach for sponsorships and allocations.
-4. **Direct reach.** A bar is its own AT Protocol account; menu drops and
+5. **Direct reach.** A bar is its own AT Protocol account; menu drops and
    guest shifts reach patrons who follow it, with no ad tax.
 
 Standard.site pairs with this: `site.standard.publication` (served at
 `/.well-known/site.standard.publication`) for the bar's site, and
 `site.standard.document` for a menu release or announcement.
 
+### Publishing
+
+`/bars` opens with what the bar has saved (`readOwnBar`) and writes back only
+what changed (`publishVenueAndMenu`): an unchanged menu keeps its snapshot, an
+emptied field comes off, and whatever the form doesn't show stays. The form
+carries the record's version, so it can't save over a change made since. A
+menu line may carry a price, in the currency of the bar's country
+(`menu-price.ts`), and `## Section` starts a section. The photo is made
+smaller, and loses its location, before it is uploaded (`venue-look.server.ts`).
+
 ### Verification
+
+**Level 0, built: an account says it is the bar.** A venue record at `self` is
+a claim, and needs no domain. Until one is matched, the bar's site names the
+account behind it, says Cotidal hasn't checked it, and is kept out of search
+engines, so a stranger can't pass for a bar there.
 
 **Level 1, built: the domain matches the DID** (`venue-verify.ts`). The
 bar's website domain resolves to its DID, as its handle (DNS
 `_atproto.<domain>` or `/.well-known/atproto-did`) or via CNAME to
-Cotidal's edge. `/bars` (Claim your bar) checks it against the signed-in DID,
-then writes `app.cotidal.venue` at `self` and its menu; `/v/<handle>` renders
-them. Every sighting and pour that named the domain reconciles to it. Later:
-the edge serves the bar's Standard.site publication and a static site from
-its records.
+Cotidal's edge. `/bars` checks a website against the signed-in DID before
+saving it. Every sighting and pour that named the domain reconciles to it. Later:
+the edge serves the bar's Standard.site publication, and its site at its own
+domain.
 
 **Level 2, later: a postcard.** A domain proves the website, not the street
 address. A postcard with a one-time code proves the claimant is at it.
 
 ### Commercial model
 
-- **Free:** the claim, a hosted static menu, syndication, the sighting view.
+- **Free:** the claim, a site at a Cotidal address, syndication, the sighting view.
 - **Pro ($49–99/mo):** palate analytics, menu engineering, POS sync, 86'd
   toggles.
+- **Undecided:** the bar's site on its own domain.
 - **Groups:** multi-venue reporting, recipe syndication tracking, sponsorship
   analytics.
 

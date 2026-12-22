@@ -33,6 +33,16 @@
             "format": "uri",
             "description": "Link to reserve a table or bar seat."
           },
+          "socialUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "The page the venue keeps elsewhere, such as its Instagram: often all the web presence it has. A link, never proof of who holds this record."
+          },
+          "look": {
+            "type": "ref",
+            "ref": "#look",
+            "description": "How the venue's own site looks: its photo and its colour. Any site drawing this record may use them."
+          },
           "menuStyle": {
             "type": "string",
             "knownValues": ["written", "bespoke"],
@@ -66,6 +76,33 @@
           },
           "createdAt": { "type": "string", "format": "datetime" }
         }
+      }
+    },
+    "look": {
+      "type": "object",
+      "properties": {
+        "photo": {
+          "type": "blob",
+          "accept": ["image/jpeg", "image/png", "image/webp"],
+          "maxSize": 2000000
+        },
+        "photoAlt": {
+          "type": "string",
+          "maxLength": 1000,
+          "maxGraphemes": 500,
+          "description": "What the photo shows, for someone who can't see it."
+        },
+        "color": { "type": "ref", "ref": "#color" }
+      }
+    },
+    "color": {
+      "type": "object",
+      "description": "An sRGB colour. Whoever draws with it picks an ink that can be read on it.",
+      "required": ["r", "g", "b"],
+      "properties": {
+        "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "b": { "type": "integer", "minimum": 0, "maximum": 255 }
       }
     },
     "externalIds": {

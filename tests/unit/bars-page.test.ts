@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '@/lib/copy';
+import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '@/lib/copy';
 import type { Account } from '@/lib/atproto/session';
 import { claimError, loadBarsPage, prefilledValues, type BarsView, type VenueValues } from '@/lib/pages/bars.server';
 
@@ -23,6 +23,8 @@ const fakes = vi.hoisted(() => ({
   verify: vi.fn(),
   publish: vi.fn(),
   readVenue: vi.fn(),
+  readOwn: vi.fn(),
+  saveLook: vi.fn(),
   addPhoto: vi.fn(),
   removePhoto: vi.fn(),
   readPhotos: vi.fn(),
@@ -32,7 +34,7 @@ vi.mock('@/lib/atproto/auth', () => ({ getAuth: async () => ({ authorize: fakes.
 vi.mock('@/lib/atproto/consent', () => ({
   scopedConsentEnabled: fakes.scoped,
   readGrantedScope: fakes.granted,
-  canWriteRepo: (granted: string, collection: string) => granted.split(' ').includes(collection),
+  grantsVenuePublishing: (granted: string) => granted === 'venue',
   beginConsent: fakes.beginConsent,
   VENUE_PUBLISH_SCOPES: ['fixture-venue-scope'],
 }));
@@ -48,7 +50,8 @@ vi.mock('@/lib/atproto/public-read', async (actual) => ({
   resolvePublicRepo: fakes.resolvePublicRepo,
 }));
 vi.mock('@/lib/atproto/venue-verify', () => ({ verifyVenueDomain: fakes.verify }));
-vi.mock('@/lib/atproto/venue-publish', () => ({ publishVenueAndMenu: fakes.publish }));
+vi.mock('@/lib/atproto/venue-publish', () => ({ publishVenueAndMenu: fakes.publish, readOwnBar: fakes.readOwn }));
+vi.mock('@/lib/atproto/venue-look.server', () => ({ lookStore: () => 'store', saveLook: fakes.saveLook }));
 
 vi.mock('@/lib/atproto/venue-photos.server', () => ({
   venuePhotoStore: (session: { did: string }) => ({ did: session.did, readVenue: fakes.readVenue }),
@@ -87,7 +90,8 @@ beforeEach(() => {
   fakes.granted.mockResolvedValue('');
   fakes.readBarSpace.mockResolvedValue({ status: 'closed', claimed: true });
   fakes.verify.mockResolvedValue({ ok: true });
-  fakes.publish.mockResolvedValue(undefined);
+  fakes.publish.mockResolvedValue('published');
+  fakes.readOwn.mockResolvedValue({ venue: null, revision: null, menu: null });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -135,7 +139,11 @@ describe('Claiming a bar', () => {
 
   it.each([
     [{ name: '' }, copy.needName],
-    [{ website: '' }, copy.needWebsite],
+    // Many bars have none.
+    [{ website: '' }, null],
+    [{ socialUrl: 'instagram.com/attaboy' }, copy.invalidSocial],
+    [{ street: '134 Eldridge St' }, copy.needCountry],
+    [{ street: '134 Eldridge St', country: 'US' }, null],
     [{ website: 'attaboy.example' }, copy.invalidWebsite],
     [{ reservationsUrl: 'javascript:alert(1)' }, copy.invalidReservations],
     [{}, null],
@@ -159,15 +167,42 @@ describe('Claiming a bar', () => {
     expect(fakes.publish).not.toHaveBeenCalled();
   });
 
-  it('a verified claim is written as typed and goes to the bar’s page', async () => {
+  it('a verified claim is written as typed and goes to the bar’s site', async () => {
     const res = redirect(await post({ ...claim, osmId: 'node/1', menuStyle: 'bespoke', menuLines: 'Negroni' }));
-    expect(res.headers.get('location')).toBe('/v/attaboy.test');
+    expect(res.headers.get('location')).toBe('/bars?published=1#site');
     expect(fakes.verify).toHaveBeenCalledWith(claim.website, BAR.did, BAR.handle);
     const written = fakes.publish.mock.calls[0]?.[1];
     expect(written).toMatchObject({ name: 'Attaboy', website: claim.website, menuStyle: 'bespoke', externalIds: { osm: 'node/1' } });
-    // Choosing a bespoke menu explicitly clears the published menu pointer.
-    expect(written.menuLines).toBeNull();
-    expect(written.description).toBeUndefined();
+    // No record yet: nothing may be there to write over.
+    expect(fakes.publish.mock.calls[0]?.[2]).toBeNull();
+  });
+
+  it('a bar with no website is claimed without a domain check', async () => {
+    redirect(await post({ name: 'Attaboy' }));
+    expect(fakes.verify).not.toHaveBeenCalled();
+    expect(fakes.publish).toHaveBeenCalled();
+  });
+
+  it('a claimed bar’s form opens with what it saved, not what a link says', async () => {
+    fakes.readOwn.mockResolvedValue({ venue: { name: 'Attaboy', hours: 'Late' }, revision: 'v1', menu: { title: 'Winter', lines: 'Negroni $14' } });
+    const page = view(await get(BAR, new URL('https://cotidal.example/bars?name=Other&published=1')));
+    expect(page.values).toMatchObject({ name: 'Attaboy', hours: 'Late', menuTitle: 'Winter', menuLines: 'Negroni $14', revision: 'v1' });
+    expect(page.siteNotice).toEqual({ tone: 'status', text: copy.published });
+    await post({ ...claim, revision: 'v1' });
+    expect(fakes.publish.mock.calls[0]?.[2]).toBe('v1');
+  });
+
+  it('offers no form when what was saved can’t be read, since a blank one would save over it', async () => {
+    fakes.readOwn.mockRejectedValue(new Error('down'));
+    expect(view(await get()).detailsUnavailable).toBe(true);
+  });
+
+  it('says when the bar changed since the form was opened, and lets the next press replace it', async () => {
+    fakes.publish.mockResolvedValue('changed');
+    fakes.readOwn.mockResolvedValue({ venue: { name: 'Attaboy' }, revision: 'v2', menu: null });
+    const page = view(await post({ ...claim, hours: 'Late', revision: 'v1' }));
+    expect(page.error).toBe(copy.changedElsewhere);
+    expect(page.values).toMatchObject({ hours: 'Late', revision: 'v2' });
   });
 
   it('a write that fails is said on the form', async () => {
@@ -199,6 +234,37 @@ describe('Claiming a bar', () => {
     fakes.beginConsent.mockResolvedValue(null);
     const page = view(await post({ intent: 'grant-publish', ...claim }));
     expect(page.error).toBe(spaceCopy.signInFailed);
+    expect(fakes.publish).not.toHaveBeenCalled();
+  });
+});
+
+describe('The bar’s site', () => {
+  it('is linked for a claimed bar only, with its color and place', async () => {
+    expect(view(await get()).site).toBeNull();
+    fakes.readOwn.mockResolvedValue({ venue: { name: 'Attaboy', externalIds: { osm: 'node/42' }, look: { color: { r: 32, g: 56, b: 84 } } }, revision: 'v1', menu: null });
+    expect(view(await get()).site).toEqual({
+      url: 'https://cotidal.example/bars/attaboy.test',
+      photo: null,
+      color: '#203854',
+      osmEdit: 'https://www.openstreetmap.org/edit?node=42',
+    });
+  });
+
+  it('saves a photo and a color, and takes the untouched color field as none chosen', async () => {
+    fakes.saveLook.mockResolvedValue('saved');
+    const send = async (fields: Record<string, string | File>) => {
+      const body = new FormData();
+      for (const [key, value] of Object.entries({ intent: 'look', ...fields })) body.set(key, value);
+      return view(await loadBarsPage(new Request(url, { method: 'POST', body }), url, BAR));
+    };
+    const page = await send({ photo: new File(['x'], 'bar.jpg'), photoAlt: 'The bar', color: '#203854' });
+    expect(page.siteNotice).toEqual({ tone: 'status', text: lookCopy.saved });
+    expect(fakes.saveLook.mock.calls[0][1]).toMatchObject({ removePhoto: false, photoAlt: 'The bar', color: { r: 32, g: 56, b: 84 } });
+    expect(fakes.saveLook.mock.calls[0][1].photo.size).toBe(1);
+    await send({ photo: new File([], ''), color: '#304B39', removePhoto: 'yes' });
+    expect(fakes.saveLook.mock.calls[1][1]).toMatchObject({ photo: null, removePhoto: true, color: null });
+    fakes.saveLook.mockRejectedValue(new Error('swap'));
+    expect((await send({})).siteNotice).toEqual({ tone: 'alert', text: lookCopy.failed });
     expect(fakes.publish).not.toHaveBeenCalled();
   });
 });
@@ -286,18 +352,16 @@ describe('Choosing menu photos', () => {
   const LINK = 'https://bsky.app/profile/pat.example.com/post/3k2a';
   const ref = { uri: 'at://did:plc:pat/app.bsky.feed.post/3k2a', cid: 'cid' };
   beforeEach(() => {
-    fakes.readVenue.mockResolvedValue({ name: 'Attaboy', externalIds: { osm: 'node/42' }, menuPhotos: [ref] });
+    fakes.readOwn.mockResolvedValue({ venue: { name: 'Attaboy', menuPhotos: [ref] }, revision: 'v1', menu: null });
     fakes.readPhotos.mockResolvedValue([]);
   });
 
-  it('is offered to a claimed bar only, with its page to link to', async () => {
+  it('is offered to a claimed bar only', async () => {
     expect(view(await get()).photos).toEqual({
       shown: [],
       unreadable: [ref.uri],
-      pageUrl: 'https://cotidal.example/v/attaboy.test',
-      osmEdit: 'https://www.openstreetmap.org/edit?node=42',
     });
-    fakes.readVenue.mockResolvedValue(null);
+    fakes.readOwn.mockResolvedValue({ venue: null, revision: null, menu: null });
     expect(view(await get()).photos).toBeNull();
     expect(view(await get(GUEST)).photos).toBeNull();
   });

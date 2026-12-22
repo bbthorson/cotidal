@@ -7,8 +7,8 @@ matches the task. Each topic has one home: link to it, don't repeat it.
 
 ## Rendering
 
-Every page is the map and its card (`MapScreen.tsx`; `docs/design-system.md`,
-One kind of page). A page with no script renders it from `MapPage.astro`, on
+Every page but a bar's site is the map and its card (`MapScreen.tsx`;
+`docs/design-system.md`, One kind of page). A page with no script renders it from `MapPage.astro`, on
 the server with no directive, so there is one copy of the map.
 
 - **`/` is the one address, in two renderings** (`src/pages/index.astro`).
@@ -55,6 +55,11 @@ the server with no directive, so there is one copy of the map.
   at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`, `/api/me/recollections`, `/api/me/photos`. A guest's
   palate and quiz run on the device. Server pages call `src/lib/` directly
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
+- **A bar's site** (`/bars/<handle>`, `BarSite.astro`) draws the records
+  `/v/<handle>` reads (`readPublicVenue`) as the bar's own page, with its photo
+  and color (`venue-look.ts`). `/bars` publishes them (`publishVenueAndMenu`),
+  opening with what is saved. A bar needs no domain; until one is matched its
+  site says so and is `noindex` (`docs/data-model.md`, Venues).
 - **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`).
 - **Menu audit:** the bar view uses `summarizeCoverage` from
   `src/lib/drinks/menu-audit.ts` to show its menu's footprint. The broader
@@ -224,8 +229,8 @@ on the map (`/?region=<id>`, `RegionPanel`), not a page.
 
 `lexicons/*.json` are authoritative; `records.ts` is their Zod. Sign-in is
 `auth.ts`, writes `publish.ts`, bar claiming `venue-verify.ts` /
-`venue-publish.ts` / `venue-read.ts` (Level 1: the bar's domain resolves to
-its DID).
+`venue-publish.ts` / `venue-read.ts`, whose domain is checked to resolve to
+its DID when it has one (Level 1).
 
 - **Bindings come from `cloudflare:workers` via `src/lib/runtime.ts`,
   never `locals.runtime.env`**, whose getter throws in Astro v6+ (an
@@ -246,7 +251,7 @@ its DID).
   only, time-boxed, cached by repo revision. Unit tests fake `fetch`; route
   tests use `nobody.invalid`. **Made-up people** (`sample-people.ts`) are
   `.test` handles read with no network: `/?palate=deep.test`, `both.test`,
-  `deep.test&with=surf.test`, `quiet.test`. `publicMapPath` lives in
+  `deep.test&with=surf.test`, `quiet.test`; and a bar, `/bars/174rich.test`. `publicMapPath` lives in
   `paths.ts` because the island links to it and must not import the server
   package.
 - **`/mcp`** (`src/lib/mcp/`): the same reads as MCP tools, plain functions,
@@ -309,7 +314,7 @@ its DID).
   the images in the same commit (`docs/operations.md`, Screenshots).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
-  model boundaries: the suite passes with no API key, so works; `npm run eval:menu -- --mode photos` and `npm run eval:placing` can.
+  model boundaries: the suite passes with no API key, so it can't say a model works; `npm run eval:menu -- --mode photos` and `npm run eval:placing` can.
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`
@@ -331,8 +336,9 @@ Open work only; the reasoning for the order is `docs/routes.md`.
    A photo can be posted, and a claimed bar can show it, credited. Next: index
    photos by bar, and decide a guest allowance (`docs/map-first.md`, Where a bar's
    menu comes from).
-3. **Venue claim.** Level 1 is built (`/bars`, `/v/<handle>`). Next: the
-   postcard check, the bar confirming sightings, and aggregates from what
+3. **Venue claim.** Claiming, a bar's site and Level 1 are built (`/bars`,
+   `/bars/<handle>`, `/v/<handle>`). Next: the postcard check, which also lets
+   a bar with no domain be found in search; the site on a bar's own domain; the bar confirming sightings, and aggregates from what
    patrons share (`docs/data-model.md`, Venues and Bars as spaces).
 4. **Elicitation.** Swipes for breadth; fit `NOISE_LEVELS`,
    `EVIDENCE_SCALE` and `PAIR_NOISE_SCALE` from logged answers against

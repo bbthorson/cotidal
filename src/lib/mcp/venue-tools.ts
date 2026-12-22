@@ -4,6 +4,7 @@ import { menuHandoffHref, readMenuHandoff } from '../map/map-url';
 import { addMenuLines, publishedMenuLines, rankPlacedMenu, type MenuItem } from '../drinks/menu-rank';
 import { MAX_LIKE, withReadings } from '../drinks/house-drink';
 import { menuCautions } from '../drinks/ingredient-match';
+import { venueHref } from '../site-nav';
 import { titleOf } from '../drinks/register';
 import { matchDrink } from '../drinks/search';
 import {
@@ -177,7 +178,7 @@ export async function getBarMenu(
         did: actor.did,
         description: venue.description,
         website: venue.website,
-        url: new URL(`/v/${encodeURIComponent(actor.handle ?? actor.did)}`, ctx.origin).toString(),
+        url: new URL(venueHref(actor), ctx.origin).toString(),
       },
       menuTitle: venue.menu?.title ?? null,
       publishedAt: venue.menu?.publishedAt ?? null,

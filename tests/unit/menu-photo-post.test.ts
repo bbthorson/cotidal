@@ -195,11 +195,11 @@ describe('a bar choosing photos', () => {
     };
     return { session: { did: BAR, fetchHandler } as unknown as Parameters<typeof publishVenueAndMenu>[0], written };
   }
-  const claimed = { ...buildVenueRecord({ name: 'Attaboy', sharedPours: true, menuPhotos: others.slice(0, 1) }), fromAnotherApp: 'kept' };
+  const claimed = { ...buildVenueRecord({ name: 'Attaboy' }), sharedPours: true, menuPhotos: others.slice(0, 1), fromAnotherApp: 'kept' };
 
   it('claiming again keeps the photos', async () => {
     const { session: s, written } = session(claimed);
-    await publishVenueAndMenu(s, { name: 'Attaboy Bar' });
+    await publishVenueAndMenu(s, { name: 'Attaboy Bar' }, CID_A);
     expect(written[0].record).toMatchObject({ name: 'Attaboy Bar', menuPhotos: others.slice(0, 1), sharedPours: true });
   });
 
