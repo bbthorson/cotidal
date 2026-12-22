@@ -49,7 +49,7 @@ export function useExplore(
   const known = useKnownDrinks({ drafts, setDrafts, side: taste.side, loaded: taste.pours !== null || !!taste.accountIssue, save: taste.remember });
   const rate = useRateSheet();
   const search = useSearch(initialQuery, history, taste.scored, register);
-  const bar = useOpenBar(register, profile, ratings, terrainStart);
+  const bar = useOpenBar(register, profile, ratings, terrainStart, taste.isMember);
   const { setQuery } = search;
 
   // ---- What the card is about ------------------------------------------------------------

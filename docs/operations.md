@@ -101,6 +101,7 @@ The events are:
 |---|---|
 | `cotidal.error` | What failed, the kind of error and where in the code |
 | `cotidal.menu_ocr` | One photo read: outcome, time, tokens, the provider's error code |
+| `cotidal.menu_reading` | One reading of the lines we could not place (`docs/generation.md`, Placing any drink), the same way |
 | `cotidal.account_api` | One member request: route, outcome, status |
 
 Log an error only with `logError` (`src/lib/log.ts`; lint refuses

@@ -182,19 +182,6 @@ export async function fetchPublicPalate(
 
 export interface CaptureMenuResponse {
   lines: string[];
-  items: {
-    label: string;
-    description?: string;
-    drinkName: string | null;
-    directional?: {
-      x: number;
-      y: number;
-      quadrant: string;
-      confidence: 'low' | 'medium';
-      aversions: { smoke: boolean; bitter: boolean; anise: boolean };
-      closestClassicName: string | null;
-    } | null;
-  }[];
   method: 'photo' | 'manual';
   requiresSignIn?: boolean;
   ocr?: PhotoOcrOutcome;
@@ -217,12 +204,26 @@ export async function captureMenu(payload: {
     const data = await res.json();
     return {
       lines: Array.isArray(data.lines) ? data.lines : [],
-      items: Array.isArray(data.items) ? data.items : [],
       method: data.method === 'photo' ? 'photo' : 'manual',
       requiresSignIn: !!data.requiresSignIn,
       ocr: readPhotoOcrOutcome(data.ocr),
       outcome: res.headers.get('x-generation'),
     };
+  } catch {
+    return null;
+  }
+}
+
+/** What each menu line tastes most like (`/api/menu/read`): slugs, closest first, none where nobody could say. Null when it could not be asked. */
+export async function readMenu(lines: readonly string[]): Promise<string[][] | null> {
+  try {
+    const res = await fetch('/api/menu/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines }),
+    });
+    const data = res.ok ? await res.json() : null;
+    return Array.isArray(data?.like) ? data.like : null;
   } catch {
     return null;
   }

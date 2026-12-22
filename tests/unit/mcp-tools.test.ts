@@ -178,37 +178,32 @@ test('MCP: search puts the exact match first, then names containing the query', 
   expect(searchDrinks('zzzz', ctx).ok).toBe(false);
 });
 
-test('MCP: rankMenu keeps house estimates separate and flags what they avoid', async () => {
+test('MCP: rankMenu ranks a bar’s own drinks as estimates, says what placed them, and sinks what they avoid', async () => {
   const result = await rankMenu(
     'alice.bsky.social',
     [
-      'Daiquiri',
       { name: 'House Bitter', description: 'bourbon, Campari, sweet vermouth' },
-      'Velvet Smoke — mezcal, Aperol, lime',
+      'Daiquiri',
+      { name: 'Garden Party', ingredients: ['gin', 'elderflower', 'lime'] },
     ],
     ctx
   );
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   const { ranked, unplaced } = result.data;
-  expect(ranked.map((r) => r.name)).toEqual(['Daiquiri (Classic)']);
-  expect(unplaced.map((r) => r.placement)).toEqual(['ingredients', 'ingredients']);
-  const bitter = unplaced.find((r) => r.item === 'House Bitter')!;
-  expect(bitter.caution).toContain('bitterness');
-  expect(bitter.closestClassic?.name).toBe('Boulevardier');
-  expect(bitter.matchedIngredients).toEqual(expect.arrayContaining(['Bourbon', 'Campari']));
-  expect(bitter.reason).toMatch(/not a ranked pick/);
-  const smoke = unplaced.find((r) => r.item.includes('Velvet Smoke'))!;
-  expect(smoke.caution).toContain('bitterness');
-  expect(smoke.closestClassic?.name).toBe('Naked & Famous');
+  expect(unplaced).toEqual([]);
+  expect(ranked.map((r) => [r.name, r.placement])).toEqual([['Daiquiri (Classic)', 'catalog'], ['Garden Party', 'estimate'], ['House Bitter', 'estimate']]);
+  expect(ranked[1]).toMatchObject({ item: 'Garden Party', placedBy: 'placed by its ingredients', url: null, caution: null });
+  expect(ranked[2].caution).toContain('bitterness');
 });
 
-test('MCP: rankMenu groups exact matches apart from estimates and unrelated lines', async () => {
+test('MCP: rankMenu places what our own code cannot by the drinks the assistant says it tastes like', async () => {
   const result = await rankMenu(
     'alice.bsky.social',
     [
       { name: 'Cuba Libre!', description: 'aged rum, Mexican Coke reduction, Mexican Fernet, lime oil' },
-      { name: 'Palomazo', description: 'choice of tequila or mezcal, grapefruit cordial, fresh lime, soda' },
+      { name: 'Vacheron 2022', tastesLike: ['Sauvignon Blanc (Sancerre)'] },
+      { name: 'Paloma Negra', description: 'sotol, hibiscus, tamarind', tastesLike: ['Paloma', 'a drink we do not have'] },
       { name: 'Adventure Negroni', description: 'spirit of choice (red or white), Vermouth, citrus' },
       'The Velvet Fox',
     ],
@@ -217,13 +212,13 @@ test('MCP: rankMenu groups exact matches apart from estimates and unrelated line
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   const { ranked, unplaced } = result.data;
-  expect(ranked).toHaveLength(1);
-  expect(ranked[0]).toMatchObject({ item: 'Cuba Libre!', name: 'Cuba Libre', placement: 'catalog' });
-  expect(ranked[0].caution).toContain('bitterness'); // This bar's version lists Fernet.
-  expect(unplaced).toHaveLength(3);
-  expect(unplaced[0]).toMatchObject({ item: 'Palomazo', placement: 'ingredients', confidence: 'medium' });
-  expect(unplaced[1]).toMatchObject({ item: 'Adventure Negroni', placement: 'classic', closestClassic: { name: 'Negroni' } });
-  expect(unplaced[2]).toEqual({ item: 'The Velvet Fox', reason: mcp.unplaced });
+  const by = (item: string) => ranked.find((r) => r.item === item);
+  expect(by('Cuba Libre!')).toMatchObject({ name: 'Cuba Libre', placement: 'catalog' });
+  expect(by('Cuba Libre!')?.caution).toContain('bitterness'); // This bar's version lists Fernet.
+  expect(by('Vacheron 2022')).toMatchObject({ type: 'Wine', placement: 'estimate', placedBy: expect.stringContaining('Sancerre') });
+  expect(by('Paloma Negra')).toMatchObject({ placement: 'estimate', placedBy: 'drinks like Paloma' });
+  expect(by('Adventure Negroni')).toMatchObject({ placement: 'estimate', placedBy: 'drinks like Negroni' });
+  expect(unplaced).toEqual([{ item: 'The Velvet Fox', reason: mcp.unplaced }]);
 });
 
 test('MCP: getDrink returns coordinate, flags, tags, and register build', async () => {
@@ -368,7 +363,7 @@ test('MCP: getBarMenu reads a claimed bar’s menu and ranks it when a drinker h
   if (!result.ok) return;
   expect(result.data.venue.name).toBe('Attaboy');
   expect(result.data.venue.url).toContain('/v/attaboy.nyc');
-  expect(result.data.ranking?.ranked).toHaveLength(1);
-  expect(result.data.ranking?.unplaced).toHaveLength(1);
-  expect(result.data.ranking?.unplaced[0].caution).toContain('bitterness');
+  expect(result.data.ranking?.ranked.map((r) => [r.name, r.placement])).toEqual([['Daiquiri (Classic)', 'catalog'], ['House Smoke', 'estimate']]);
+  expect(result.data.ranking?.ranked[1].caution).toContain('bitterness');
+  expect(result.data.ranking?.unplaced).toEqual([]);
 });

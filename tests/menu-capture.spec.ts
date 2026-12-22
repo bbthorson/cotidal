@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { apiErrors, compass } from '../src/lib/copy';
 
 const GUEST_PALATE = {
@@ -10,6 +10,21 @@ const GUEST_PALATE = {
   vibeTags: {},
 };
 
+/** The app as a member sees it: the server's page and first read, with somebody signed in. */
+async function signedIn(page: Page) {
+  const did = 'did:plc:abcdefghijklmnopqrstuvwx';
+  await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null, recollections: [] } }));
+  await page.route((url) => url.pathname === '/' && url.searchParams.has('menu'), async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const response = await route.fetch();
+    const html = await response.text();
+    const member = `&quot;member&quot;:[0,{&quot;did&quot;:[0,&quot;${did}&quot;],&quot;handle&quot;:[0,&quot;fixture.example&quot;]}]`;
+    const fixture = html.replace('&quot;member&quot;:[0,null]', member);
+    expect(fixture).not.toBe(html);
+    await route.fulfill({ response, body: fixture });
+  });
+}
+
 test.describe('Menu capture & MCP handoff', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript((p) => {
@@ -17,7 +32,7 @@ test.describe('Menu capture & MCP handoff', () => {
     }, GUEST_PALATE);
   });
 
-  test('MCP menu handoff URL opens MenuView with bar, verified pins, and directional house cocktails', async ({
+  test('MCP menu handoff URL opens MenuView with bar, and ranks the bar’s own drinks as estimates', async ({
     page,
   }) => {
     const url =
@@ -27,10 +42,13 @@ test.describe('Menu capture & MCP handoff', () => {
 
     await expect(page.getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
     await expect(page.getByText('Negroni').first()).toBeVisible();
-    await expect(page.getByText('Paper Tiger')).toBeVisible();
-    await expect(page.getByText(/Directional ·/)).toBeVisible();
-    await expect(page.getByText(/Near Naked & Famous/)).toBeVisible();
-    await expect(page.getByText(/Has smoke/)).toBeVisible();
+    const own = page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /Paper Tiger/ });
+    await expect(own).toContainText(compass.atMenu.placedBy.ingredients());
+    await expect(own).toContainText(/smoke/);
+    // Its pin is drawn as an estimate, and choosing it makes it the pick.
+    await expect(page.locator('.map-region [data-estimate]')).toHaveCount(1);
+    await own.click();
+    await expect(page.getByText(compass.atMenu.estimateNote)).toBeVisible();
   });
 
   test('Scan a menu photo shows a light sign-in nudge for guests without blocking paste', async ({
@@ -45,17 +63,7 @@ test.describe('Menu capture & MCP handoff', () => {
 
 test('a timed-out photo leaves paste usable and a partial scan keeps reviewable drinks', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const did = 'did:plc:abcdefghijklmnopqrstuvwx';
-  await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null, recollections: [] } }));
-  await page.route((url) => url.pathname === '/' && url.searchParams.has('menu'), async (route) => {
-    if (route.request().resourceType() !== 'document') return route.continue();
-    const response = await route.fetch();
-    const html = await response.text();
-    const member = `&quot;member&quot;:[0,{&quot;did&quot;:[0,&quot;${did}&quot;],&quot;handle&quot;:[0,&quot;fixture.example&quot;]}]`;
-    const fixture = html.replace('&quot;member&quot;:[0,null]', member);
-    expect(fixture).not.toBe(html);
-    await route.fulfill({ response, body: fixture });
-  });
+  await signedIn(page);
   let scans = 0;
   await page.route('**/api/menu/capture', (route) => {
     expect(route.request().postDataJSON()).toMatchObject({ mimeType: 'image/jpeg' });
@@ -119,4 +127,38 @@ test('a timed-out photo leaves paste usable and a partial scan keeps reviewable 
   await expect(page.getByTestId('photo-posted').getByRole('link', { name: compass.atMenu.post.see })).toHaveAttribute('href', /bsky\.app/);
   await page.screenshot({ path: testInfo.outputPath('photo-posted-phone.png') });
   expect(posts[1]).toMatchObject({ venue: { name: 'Attaboy' }, drinks: ['Greyhound', 'Negroni'], text: 'The menu at Attaboy', creditAuthor: true, width: 48, height: 30 });
+});
+
+test('a member’s unknown drinks are read, ranked, and kept without asking again; a guest’s are never sent', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const asked: string[][] = [];
+  await page.route('**/api/menu/read', (route) => {
+    asked.push(route.request().postDataJSON().lines);
+    return route.fulfill({ headers: { 'x-generation': 'model' }, json: { like: [['sancerre'], []] } });
+  });
+  const menu = '/?menu=1&bar=Attaboy&item=Negroni&item=Vacheron+2022&item=The+Velvet+Fox';
+
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), GUEST_PALATE);
+  await page.goto(menu);
+  await expect(page.getByText('Vacheron 2022')).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(asked).toEqual([]);
+
+  await signedIn(page);
+  await page.goto(menu);
+  const wine = page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /Vacheron 2022/ });
+  await expect(wine).toBeVisible();
+  await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toHaveCount(1);
+  expect(asked).toEqual([['Vacheron 2022', 'The Velvet Fox']]);
+  await page.screenshot({ path: testInfo.outputPath('house-drinks-phone.png') });
+  // Tapping its pin chooses it here: a bar's own drink has no card of its own.
+  await page.locator('.map-region [data-estimate]').click();
+  await expect(page.getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
+  await expect(page.getByText(compass.atMenu.estimateNote)).toBeVisible();
+
+  // Coming back to the open bar, its wine is still placed, and nobody is asked twice.
+  await page.goto('/');
+  await expect(page.getByText('Vacheron 2022').first()).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(asked).toHaveLength(1);
 });

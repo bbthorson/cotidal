@@ -3,7 +3,7 @@
   "entry": [
     "src/worker.ts",
     "src/pages/**/*.{ts,tsx,astro}",
-    "scripts/*.{mjs,ts}"
+    "scripts/*.{mjs,mts,ts}"
   ],
   "project": [
     "src/**/*.{ts,tsx,astro,css}",

@@ -54,6 +54,25 @@ export type Drink = {
     profile?: StyleProfile;
 };
 
+/**
+ * How a drink the library does not have got its place on the map
+ * (`house-drink.ts`), and how far off that place may be.
+ */
+export interface Estimate {
+    /** What placed it: what is in it, the drinks it tastes most like, or the style it is a bottle of. */
+    from: 'ingredients' | 'similar' | 'style';
+    /** One standard deviation on each axis, in map points. It blurs the drink's height (`drinkHeight`). */
+    spread: number;
+    /** The drinks it was placed by, closest first; empty when only its ingredients did. */
+    like: readonly Drink[];
+}
+
+/**
+ * Any drink with a place: one from the library, or a bar's own with an
+ * `estimate`. An estimate has no slug, because nothing may be stored as it.
+ */
+export type PlacedDrink = Omit<Drink, 'slug'> & { estimate?: Estimate };
+
 /** A drink placed by its style profile: the coordinate comes from `placeStyle`, not by eye. */
 const styled = (d: Omit<Drink, 'x' | 'y'> & { profile: StyleProfile }): Drink => ({ ...d, ...placeStyle(d.profile) });
 

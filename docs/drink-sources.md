@@ -86,6 +86,9 @@ it carries sensory figures.
 
 ## Placing a cocktail
 
+How a bar's own drink is placed as a whole, and how sure we are of it, is
+`docs/generation.md`, Placing any drink. This is its ingredients alone.
+
 A house cocktail is placed from the ingredients a menu lists
 (`placeDirectional`), and a wine or beer from its style (`placeStyle`,
 2.9 points RMS). Placing a cocktail from its amounts, the way a style

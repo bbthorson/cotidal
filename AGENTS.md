@@ -39,7 +39,7 @@ the server with no directive, so there is one copy of the map.
   `/settings` alone and lands on `/?signed_out=1`, where
   `AtprotoProvider` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
-  `src/hooks/` (`useExplore`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
+  `src/hooks/` (`useExplore`, `useMenuReadings`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
   `useRemember`, `useKnownDrinks`, `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
@@ -118,7 +118,12 @@ structure 0–4) by `placeStyle`, fit to the hand-placed ones (`CALIBRATION`,
 
 **Bars** are a filter on the map, never a street map: `MenuView` in the card,
 `addMenuLine` → `matchDrink`, ranked by `rankMenu`
-(`src/lib/drinks/menu-rank.ts`) as numbered pins. Bars near you come from
+(`src/lib/drinks/menu-rank.ts`) as numbered pins. A drink the library does
+not have is a `PlacedDrink` with an `estimate`, made only by `placeHouse`
+(`house-drink.ts`) from its ingredients, the drinks it tastes like or its
+style; it is ranked with the rest, held to less by `drinkHeight`, and always
+said to be an estimate. A model may only name drinks of ours it tastes like
+(`/api/menu/read`), never a coordinate: `docs/generation.md`, Placing any drink. Bars near you come from
 OpenStreetMap (`src/lib/drinks/osm.ts`, `useNearby`). "Pick this" saves a
 `DrinkPick` on the device.
 
@@ -304,8 +309,7 @@ its DID).
   the images in the same commit (`docs/operations.md`, Screenshots).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
-  model boundaries: the suite passes with no API key, so it cannot say a model
-  works; `npm run eval:menu -- --mode photos` can.
+  model boundaries: the suite passes with no API key, so works; `npm run eval:menu -- --mode photos` and `npm run eval:placing` can.
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`

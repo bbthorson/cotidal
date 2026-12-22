@@ -55,11 +55,12 @@ test('matching taste and menu give web and public MCP the same pick, order, rati
   expect(chart.reason(first.evidence.map((e) => ({ name: e.drink.name, hedonic: e.hedonic })), first.rated)).toContain('You gave it 8');
   expect(ranked[0].reason).toContain('Rated 8');
   expect(fromChat.data.recommendation).toContain('Daiquiri (Classic). Rated 8');
-  expect(unplaced).toMatchObject([
-    { item: 'Paper Tiger — mezcal, Aperol, lime', placement: 'ingredients', caution: mcp.menuMayAvoid(['bitterness']) },
-    { item: 'The Velvet Fox', reason: mcp.unplaced },
-    { item: 'Negroni', reason: mcp.zeroProofMenu },
-  ]);
+  // This bar's own drink is ranked too, said to be an estimate; what they avoid still goes last.
+  expect(ranked.find((r) => r.name === 'Paper Tiger')).toMatchObject({ item: 'Paper Tiger — mezcal, Aperol, lime', placement: 'estimate', caution: mcp.avoids(['bitterness']) });
+  expect(ranked[0].placement).toBe('catalog');
+  const flagged = ranked.map((r) => !!r.caution);
+  expect(flagged).toEqual([...flagged].sort((a, b) => Number(a) - Number(b)));
+  expect(unplaced).toEqual([{ item: 'The Velvet Fox', reason: mcp.unplaced }, { item: 'Negroni', reason: mcp.unplaced }]);
   expect(items.filter((i) => !i.drink).map((i) => i.label)).toEqual(['Paper Tiger', 'The Velvet Fox', 'Negroni']);
   expect(capturedMenuLines(items)).toContain('## Non-Alcoholic');
   expect(addMenuLines([], capturedMenuLines(items).join('\n'), {}).at(-1)?.nonAlcoholic).toBe(true);

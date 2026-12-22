@@ -1,4 +1,4 @@
-import type { Drink } from '../drinks/data';
+import type { Drink, PlacedDrink } from '../drinks/data';
 import { quadrantFor } from '../map/coordinates';
 import { formatCoordinate } from '../map/coordinates';
 import type { MapPoint } from '../palate/overlap';
@@ -115,14 +115,15 @@ export function clashes(drink: Drink, aversions: Aversions): string[] {
   return out;
 }
 
-export function bearing(p: Person, drink: Drink, ctx: ToolContext): Bearing {
+export function bearing(p: Person, drink: PlacedDrink, ctx: ToolContext): Bearing {
   const { words, distance } = wayTo(nearestHilltop(p.terrain, drink, p.point), drink);
   const near = evidenceFor(p.terrain, drink).map((e) => ({ ...e, name: titleOf(ctx.register, e.name) }));
   return { reason: publicMap.reason(near, p.settled.get(drink.name)), distance, way: words };
 }
 
-export function summarize(drink: Drink, ctx: ToolContext): DrinkSummary {
-  const entry = ctx.register[drink.name];
+export function summarize(drink: PlacedDrink, ctx: ToolContext): DrinkSummary {
+  // A bar's own drink has no entry, whatever it is called.
+  const entry = drink.estimate ? undefined : ctx.register[drink.name];
   return {
     name: drink.name,
     type: drink.type,

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { Drink } from '@/lib/drinks/data';
+import type { PlacedDrink } from '@/lib/drinks/data';
 import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
@@ -65,7 +65,7 @@ export function useTaste(
 
   /** What put a drink where it stands: your ratings near it, or your answers (`chart.reason`). */
   const reasonFor = useCallback(
-    (d: Drink) => {
+    (d: PlacedDrink) => {
       const near = terrain
         ? evidenceAt(terrain, d.x, d.y, kindOf(d))
             .filter((e) => e.drink.name !== d.name)

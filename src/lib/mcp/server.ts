@@ -7,6 +7,7 @@ import { DRAFT_LIMITS } from '../pours/pour-draft';
 import { MAX_KNOWN_DRAFT } from '../pours/known-draft';
 import { regionPath } from '../map/coordinates';
 import { DRINK_TYPES } from '../drinks/data';
+import { MAX_LIKE } from '../drinks/house-drink';
 import {
   comparePalates,
   draftKnownDrinks,
@@ -43,6 +44,7 @@ const menuEntrySchema = z.union([
     name: z.string().trim().min(1).max(200),
     description: z.string().trim().max(400).optional(),
     ingredients: z.array(z.string().trim().min(1).max(100)).max(25).optional(),
+    tastesLike: z.array(z.string().trim().min(1).max(200)).max(MAX_LIKE).optional().describe(mcp.tools.rankMenu.tastesLike),
   }),
 ]);
 

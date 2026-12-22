@@ -1,4 +1,4 @@
-import { drinkDatabase, type Drink } from './data';
+import { drinkDatabase, type Drink, type PlacedDrink } from './data';
 import {
   INGREDIENT_INDEX,
   ROLE_WEIGHT,
@@ -92,9 +92,9 @@ export function menuCautions(item: {
   description?: string;
   drink: Drink | null;
   relative?: Drink | null;
-  directional?: unknown;
+  house?: PlacedDrink | null;
 }, aversions: AversionFlags): AversionKey[] {
-  const drink = item.drink ?? (item.directional ? null : item.relative);
+  const drink = item.drink ?? item.house ?? item.relative;
   const fromDescription = clashingAversions(`${item.label} ${item.description ?? ''}`, aversions);
   return (['smoke', 'bitter', 'anise'] as const).filter((k) => aversions[k] && (
     fromDescription.includes(k) || (k === 'smoke' ? drink?.hasSmoke : k === 'bitter' ? drink?.isBitter : drink?.hasAnise)
@@ -220,23 +220,41 @@ const NAMED_CLASSIC_REACH = 7;
  * wins, and two different classics of the same length mean neither. Never a
  * wine, beer or spirit, whose names are ingredients in cocktails.
  */
-export function classicInName(name: string, drinks: readonly Drink[] = drinkDatabase): Drink | null {
-  const words = ` ${normalizeName(name)} `;
-  if (!words.trim()) return null;
-  let best: Drink[] = [];
+export const classicInName = (name: string, drinks: readonly Drink[] = drinkDatabase): Drink | null =>
+  longestNamed(name, drinks.filter((d) => d.type === 'Cocktail'), (d) => [baseName(d.name)]);
+
+/** The drink whose name (any of `namesOf`) appears as whole words in `text`: the longest, and none when two tie. */
+function longestNamed(text: string, drinks: readonly Drink[], namesOf: (d: Drink) => readonly string[]): Drink | null {
+  const words = ` ${normalizeName(text)} `;
+  let best = new Set<Drink>();
   let bestLength = 0;
   for (const d of drinks) {
-    if (d.type !== 'Cocktail') continue;
-    const classic = baseName(d.name);
-    if (!classic || !words.includes(` ${classic} `)) continue;
-    if (classic.length > bestLength) {
-      best = [d];
-      bestLength = classic.length;
-    } else if (classic.length === bestLength) {
-      best.push(d);
+    for (const called of namesOf(d)) {
+      if (!called || called.length < bestLength || !words.includes(` ${called} `)) continue;
+      if (called.length > bestLength) best = new Set();
+      best.add(d);
+      bestLength = called.length;
     }
   }
-  return best.length === 1 ? best[0] : null;
+  return best.size === 1 ? [...best][0] : null;
+}
+
+/** A section that lists bottles and taps rather than cocktails. */
+const POURED_SECTION_RE = /\b(wines?|beers?|ciders?|draughts?|drafts?|on tap|cans?|bottles?|bubbles|sparkling|reds?|whites?|ros[eé]s?|oranges?|sherry|port)\b/i;
+
+/**
+ * The wine, beer, cider or spirit style a line names: "Domaine Vacheron,
+ * Sauvignon Blanc 2022", "Threes Brewing, IPA". Only where the line reads as
+ * a bottle or a tap, by its section, a comma, a year or the style coming
+ * last: "Champagne Supernova" is somebody's cocktail.
+ */
+export function styleInName(item: { label: string; description?: string; section?: string }, drinks: readonly Drink[] = drinkDatabase): Drink | null {
+  if (item.section && isNonAlcoholic('', item.section)) return null;
+  const text = [item.label, item.description].filter(Boolean).join(', ');
+  const style = longestNamed(text, drinks.filter((d) => d.type !== 'Cocktail'), (d) => [baseName(d.name), ...(d.aliases ?? []).map(normalizeName)]);
+  if (!style) return null;
+  const last = [baseName(style.name), ...(style.aliases ?? []).map(normalizeName)].some((called) => normalizeName(item.label).endsWith(called));
+  return last || /,|\b(19|20)\d\d\b/.test(item.label) || POURED_SECTION_RE.test(item.section ?? '') ? style : null;
 }
 
 /**

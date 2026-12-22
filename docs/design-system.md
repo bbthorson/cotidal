@@ -460,7 +460,11 @@ checks are in [Coasters](coasters.md).
 A bar opened from search, your bars, bars near you, or **Have a menu?**
 (`/?menu=1`) fills the card: a back link, the bar's name (or an optional
 bar-name field), and the menu input. Typed lines that name a drink
-(`matchDrink`) are placed; others are kept and marked unplaced. A member can
+(`matchDrink`) are placed; the bar's own are placed by an estimate
+(`docs/generation.md`, Placing any drink) and say so, in the list, under the
+pick, and on the map, where their pin is an open dashed ring. Tapping that pin
+chooses the drink here: it has no card of its own. A line that says too little
+is kept and marked unplaced. A member can
 also **Scan a menu photo** (`/api/menu/capture`, `docs/generation.md`); a
 guest is offered sign-in for it. A photo that was read can then be posted
 (**Post this photo**, `PostPhoto.tsx`): what becomes public and what the bar

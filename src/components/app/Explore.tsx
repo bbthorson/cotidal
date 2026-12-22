@@ -259,6 +259,9 @@ function ExploreContent({
           typedBar={e.typedBar}
           setTypedBar={e.setTypedBar}
           ranked={e.ranked}
+          reading={e.reading}
+          pinned={e.selected}
+          onUnpin={e.closeDrink}
           barFeedback={e.barFeedback}
           ratings={scores}
           drinkType={overlays.drinkType}
