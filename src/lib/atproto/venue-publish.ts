@@ -22,7 +22,8 @@ export interface PublishVenueInput {
   menuStyle?: 'written' | 'bespoke';
   externalIds?: { osm?: string; fsq?: string };
   menuTitle?: string;
-  menuLines?: string;
+  /** Omit on a details-only edit. Null explicitly unpublishes the current menu pointer. */
+  menuLines?: string | null;
 }
 
 /**
@@ -81,7 +82,7 @@ export function buildVenueRecord(
     /** Kept from the record being replaced: the form doesn't ask, the bar's space does. */
     sharedPours?: boolean;
   },
-  currentMenu?: { name: string; uri: string; cid?: string },
+  currentMenu?: VenueRecord['currentMenu'],
   now: Date = new Date()
 ): VenueRecord {
   const iso = now.toISOString();
@@ -114,7 +115,12 @@ export async function publishVenueAndMenu(
   const agent = new Agent(session);
   const now = new Date();
 
-  let currentMenu: { name: string; uri: string; cid?: string } | undefined;
+  // Read first so a details-only edit keeps the current menu snapshot, and
+  // so a failed venue read cannot leave behind a newly created menu.
+  const current = await readRecordForUpdate(agent, session.did, VENUE_COLLECTION, VENUE_RKEY);
+  const prior = VenueRecordSchema.safeParse(current?.value);
+  let currentMenu = input.menuLines === null || !prior.success ? undefined : prior.data.currentMenu;
+  let menuUri: string | null = null;
   const menuRecord = input.menuLines?.trim()
     ? buildMenuRecord(session.did, { venueName: input.name, title: input.menuTitle, lines: input.menuLines }, now)
     : null;
@@ -125,6 +131,7 @@ export async function publishVenueAndMenu(
       collection: MENU_COLLECTION,
       record: menuRecord,
     });
+    menuUri = res.data.uri;
     currentMenu = {
       name: input.menuTitle?.trim() || `${input.name.trim()} Menu`,
       uri: res.data.uri,
@@ -133,9 +140,6 @@ export async function publishVenueAndMenu(
   }
 
   // Re-publishing the form must not close the bar to shared pours.
-  const current = await readRecordForUpdate(agent, session.did, VENUE_COLLECTION, VENUE_RKEY);
-  const prior = VenueRecordSchema.safeParse(current?.value);
-
   const venueRecord = buildVenueRecord(
     {
       sharedPours: prior?.success === true && prior.data.sharedPours === true,
@@ -159,5 +163,5 @@ export async function publishVenueAndMenu(
     record: preserveRecordFields(current?.value, venueRecord, Object.keys(VenueRecordSchema.shape)),
   });
 
-  return { venueUri: venueRes.data.uri, menuUri: currentMenu?.uri ?? null };
+  return { venueUri: venueRes.data.uri, menuUri };
 }

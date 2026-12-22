@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MENU_COLLECTION, VENUE_COLLECTION } from './records';
-import { resolvePublicRepo, type PublicActor, type ReadOptions } from './public-read';
+import { resolvePublicRepo, type PublicActor, type ReadOptions, type PublicRepoResult } from './public-read';
 import { domainMatchesHandle } from './venue-verify';
 import { drinkOf } from '../drinks/search';
 import type { Drink } from '../drinks/data';
@@ -19,6 +19,7 @@ const PublicVenueSchema = z.object({
   description: z.string().max(2000).optional(),
   website: z.string().max(500).optional(),
   hours: z.string().max(500).optional(),
+  location: z.unknown().optional(),
   reservationsUrl: z.string().max(500).optional(),
   menuStyle: z.enum(['written', 'bespoke']).optional(),
   externalIds: z
@@ -80,6 +81,7 @@ export interface PublicVenue {
   description: string | null;
   website: string | null;
   hours?: string | null;
+  address?: string[];
   reservationsUrl?: string | null;
   menuStyle?: 'written' | 'bespoke' | null;
   externalIds?: { osm?: string; fsq?: string } | null;
@@ -115,13 +117,31 @@ function safeWebsite(raw: string | undefined): string | null {
   }
 }
 
+const PublicAddressSchema = z.object({
+  $type: z.literal('community.lexicon.location.address'),
+  street: z.string().max(300).optional(),
+  locality: z.string().max(200).optional(),
+  region: z.string().max(100).optional(),
+  postalCode: z.string().max(40).optional(),
+});
+
+function addressLines({ street, locality, region, postalCode }: z.infer<typeof PublicAddressSchema>) {
+  return [street?.trim(), [locality?.trim(), [region?.trim(), postalCode?.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ')]
+    .filter((line): line is string => !!line);
+}
+
 export async function readPublicVenue(
   input: string,
   options: ReadOptions = {}
 ): Promise<PublicVenueResult> {
   const repo = await resolvePublicRepo(input, options);
-  if (repo.status !== 'ok') return repo;
+  return repo.status === 'ok' ? readVenueRecords(repo) : repo;
+}
 
+/** Project a venue and its own menu from any record reader, including an offline preview. */
+export async function readVenueRecords(
+  repo: Pick<Extract<PublicRepoResult, { status: 'ok' }>, 'actor' | 'getRecord'>
+): Promise<PublicVenueResult> {
   try {
     const { value } = await repo.getRecord(VENUE_COLLECTION, VENUE_RKEY);
     if (!value) return { status: 'no-venue', actor: repo.actor };
@@ -158,6 +178,8 @@ export async function readPublicVenue(
 
     const website = safeWebsite(parsedVenue.data.website);
     const reservationsUrl = safeWebsite(parsedVenue.data.reservationsUrl);
+    const parsedAddress = PublicAddressSchema.safeParse(parsedVenue.data.location);
+    const address = parsedAddress.success ? addressLines(parsedAddress.data) : [];
     return {
       status: 'ok',
       actor: repo.actor,
@@ -165,6 +187,7 @@ export async function readPublicVenue(
         name: parsedVenue.data.name,
         description: parsedVenue.data.description ?? null,
         website,
+        ...(address.length ? { address } : {}),
         ...(parsedVenue.data.hours ? { hours: parsedVenue.data.hours } : {}),
         ...(reservationsUrl ? { reservationsUrl } : {}),
         ...(parsedVenue.data.menuStyle ? { menuStyle: parsedVenue.data.menuStyle } : {}),
