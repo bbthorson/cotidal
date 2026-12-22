@@ -3,13 +3,13 @@ import { readVenueRecords } from './venue-read';
 
 // This fixture is only read by /bars/preview. It is not a resolvable actor,
 // takes no input from the request, and is never written to an account.
-const did = 'did:web:longwake.example';
+const did = 'did:web:174rich.example';
 const key = '3mfbp3r42nk22';
 const publishedAt = '2026-12-01T00:00:00.000Z';
 
 const venue = {
   $type: VENUE_COLLECTION,
-  name: 'The Long Wake',
+  name: '174 Rich',
   description: 'A six-stool bar on a street that ends at the water. Cold martinis, good ice, and a kitchen that stays open late.',
   location: {
     $type: 'community.lexicon.location.address',
