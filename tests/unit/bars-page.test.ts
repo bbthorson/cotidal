@@ -154,8 +154,8 @@ describe('Claiming a bar', () => {
     expect(fakes.verify).toHaveBeenCalledWith(claim.website, BAR.did, BAR.handle);
     const written = fakes.publish.mock.calls[0]?.[1];
     expect(written).toMatchObject({ name: 'Attaboy', website: claim.website, menuStyle: 'bespoke', externalIds: { osm: 'node/1' } });
-    // A bespoke menu has no lines to write.
-    expect(written.menuLines).toBeUndefined();
+    // Choosing a bespoke menu explicitly clears the published menu pointer.
+    expect(written.menuLines).toBeNull();
     expect(written.description).toBeUndefined();
   });
 
