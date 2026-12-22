@@ -49,13 +49,17 @@ text request used only the parser, `unauthenticated`, `rate-limited` or
 
 ## Transport and privacy
 
-Models are called on Workers AI directly, by the binding or over REST
-(`runModel`), with no AI Gateway. The code once named a gateway the account
-did not have, which failed every photo. One could come back: it would add
-cost and error charts, budgets and retries. It keeps request bodies unless
-told not to, so it must send `cf-aig-collect-log-payload: false`, or a menu
-photo is stored. Workers AI may still record billing metadata depending on
-account settings.
+Every call goes through one AI Gateway, `cotidal`, by the binding or over
+REST (`runModel`). It charts calls, errors, tokens and cost (dashboard, AI,
+AI Gateway). It is made in the account, not by `wrangler.toml`: the code once
+named one that did not exist, which failed every photo with error 2001.
+
+A gateway stores request bodies by default, and ours carry photos. So log
+collection and caching are off on the gateway, and `runModel` turns both off
+again on each call. Leave Logpush off too: it exports bodies whatever those
+say. The one thing it always logs is a call paid with gateway credits (any
+model not hosted by Cloudflare), without its body. Workers AI may still record billing metadata depending on account
+settings.
 
 The application only emits the fixed `cotidal.menu_ocr` event with model,
 outcome, duration, token counts and, when the call was refused, the
@@ -76,6 +80,23 @@ reads the three dim, angled cards in `tests/fixtures/menu-photos/` through
 the app's own adapter and fails under 90% of their drinks. Under a cent.
 They are drawn from typed menus, not taken in bars: real photos are still to
 be added.
+
+Every model on Workers AI that reads images, through the same prompt, each
+card twice (December 22, 2026):
+
+| Model | Drinks read | Invented | Typical time | Per 1,000 photos |
+|---|---|---|---|---|
+| Gemma 4 26B (in use) | 66 of 66 | 0 | 7.3 s | $0.11 |
+| DeepSeek V4.1 Flash | 66 of 66 | 0 | 2.7 s | $0.60 |
+| Inkling 2 Small | 62 of 66 | 4 | 2.3 s | $0.64 |
+| Qwen 3.8 27B | 61 of 66 | 5 | 8.5 s | $1.64 |
+| Llama 4 Scout | 66 of 66 | 2 | 47.2 s | $0.73 |
+
+Llama 3.2 Vision (its terms are not accepted), Apertus (not open to this
+account) and Mistral Small 3.1 (error 8007) refused every call. Moondream and
+the Clef family take a different request and were not tried. DeepSeek is
+named by date and its October version is retired on December 28: whoever
+switches to it must follow its versions.
 
 ## Is it better than a chatbot
 

@@ -47,18 +47,19 @@ test('deadline aborts the REST signal and does not retry or wait for a stalled p
   expect(run.mock.calls[0]?.[2]?.aborted).toBe(true);
 });
 
-test('the photo goes straight to Workers AI: no gateway to cache it or log it, on the binding or over REST', async () => {
+test('the photo goes through the gateway, which is told not to cache or keep it, on the binding and over REST', async () => {
   const call = vi.fn().mockResolvedValue(output);
   binding.mockResolvedValueOnce({ run: call });
   expect((await recognizeMenuPhoto(image, selection)).outcome).toBe('ok');
-  expect(call).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.any(Object));
+  expect(call).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.any(Object), { gateway: { id: 'cotidal', skipCache: true, collectLog: false } });
 
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'local-fixture');
   vi.stubEnv('CLOUDFLARE_API_TOKEN', 'fake');
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({ result: output }));
   vi.stubGlobal('fetch', fetch);
   expect((await recognizeMenuPhoto(image, selection)).outcome).toBe('ok');
-  expect([...new Headers(fetch.mock.calls[0]?.[1]?.headers).keys()].filter((h) => h.startsWith('cf-aig'))).toEqual([]);
+  const headers = new Headers(fetch.mock.calls[0]?.[1]?.headers);
+  expect([...headers].filter(([name]) => name.startsWith('cf-aig'))).toEqual([['cf-aig-collect-log', 'false'], ['cf-aig-gateway-id', 'cotidal'], ['cf-aig-skip-cache', 'true']]);
   expect(fetch.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
 });
 

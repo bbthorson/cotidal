@@ -5,6 +5,15 @@
 
 import { aiBinding } from './runtime';
 
+/**
+ * The AI Gateway every model call goes through, in the Cloudflare account and
+ * not in `wrangler.toml`: without it every call fails (error 2001). It counts
+ * calls, errors, tokens and cost. It keeps no request, because a request can
+ * hold someone's photo: storing and caching are off on the gateway, and each
+ * call says so again (docs/generation.md, Transport and privacy).
+ */
+const AI_GATEWAY_ID = 'cotidal';
+
 /** A model call that failed, by the provider's own code: the one part of its error that holds nothing of the request. */
 export class ModelError extends Error {
   constructor(readonly code: string) {
@@ -23,8 +32,8 @@ function restCredentials(): { accountId: string; apiToken: string } | null {
 
 /**
  * Run a model through the Worker's binding, or over REST with credentials
- * (the live check, `npm run eval:menu -- --mode photos`). Straight to Workers
- * AI, with no AI Gateway (docs/generation.md, Transport and privacy). `null` with neither way to reach it;
+ * (the live check, `npm run eval:menu -- --mode photos`). Both through
+ * the gateway, which stores and caches nothing. `null` with neither way to reach it;
  * a refused or failed call throws `ModelError`.
  */
 export async function runModel(model: string, payload: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> | null> {
@@ -32,7 +41,7 @@ export async function runModel(model: string, payload: Record<string, unknown>, 
   signal?.throwIfAborted();
   if (binding) {
     try {
-      const res = await binding.run(model, payload);
+      const res = await binding.run(model, payload, { gateway: { id: AI_GATEWAY_ID, skipCache: true, collectLog: false } });
       return res && typeof res === 'object' ? res : null;
     } catch (err) {
       throw new ModelError(codeIn(err));
@@ -43,7 +52,13 @@ export async function runModel(model: string, payload: Record<string, unknown>, 
   if (!creds) return null;
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${creds.accountId}/ai/run/${model}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${creds.apiToken}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${creds.apiToken}`,
+      'Content-Type': 'application/json',
+      'cf-aig-gateway-id': AI_GATEWAY_ID,
+      'cf-aig-skip-cache': 'true',
+      'cf-aig-collect-log': 'false',
+    },
     body: JSON.stringify(payload),
     signal,
   });

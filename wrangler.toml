@@ -12,7 +12,8 @@ compatibility_flags = ["nodejs_compat"]
 main = "src/worker.ts"
 
 # Cloudflare Workers AI binding for inference on Cloudflare edge GPUs
-# Called directly, with no AI Gateway (docs/generation.md).
+# Called through the `cotidal` AI Gateway, which lives in the account, not in
+# this file: without it every call fails (docs/generation.md).
 [ai]
 binding = "AI"
 
