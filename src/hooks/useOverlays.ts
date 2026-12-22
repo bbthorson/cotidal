@@ -88,8 +88,8 @@ export function useOverlays({
     if (!actor) return null;
     const res = await fetchPublicPalate(actor);
     if (res.status !== 'ok') return null;
-    const pours = res.taste?.pours ?? [];
-    const terrain = terrainOf(res.taste?.start ?? null, res.palate, pours);
+    const ratings = res.taste?.ratings ?? [];
+    const terrain = terrainOf(res.taste?.start ?? null, res.palate, ratings);
     const ground = sampleTerrain(terrain, 0.5);
     const peak = peaks(terrain, 1)[0] ?? { x: res.palate.x, y: res.palate.y };
     return {
@@ -101,7 +101,7 @@ export function useOverlays({
       aversions: res.palate.aversions,
       point: { x: res.palate.x, y: res.palate.y },
       peak,
-      rated: ratingsOf(pours),
+      rated: ratingsOf(ratings),
     };
   }, []);
 

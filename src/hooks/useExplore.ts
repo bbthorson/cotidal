@@ -4,6 +4,7 @@ import { clearOpenBar, loadOpenBar, loadPick, savePick } from '@/lib/device-stor
 import type { Register } from '@/lib/drinks/register';
 import { drinksAtSameSpot } from '@/lib/drinks/search';
 import { pickFor, rateRequestFor, type Venue } from '@/lib/drinks/open-bar';
+import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 import { arrivalFor, venueFromPublished, type PublishedVenue } from '@/lib/map/arrival';
 import { readMapView, withDrinkAndRegion } from '@/lib/map/map-url';
@@ -12,6 +13,8 @@ import { capMarks } from '@/lib/map/drawn';
 import { useOpenBar } from '@/hooks/useOpenBar';
 import { useRateSheet } from '@/hooks/useRateSheet';
 import { useSearch } from '@/hooks/useSearch';
+import { useKnownDrinks } from '@/hooks/useKnownDrinks';
+import { useRemember } from '@/hooks/useRemember';
 import { useTaste } from '@/hooks/useTaste';
 
 /**
@@ -39,11 +42,14 @@ export function useExplore(
   /** The region the address narrows the map to (`?region=`), as the server read it. */
   initialRegion: QuadrantId | null = null
 ) {
-  const taste = useTaste(register, member);
-  const { name, profile, history, terrainStart } = taste;
+  const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
+  const taste = useTaste(register, member, drafts);
+  const { name, profile, history, ratings, terrainStart } = taste;
+  const memory = useRemember(taste.remember);
+  const known = useKnownDrinks({ drafts, setDrafts, side: taste.side, loaded: taste.pours !== null || !!taste.accountIssue, save: taste.remember });
   const rate = useRateSheet();
   const search = useSearch(initialQuery, history, taste.scored, register);
-  const bar = useOpenBar(register, profile, history, terrainStart);
+  const bar = useOpenBar(register, profile, ratings, terrainStart);
   const { setQuery } = search;
 
   // ---- What the card is about ------------------------------------------------------------
@@ -172,7 +178,6 @@ export function useExplore(
     setSelected(null);
     setUp(false);
   };
-  /** Rate this: the drink, at the bar that is open when one is named. */
   /** Rate this: the full form on the drink, at the open bar; `elsewhere` leaves the place to be said. */
   const rateDrink = (drinkName: string, opts?: { openDetail?: boolean; elsewhere?: boolean }) =>
     rate.open(opts?.elsewhere ? { drink: drinkName } : { ...rateRequestFor(drinkName, bar.venue, bar.barName), ...(opts?.openDetail ? { openDetail: true } : {}) });
@@ -214,6 +219,9 @@ export function useExplore(
     pick,
     rateDrink,
     rateDraftFor,
+    memory,
+    known,
+    drafts,
     pickVersion: pickVersion + rate.version,
     rate,
 

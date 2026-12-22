@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIContext } from 'astro';
 import { GET as snapshot } from '@/pages/api/me/index';
 import { GET as ledger } from '@/pages/api/me/pours';
+import { POST as remember } from '@/pages/api/me/recollections';
 import { POST as savePalate } from '@/pages/api/me/palate';
 import { getAuth } from '@/lib/atproto/auth';
 import { encodePalate } from '@/lib/atproto/records';
@@ -37,6 +38,7 @@ function configure({ known = true, restore = true, fail, hasPalate = false, spac
           : Response.json({ error: 'RecordNotFound' }, { status: 400 });
       }
       if (method === 'com.atproto.repo.listRecords') return Response.json({ records: [] });
+      if (method === 'com.atproto.repo.applyWrites') return Response.json({ results: [] });
       if (method === 'com.atproto.space.listSpaces') return Response.json({ spaces: [] });
       throw new Error(privateMarker);
     },
@@ -76,7 +78,7 @@ describe('account read and diagnostic contracts', () => {
     const res = await snapshot(context());
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
-    expect(await res.json()).toEqual({status:'empty', profile:null, pours:[], quiz:null});
+    expect(await res.json()).toEqual({status:'empty', profile:null, pours:[], quiz:null, recollections:[]});
     expect(seen).not.toContain('com.atproto.space.listSpaces');
     expect(await (await ledger(context())).json()).toEqual({status:'empty', pours:[]});
   });
@@ -99,6 +101,28 @@ describe('account read and diagnostic contracts', () => {
     expect(res.status).toBe(503);
     expect(await res.json()).not.toHaveProperty('pours');
     expect(console.warn).toHaveBeenCalledExactlyOnceWith({ event: 'cotidal.account_api', route: 'GET /api/me/pours', outcome:'unavailable', status:503, stages:['pours'] });
+  });
+  it('writes drinks rated from memory together, leaves the palate alone, and refuses the lot if one does not fit', async () => {
+    const post = (body: unknown) => remember(context(new URL('https://cotidal.example/api/me/recollections'), { method: 'POST', body: JSON.stringify(body) }));
+    const seen = configure();
+    const refused = await post({ ratings: [{ drinkName: 'Negroni', hedonic: 9 }, { drinkName: 'Mojito', hedonic: 12 }] });
+    expect(refused.status).toBe(400);
+    expect((await post({ ratings: [] })).status).toBe(400);
+    expect(seen).toEqual([]);
+
+    const res = await post({ ratings: [{ drinkName: 'negroni', hedonic: 9 }, { drinkName: 'House special', hedonic: 4 }] });
+    expect(res.status).toBe(200);
+    expect((await res.json()).recollections).toMatchObject([
+      { $type: 'app.cotidal.recollection', drink: { name: 'negroni', slug: 'negroni' }, rating: { hedonic: 9 } },
+      { drink: { name: 'House special' }, rating: { hedonic: 4 } },
+    ]);
+    expect(seen).toEqual(['com.atproto.repo.applyWrites']);
+  });
+  it('says a memory did not save when the account refuses it', async () => {
+    configure({ fail: 'com.atproto.repo.applyWrites' });
+    const res = await remember(context(new URL('https://cotidal.example/api/me/recollections'), { method: 'POST', body: JSON.stringify({ ratings: [{ drinkName: 'Negroni', hedonic: 9 }] }) }));
+    expect(res.status).toBe(500);
+    expect(await res.text()).not.toContain(privateMarker);
   });
   it('records a single bounded outcome on a save failure, without logging request or upstream contents', async () => {
     configure({ fail: 'com.atproto.repo.putRecord' });

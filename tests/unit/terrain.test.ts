@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { quadrantIdFor } from '@/lib/map/coordinates';
 import { createInitialPalateState, applyPour } from '@/lib/palate/palate-state';
+import type { RatedRecord } from '@/lib/palate/ratings';
 import {
   buildTerrain,
   drinkHeight,
@@ -15,7 +16,6 @@ import {
   rankByTerrain,
   SEA_LEVEL,
   SIGNAL_SD,
-  type TerrainPour,
   type TerrainStart,
 } from '@/lib/palate/terrain';
 
@@ -26,7 +26,7 @@ import {
  * distance from the quiz's point does).
  */
 
-const pour = (name: string, hedonic: number): TerrainPour => ({ drink: { name }, rating: { hedonic } });
+const pour = (name: string, hedonic: number): RatedRecord => ({ drink: { name }, rating: { hedonic } });
 const drink = (name: string) => {
   const d = drinkDatabase.find((x) => x.name === name);
   if (!d) throw new Error(`No drink ${name}`);
@@ -162,10 +162,10 @@ describe('the evidence for a drink', () => {
     expect(evidenceAt(t, far.x, far.y)).toEqual([]);
   });
 
-  test('takes a drink rated twice at its latest rating, once', () => {
-    const t = buildTerrain(middle, [pour('Negroni', 3), pour('Negroni', 9)]);
+  test('takes a drink rated twice at its latest rating, once: ratings come newest first', () => {
+    const t = buildTerrain(middle, [pour('Negroni', 9), pour('Negroni', 3)]);
     const at = drink('Negroni');
-    expect(evidenceAt(t, at.x, at.y)).toEqual([{ drink: at, hedonic: 9, distance: 0 }]);
+    expect(evidenceAt(t, at.x, at.y)).toEqual([{ drink: at, hedonic: 9, source: 'pour', distance: 0 }]);
   });
 });
 
@@ -174,7 +174,7 @@ describe('a rating is partly about the drink itself', () => {
   const loves = [pour('Manhattan', 9), pour('Penicillin', 8), pour('Daiquiri (Classic)', 8)];
   const withOne = [...loves, pour('Martinez', 2)];
   const withThree = [...withOne, pour('Bijou', 2), pour('Sazerac', 3)];
-  const deepTop = (ps: TerrainPour[]) =>
+  const deepTop = (ps: RatedRecord[]) =>
     Math.max(...peaks(buildTerrain(middle, ps)).filter((p) => quadrantIdFor(p.x, p.y) === 'deep').map((p) => p.rating), 0);
 
   test('one dislike sinks that drink, not the hill around it', () => {
@@ -185,7 +185,7 @@ describe('a rating is partly about the drink itself', () => {
   });
 
   test('dislikes that agree add up: the unrated drinks beside them sink further with each', () => {
-    const at = (ps: TerrainPour[]) => drinkHeight(buildTerrain(middle, ps), drink('Old Fashioned')).rating;
+    const at = (ps: RatedRecord[]) => drinkHeight(buildTerrain(middle, ps), drink('Old Fashioned')).rating;
     expect(at(withOne)).toBeLessThan(at(loves));
     expect(at(withThree)).toBeLessThan(at(withOne));
     expect(at(withThree)).toBeLessThan(at(loves) - 1);

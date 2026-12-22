@@ -13,7 +13,7 @@ Decisions made with the owner. How the map and card look and behave today is
 1. **The map is the background and never moves.** What changes is what is
    drawn on it. No panning, no camera flights; zoom can wait.
 2. **One map, no views to switch:** your terrain, your pours (filled at 7+,
-   rating beside the name), and a chosen set of other drinks as rings
+   rating beside the name), what you rated from memory (a fine ring), and a chosen set of other drinks as rings
    (below, What the map draws).
 3. **One card for everything else**, including rating. No dialogs.
 4. **A menu is the bar's only once the bar publishes it** (below).
@@ -99,7 +99,19 @@ the map.
 
 Tunings so far: a rating is partly about the drink itself, so one dislike
 sinks that drink, not its corner (a heavy-tailed reading didn't help); and a
-rating carries less to another kind of drink.
+rating carries less to another kind of drink. A drink
+rated from memory shapes the ground more gently than a pour
+(`docs/data-model.md`, Pours and recollections), and its reason says so: "near
+your Negroni (9, from memory)".
+
+**Fog is what we don't know, drawn** (`src/lib/palate/fog.ts`). It is the
+terrain's own uncertainty, not a second model: clear where a pour has been,
+thick where nothing rated is near. The questions place a hill but clear
+nothing, so a new map starts all fog, and says so honestly. The same measure
+picks which drinks to ask about (`mostTelling`), so the ones offered are the
+ones that clear the most, and gives the share of the map that is clear,
+counted where there are drinks. In a simulation, eight of the drinks offered,
+rated from memory, clear about 37%, and twenty-four about 67%.
 
 Still to decide: a drawing for the track as the ground changing; whether
 answers that disagree are broad taste rather than noise; and whether old

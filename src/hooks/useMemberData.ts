@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
-import type { PourRecord } from '@/lib/atproto/records';
+import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
-import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate, type AccountReadIssue } from '@/lib/api-client';
-import { clearGuestPours, clearProfile, loadGuestPours, loadLastQuiz, loadPendingAccountQuiz, loadProfile, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
+import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate, saveRecollections, type AccountReadIssue } from '@/lib/api-client';
+import { clearGuestPours, clearGuestRecollections, clearProfile, loadGuestPours, loadGuestRecollections, loadLastQuiz, loadPendingAccountQuiz, loadProfile, saveGuestRecollections, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
 import { pourRecordToLogOptions } from '@/lib/pours/pour-entry';
+import { recollectionRecord, rememberedFrom, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { quizStart, type TrackStart } from '@/lib/palate/track';
 import { useAccountQuizSave } from './useAccountQuizSave';
 
 /**
- * A drinker's coordinate, pours, and latest quiz start, from wherever they
+ * A drinker's coordinate, pours, recollections, and latest quiz start, from wherever they
  * live: the device for a guest, or one `GET /api/me` bootstrap for a member
  * (keeping the coordinate mirrored on the device).
  *
@@ -20,11 +21,13 @@ import { useAccountQuizSave } from './useAccountQuizSave';
  * A member's first visit also settles what a guest did before signing in:
  * pending quiz answers are flushed, a guest coordinate is written to the
  * account unless the account already has one (which wins), and any guest
- * pours logged on this device are imported when the account has none yet.
+ * pours, and drinks rated from memory, are imported when the account has none
+ * of that kind yet.
  */
 export function useMemberData(did: string | null) {
   const [profile, setProfileState] = useState<UserProfile | null>(null);
   const [pours, setPours] = useState<PourRecord[] | null>(null);
+  const [recollections, setRecollections] = useState<RecollectionRecord[]>([]);
   const [deviceQuiz, setDeviceQuiz] = useState<ElicitationRecord | null>(null);
   const [accountQuiz, setAccountQuiz] = useState<ElicitationRecord | null>(null);
   const quizWrites = useRef(0);
@@ -49,6 +52,7 @@ export function useMemberData(did: string | null) {
     if (!did) {
       setAccountIssue(null);
       setPours(loadGuestPours());
+      setRecollections(loadGuestRecollections());
       return;
     }
 
@@ -78,6 +82,15 @@ export function useMemberData(did: string | null) {
           }
         }
       }
+
+      // The same for drinks rated from memory: one commit, so all of them come over or none do.
+      const guestMemories = !recoveringQuiz && snapshot.recollections.length === 0 ? loadGuestRecollections() : [];
+      if (guestMemories.length > 0) {
+        const res = await saveRecollections(guestMemories.map(rememberedFrom));
+        if ('recollections' in res) clearGuestRecollections();
+        // Not saved: still shown, and tried again on the next visit.
+        if (!cancelled) setRecollections('recollections' in res ? res.recollections : guestMemories);
+      } else setRecollections(snapshot.recollections);
 
       // If the account has no pours yet, migrate any guest pours waiting on this device (oldest first).
       const guestPours = !recoveringQuiz && snapshot.pours.length === 0 ? loadGuestPours() : [];
@@ -137,10 +150,25 @@ export function useMemberData(did: string | null) {
     else setAccountIssue(ledger.status);
   }, [did]);
 
+  /** Keep drinks rated from memory, in the account or on the device; answers what went wrong, or null. */
+  const remember = useCallback(async (ratings: readonly Remembered[]): Promise<string | null> => {
+    if (did) {
+      const res = await saveRecollections(ratings);
+      if ('error' in res) return res.error;
+      setRecollections((kept) => withRecollections(kept, res.recollections));
+      return null;
+    }
+    const now = new Date().toISOString();
+    const next = withRecollections(loadGuestRecollections(), ratings.map((r) => recollectionRecord(r, now)));
+    saveGuestRecollections(next);
+    setRecollections(next);
+    return null;
+  }, [did]);
+
   const start: TrackStart | null = useMemo(() => {
     const quiz = quizSave.pending?.answers ?? accountQuiz ?? deviceQuiz;
     return quiz ? quizStart(quiz) : null;
   }, [accountQuiz, deviceQuiz, quizSave.pending]);
 
-  return { profile: quizSave.pending?.profile ?? profile, setProfile, forgetProfile, pours, start, reload, quizSave, accountIssue, retryAccountRead };
+  return { profile: quizSave.pending?.profile ?? profile, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead };
 }

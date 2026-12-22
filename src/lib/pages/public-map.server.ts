@@ -1,13 +1,14 @@
 import type { Drink } from '../drinks/data';
 import { compare as compareCopy, publicMap, publicSafety, site, taste as taste_ } from '../copy';
 import { readPublicPalate, type PublicPalateResult } from '../atproto/public-read';
-import { getLatestElicitation, getPours } from '../atproto/publish';
+import { getLatestElicitation, getPours, getRecollections } from '../atproto/publish';
 import { publicMapLinks, publicMapPath } from '../atproto/paths';
 import { oauthSession } from '../atproto/session';
 import { readFollowedHandles, readFollowedPalates, type FollowedHandle, type FollowedOverlap } from '../atproto/follows-overlap';
 import type { MapPoint } from '../palate/overlap';
 import { compareWith } from '../palate/compare';
 import { leanings, sampleTerrain } from '../palate/terrain';
+import { currentRecollections, hedonicsOf, settledRatings } from '../palate/ratings';
 import { evidenceFor, menuOf, ratingsOf, terrainOf } from '../palate/taste-reading';
 import { CENTRE_START, quizStart, replayTrack } from '../palate/track';
 import { buildPourStats } from '../views/pours-view';
@@ -39,7 +40,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
       : null;
 
   const groundOf = (r: PublicPalateResult) =>
-    r.status === 'ok' ? terrainOf(r.taste?.start ?? null, r.palate, r.taste?.pours ?? []) : null;
+    r.status === 'ok' ? terrainOf(r.taste?.start ?? null, r.palate, r.taste?.ratings ?? []) : null;
 
   const otherActor = withParam ?? (session && !isSelf ? session.did : null);
   const otherResult =
@@ -59,19 +60,21 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
 
   const terrain = groundOf(result);
   // The people you follow are suggested in the compare field as you type (no script: a `<datalist>`), read alongside the rest.
-  const [follows, selfPours, selfQuiz, followedHandles] =
+  const [follows, selfPours, selfRecollections, selfQuiz, followedHandles] =
     isSelf && session && subject && terrain
       ? await Promise.all([
           url.searchParams.get('findFollows') === '1'
             ? readFollowedPalates(session.did, { terrain, aversions: subject.aversions }, { budgetMs: 2500 })
             : Promise.resolve([] as FollowedOverlap[]),
           getPours(session, 50).catch(() => []),
+          getRecollections(session).then((r) => [...currentRecollections(r).values()]),
           getLatestElicitation(session).catch(() => null),
           readFollowedHandles(session.did, { timeoutMs: FOLLOWED_HANDLES_MS }),
         ])
-      : ([[], [], null, []] as [
+      : ([[], [], [], null, []] as [
           FollowedOverlap[],
           Awaited<ReturnType<typeof getPours>>,
+          Awaited<ReturnType<typeof getRecollections>>,
           Awaited<ReturnType<typeof getLatestElicitation>>,
           FollowedHandle[],
         ]);
@@ -80,13 +83,14 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
   const taste = result.status === 'ok' ? (result.taste ?? null) : null;
   const ground = terrain ? sampleTerrain(terrain, 0.5) : null;
   const lean = terrain ? leanings(terrain, 2) : [];
-  const rated = ratingsOf(taste?.pours ?? []);
+  const settled = settledRatings(taste?.ratings ?? []);
+  const rated = hedonicsOf(settled);
 
   const reasonFor = (d: Drink) =>
     terrain
       ? publicMap.reason(
           evidenceFor(terrain, d).map((e) => ({ ...e, name: titleOf(register, e.name) })),
-          rated.get(d.name)
+          settled.get(d.name)
         )
       : '';
 
@@ -107,7 +111,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
           rankForTable(
             [
               { id: 'subject', label: subjectWho, terrain, aversions: subject.aversions, rated },
-              { id: 'other', label: otherWho, terrain: otherTerrain, aversions: other.palate.aversions, rated: ratingsOf(other.taste?.pours ?? []) },
+              { id: 'other', label: otherWho, terrain: otherTerrain, aversions: other.palate.aversions, rated: ratingsOf(other.taste?.ratings ?? []) },
             ],
             undefined,
             8
@@ -174,11 +178,12 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     lookedForFollows: isSelf && url.searchParams.get('findFollows') === '1',
     register,
     selfPours,
+    selfRecollections,
     selfTrack,
     selfStats,
     ground,
     lean,
-    rated,
+    settled,
     reasonFor,
     subjectSide,
     comparison,

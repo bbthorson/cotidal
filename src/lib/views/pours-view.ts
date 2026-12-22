@@ -1,5 +1,7 @@
-import type { PourRecord } from '@/lib/atproto/records';
+import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { mapPage } from '@/lib/copy';
+import { titleOf, type Register } from '@/lib/drinks/register';
+import { ratedDrinkName } from '@/lib/palate/ratings';
 import { logTotals } from '@/lib/pours/pour-history';
 import { distanceRun, type TrackPoint } from '@/lib/palate/track';
 
@@ -32,4 +34,21 @@ export function buildPourStats(
         ]
       : []),
   ];
+}
+
+/** One drink rated from memory, as Your pours lists it. */
+export interface RecollectionRow {
+  key: string;
+  title: string;
+  href?: string;
+  hedonic: number;
+}
+
+/** The drinks rated from memory, titled and linked as the log's are, in the order given. */
+export function recollectionRows(recollections: readonly RecollectionRecord[], register: Register): RecollectionRow[] {
+  return recollections.map((r) => {
+    const name = ratedDrinkName(r);
+    const slug = register[name]?.slug;
+    return { key: name, title: titleOf(register, name), ...(slug ? { href: `/drinks/${slug}` } : {}), hedonic: r.rating.hedonic };
+  });
 }

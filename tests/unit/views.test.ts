@@ -1,3 +1,5 @@
+import { settledRatings } from '@/lib/palate/ratings';
+import { recollectionRecord } from '@/lib/pours/recollections';
 import { describe, expect, it } from 'vitest';
 import type { PourRecord } from '@/lib/atproto/records';
 import { drinkDatabase } from '@/lib/drinks/data';
@@ -26,14 +28,11 @@ describe('buildHomeLists', () => {
   it('splits into Wheelhouse and Worth a shot using terrain rating and sd, carrying latest ratings', () => {
     const pour = makePour(manhattan.name, 9, 'Attaboy');
     const terrain = buildTerrain({ x: -5, y: -5 }, [pour]);
-    const lastPour = new Map<string, PourRecord>([
-      [manhattan.name, pour],
-      [daiquiri.name, makePour(daiquiri.name, 5, 'Attaboy')],
-    ]);
+    const settled = settledRatings([pour, makePour(daiquiri.name, 5, 'Attaboy')]);
     const view = buildHomeLists({
       scored: drinkDatabase,
       side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
-      lastPour,
+      settled,
       lens: 'self',
       drinkType: null,
       tableMembers: [],
@@ -54,7 +53,7 @@ describe('buildHomeLists', () => {
     const view = buildHomeLists({
       scored: drinkDatabase,
       side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
-      lastPour: new Map(),
+      settled: new Map(),
       lens: 'self',
       drinkType: 'Wine',
       tableMembers: [],
@@ -106,6 +105,14 @@ describe('buildDrinkView', () => {
     expect(view.neighbours.length).toBe(5);
     expect(view.lastLine).toContain('9 of 9');
     expect(view.lastLine).toContain('Attaboy');
+    expect(view.recalledLine).toBeNull();
+  });
+
+  it('keeps what you remember of a drink apart from your last pour of it', () => {
+    const recalled = recollectionRecord({ drinkName: manhattan.name, hedonic: 7 }, '2026-11-02T20:00:00.000Z');
+    const view = buildDrinkView({ drink: manhattan, side: null, lastPour: undefined, recalled, name: (n) => n, locale: 'en-US' });
+    expect(view.lastLine).toBeNull();
+    expect(view.recalledLine).toContain('7 of 9');
   });
 });
 
@@ -120,7 +127,7 @@ describe('buildPourStats', () => {
 });
 
 describe('resolveCardMode & resolveMapLayers', () => {
-  it('prioritizes quiz > rate > drink > venue > region > pours > cold > home', () => {
+  it('prioritizes quiz > rate > drink > venue > region > known > pours > cold > home', () => {
     const base = {
       quizOpen: false,
       rateRequest: null,
@@ -129,12 +136,17 @@ describe('resolveCardMode & resolveMapLayers', () => {
       selectedDrink: null,
       venue: null,
       region: null,
+      knownOpen: false,
       poursOpen: false,
       cold: false,
     };
     expect(resolveCardMode(base).kind).toBe('home');
     expect(resolveCardMode({ ...base, poursOpen: true }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: true, cold: true }).kind).toBe('cold');
+    expect(resolveCardMode({ ...base, knownOpen: true, poursOpen: true }).kind).toBe('known');
+    // With no coordinate there is no ground to clear fog from.
+    expect(resolveCardMode({ ...base, knownOpen: true, cold: true }).kind).toBe('cold');
+    expect(resolveCardMode({ ...base, knownOpen: true, selectedDrink: negroni }).kind).toBe('drink');
     expect(resolveCardMode({ ...base, venue: { name: 'Attaboy' } }).kind).toBe('venue');
     expect(resolveCardMode({ ...base, venue: { name: 'Attaboy' }, selectedDrink: negroni }).kind).toBe('drink');
     expect(resolveCardMode({ ...base, selectedDrink: negroni, hasLastPour: true, moved: true })).toEqual({
@@ -145,29 +157,44 @@ describe('resolveCardMode & resolveMapLayers', () => {
     expect(resolveCardMode({ ...base, quizOpen: true, hasLastPour: true }).kind).toBe('quiz');
   });
 
+  const layerInput: Parameters<typeof resolveMapLayers>[0] = {
+    quizOpen: false,
+    quizGround: null,
+    quizShoal: null,
+    quizPoint: null,
+    moved: null,
+    ground: null,
+    fog: null,
+    askedNames: null,
+    againstGround: null,
+    companionPoints: [],
+    venueOpen: false,
+    rankedDrinks: [],
+    searchFocus: null,
+    searchShown: [],
+    overlayFocus: null,
+    comparedNames: undefined,
+    region: null,
+    regionFocus: null,
+    regionShown: [],
+    selected: null,
+    cold: false,
+    homeMenuNames: [manhattan.name],
+  };
+
+  it('draws fog on your own map alone, and names the drinks asked about', () => {
+    const fog = { step: 10, rows: [[1]] };
+    const ground = { step: 10, rows: [[{ rating: 5, sd: 1 }]] };
+    expect(resolveMapLayers({ ...layerInput, fog }).fog).toBe(fog);
+    // Not while the questions run, over a menu's pins, or under someone else's contours.
+    expect(resolveMapLayers({ ...layerInput, fog, quizOpen: true }).fog).toBeNull();
+    expect(resolveMapLayers({ ...layerInput, fog, venueOpen: true }).fog).toBeNull();
+    expect(resolveMapLayers({ ...layerInput, fog, againstGround: ground }).fog).toBeNull();
+    expect(resolveMapLayers({ ...layerInput, askedNames: [negroni.name] }).named).toEqual([negroni.name]);
+  });
+
   it('resolves pins and emptyBar when a venue is open', () => {
-    const layers = resolveMapLayers({
-      quizOpen: false,
-      quizGround: null,
-      quizShoal: null,
-      quizPoint: null,
-      moved: null,
-      ground: null,
-      againstGround: null,
-      companionPoints: [],
-      venueOpen: true,
-      rankedDrinks: [manhattan, negroni],
-      searchFocus: null,
-      searchShown: [],
-      overlayFocus: null,
-      comparedNames: undefined,
-      region: null,
-      regionFocus: null,
-      regionShown: [],
-      selected: null,
-      cold: false,
-      homeMenuNames: [manhattan.name],
-    });
+    const layers = resolveMapLayers({ ...layerInput, venueOpen: true, rankedDrinks: [manhattan, negroni] });
     expect(layers.pins).toEqual([
       { drink: manhattan, rank: 1 },
       { drink: negroni, rank: 2 },

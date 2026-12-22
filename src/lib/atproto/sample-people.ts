@@ -1,4 +1,4 @@
-import { ELICITATION_COLLECTION, PALATE_COLLECTION, POUR_COLLECTION } from './vocab';
+import { PALATE_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION } from './vocab';
 
 /**
  * Made-up people, so someone's map can be seen and tested with no network:
@@ -11,18 +11,26 @@ import { ELICITATION_COLLECTION, PALATE_COLLECTION, POUR_COLLECTION } from './vo
  * search.
  *
  *   /?palate=deep.test                    one hill, in the Deep
- *   /?palate=both.test                    two liked parts of the map
+ *   /?palate=both.test                    two liked parts of the map, and a drink rated from memory
  *   /?palate=deep.test&with=surf.test     two who part ways
  *   /?palate=surf.test&drink=negroni      a drink they avoid
  *   /p/quiet.test                            someone with no palate
  */
+
+interface SampleRating {
+  drink: string;
+  slug: string;
+  rating: number;
+}
 
 interface SamplePerson {
   did: string;
   point: { x: number; y: number };
   aversions: { smoke: boolean; bitter: boolean; anise: boolean };
   /** Newest first, as a repository lists them. */
-  pours: { drink: string; slug: string; rating: number }[];
+  pours: SampleRating[];
+  /** Drinks they rated from memory, newest first. */
+  remembered?: SampleRating[];
 }
 
 const none = { smoke: false, bitter: false, anise: false };
@@ -61,6 +69,7 @@ export const SAMPLE_PEOPLE: Record<string, SamplePerson | { did: string; point: 
       { drink: 'Daiquiri (Classic)', slug: 'daiquiri', rating: 9 },
       { drink: 'Mojito', slug: 'mojito', rating: 9 },
     ],
+    remembered: [{ drink: 'Negroni', slug: 'negroni', rating: 9 }],
   },
   'quiet.test': { did: 'did:plc:samplequietaaaaaaaaaaaaa', point: null },
 };
@@ -90,22 +99,27 @@ export function sampleRepository(person: (typeof SAMPLE_PEOPLE)[string]) {
           dynamicState: { eventCount: (person as SamplePerson).pours.length },
           createdAt: AT,
         };
-  const pours =
+  const rated = ($type: string, ratings: SampleRating[] = []) =>
+    ratings.map((r, i) => ({
+      $type,
+      drink: { name: r.drink, slug: r.slug },
+      rating: { hedonic: r.rating },
+      createdAt: new Date(Date.parse(AT) - i * 86_400_000).toISOString(),
+    }));
+  // No quiz on record: their ground starts from their point, as a palate with no quiz does.
+  const collections: Record<string, unknown[]> =
     person.point === null
-      ? []
-      : (person as SamplePerson).pours.map((p, i) => ({
-          $type: POUR_COLLECTION,
-          drink: { name: p.drink, slug: p.slug },
-          rating: { hedonic: p.rating },
-          createdAt: new Date(Date.parse(AT) - i * 86_400_000).toISOString(),
-        }));
+      ? {}
+      : {
+          [POUR_COLLECTION]: rated(POUR_COLLECTION, (person as SamplePerson).pours),
+          [RECOLLECTION_COLLECTION]: rated(RECOLLECTION_COLLECTION, (person as SamplePerson).remembered),
+        };
   return {
     async getRecord(collection: string): Promise<{ status: number; value: unknown | null }> {
       return collection === PALATE_COLLECTION && palate ? { status: 200, value: palate } : { status: 404, value: null };
     },
     async listRecords(collection: string, page: { limit?: number; cursor?: string } = {}): Promise<{ values: unknown[]; cursor: string | null }> {
-      // No quiz on record: their ground starts from their point, as a palate with no quiz does.
-      const all = collection === POUR_COLLECTION ? pours : collection === ELICITATION_COLLECTION ? [] : [];
+      const all = collections[collection] ?? [];
       const from = Number(page.cursor ?? 0);
       const values = all.slice(from, from + (page.limit ?? 100));
       const next = from + values.length;

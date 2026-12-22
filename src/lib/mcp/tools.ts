@@ -17,6 +17,7 @@ export type {
 } from './tool-helpers';
 export {
   comparePalates,
+  draftKnownDrinks,
   draftPour,
   getDrink,
   getPalate,

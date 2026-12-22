@@ -26,6 +26,7 @@ export const assistants = {
     'How far your map is from a friend’s.',
     'Where a drink sits on the map.',
     'To draft a pour you had, for you to log here.',
+    'To list drinks you already know, for you to rate here in one go.',
   ],
   askWith: (handle: string) => `Ask with your handle: “What does Cotidal say I should drink? I’m @${handle}.”`,
   askWithGuest: 'Ask with your Bluesky handle: “What does Cotidal say I should drink? I’m @you.bsky.social.”',
@@ -50,6 +51,7 @@ export const assistants = {
     'What to drink tonight, without saying who you are.',
     'Which drink to pick from a menu you paste or photograph.',
     'To log a pour you had: tell it the drink and how much you liked it.',
+    'To list drinks you already know, for you to rate here in one go.',
     'What you have had lately, and how each one landed.',
     'How far your map is from a friend’s.',
   ],
@@ -59,7 +61,7 @@ export const assistants = {
     'It logs a pour only when you tell it about one, with the rating you give: it asks rather than guesses. It cannot retake the questions, edit or delete a pour, or post to Bluesky. Untick logging on the approval screen to keep it read-only, or disconnect it anytime in Settings.',
   readOnlyTitle: 'Only you log',
   readOnly:
-    'The assistant reads the same public coordinate anyone can open at your link. It can draft a pour as a link to the form here, but only you log it: you check it, tap how it landed, and press the button. It cannot retake the questions or change your map.',
+    'The assistant reads the same public coordinate anyone can open at your link. It can draft a pour, or list drinks you know, as a link that opens here, but only you log them: you check it, tap how each one landed, and press the button. It cannot retake the questions or change your map.',
 } as const;
 
 /**
@@ -99,9 +101,9 @@ export const mcp = {
   name: 'cotidal',
   /** What both endpoints say first; each adds how a pour gets logged there. */
   about:
-    'Cotidal places a person’s taste in drinks on a map: x runs Rich (−10) to Crisp (+10), y runs Savory (−10) to Sweet (+10). Each person’s taste is read from public records on their Bluesky account, by handle: the questions they answered and every drink they rated make ground over the map, higher where they would reach and lower where they would not, and a person can have more than one high place. Drinks are recommended by where they stand on that ground, never by a score of the person. Say what put a drink there and which way it lies (each result says, in Cotidal’s words: “Near their Manhattan (9)”, “crisper, more savory”), never that they will like it. To answer about a drink no list included, call get_drink with their handle rather than guess. Use search_drinks to turn a drink someone names into the name Cotidal knows it by.',
+    'Cotidal places a person’s taste in drinks on a map: x runs Rich (−10) to Crisp (+10), y runs Savory (−10) to Sweet (+10). Each person’s taste is read from public records on their Bluesky account, by handle: the questions they answered and every drink they rated make ground over the map, higher where they would reach and lower where they would not, and a person can have more than one high place. Drinks are recommended by where they stand on that ground, never by a score of the person. Say what put a drink there and which way it lies (each result says, in Cotidal’s words: “Near their Manhattan (9)”, “crisper, more savory”), never that they will like it. A rating marked “from memory” was given without the drink in hand and counts for less: keep those words when you repeat it. To answer about a drink no list included, call get_drink with their handle rather than guess. Use search_drinks to turn a drink someone names into the name Cotidal knows it by.',
   instructions:
-    'Nothing you call changes anyone’s map: to log a pour, draft_pour returns a link the person opens to check it, rate it and log it themselves.',
+    'Nothing you call changes anyone’s map: to log a pour, draft_pour returns a link the person opens to check it, rate it and log it themselves. When they mention drinks they already like or dislike rather than one they just had, draft_known_drinks returns one link to rate them all from memory.',
   tools: {
     getPalate: {
       title: 'Read a palate',
@@ -159,6 +161,12 @@ export const mcp = {
       whatWasOff: 'Faults they named, as these ids.',
       notes: 'What they tasted in it, as these ids.',
       note: 'Anything else they said about it, in their words.',
+    },
+    draftKnownDrinks: {
+      title: 'List drinks someone knows',
+      description:
+        'List drinks the person says they already know, liked or not (“I love Negronis and Palomas, can’t stand IPAs”), for them to rate from memory in Cotidal. Returns one link that opens the list; they tap a score for each and save. Nothing is saved until they do. Use draft_pour instead for a drink they just had. There are no ratings here on purpose: never estimate one, or say one was recorded. Include only drinks they named.',
+      drinks: 'Each drink on its own, singular, as they said it (“Negroni”). For a kind that covers many drinks (“red wine”), ask which ones first.',
     },
     myPours: {
       title: 'Read my pours',
@@ -221,7 +229,7 @@ export const mcp = {
   noDrink: 'A draft needs the drink’s name.',
   /** `/mcp/me` only: the member the assistant was signed in as. */
   memberInstructions:
-    'You are signed in to Cotidal as one member. Leave out the handle to mean them. log_pour writes a pour to their own Bluesky account and moves their coordinate, so call it only for a drink they told you they had, with the rating they gave: ask how much they liked it on the 9-point scale and never estimate it. Include only what they said. my_pours reads their own log; nobody else’s log can be read.',
+    'You are signed in to Cotidal as one member. Leave out the handle to mean them. log_pour writes a pour to their own Bluesky account and moves their coordinate, so call it only for a drink they told you they had, with the rating they gave (for drinks they know but did not just have, draft_known_drinks gives a link to rate them from memory): ask how much they liked it on the 9-point scale and never estimate it. Include only what they said. my_pours reads their own log; nobody else’s log can be read.',
   memberHandle: 'A Bluesky handle or DID. Leave it out to mean the member you are signed in as.',
   memberOnly: 'Only for the member this assistant is signed in as, at /mcp/me.',
   sessionGone:
@@ -229,6 +237,10 @@ export const mcp = {
   needRating: 'A pour needs the rating they gave, a whole number from 1 to 9. Ask them; do not estimate it.',
   logged: 'Logged to their own account. Their coordinate has moved; tell them where it is now.',
   draftReady: 'Drafted. Nothing is logged yet: they open the link, tap how much they liked it, and log it.',
+  knownReady: 'Listed. Nothing is saved yet: they open the link, tap how they remember each one, and save.',
+  /** Some they named were left out of the link. */
+  knownLeftOut: 'Those in notOnMap are not in the link. If one in closest is what they meant, ask them, then call this again with every drink.',
+  noKnownOnMap: (said: string[]) => `None of these is on the Cotidal map by that name: ${said.join(', ')}. Use search_drinks to find what they mean.`,
   unplaced: 'Not on the Cotidal map, and the menu lists too little to place it.',
   menuRecommendation: (name: string, reason: string, caution: string | null) => `${name}. ${reason}.${caution ? ` ${caution}` : ''}`,
   menuNoPick: 'Cotidal could not confidently match a drink on this menu. The remaining items are unranked.',

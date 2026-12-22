@@ -1,5 +1,6 @@
 import type { Drink, Tolerances } from '@/lib/drinks/data';
 import { complexityDemand } from '@/lib/palate/palate-state';
+import { settledOf, type DrinkRating, type RatingSource } from '@/lib/palate/ratings';
 import { drinkHeight, evidenceAt, kindOf, type Evidence, type Terrain } from '@/lib/palate/terrain';
 
 interface Point {
@@ -18,9 +19,21 @@ export interface MinimalDrinkLog {
   drinkName: string;
   location?: string;
   hedonicScale: number;
+  /** Where the rating came from; a pour when absent. */
+  source?: RatingSource;
   /** Public menu input may only have the source's most-recent-first order. */
   createdAt?: string;
 }
+
+/** The logged ratings of one drink, newest first. */
+const logsOf = (logs: readonly MinimalDrinkLog[], drinkName: string): MinimalDrinkLog[] =>
+  logs
+    .filter((log) => log.drinkName.toLowerCase() === drinkName.toLowerCase())
+    .sort((a, b) => (a.createdAt && b.createdAt ? Date.parse(b.createdAt) - Date.parse(a.createdAt) : 0));
+
+/** The rating that speaks for a drink in a log (`settledOf`): what takes it off a menu, and what its row says. */
+export const settledLog = (logs: readonly MinimalDrinkLog[], drinkName: string): MinimalDrinkLog | undefined =>
+  settledOf(logsOf(logs, drinkName), (log) => log.source ?? 'pour');
 
 /**
  * Bounded adjustment [-8, +8] from the three EKF readings not drawn on the 2D
@@ -59,10 +72,10 @@ export interface Relevance {
   distance: number;
   /** Sort key, lowest first. Compare with `byRelevance`; it means nothing on its own. */
   rank: number;
-  /** The rated pours that put the drink where it stands, strongest pull first (`evidenceAt`). */
+  /** The ratings that put the drink where it stands, strongest pull first (`evidenceAt`). */
   evidence: Evidence[];
-  /** Your latest rating of the drink itself, when you have rated it. */
-  rated?: number;
+  /** Your rating of the drink itself, when you have rated it (`settledLog`). */
+  rated?: DrinkRating;
 }
 
 /**
@@ -72,7 +85,7 @@ export interface Relevance {
  * bands of `HEIGHT_BAND`, highest first, and only inside a band do the
  * quiz's vibe tags, a good pour at this bar and the filter's tolerances set
  * the order, so they never carry a drink past a higher one. A drink whose
- * latest rating is `DISLIKED_AT` or less goes below everything else.
+ * own rating (`settledLog`) is `DISLIKED_AT` or less goes below everything else.
  *
  * It was distance from one point, in bands, with a liked drink counted two
  * points closer. One point cannot hold two parts of the map: someone who
@@ -98,21 +111,18 @@ export const relevanceOf = (
     vibe = top > 0 ? 30 * Math.min(1, matched / top) : 0;
   }
 
-  const drinkLogs = historyLogs
-    .filter((log) => log.drinkName.toLowerCase() === drink.name.toLowerCase())
-    .sort((a, b) => a.createdAt && b.createdAt ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() : 0);
-  const latest = drinkLogs[0]?.hedonicScale;
+  const own = settledLog(historyLogs, drink.name);
 
   // A good pour of it at this bar, 0–10.
   const venue =
     selectedLocation &&
-    drinkLogs.some(
+    logsOf(historyLogs, drink.name).some(
       (log) => log.location?.toLowerCase().trim() === selectedLocation.toLowerCase().trim() && log.hedonicScale >= LIKED_AT
     )
       ? 10
       : 0;
 
-  const band = Math.floor(Math.max(0, 9 - rating) / HEIGHT_BAND) + (latest !== undefined && latest <= DISLIKED_AT ? 1000 : 0);
+  const band = Math.floor(Math.max(0, 9 - rating) / HEIGHT_BAND) + (own && own.hedonicScale <= DISLIKED_AT ? 1000 : 0);
   // Inside a band: tags, venue and tolerances, at most 48 together, so never past the next band.
   const within = vibe + venue + toleranceAdjustment(user.tolerances, drink);
 
@@ -120,7 +130,7 @@ export const relevanceOf = (
     distance: Math.round(distance * 10) / 10,
     rank: band * 100 - within + (9 - rating) / 1000,
     evidence: evidenceAt(terrain, drink.x, drink.y, kindOf(drink)).filter((e) => e.drink.name !== drink.name),
-    ...(latest !== undefined ? { rated: latest } : {}),
+    ...(own ? { rated: { hedonic: own.hedonicScale, source: own.source ?? 'pour' } } : {}),
   };
 };
 

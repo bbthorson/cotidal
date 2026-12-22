@@ -2,6 +2,7 @@
 import MapPage from '../../layouts/MapPage.astro';
 import PublicMapLinks from '../../components/site/PublicMapLinks.astro';
 import { PalateMap } from '../../components/app/PalateMap';
+import { Recollections } from '@/components/app/Recollections';
 import { PourLedger } from '../../components/app/PourLedger';
 import { TrackFigure } from '../../components/app/TrackFigure';
 import { Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
@@ -44,11 +45,12 @@ const {
   lookedForFollows,
   register,
   selfPours,
+  selfRecollections,
   selfTrack,
   selfStats,
   ground,
   lean,
-  rated,
+  settled,
   reasonFor,
   subjectSide,
   comparison,
@@ -93,7 +95,7 @@ const ctaClass = 'btn btn-primary w-full';
     slot="map"
     label={name && subject ? publicMap.plotLabel(publicMap.title(name)) : explore.chartLabel}
     ground={ground}
-    ratings={rated}
+    ratings={settled}
     against={otherGround}
     selected={viewDrink?.name ?? null}
     focus={compared ? new Set(compared.map((d) => d.name)) : null}
@@ -164,6 +166,7 @@ const ctaClass = 'btn btn-primary w-full';
             track={selfTrack}
             startLabel={mapPage.started}
           />
+          <Recollections recollections={selfRecollections} register={register} />
         </section>
       )}
 

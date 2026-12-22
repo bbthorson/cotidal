@@ -10,6 +10,7 @@ import { guestShift } from '@/lib/palate/guest-palate';
 import { closestDrinks } from '@/lib/drinks/search';
 import { barPointFor, guestPourRecord, logOptionsFor, menuChange, type PourEntry } from '@/lib/pours/pour-entry';
 import type { PourDraft, RateRequest } from '@/lib/pours/pour-draft';
+import type { TasteRecord } from '@/lib/drinks/menu-rank';
 import type { TrackStart } from '@/lib/palate/track';
 import { useMenu } from '@/hooks/useMenu';
 import { clearRateRequestFromUrl } from '@/hooks/useRateSheet';
@@ -48,6 +49,7 @@ export function useRatePour({
   profile,
   setProfile,
   pours,
+  ratings,
   start,
   reload,
   barMenuFor,
@@ -57,6 +59,8 @@ export function useRatePour({
   profile: UserProfile | null;
   setProfile: (profile: UserProfile) => void;
   pours: PourRecord[] | null;
+  /** Everything rated, poured or remembered: what the menu is ranked by. */
+  ratings: readonly TasteRecord[];
   start: TrackStart | null;
   reload: () => Promise<void>;
   /** Snapshot of an open bar's ranked menu before logging a pour there. */
@@ -83,7 +87,7 @@ export function useRatePour({
   const x = profile?.x ?? 0;
   const y = profile?.y ?? 0;
   const user = useMemo(() => userFromProfile(profile), [profile]);
-  const { menu } = useMenu(user, profile?.vibeTags, history, start);
+  const { menu } = useMenu(user, profile?.vibeTags, ratings, start);
 
   // Quick picks: the drinks closest to where you are now.
   const nearest = useMemo(() => closestDrinks({ x, y }, 4).map((d) => d.name), [x, y]);

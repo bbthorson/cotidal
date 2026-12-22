@@ -4,12 +4,14 @@ import { formatCoordinate } from '../map/coordinates';
 import type { MapPoint } from '../palate/overlap';
 import { mcp, publicMap, taste as tasteCopy } from '../copy';
 import { leanings, type Terrain } from '../palate/terrain';
-import { evidenceFor, nearestHilltop, ratingsOf, terrainOf } from '../palate/taste-reading';
+import { hedonicsOf, settledRatings, type DrinkRating } from '../palate/ratings';
+import { evidenceFor, nearestHilltop, terrainOf } from '../palate/taste-reading';
 import { titleOf, type Register } from '../drinks/register';
 import { publicMapPath } from '../atproto/paths';
 import type { PublicPalateResult } from '../atproto/public-read';
 import type { PublicVenueResult } from '../atproto/venue-read';
-import { drinkOf, wayTo } from '../drinks/search';
+import { ratingLogs } from '../drinks/menu-rank';
+import { wayTo } from '../drinks/search';
 import type { MinimalDrinkLog } from '../palate/scoring';
 import type { LogDrinkOptions } from '../api-client';
 import type { PourRecord } from '../atproto/records';
@@ -87,6 +89,8 @@ export interface Person {
   point: MapPoint;
   terrain: Terrain;
   rated: Map<string, number>;
+  /** The same ratings with where each came from, for a reason to say. */
+  settled: Map<string, DrinkRating>;
   /** Public drink identities and ratings only, most recent first. */
   menuLogs: MinimalDrinkLog[];
   summary: PalateSummary;
@@ -114,7 +118,7 @@ export function clashes(drink: Drink, aversions: Aversions): string[] {
 export function bearing(p: Person, drink: Drink, ctx: ToolContext): Bearing {
   const { words, distance } = wayTo(nearestHilltop(p.terrain, drink, p.point), drink);
   const near = evidenceFor(p.terrain, drink).map((e) => ({ ...e, name: titleOf(ctx.register, e.name) }));
-  return { reason: publicMap.reason(near, p.rated.get(drink.name)), distance, way: words };
+  return { reason: publicMap.reason(near, p.settled.get(drink.name)), distance, way: words };
 }
 
 export function summarize(drink: Drink, ctx: ToolContext): DrinkSummary {
@@ -145,15 +149,17 @@ export async function palateOf(input: string, ctx: ToolContext): Promise<ToolRes
       return { ok: false, message: mcp.noPalate(result.actor.handle ?? result.actor.did) };
   }
   const { actor, palate } = result;
-  const pours = result.taste?.pours ?? [];
-  const terrain = terrainOf(result.taste?.start ?? null, palate, pours);
+  const ratings = result.taste?.ratings ?? [];
+  const settled = settledRatings(ratings);
+  const terrain = terrainOf(result.taste?.start ?? null, palate, ratings);
   return {
     ok: true,
     data: {
       point: { x: palate.x, y: palate.y, aversions: palate.aversions },
       terrain,
-      rated: ratingsOf(pours),
-      menuLogs: pours.map((p) => ({ drinkName: drinkOf(p.drink)?.name ?? p.drink.name, hedonicScale: p.rating.hedonic })),
+      rated: hedonicsOf(settled),
+      settled,
+      menuLogs: ratingLogs(ratings),
       summary: {
         handle: actor.handle,
         did: actor.did,

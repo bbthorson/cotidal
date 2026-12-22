@@ -3,11 +3,13 @@ import { drinkDatabase, type Drink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore, quadrants } from '@/lib/copy';
 import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type LabelWant } from '@/lib/map/map-draw';
+import type { SampledFog } from '@/lib/palate/fog';
+import type { DrinkRating } from '@/lib/palate/ratings';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import { LIKED_AT } from '@/lib/palate/scoring';
 import { cn } from '@/lib/utils';
 import { useSide, useTextMeasure } from '@/hooks/useMapLayout';
-import { Contours, GroundLayer, type Ground } from './PalateMapLayers';
+import { Contours, FogLayer, GroundLayer, type Ground } from './PalateMapLayers';
 
 export type { Ground };
 
@@ -57,6 +59,7 @@ const pct = (x: number, y: number) => {
  */
 export function PalateMap({
   ground = null,
+  fog = null,
   ratings,
   frames,
   pins = null,
@@ -80,14 +83,16 @@ export function PalateMap({
 }: {
   /** Your terrain, or null with no coordinate. */
   ground?: Ground | null;
+  /** Where that terrain is a guess, drawn as fog over it. */
+  fog?: SampledFog | null;
   /** Your latest rating of each drink you have poured, by name. */
-  ratings?: ReadonlyMap<string, number>;
+  ratings?: ReadonlyMap<string, DrinkRating>;
   /**
    * A palate told in steps, in place of `ground` and `ratings`: each frame's
    * ground and ratings, shown in turn (`.tide-frame`), the last held for
    * anyone who asks for less motion. The front door's sample.
    */
-  frames?: readonly { ground: Ground; ratings: ReadonlyMap<string, number> }[];
+  frames?: readonly { ground: Ground; ratings: ReadonlyMap<string, DrinkRating> }[];
   /** A bar's menu, placed: null when no bar is open. */
   pins?: Pin[] | null;
   /**
@@ -178,7 +183,7 @@ export function PalateMap({
     () =>
       frames?.map((f) => {
         const rated = placeMarks(null, f.ratings, side);
-        return { ground: f.ground, marks: rated.filter((m) => m.hedonic !== undefined), labels: placeMapLabels(rated, view) };
+        return { ground: f.ground, marks: rated.filter((m) => m.rated), labels: placeMapLabels(rated, view) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
     [frames, side, name, measure, captioned]
@@ -251,6 +256,7 @@ export function PalateMap({
         )}
 
         {ground && <GroundLayer ground={ground} id={maskId} faded={!!pins} />}
+        {fog && <FogLayer fog={fog} id={maskId} />}
         {against && <Contours ground={against} tone="against" />}
         {steps?.map((f, i) => (
           <g key={i} className="tide-frame" data-last={lastFrame(i)} style={frameStyle(i)}>
@@ -389,11 +395,12 @@ interface MapMark {
   x: number;
   y: number;
   rank: number | undefined;
-  hedonic: number | undefined;
+  /** Your rating of it, and whether it was poured or remembered. */
+  rated: DrinkRating | undefined;
 }
 
 /** Every drink where it is drawn: at its coordinate, or fanned out where a bar's pins share one. */
-function placeMarks(pins: Pin[] | null, ratings: ReadonlyMap<string, number> | undefined, side: number): MapMark[] {
+function placeMarks(pins: Pin[] | null, ratings: ReadonlyMap<string, DrinkRating> | undefined, side: number): MapMark[] {
   const seen = new Map<string, number>();
   const pinned = new Map(pins?.map((p) => [p.drink.name, p.rank]) ?? []);
   return drinkDatabase.map((d) => {
@@ -410,7 +417,7 @@ function placeMarks(pins: Pin[] | null, ratings: ReadonlyMap<string, number> | u
         y -= Math.sin(n * 2.1) * reach;
       }
     }
-    return { drink: d, x, y, rank, hedonic: ratings?.get(d.name) };
+    return { drink: d, x, y, rank, rated: ratings?.get(d.name) };
   });
 }
 
@@ -442,13 +449,13 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
   for (const m of marks) {
     const isSel = m.drink.name === selected || m.drink.name === hover;
     if (pins && m.rank === undefined && !isSel) continue;
-    const text = m.hedonic !== undefined && !pins ? explore.ratedMark(name(m.drink.name), m.hedonic) : name(m.drink.name);
+    const text = m.rated && !pins ? explore.ratedMark(name(m.drink.name), m.rated.hedonic) : name(m.drink.name);
     const priority = isSel
       ? 1000
       : m.rank !== undefined
         ? 500 - m.rank
-        : m.hedonic !== undefined
-          ? 100 + m.hedonic
+        : m.rated
+          ? 100 + m.rated.hedonic
           : extra.has(m.drink.name)
             ? 50
             : 0;
@@ -491,14 +498,22 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
       mark: m,
       offset: m.rank !== undefined ? 14 : 8,
       text: texts.get(p.id)!,
-      rated: m.hedonic !== undefined && !pins,
+      rated: !pins ? m.rated?.source : undefined,
       pinned: m.rank !== undefined,
       first: m.rank === 1,
     };
   });
 }
 
-/** One drink on the map: a ring, your pour of it, or a bar's numbered pin. */
+/**
+ * A rated drink's mark. A pour is drawn firmly: filled when liked, a heavy
+ * ring when not. A drink rated from memory is a hairline ring either way,
+ * which a pour of it then fills or thickens.
+ */
+const ratedMarkClass = ({ hedonic, source }: DrinkRating) =>
+  cn('h-2.5 w-2.5 border-primary', source === 'memory' ? 'border bg-card' : ['border-2', hedonic >= LIKED_AT ? 'bg-primary' : 'bg-card']);
+
+/** One drink on the map: a ring, your rating of it, or a bar's numbered pin. */
 function Mark({
   m,
   pins,
@@ -526,7 +541,7 @@ function Mark({
   if (pins && m.rank === undefined && !isSel) {
     return <span style={at} className="absolute h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-border" />;
   }
-  const label = m.hedonic !== undefined ? explore.ratedMark(name(m.drink.name), m.hedonic) : name(m.drink.name);
+  const label = m.rated ? explore.ratedMarkLabel(name(m.drink.name), m.rated) : name(m.drink.name);
   return (
     <span
       style={at}
@@ -558,13 +573,11 @@ function Mark({
         <span
           className={cn(
             'block rounded-full',
-            m.hedonic === undefined
+            !m.rated
               ? isSel
                 ? 'h-2.5 w-2.5 bg-foreground'
                 : 'h-1.75 w-1.75 border border-foreground bg-card'
-              : m.hedonic >= LIKED_AT
-                ? 'h-2.5 w-2.5 border-2 border-primary bg-primary'
-                : 'h-2.5 w-2.5 border-2 border-primary bg-card'
+              : ratedMarkClass(m.rated)
           )}
         />
       )}
@@ -590,7 +603,7 @@ function Labels({ labels }: { labels: readonly MapLabel[] }) {
             ...pct(l.mark.x, l.mark.y),
             transform: l.side === 'right' ? `translate(${l.offset}px, -50%)` : `translate(calc(-100% - ${l.offset}px), -50%)`,
           }}
-          className={cn('halo-card absolute whitespace-nowrap', l.first || l.rated ? 'text-primary' : 'text-foreground', (l.pinned || l.rated) && 'font-bold')}
+          className={cn('halo-card absolute whitespace-nowrap', l.first || l.rated ? 'text-primary' : 'text-foreground', (l.pinned || l.rated === 'pour') && 'font-bold')}
         >
           {l.text}
         </span>

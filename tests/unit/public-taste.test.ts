@@ -6,6 +6,7 @@ import { selectNextQuestion } from '../../src/lib/palate/question-selector';
 import { toElicitationRecord } from '../../src/lib/palate/elicitation';
 import { quizStart } from '../../src/lib/palate/track';
 import { buildTerrain, drinkHeight } from '../../src/lib/palate/terrain';
+import { sourceOf } from '../../src/lib/palate/ratings';
 import { drinkDatabase } from '../../src/lib/drinks/data';
 
 /**
@@ -44,7 +45,7 @@ const palate = {
 };
 
 /** A world where alice.bsky.social has a palate, a quiz, and `pours`, a page of `page` at a time. */
-function world(pours: unknown[], opts: { page?: number; rev?: string | null; quiz?: unknown } = {}) {
+function world(pours: unknown[], opts: { page?: number; rev?: string | null; quiz?: unknown; remembered?: unknown[] } = {}) {
   const calls: string[] = [];
   const impl = (async (input: string | URL | Request) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
@@ -62,6 +63,7 @@ function world(pours: unknown[], opts: { page?: number; rev?: string | null; qui
     if (url.pathname === '/xrpc/com.atproto.repo.listRecords') {
       const collection = url.searchParams.get('collection');
       if (collection === 'app.cotidal.elicitation') return json(200, { records: opts.quiz === null ? [] : [{ value: opts.quiz ?? quizRecord() }] });
+      if (collection === 'app.cotidal.recollection') return json(200, { records: (opts.remembered ?? []).map((value) => ({ value })) });
       const size = opts.page ?? 100;
       const from = Number(url.searchParams.get('cursor') ?? 0);
       const slice = pours.slice(from, from + Math.min(size, Number(url.searchParams.get('limit'))));
@@ -90,12 +92,12 @@ describe('their taste', () => {
     const w = world([pour('Manhattan', 9, 0), pour('Daiquiri (Classic)', 3, 1)], { quiz });
     const taste = await readPublicTaste(await repoIn(w), { cache: null });
     expect(taste!.start).toEqual(quizStart(quiz));
-    expect(taste!.pours.map((p) => [p.drink.name, p.rating.hedonic])).toEqual([
+    expect(taste!.ratings.map((p) => [p.drink.name, p.rating.hedonic])).toEqual([
       ['Manhattan', 9],
       ['Daiquiri (Classic)', 3],
     ]);
     // The same ground / would draw from the same records.
-    const t = buildTerrain(taste!.start!, taste!.pours);
+    const t = buildTerrain(taste!.start!, taste!.ratings);
     const manhattan = drinkDatabase.find((d) => d.name === 'Manhattan')!;
     const daiquiri = drinkDatabase.find((d) => d.name === 'Daiquiri (Classic)')!;
     expect(drinkHeight(t, manhattan).rating).toBeGreaterThan(drinkHeight(t, daiquiri).rating);
@@ -105,14 +107,24 @@ describe('their taste', () => {
     const w = world([{ junk: true }, pour('Negroni', 8, 0)], { quiz: null });
     const taste = await readPublicTaste(await repoIn(w), { cache: null });
     expect(taste!.start).toBeNull();
-    expect(taste!.pours).toHaveLength(1);
+    expect(taste!.ratings).toHaveLength(1);
+  });
+
+  test('drinks rated from memory come after the pours, each at their latest word, and say what they are', async () => {
+    const remembered = (name: string, hedonic: number, i: number) => ({ ...pour(name, hedonic, i), $type: 'app.cotidal.recollection' });
+    const w = world([pour('Manhattan', 9, 0)], { remembered: [remembered('Negroni', 8, 2), { junk: true }, remembered('negroni', 3, 1)] });
+    const taste = await readPublicTaste(await repoIn(w), { cache: null });
+    expect(taste!.ratings.map((r) => [r.drink.name, r.rating.hedonic, sourceOf(r)])).toEqual([
+      ['Manhattan', 9, 'pour'],
+      ['Negroni', 8, 'memory'],
+    ]);
   });
 
   test('pages through a long log, newest first, and stops at MAX_POURS', async () => {
     const many = Array.from({ length: MAX_POURS + 150 }, (_, i) => pour('Negroni', 7, i));
     const w = world(many, { page: 100 });
     const taste = await readPublicTaste(await repoIn(w), { cache: null });
-    expect(taste!.pours).toHaveLength(MAX_POURS);
+    expect(taste!.ratings).toHaveLength(MAX_POURS);
     expect(w.calls.filter((c) => c.includes('collection=app.cotidal.pour')).length).toBe(MAX_POURS / 100);
   });
 
@@ -130,7 +142,7 @@ describe('their taste', () => {
 
     const changed = world([pour('Negroni', 8, 0), pour('Manhattan', 9, 1)], { rev: '3l3qo2vutsw2c' });
     const again = await readPublicTaste(await repoIn(changed), { cache });
-    expect(again!.pours).toHaveLength(2);
+    expect(again!.ratings).toHaveLength(2);
   });
 
   test('with no revision to key it by, nothing is cached', async () => {
@@ -144,7 +156,7 @@ describe('their taste', () => {
     const plain = await readPublicPalate('alice.bsky.social', { fetch: w.fetch });
     expect(plain.status === 'ok' && plain.taste).toBeUndefined();
     const withTaste = await readPublicPalate('alice.bsky.social', { fetch: w.fetch, taste: true, tasteCache: null });
-    expect(withTaste.status === 'ok' && withTaste.taste?.pours).toHaveLength(1);
+    expect(withTaste.status === 'ok' && withTaste.taste?.ratings).toHaveLength(1);
   });
 });
 
@@ -158,7 +170,7 @@ describe('made-up people (sample-people.ts)', () => {
     if (r.status !== 'ok') return;
     expect(r.actor.sample).toBe(true);
     expect(r.actor.handle).toBe('deep.test');
-    expect(r.taste?.pours.map((p) => p.drink.name)).toContain('Manhattan');
+    expect(r.taste?.ratings.map((p) => p.drink.name)).toContain('Manhattan');
     // By DID too, and someone with no palate is no palate.
     expect((await readPublicPalate(r.actor.did, { fetch: noNetwork })).status).toBe('ok');
     expect((await readPublicPalate('quiet.test', { fetch: noNetwork })).status).toBe('no-palate');

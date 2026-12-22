@@ -156,6 +156,26 @@ await agent.com.atproto.repo.createRecord({
 });
 ```
 
+### Writing a Recollection (Rated From Memory)
+A pour says a drink was drunk. For a drink someone only remembers, write
+`app.cotidal.recollection`, with the same rating and no occasion:
+
+```ts
+await agent.com.atproto.repo.createRecord({
+  repo: userDid,
+  collection: 'app.cotidal.recollection',
+  record: {
+    $type: 'app.cotidal.recollection',
+    drink: { name: 'Negroni', slug: 'negroni' },
+    rating: { hedonic: 8 },
+    createdAt: new Date().toISOString(), // when they said so
+  },
+});
+```
+
+When reading, take the latest one per drink and count it for less than a pour
+([Pours and recollections](data-model.md#pours-and-recollections)).
+
 ### Reading & Updating the Palate
 Drinker coordinates and dynamic psychophysical state live at `app.cotidal.palate` at `rkey: self`.
 The preference state is modeled as an Extended Kalman Filter (EKF) tracking 5 latent sensory dimensions:

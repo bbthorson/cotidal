@@ -341,6 +341,11 @@ export default [
               allowTypeImports: true,
             },
             {
+              name: '@/lib/palate/fog',
+              message: 'Compute fog in hooks, not in components.',
+              allowTypeImports: true,
+            },
+            {
               name: '@/lib/palate/track',
               message: 'Compute track views in src/lib/views/ or hooks, not in components.',
               allowTypeImports: true,

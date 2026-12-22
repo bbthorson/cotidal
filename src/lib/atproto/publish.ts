@@ -12,8 +12,12 @@ import {
   encodePalate,
   type Palate,
   PourWriteSchema,
+  RECOLLECTION_COLLECTION,
+  RecollectionWriteSchema,
   readPour,
+  readRecollection,
   type PourRecord,
+  type RecollectionRecord,
 } from './records';
 import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import type { UserProfile } from '@/lib/palate/profile';
@@ -241,6 +245,47 @@ export async function getPours(session: OAuthSession, limit?: number, strict = f
     .filter((p): p is PourRecord => p !== null)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, max);
+}
+
+/**
+ * Drinks rated from memory, in one commit: all of them or none. Public
+ * records, like a pour; a newer one of the same drink stands in place of an
+ * older one, which is never edited.
+ */
+export async function publishRecollections(session: OAuthSession, recollections: readonly RecollectionRecord[]): Promise<void> {
+  const values = recollections.map((r) => RecollectionWriteSchema.parse(r));
+  await new Agent(session).com.atproto.repo.applyWrites({
+    repo: session.did,
+    writes: values.map((value) => ({
+      $type: 'com.atproto.repo.applyWrites#create' as const,
+      collection: RECOLLECTION_COLLECTION,
+      value,
+    })),
+  });
+}
+
+/** The most recollections read for one map: every drink in the library, with room for changed minds. */
+export const MAX_RECOLLECTIONS = 500;
+
+/** The member's recollections, newest first. */
+export async function getRecollections(session: OAuthSession, strict = false): Promise<RecollectionRecord[]> {
+  const agent = new Agent(session);
+  const out: RecollectionRecord[] = [];
+  let cursor: string | undefined;
+  try {
+    do {
+      const { data } = await agent.com.atproto.repo.listRecords({ repo: session.did, collection: RECOLLECTION_COLLECTION, limit: 100, cursor });
+      for (const { value } of data.records) {
+        const recollection = readRecollection(value);
+        if (recollection) out.push(recollection);
+        else if (strict) throw new Error('Unreadable recollection record');
+      }
+      cursor = data.records.length > 0 ? data.cursor : undefined;
+    } while (cursor && out.length < MAX_RECOLLECTIONS);
+  } catch (error) {
+    if (strict) throw error;
+  }
+  return out.slice(0, MAX_RECOLLECTIONS);
 }
 
 /** The member's latest quiz, as logged, or `null`. */

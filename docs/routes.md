@@ -99,7 +99,8 @@ original content before it is a candidate for its own search page.
 ## The return visit
 
 **Drink → log → the map changes.** That loop is why `/` is the one screen
-and rating lives in its card. A guest pour is stored on the device. A
+and rating lives in its card. A guest pour is stored on the device, and so is
+a guest's rating from memory; a member's is a public record. A
 signed-in pour normally goes to the member's public repo. At a claimed bar
 that accepts shared pours, the drinker can choose the bar instead; that is
 not a public fallback or a feed post. See [record audiences](data-model.md#what-stays-on-the-device).
@@ -160,8 +161,8 @@ Every model route is already gated, metered and has a fallback
 
 ## Account API responses
 
-`GET /api/me` loads the member's map, latest quiz and recent pours in one
-request. `GET /api/me/pours` refreshes only the ledger. Both responses are
+`GET /api/me` loads the member's map, latest quiz, recent pours and ratings
+from memory in one request. `GET /api/me/pours` refreshes only the ledger. Both responses are
 private and never cached by intermediaries:
 
 | HTTP | `status` | What it means |
@@ -172,7 +173,7 @@ private and never cached by intermediaries:
 | 503 | `unavailable` | The session couldn't be restored, or a required account read failed. This isn't evidence that the account is empty. |
 
 The map keeps its last device copy on failure and does not migrate guest
-drafts or pours into an account until it can read the account successfully.
+drafts, pours or ratings from memory into an account until it can read the account successfully.
 The `cotidal.account_api` event records a fixed route name, outcome, HTTP
 status and optional failing section, for these reads and member writes. It
 does not include identifiers, request URLs or bodies, cookies, or upstream

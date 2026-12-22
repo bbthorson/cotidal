@@ -1,5 +1,6 @@
 import { drinkDatabase, type Drink } from '../drinks/data';
 import { drinkOf } from '../drinks/search';
+import { RATING_SD, settle, sourceOf, type RatedRecord, type RatingSource } from './ratings';
 
 /**
  * Your taste as terrain over the map, not a point on it.
@@ -32,12 +33,16 @@ import { drinkOf } from '../drinks/search';
  *   kind; wine and beer are each their own. The drawn ground is the best of
  *   any kind (`heightAt` with no kind); a drink is ranked by its own
  *   (`drinkHeight`).
+ * - **A drink rated from memory counts for less** (`RATING_SD` in
+ *   `ratings.ts`): the same score, held less firmly than one given with the
+ *   drink in hand, so it shapes the ground gently and a pour outweighs it.
  * - **Every height has an uncertainty** (`sd`), small where you have rated
  *   drinks and back to the prior's far from any, so a screen can fade what
  *   nothing supports instead of claiming it.
  *
  * Nothing here is stored. It is recomputed from the records that already
- * hold what the member said — the questions' answers and the pours — so it
+ * hold what the member said — the questions' answers, the pours and the
+ * recollections — so it
  * can change without rewriting anyone's records. The pours' order does not
  * matter, unlike a replay of `applyPour`. A pour whose drink is not on the
  * map has no coordinate and shapes nothing.
@@ -58,8 +63,6 @@ export const SIGNAL_SD = 2.5;
  * the map.
  */
 export const DRINK_SD = 1.5;
-/** How much one rating of a drink can differ from the next of the same drink, in rating points. */
-export const RATING_NOISE_SD = 1;
 /**
  * How much a rating says about a drink of another kind than the one rated,
  * as a share of what it says about the same kind (a correlation, 0 to 1).
@@ -81,12 +84,6 @@ export interface TerrainStart {
   variance?: { x: number; y: number };
 }
 
-/** A pour as far as the terrain needs it: what was drunk, and how it was rated. */
-export interface TerrainPour {
-  drink: { name: string; slug?: string };
-  rating: { hedonic: number };
-}
-
 /**
  * Which kind a drink is, for how far a rating of it carries: cocktails and
  * spirits are one, and seltzer with them: a can of it is drunk as a highball
@@ -96,21 +93,22 @@ export interface TerrainPour {
 export type Kind = 'spirits' | 'wine' | 'beer' | 'cider';
 const KIND_OF: Record<Drink['type'], Kind> = { Cocktail: 'spirits', Spirit: 'spirits', Wine: 'wine', Beer: 'beer', Cider: 'cider', Seltzer: 'spirits' };
 export const kindOf = (d: Pick<Drink, 'type'>): Kind => KIND_OF[d.type];
-const KINDS: readonly Kind[] = ['spirits', 'wine', 'beer', 'cider'];
+export const KINDS: readonly Kind[] = ['spirits', 'wine', 'beer', 'cider'];
 
-/** A rated pour placed on the map. */
+/** A rating placed on the map. */
 interface Observation {
   drink: Drink;
   hedonic: number;
+  source: RatingSource;
 }
 
 export interface Terrain {
   start: TerrainStart;
-  /** The rated pours that shape it, placed. */
+  /** The ratings that shape it, placed, in the order given (newest first). */
   observations: readonly Observation[];
-  /** (K + σ²I)⁻¹ (y − m), solved once. */
+  /** (K + Σ)⁻¹ (y − m), solved once; Σ is each rating's own noise (`RATING_SD`). */
   alpha: Float64Array;
-  /** The Cholesky factor of K + σ²I, kept for the uncertainty. */
+  /** The Cholesky factor of K + Σ, kept for the uncertainty. */
   chol: Float64Array;
 }
 
@@ -146,9 +144,12 @@ function ground(ax: number, ay: number, ak: Kind, bx: number, by: number, bk: Ki
   return SIGNAL_SD ** 2 * Math.exp(-d2 / (2 * LENGTH ** 2)) * (ak === bk ? 1 : KIN_ACROSS);
 }
 
+/** How much the ground under one drink says about the ground under another. */
+export const groundBetween = (a: Drink, b: Drink): number => ground(a.x, a.y, kindOf(a), b.x, b.y, kindOf(b));
+
 /** Two ratings' covariance: the ground they share, and the drink itself when it is the same drink. */
 function between(a: Drink, b: Drink): number {
-  return ground(a.x, a.y, kindOf(a), b.x, b.y, kindOf(b)) + (a.name === b.name ? DRINK_SD ** 2 : 0);
+  return groundBetween(a, b) + (a.name === b.name ? DRINK_SD ** 2 : 0);
 }
 
 /** Lower-triangular Cholesky factor of a symmetric positive-definite n×n matrix (row-major). */
@@ -186,16 +187,16 @@ function backward(l: Float64Array, n: number, z: Float64Array): Float64Array {
   return x;
 }
 
-/** The terrain from where the questions put you and every rated pour since. */
+/** The terrain from where the questions put you and everything rated since (`tasteRatings`), newest first. */
 export function buildTerrain(
   start: TerrainStart,
-  pours: readonly TerrainPour[],
+  ratings: readonly RatedRecord[],
   drinks: readonly Drink[] = drinkDatabase
 ): Terrain {
   const observations: Observation[] = [];
-  for (const p of pours) {
-    const drink = drinkOf(p.drink, drinks);
-    if (drink) observations.push({ drink, hedonic: p.rating.hedonic });
+  for (const r of ratings) {
+    const drink = drinkOf(r.drink, drinks);
+    if (drink) observations.push({ drink, hedonic: r.rating.hedonic, source: sourceOf(r) });
   }
   const n = observations.length;
   const k = new Float64Array(n * n);
@@ -203,7 +204,7 @@ export function buildTerrain(
   for (let i = 0; i < n; i++) {
     const a = observations[i].drink;
     resid[i] = observations[i].hedonic - SEA_LEVEL - priorAt(start, a.x, a.y);
-    for (let j = 0; j < n; j++) k[i * n + j] = between(a, observations[j].drink) + (i === j ? RATING_NOISE_SD ** 2 : 0);
+    for (let j = 0; j < n; j++) k[i * n + j] = between(a, observations[j].drink) + (i === j ? RATING_SD[observations[i].source] ** 2 : 0);
   }
   const chol = cholesky(k, n);
   const alpha = backward(chol, n, forward(chol, n, resid));
@@ -247,10 +248,11 @@ export function drinkHeight(t: Terrain, drink: Drink): Height {
   return posterior(t, drink.x, drink.y, (o) => between(drink, o.drink), SIGNAL_SD ** 2 + DRINK_SD ** 2);
 }
 
-/** A pour that supports a drink's height: one near it, and how near. */
+/** A rating that supports a drink's height: one near it, and how near. */
 export interface Evidence {
   drink: Drink;
   hedonic: number;
+  source: RatingSource;
   distance: number;
 }
 
@@ -266,21 +268,29 @@ export interface Ranked extends Height {
 /** How far a pour can be from a drink and still be named as a reason for it, in map points. */
 export const EVIDENCE_REACH = 2 * LENGTH;
 
+/** The rating that speaks for each drink on the ground, by name (`settle`). */
+export const settledObservations = (t: Terrain): Map<string, Observation> => settle(t.observations, (o) => o.drink.name, (o) => o.source);
+
+/** How much of a lone rating the terrain believes, 0 to 1: its share of the spread it could explain. */
+function trust(source: RatingSource): number {
+  const spread = SIGNAL_SD ** 2 + DRINK_SD ** 2;
+  return spread / (spread + RATING_SD[source] ** 2);
+}
+
 /**
- * The rated pours that bear on a coordinate, most pull first: nearer, further
- * from a 5, and of the same kind. Each drink once, at its latest rating.
+ * The ratings that bear on a coordinate, most pull first: nearer, further
+ * from a 5, of the same kind, and given with the drink in hand. Each drink
+ * once, at its settled rating.
  */
 export function evidenceAt(t: Terrain, x: number, y: number, kind?: Kind, limit = 2): Evidence[] {
-  const latest = new Map<string, Observation>();
-  for (const o of t.observations) latest.set(o.drink.name, o);
   const pull = (o: Observation, distance: number) =>
-    Math.abs(o.hedonic - SEA_LEVEL) * Math.exp(-(distance ** 2) / (2 * LENGTH ** 2)) * (!kind || kindOf(o.drink) === kind ? 1 : KIN_ACROSS);
-  return [...latest.values()]
+    trust(o.source) * Math.abs(o.hedonic - SEA_LEVEL) * Math.exp(-(distance ** 2) / (2 * LENGTH ** 2)) * (!kind || kindOf(o.drink) === kind ? 1 : KIN_ACROSS);
+  return [...settledObservations(t).values()]
     .map((o) => ({ o, distance: Math.hypot(o.drink.x - x, o.drink.y - y) }))
     .filter((e) => e.distance <= EVIDENCE_REACH)
     .sort((a, b) => pull(b.o, b.distance) - pull(a.o, a.distance))
     .slice(0, limit)
-    .map(({ o, distance }) => ({ drink: o.drink, hedonic: o.hedonic, distance: Math.round(distance * 10) / 10 }));
+    .map(({ o, distance }) => ({ drink: o.drink, hedonic: o.hedonic, source: o.source, distance: Math.round(distance * 10) / 10 }));
 }
 
 /** Every drink by its height, highest first. */

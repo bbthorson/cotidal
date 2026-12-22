@@ -8,13 +8,13 @@ export type { HomeList, RankedEntry };
 /**
  * Memoized React wrapper around the pure `buildHomeLists` view model.
  */
-export function useHomeLists(e: Pick<Explore, 'scored' | 'side' | 'reasonFor' | 'lastPour'>, overlays: OverlaysState) {
-  const { scored, side, reasonFor, lastPour } = e;
+export function useHomeLists(e: Pick<Explore, 'scored' | 'side' | 'reasonFor' | 'settled'>, overlays: OverlaysState) {
+  const { scored, side, reasonFor, settled } = e;
   const { lens, drinkType, tableMembers, tablePicks } = overlays;
 
   return useMemo(
-    () => buildHomeLists({ scored, side, lastPour, lens, drinkType, tableMembers, tablePicks, reasonFor }),
-    [scored, side, lastPour, lens, drinkType, tableMembers, tablePicks, reasonFor]
+    () => buildHomeLists({ scored, side, settled, lens, drinkType, tableMembers, tablePicks, reasonFor }),
+    [scored, side, settled, lens, drinkType, tableMembers, tablePicks, reasonFor]
   );
 }
 

@@ -102,7 +102,7 @@ export async function readFollowedPalates(
         if (!actor || f.did === did) return null;
         const res = await readPalate(actor).catch(() => ({ status: 'unavailable' as const, actor: null }));
         if (res.status !== 'ok' || res.actor.did !== f.did) return null;
-        const terrain = terrainOf(res.taste?.start ?? null, res.palate, res.taste?.pours ?? []);
+        const terrain = terrainOf(res.taste?.start ?? null, res.palate, res.taste?.ratings ?? []);
         const overlap = compareTerrains({ terrain, aversions: res.palate.aversions }, viewer);
         const handle = res.actor.handle;
         return {

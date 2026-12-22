@@ -1,8 +1,8 @@
 import { drinkDatabase, type Drink } from '../drinks/data';
 import { wayTo } from '../drinks/search';
 import { compareTerrains, REACH_FOR, TOP, type TerrainOverlap } from './overlap';
-import { avoids, evidenceFor, nearestHilltop, type Aversions } from './taste-reading';
-import { drinkHeight, peaks, rankByTerrain, type Terrain } from './terrain';
+import { avoids, evidenceFor, nearestHilltop, type Aversions, type NamedRating } from './taste-reading';
+import { drinkHeight, peaks, rankByTerrain, settledObservations, type Terrain } from './terrain';
 
 /**
  * One comparison, whatever is compared with a taste: a drink is a point on
@@ -44,18 +44,11 @@ export interface Comparison {
   /** A person: how many of their top `TOP` are the taste's top too. */
   inCommon?: number;
   /** The taste's own ratings behind it: near the drink, or of the person's top drinks, highest first. */
-  behind: { name: string; hedonic: number }[];
+  behind: NamedRating[];
   /** A drink: the taste's own latest rating of it, if any. */
   rated?: number;
   /** A person: where the two part, and one for both (`compareTerrains`). */
   overlap?: TerrainOverlap;
-}
-
-/** The latest rating of each drink on a ground. */
-function latestRatings(t: Terrain): Map<string, number> {
-  const latest = new Map<string, number>();
-  for (const o of t.observations) latest.set(o.drink.name, o.hedonic);
-  return latest;
 }
 
 /** The highest of someone's hills, or their point where the ground is flat. */
@@ -68,7 +61,7 @@ export function compareWith(base: Side, target: Target, drinks: readonly Drink[]
   const at = target.kind === 'drink' ? { x: target.drink.x, y: target.drink.y } : highestHill(target.side);
   const from = nearestHilltop(base.terrain, at, base.point);
   const { distance, words } = wayTo(from, at);
-  const ratings = latestRatings(base.terrain);
+  const ratings = settledObservations(base.terrain);
 
   if (target.kind === 'drink') {
     const d = target.drink;
@@ -80,7 +73,7 @@ export function compareWith(base: Side, target: Target, drinks: readonly Drink[]
       words,
       reach: !avoids(d, base.aversions) && drinkHeight(base.terrain, d).rating >= REACH_FOR,
       behind: evidenceFor(base.terrain, d),
-      rated: ratings.get(d.name),
+      rated: ratings.get(d.name)?.hedonic,
     };
   }
 
@@ -93,7 +86,10 @@ export function compareWith(base: Side, target: Target, drinks: readonly Drink[]
     .slice(0, TOP)
     .map((r) => r.drink);
   const behind = theirTop
-    .flatMap((d) => (ratings.has(d.name) ? [{ name: d.name, hedonic: ratings.get(d.name)! }] : []))
+    .flatMap((d) => {
+      const own = ratings.get(d.name);
+      return own ? [{ name: d.name, hedonic: own.hedonic, source: own.source }] : [];
+    })
     .sort((a, b) => b.hedonic - a.hedonic || a.name.localeCompare(b.name))
     .slice(0, 3);
   return { kind: 'person', at, from, distance, words, reach: overlap.inCommon > 0, inCommon: overlap.inCommon, behind, overlap };

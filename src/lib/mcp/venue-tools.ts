@@ -76,7 +76,7 @@ export async function rankMenu(
       item: itemName(item),
       ...summarize(drink, ctx),
       ...bearing(person, drink, ctx),
-      reason: publicMap.reason(evidence.map((e) => ({ name: titleOf(ctx.register, e.drink.name), hedonic: e.hedonic })), rated),
+      reason: publicMap.reason(evidence.map((e) => ({ name: titleOf(ctx.register, e.drink.name), hedonic: e.hedonic, source: e.source })), rated),
       placement: 'catalog',
       caution: cautionFor(cautions),
     }));

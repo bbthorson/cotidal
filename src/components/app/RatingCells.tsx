@@ -2,10 +2,19 @@ import { pour } from '@/lib/copy';
 
 /**
  * The nine liking cells, one tap each, with the scale's two ends under them:
- * the inline rating shared by a waiting pick and a drink's card, so a pour is
- * logged the same way wherever it is offered.
+ * the inline rating shared by a waiting pick, a drink's card and Drinks you
+ * already know, so a drink is rated the same way wherever it is offered.
  */
-export function RatingCells({ disabled, onRate }: { disabled?: boolean; onRate: (hedonic: number) => void }) {
+export function RatingCells({
+  value,
+  disabled,
+  onRate,
+}: {
+  /** The score given, where it can still be changed. */
+  value?: number;
+  disabled?: boolean;
+  onRate: (hedonic: number) => void;
+}) {
   return (
     <>
       <div role="radiogroup" aria-label={pour.ratingLabel} className="segmented mt-2.5 grid grid-cols-9">
@@ -16,7 +25,7 @@ export function RatingCells({ disabled, onRate }: { disabled?: boolean; onRate: 
               key={n}
               type="button"
               role="radio"
-              aria-checked={false}
+              aria-checked={value === n}
               aria-label={`${n}: ${label}`}
               disabled={disabled}
               onClick={() => onRate(n)}

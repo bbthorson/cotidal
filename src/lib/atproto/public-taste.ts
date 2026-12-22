@@ -1,14 +1,16 @@
 import { ElicitationRecordSchema } from './elicitation-record';
-import { readPour } from './records';
-import { ELICITATION_COLLECTION, POUR_COLLECTION } from './vocab';
+import { readPour, readRecollection } from './records';
+import { ELICITATION_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION } from './vocab';
 import type { PublicRepoResult } from './public-read';
 import { quizStart } from '../palate/track';
-import type { TerrainPour, TerrainStart } from '../palate/terrain';
+import { tasteRatings, type RatedRecord } from '../palate/ratings';
+import type { TerrainStart } from '../palate/terrain';
 
 /**
  * Someone's taste, as the map draws it, from what they said: their latest
- * questions (`app.cotidal.elicitation`) and every pour they rated
- * (`app.cotidal.pour`), read from their public repository with no session.
+ * questions (`app.cotidal.elicitation`), every pour they rated
+ * (`app.cotidal.pour`) and every drink they rated from memory
+ * (`app.cotidal.recollection`), read from their public repository with no session.
  *
  * The terrain is computed from these (`buildTerrain`) and never stored as a
  * record of its own (docs/map-first.md, The map's address): a record holds
@@ -20,16 +22,19 @@ import type { TerrainPour, TerrainStart } from '../palate/terrain';
  * first and stop at `MAX_POURS`, so a long log draws its latest pours.
  */
 
-/** The most pours read for one map: newest first, a few pages. */
+/** The most pours read for one map, and the most recollections: newest first, a few pages of each. */
 export const MAX_POURS = 500;
 const PAGE = 100;
 
 export interface PublicTaste {
   /** Where their latest questions put them, and how sure they were; `null` with no quiz on record. */
   start: TerrainStart | null;
-  /** Their rated pours, as the terrain needs them. */
-  pours: TerrainPour[];
+  /** Everything they rated, as the terrain needs it (`tasteRatings`). */
+  ratings: RatedRecord[];
 }
+
+/** The shape of a cached `PublicTaste`. A change to it takes a new number, so an entry kept under the old one is never read as the new. */
+const CACHE_SHAPE = 'v2';
 
 /** Where a taste is kept between page views: the Workers cache in production, nothing elsewhere. */
 export interface TasteCache {
@@ -67,17 +72,21 @@ export async function readPublicTaste(
   const cache = options.cache === undefined ? defaultTasteCache() : options.cache;
   try {
     const rev = cache ? await repo.latestRev() : null;
-    const key = rev ? `${repo.actor.did}@${rev}` : null;
+    const key = rev ? `${CACHE_SHAPE}:${repo.actor.did}@${rev}` : null;
     if (cache && key) {
       const hit = await cache.get(key);
       if (hit) return JSON.parse(hit) as PublicTaste;
     }
 
-    const [quizPage, pours] = await Promise.all([repo.listRecords(ELICITATION_COLLECTION, { limit: 1 }), readPours(repo)]);
+    const [quizPage, pours, recollections] = await Promise.all([
+      repo.listRecords(ELICITATION_COLLECTION, { limit: 1 }),
+      readRated(repo, POUR_COLLECTION, readPour),
+      readRated(repo, RECOLLECTION_COLLECTION, readRecollection),
+    ]);
     const quiz = quizPage.values[0] ? ElicitationRecordSchema.safeParse(quizPage.values[0]) : null;
     const taste: PublicTaste = {
       start: quiz?.success ? quizStart(quiz.data, options.aversions) : null,
-      pours,
+      ratings: tasteRatings(pours, recollections),
     };
 
     if (cache && key) await cache.put(key, JSON.stringify(taste)).catch(() => {});
@@ -88,15 +97,20 @@ export async function readPublicTaste(
   }
 }
 
-async function readPours(repo: OkRepo): Promise<TerrainPour[]> {
-  const out: TerrainPour[] = [];
+/** A collection of ratings, newest first, each cut down to what the terrain needs: never a venue or a note. */
+async function readRated(repo: OkRepo, collection: string, parse: (value: unknown) => RatedRecord | null): Promise<RatedRecord[]> {
+  const out: RatedRecord[] = [];
   let cursor: string | undefined;
   while (out.length < MAX_POURS) {
-    const page = await repo.listRecords(POUR_COLLECTION, { limit: PAGE, cursor });
+    const page = await repo.listRecords(collection, { limit: PAGE, cursor });
     for (const value of page.values) {
-      const pour = readPour(value);
-      if (!pour) continue;
-      out.push({ drink: { name: pour.drink.name, ...(pour.drink.slug ? { slug: pour.drink.slug } : {}) }, rating: { hedonic: pour.rating.hedonic } });
+      const rated = parse(value);
+      if (!rated) continue;
+      out.push({
+        $type: collection,
+        drink: { name: rated.drink.name, ...(rated.drink.slug ? { slug: rated.drink.slug } : {}) },
+        rating: { hedonic: rated.rating.hedonic },
+      });
       if (out.length >= MAX_POURS) break;
     }
     if (!page.cursor || page.values.length === 0) break;

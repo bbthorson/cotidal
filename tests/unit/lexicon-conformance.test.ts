@@ -9,6 +9,7 @@ import {
   PourRecordSchema,
   PourWriteSchema,
   RECIPE_COLLECTION,
+  RECOLLECTION_COLLECTION,
   RECORD_SCHEMAS,
   encodePalate,
 } from '../../src/lib/atproto/records';
@@ -127,13 +128,15 @@ test('Records: Zod and @atproto/lexicon agree on what is valid', () => {
     [POUR_COLLECTION, { ...pour, drink: { name: 'a'.repeat(101) } }], // > 100 graphemes
     [POUR_COLLECTION, { ...pour, drink: { name: 'Daiquiri', recipe: { name: 'D', uri: 'not-an-at-uri' } } }],
     [POUR_COLLECTION, { ...pour, createdAt: '1985-04-12T23:20:50.123-00:00' }],
+    [RECOLLECTION_COLLECTION, { ...pourAt('2026-10-25T20:00:00.000Z'), $type: RECOLLECTION_COLLECTION }],
+    [RECOLLECTION_COLLECTION, { ...pourAt('2026-10-25T20:00:00.000Z'), $type: RECOLLECTION_COLLECTION, rating: { hedonic: 0 } }],
   ];
   for (const [nsid, value] of cases) {
     const ours = RECORD_SCHEMAS[nsid].safeParse(value).success;
     expect(ours, `${nsid} ${JSON.stringify(value).slice(0, 120)}`).toBe(valid(nsid, value));
   }
   // The cases are not all one answer.
-  expect(cases.filter(([n, v]) => valid(n, v)).length).toBe(5);
+  expect(cases.filter(([n, v]) => valid(n, v)).length).toBe(6);
 });
 
 test('Drink slug: a pour and a recipe name a drink with one definition, so they join on it', () => {

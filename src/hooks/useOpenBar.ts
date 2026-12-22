@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { compass } from '@/lib/copy';
 import type { Register } from '@/lib/drinks/register';
-import type { PourRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { TerrainStart } from '@/lib/palate/terrain';
 import { clearOpenBar, loadOpenBar, saveOpenBar } from '@/lib/device-store';
-import { rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
+import { rankMenu, type MenuItem, type TasteRecord } from '@/lib/drinks/menu-rank';
 import {
   barMenuSource,
   barNameOf,
@@ -24,7 +23,7 @@ import {
  * pour there the menu comes back re-ranked, naming the drink that rose. The
  * rules are in `open-bar.ts`; this holds the state.
  */
-export function useOpenBar(register: Register, profile: UserProfile | null, history: PourRecord[], terrainStart: TerrainStart | null) {
+export function useOpenBar(register: Register, profile: UserProfile | null, ratings: readonly TasteRecord[], terrainStart: TerrainStart | null) {
   const [venue, setVenue] = useState<Venue | null>(null);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [typedBar, setTypedBar] = useState('');
@@ -32,8 +31,8 @@ export function useOpenBar(register: Register, profile: UserProfile | null, hist
 
   const barName = barNameOf(venue, typedBar);
   const ranked = useMemo(
-    () => (venue && profile ? rankMenu(items, profile, history, barName ?? compass.atMenu.homeTitle, terrainStart ?? undefined) : []),
-    [venue, profile, items, history, barName, terrainStart]
+    () => (venue && profile ? rankMenu(items, profile, ratings, barName ?? compass.atMenu.homeTitle, terrainStart ?? undefined) : []),
+    [venue, profile, items, ratings, barName, terrainStart]
   );
 
   // Keep the open bar on the device so it survives picks and reloads for a few hours.
@@ -72,9 +71,9 @@ export function useOpenBar(register: Register, profile: UserProfile | null, hist
       const source = barMenuSource(targetBar, { venue, barName }, saved);
       if (source === 'open') return ranked.map((r) => r.drink.name);
       if (source !== 'saved' || !saved) return [];
-      return rankMenu(menuItemsFrom(saved.lines, register), profile, history, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
+      return rankMenu(menuItemsFrom(saved.lines, register), profile, ratings, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
     },
-    [venue, barName, ranked, profile, register, history, terrainStart]
+    [venue, barName, ranked, profile, register, ratings, terrainStart]
   );
 
   /** After a pour at a bar, open that bar's re-ranked menu and name which drink rose; false when it is neither open nor saved. */
@@ -91,12 +90,12 @@ export function useOpenBar(register: Register, profile: UserProfile | null, hist
         setItems(nextItems);
         setTypedBar('');
       }
-      const after = profile ? rankMenu(nextItems, profile, history, targetBar, terrainStart ?? undefined).map((r) => r.drink.name) : [];
+      const after = profile ? rankMenu(nextItems, profile, ratings, targetBar, terrainStart ?? undefined).map((r) => r.drink.name) : [];
       const risen = before && before.length > 0 ? risenDrink(before, after, ratedDrink) : null;
       setBarFeedback({ risen });
       return true;
     },
-    [venue, barName, items, register, profile, history, terrainStart]
+    [venue, barName, items, register, profile, ratings, terrainStart]
   );
 
   return { venue, barName, typedBar, setTypedBar, items, setItems, ranked, barFeedback, barMenuFor, open, close, leave, restore };

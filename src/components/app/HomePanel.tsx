@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { compare as compareCopy, explore, overlays as overlayCopy, publicMap } from '@/lib/copy';
+import { compare as compareCopy, explore, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
 import { publicMapPath } from '@/lib/atproto/paths';
 import { TOP } from '@/lib/palate/overlap';
 import type { Explore } from '@/hooks/useExplore';
@@ -13,7 +13,8 @@ import { Readout, SectionTitle } from './ui';
 /**
  * Where to next: stacked solo lanes (`Wheelhouse` and `Worth a shot` from
  * `useHomeLists`), or the table's picks when deciding with others, plus quiet
- * secondary actions (`Deciding with someone?` and `Your pours`) at the bottom.
+ * secondary actions (`Deciding with someone?`, `Rate drinks you know` and
+ * `Your pours`) at the bottom.
  */
 export function HomePanel({
   e,
@@ -21,7 +22,7 @@ export function HomePanel({
   home,
   member,
 }: {
-  e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours'>;
+  e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours' | 'known'>;
   overlays: OverlaysState;
   home: HomeLists;
   member: { did: string; handle: string | null } | null;
@@ -78,6 +79,14 @@ export function HomePanel({
 
       <div className="mt-6 border-t border-border pt-2">
         <WithSomeoneFooter overlays={overlays} />
+        <button
+          type="button"
+          onClick={e.known.start}
+          data-testid="open-known"
+          className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+        >
+          {known.link} &rarr;
+        </button>
         {member ? (
           <a
             href={`${publicMapPath(member.handle ?? member.did)}#yours`}

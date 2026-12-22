@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -18,6 +18,7 @@ import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
 import { ColdState } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
 import { HomePanel } from './HomePanel';
+import { KnownDrinks } from './KnownDrinks';
 import { MapScreen } from './MapScreen';
 import { MenuView } from './MenuView';
 import { OverlayBar } from './OverlayBar';
@@ -28,6 +29,7 @@ import { RegionPanel } from './RegionPanel';
 import { SearchBox } from './SearchBox';
 import { WaitingPick } from './WaitingPick';
 import { entryFromDraft } from '@/lib/pours/pick-age';
+import { hedonicsOf } from '@/lib/palate/ratings';
 import { YourPours } from './YourPours';
 
 /**
@@ -69,6 +71,7 @@ function ExploreContent({
     profile: e.profile,
     setProfile: e.setProfile,
     pours: e.pours,
+    ratings: e.ratings,
     start: e.start,
     reload: e.reload,
     barMenuFor: e.barMenuFor,
@@ -83,15 +86,16 @@ function ExploreContent({
 
   const quiz = useQuizOverlay(e.profile, e.forgetProfile);
   const ratings = useMemo(() => {
-    const visible = new Map([...e.lastPour].map(([name, record]) => [name, record.rating.hedonic]));
-    if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, ratePour.pendingPour.rating);
+    const visible = new Map(e.settled);
+    if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, { hedonic: ratePour.pendingPour.rating, source: 'pour' });
     return visible;
-  }, [e.lastPour, ratePour.pendingPour]);
+  }, [e.settled, ratePour.pendingPour]);
+  const scores = useMemo(() => hedonicsOf(ratings), [ratings]);
 
   const overlays = useOverlays({
     mySide: e.side,
     myGround: e.ground,
-    myRated: ratings,
+    myRated: scores,
     myLabel: member?.handle ? `@${member.handle}` : compareCopy.you,
   });
 
@@ -105,6 +109,7 @@ function ExploreContent({
     selectedDrink: e.selectedDrink,
     venue: e.venue,
     region: e.region,
+    knownOpen: e.known.open,
     poursOpen: e.poursOpen,
     cold: e.cold,
   });
@@ -116,6 +121,8 @@ function ExploreContent({
     quizPoint: quiz.point,
     moved,
     ground: e.ground,
+    fog: e.fog,
+    askedNames: mode.kind === 'known' ? (e.known.asked ?? []) : null,
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
     venueOpen: !quiz.open && !!e.venue,
@@ -132,7 +139,8 @@ function ExploreContent({
     homeMenuNames: home.menu.map((d) => d.name),
   });
 
-  const cardUp = !moved && (e.up || mode.kind === 'rate');
+  // A chat's list opens on its first drink's scores, which on a phone the map would push out of sight.
+  const cardUp = !moved && (e.up || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
   useCardScroll(mode.key, cardUp, card, body);
 
   const closeRate = () => {
@@ -145,7 +153,21 @@ function ExploreContent({
     }
   };
 
+  // While it asks which drinks you know, a drink tapped on the map or found in the search is one more to rate.
+  // One you have poured has a better rating than memory, so it opens as ever.
+  const chooseDrink =
+    mode.kind === 'known'
+      ? (drinkName: string) => {
+          if (e.lastPour.has(drinkName)) return e.chooseDrink(drinkName);
+          e.setQuery('');
+          e.known.add(drinkName);
+        }
+      : e.chooseDrink;
+
   const startMenu = () => e.openBar({ name: null });
+
+  // How the open drink's rating from memory went, when that was the last thing tapped.
+  const memory = e.selectedDrink && e.memory.last?.drinkNames.includes(e.selectedDrink.name) ? e.memory.last : null;
 
   let content: ReactNode;
   switch (mode.kind) {
@@ -162,6 +184,8 @@ function ExploreContent({
             if (!member) e.setProfile(finished);
             if (pickFromMenu && !e.venue) startMenu();
             quiz.closeQuiz();
+            // On to clearing some fog, unless they came for a drink, a region or a menu: then that is next.
+            if (!pickFromMenu && !e.venue && !e.selectedDrink && !e.region) e.known.start();
           }}
           onSkip={quiz.closeQuiz}
         />
@@ -191,6 +215,7 @@ function ExploreContent({
           side={e.side}
           reason={e.reasonFor(mode.drink)}
           lastPour={e.lastPour.get(mode.drink.name)}
+          recalled={e.recalled.get(mode.drink.name)}
           sameSpot={e.sameSpot}
           venue={e.venue}
           atBar={!!e.venue && e.ranked.some((r) => r.drink.name === mode.drink.name)}
@@ -202,10 +227,15 @@ function ExploreContent({
             const draft = e.rateDraftFor(drinkName);
             void ratePour.submit(entryFromDraft(draft, hedonic), draft.bar ? { draft } : undefined);
           }}
+          onRemember={(drinkName, hedonic) => {
+            e.known.clear(drinkName);
+            void e.memory.remember([{ drinkName, hedonic }]);
+          }}
+          remembered={memory?.error === null}
           ratingPlace={e.rateDraftFor(mode.drink.name).bar ?? null}
           isMember={e.isMember}
-          submitting={ratePour.submitting}
-          error={ratePour.error}
+          submitting={ratePour.submitting || e.memory.saving}
+          error={ratePour.error ?? memory?.error}
           onPick={e.pick}
           onQuiz={quiz.openQuiz}
         />
@@ -227,7 +257,7 @@ function ExploreContent({
           setTypedBar={e.setTypedBar}
           ranked={e.ranked}
           barFeedback={e.barFeedback}
-          ratings={ratings}
+          ratings={scores}
           drinkType={overlays.drinkType}
           reasonFor={e.reasonFor}
           tableMembers={overlays.tableMembers}
@@ -254,6 +284,9 @@ function ExploreContent({
         />
       );
       break;
+    case 'known':
+      content = <KnownDrinks state={e.known} drafts={e.drafts} register={e.register} clear={e.clearPercent} isMember={e.isMember} />;
+      break;
     case 'pours':
       content = (
         <div className="pb-6 pt-2">
@@ -272,6 +305,7 @@ function ExploreContent({
             register={e.register}
             pours={e.pours}
             history={e.history}
+            recollections={[...e.recalled.values()]}
             track={e.track}
             startLabel={e.startLabel}
             stats={e.stats}
@@ -282,12 +316,14 @@ function ExploreContent({
     case 'cold':
       content = (
         <ColdState
+          body={e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined}
           onQuiz={quiz.openQuiz}
           onMenu={startMenu}
           onSignIn={openSignIn}
           onGuest={() => {
             e.setProfile(neutralProfile);
-            e.rate.open();
+            // Drinks from a chat are already waiting to be rated.
+            if (!e.known.open) e.rate.open();
           }}
         />
       );
@@ -370,6 +406,7 @@ function ExploreContent({
       map={
         <PalateMap
           ground={layers.ground}
+          fog={layers.fog}
           against={layers.against}
           shoal={layers.shoal}
           points={layers.points}
@@ -383,7 +420,7 @@ function ExploreContent({
           regionNamesOnPhone={quiz.open || !!e.region}
           named={layers.named}
           hover={e.hover}
-          onSelect={e.chooseDrink}
+          onSelect={chooseDrink}
           name={e.name}
           caption={
             quiz.open ? undefined : e.leanings.length > 0 ? (
@@ -401,7 +438,7 @@ function ExploreContent({
       {searchShown && (
         <div className="pt-3">
           <div className="flex items-start gap-2">
-            <SearchBox e={e} />
+            <SearchBox e={{ ...e, chooseDrink }} />
             {filterTrigger}
           </div>
           {filterBar}

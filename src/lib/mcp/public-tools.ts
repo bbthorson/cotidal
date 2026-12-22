@@ -5,6 +5,7 @@ import { mcp, publicMap } from '../copy';
 import { menuOf } from '../palate/taste-reading';
 import { rankForTable, widestContrastPair, type TableMember } from '../palate/overlays';
 import { cleanDraft, draftPath, type PourDraft } from '../pours/pour-draft';
+import { knownPath } from '../pours/known-draft';
 import { matchDrink, normalizeName } from '../drinks/search';
 import {
   bearing,
@@ -176,15 +177,18 @@ export async function getDrink(name: string, ctx: ToolContext, from?: string): P
   };
 }
 
-export function searchDrinks(query: string, ctx: ToolContext, limit = 10): ToolResult<{ drinks: DrinkSummary[] }> {
+/** The drinks a query could mean: the one it names, then every one whose name holds it. */
+function drinksNamed(query: string, limit: number): Drink[] {
   const wanted = normalizeName(query);
   const exact = matchDrink(query);
   const hits = wanted
     ? drinkDatabase.filter((d) => d !== exact && normalizeName(d.name).includes(wanted))
     : [];
-  const drinks = [...(exact ? [exact] : []), ...hits.sort((a, b) => a.name.localeCompare(b.name))]
-    .slice(0, limit)
-    .map((d) => summarize(d, ctx));
+  return [...(exact ? [exact] : []), ...hits.sort((a, b) => a.name.localeCompare(b.name))].slice(0, limit);
+}
+
+export function searchDrinks(query: string, ctx: ToolContext, limit = 10): ToolResult<{ drinks: DrinkSummary[] }> {
+  const drinks = drinksNamed(query, limit).map((d) => summarize(d, ctx));
   if (drinks.length === 0) return { ok: false, message: mcp.noMatches(query) };
   return { ok: true, data: { drinks } };
 }
@@ -222,6 +226,40 @@ export function draftPour(
       draft,
       onMap: !!onMap,
       message: mcp.draftReady,
+    },
+  };
+}
+
+export interface KnownDraftResult {
+  /** Opens Drinks you already know, listing these. */
+  url: string;
+  /** The drinks in the link, as the map names them. */
+  drinks: string[];
+  /** What they named that the map does not have, and the names on it that come near, to ask about: never put in for them. */
+  notOnMap: { said: string; closest: string[] }[];
+  message: string;
+}
+
+/**
+ * Drinks someone says they know, for them to score from memory in Cotidal: a
+ * link, never a write. One not on the map is left out, since a memory of it
+ * would put nothing anywhere.
+ */
+export function draftKnownDrinks(said: readonly string[], ctx: ToolContext): ToolResult<KnownDraftResult> {
+  const found = said.map((name) => ({ name, drink: matchDrink(name) }));
+  const drinks = [...new Set(found.flatMap((f) => f.drink ?? []))];
+  if (drinks.length === 0) return { ok: false, message: mcp.noKnownOnMap([...said]) };
+  const notOnMap = found
+    .filter((f) => !f.drink)
+    // "IPAs": a plural names no drink, but says which to ask about.
+    .map((f) => ({ said: f.name, closest: drinksNamed(f.name.replace(/s$/i, ''), 5).map((d) => d.name) }));
+  return {
+    ok: true,
+    data: {
+      url: new URL(knownPath(drinks), ctx.origin).toString(),
+      drinks: drinks.map((d) => d.name),
+      notOnMap,
+      message: notOnMap.length > 0 ? `${mcp.knownReady} ${mcp.knownLeftOut}` : mcp.knownReady,
     },
   };
 }

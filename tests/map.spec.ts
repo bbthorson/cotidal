@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
-import { a11y, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, taste, waitingPick } from '../src/lib/copy';
+import { a11y, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
 
 /**
  * The app is one screen, the map: the search in the header, your map fixed
@@ -20,10 +20,14 @@ const card = (page: import('@playwright/test').Page) => page.getByRole('region',
 const rating = (page: import('@playwright/test').Page) => page.getByRole('region', { name: ratePage.title });
 /** The rating row on an open drink's card. */
 const drinkRating = (page: import('@playwright/test').Page) => card(page).getByTestId('drink-rating');
+/** A drink's rating row, switched from memory to a drink in hand. */
+const havingItNow = (page: import('@playwright/test').Page) =>
+  drinkRating(page).getByRole('button', { name: recollection.sources.pour }).click();
 /** The full form starts from a drink: found in the search, opened in the card, then What was off under its rating row. */
 const rateFromItsCard = async (page: import('@playwright/test').Page, drink: string) => {
   await card(page).getByRole('searchbox', { name: compass.searchLabel }).fill(drink);
   await page.locator('[data-result]').first().click();
+  await havingItNow(page);
   await drinkRating(page).getByRole('button', { name: waitingPick.whatWasOff }).click();
 };
 
@@ -102,6 +106,24 @@ test('Map: your menu says what put each drink there, and a drink opens in the ca
   await expect(theMap(page).getByRole('button', { name: 'Negroni', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+});
+
+test('Map: what is typed in the search before the script arrives is kept, and finds drinks once it does', async ({ page }) => {
+  await page.addInitScript(seed, profile);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/_astro/Explore*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(appPath, { waitUntil: 'commit' });
+  const search = card(page).getByRole('searchbox', { name: compass.searchLabel });
+  await search.fill('negroni');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(1);
+  release();
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await expect(page.locator('[data-result]').first()).toContainText('Negroni');
+  await expect(search).toHaveValue('negroni');
 });
 
 test('Map: rating happens in the card, and a guest’s pour is kept on the device', async ({ page }) => {
@@ -216,6 +238,7 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
 
   // The full form needs the room: it scrolls the card up to dock right under the sticky top app bar.
   const barBox = (await page.locator('.map-top-bar').first().boundingBox())!;
+  await havingItNow(page);
   await drinkRating(page).getByRole('button', { name: waitingPick.whatWasOff }).click();
   await expect.poll(async () => Math.abs((await card(page).boundingBox())!.y - (barBox.y + barBox.height))).toBeLessThan(2);
 });
@@ -234,7 +257,8 @@ test('Map: where to next has one action, Pick from a menu, and a drink is rated 
   await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
   await page.locator('[data-result]').first().click();
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
-  // With no bar open, the row says the pour is at home, and offers anywhere else through the full form.
+  // With no bar open the row starts from memory; having it now says the pour is at home, and offers anywhere else through the full form.
+  await havingItNow(page);
   await expect(drinkRating(page)).toContainText(chart.hadItHome);
   await drinkRating(page).getByRole('radio', { name: /^8:/ }).click();
   // One tap logs it: the reveal shows what it moved, and the drink carries the pour.
@@ -243,9 +267,37 @@ test('Map: where to next has one action, Pick from a menu, and a drink is rated 
   await expect(card(page).getByText(chart.lastPour)).toBeVisible();
   await expect(theMap(page).getByRole('button', { name: explore.ratedMark('Negroni', 8) })).toHaveCount(1);
 
+  await havingItNow(page);
   // Somewhere else opens the full form on the drink, with the place left to say.
   await drinkRating(page).getByRole('button', { name: chart.hadItElsewhere }).click();
   await expect(rating(page).getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
+});
+
+test('Map: a drink rated from memory is kept apart from pours, marks the map, and says so', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+  await page.goto('/?drink=negroni');
+  // The default with no bar open, so browsing logs no pour.
+  await expect(drinkRating(page).getByRole('button', { name: recollection.sources.memory })).toHaveAttribute('aria-pressed', 'true');
+  await drinkRating(page).getByRole('radio', { name: /^9:/ }).click();
+
+  // No reveal: the drink stays open and says it is noted.
+  await expect(drinkRating(page).getByRole('status')).toHaveText(recollection.saved);
+  await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
+  await expect(card(page).getByText(chart.lastPour)).toHaveCount(0);
+  await expect(card(page).getByText(chart.reason([], { hedonic: 9, source: 'memory' })).first()).toBeVisible();
+  await expect(theMap(page).getByRole('button', { name: explore.ratedMarkLabel('Negroni', { hedonic: 9, source: 'memory' }) })).toHaveCount(1);
+  // It moved no coordinate and logged no pour.
+  const kept = await page.evaluate(() => ({
+    pours: localStorage.getItem('guest_pours'),
+    memories: JSON.parse(localStorage.getItem('guest_recollections')!).length,
+  }));
+  expect(kept).toEqual({ pours: null, memories: 1 });
+
+  // After a reload it is still there, listed apart from the log.
+  await page.goto(appPath);
+  await page.getByTestId('open-your-pours').click();
+  await expect(page.getByTestId('recollections').getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByText(mapPage.ledgerEmpty)).toBeVisible();
 });
 
 test('Map: on a phone the map at rest leaves the regions unnamed, and names them where a region is the subject; from lg it names them', async ({ page }) => {

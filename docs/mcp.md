@@ -31,6 +31,7 @@ host.
 | `search_drinks` | A named drink → the name the map knows |
 | `get_bar_menu` | A claimed bar's venue and menu by handle or DID; with a drinker's handle (or at `/mcp/me`), ranked for them |
 | `draft_pour` | A `/` link with a pour filled in, for the person to confirm |
+| `draft_known_drinks` | A `/` link listing several drinks someone says they know, for them to rate from memory |
 
 When a public tool needs account or venue data, it reads public records as
 `/p/<handle>` or `/v/<handle>` does. The tools use shared reading functions (`src/lib/mcp/tools.ts` over
@@ -69,7 +70,27 @@ of where a pour is saved follows the [ordinary rating flow](routes.md#the-return
   selected and won't log until one is tapped.
 - **Only what the form shows:** unknown ids dropped, a bar dropped for a pour
   at home, text cut to the form's limits.
+- **Pours only.** A drink someone remembers liking isn't a pour; it goes in a
+  list of drinks they know (below).
 - **Once:** after logging, the draft leaves the form and the URL.
+
+## Listing drinks someone knows
+
+"I love Negronis and Palomas, can't stand IPAs" is several opinions and no
+occasion, so it is not several pours. `draft_known_drinks` takes the names and
+returns one link, `/?known=negroni,paloma` (`src/lib/pours/known-draft.ts`),
+which opens **Drinks you already know** on that list
+(`docs/design-system.md`, The first-visit flow). They score each and save them
+together as ratings from memory; reasons that rest on one say "from memory".
+
+- **No scores, no hint of one.** Neither the link nor the tool has a place for
+  "loves" or "hates".
+- **Only drinks on the map,** by `matchDrink` and nothing looser. The rest come
+  back in `notOnMap` with near names, for the assistant to ask about, never to
+  choose from.
+- **It waits.** With no coordinate the card asks the questions first and says
+  the drinks are ready; the list stays in the address until it is saved or put
+  away.
 
 ## Staged member connector: `/mcp/me`
 

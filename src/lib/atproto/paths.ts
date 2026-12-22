@@ -39,6 +39,12 @@ export const START_OVER_PARAM = 'startover';
 export const startOverPath = `/?${QUIZ_PARAM}=1&${START_OVER_PARAM}=1`;
 
 /**
+ * Rating several drinks you already know, from memory (`KnownDrinks`): `?known=1` on `/`, or
+ * `?known=<slug>,<slug>` for the ones a chat listed. Read and written in `src/lib/pours/known-draft.ts`.
+ */
+export const KNOWN_PARAM = 'known';
+
+/**
  * Rating a pour is a sheet over an app page, not a page of its own. A URL asks
  * for it with `?rate=<drink>` (an empty value opens on the drink closest to
  * you) or `?draft=1&drink=…` (pour-draft.ts), on Compass or Your map. A link made

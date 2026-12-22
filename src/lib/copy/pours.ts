@@ -1,4 +1,5 @@
 import type { AskedIntensity, BaseSpirit, Glassware, GlmsAnchor } from '../atproto/vocab';
+import type { RatingSource } from '../palate/ratings';
 
 /** Discovery quiz, reveal, pour logging form, and post-pour moved reveal copy. */
 
@@ -211,6 +212,46 @@ export const pour = {
     'Check the details and choose how much you liked it. Nothing is saved until you log it.',
   failed: 'That pour did not save. Try again.',
   home: 'Home',
+} as const;
+
+/**
+ * Rating a drink from memory, beside rating one you just had. Said plainly
+ * that it counts for less: how much less is `RATING_SD` (ratings.ts).
+ */
+export const recollection = {
+  sourceLabel: 'Now, or from memory',
+  sources: { pour: 'Having it now', memory: 'From memory' } satisfies Record<RatingSource, string>,
+  weight: 'How you remember it counts, but less than a rating with the drink in hand.',
+  deviceAudience: 'This rating stays on this device while you’re signed out.',
+  accountAudience: 'This rating is a public record in your account. It won’t post to your feed.',
+  /** On a drink's card, beside your last pour. */
+  lastLabel: 'From memory',
+  /** After one is saved. It moves no coordinate, so there is no reveal. */
+  saved: 'Noted. Rate it again next time you have one: that rating will count for more.',
+  listTitle: 'From memory',
+  listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
+} as const;
+
+/** Drinks you already know: several rated from memory at once, after the questions or from where to next. */
+export const known = {
+  title: 'Drinks you already know',
+  body: 'The fog on your map is where we’re guessing. Tap a drink you’ve had, say how you remember it, and some of it clears.',
+  /** In its place when a chat assistant's link listed them. */
+  fromChat: 'From your chat. Say how you remember each one, and some of the fog on your map clears. Nothing is kept until you tap Save.',
+  /** The same link, opened with no coordinate yet. */
+  placeFirst: (n: number) =>
+    `${n === 1 ? 'The drink from your chat is' : `The ${n} drinks from your chat are`} ready to rate. Answer a few quick questions first, so there’s a map to put ${n === 1 ? 'it' : 'them'} on.`,
+  more: 'Show more drinks',
+  another: 'Had something else? Search for it, or tap it on the map.',
+  deviceAudience: 'Your ratings stay on this device while you’re signed out.',
+  accountAudience: 'Your ratings are public records in your account. They won’t post to your feed.',
+  clearRating: 'Clear this rating',
+  clearSoFar: (percent: number) => `${percent}% of your map is clear`,
+  save: (n: number) => (n === 1 ? 'Save 1 rating' : `Save ${n} ratings`),
+  discard: 'Don’t save',
+  skip: 'Skip for now',
+  /** The way back to it, at the foot of where to next. */
+  link: 'Rate drinks you know',
 } as const;
 
 export const publicPours = {
