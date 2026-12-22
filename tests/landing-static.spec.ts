@@ -72,11 +72,20 @@ test('Regions: each is a filter on the map, drawn with the page: its name, every
     const placed = drinkDatabase.filter((d) => quadrantIdFor(d.x, d.y) === id).length;
     await expect(page.getByTestId('region-drinks').getByRole('listitem')).toHaveCount(placed);
     await expect(page.getByTestId('region-entry')).toBeAttached();
-    // The filter moves between them in place, and All is the map.
+    // The filter moves between them in place.
     const filter = page.getByRole('navigation', { name: drinks.filterLabel });
     await expect(filter.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
-    await expect(filter.getByRole('link', { name: drinks.filterAll })).toHaveAttribute('href', '/');
+    await expect(filter.getByRole('link')).toHaveCount(quadrants.length);
   }
+});
+
+test('Regions: the filter is one line on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(regionPath('salt-line'));
+  const links = page.getByRole('navigation', { name: drinks.filterLabel }).getByRole('link');
+  const boxes = await Promise.all((await links.all()).map(async (l) => (await l.boundingBox())!));
+  expect(new Set(boxes.map((b) => b.y)).size).toBe(1);
+  expect(boxes.at(-1)!.x + boxes.at(-1)!.width).toBeLessThanOrEqual(320);
 });
 
 test('Regions: a drink opened from a region comes back to it, and there is no list of drinks of its own', async ({ page }) => {

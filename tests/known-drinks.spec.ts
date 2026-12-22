@@ -138,6 +138,8 @@ test('A chat’s link opened with no coordinate waits for the questions, then li
 
 test('A chat’s link opened by a guest who skips the questions goes straight to the drinks', async ({ page }) => {
   await page.goto(fromChat);
+  // Said once the script has read the link: a tap before that does nothing.
+  await expect(page.getByText(known.placeFirst(2))).toBeVisible();
   await page.getByRole('button', { name: coldState.guestCta }).click();
   await expect(page.getByTestId('known-drinks').getByRole('listitem')).toHaveCount(2);
 });
@@ -153,4 +155,12 @@ test('On a phone, a chat’s link opens with the first drink’s scores in reach
       return cell.y > 0 && cell.y + cell.height < foot.y;
     })
     .toBe(true);
+});
+
+test('On a phone, the first screen has two whole drinks above the foot of the card', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = await open(page);
+  const second = (await card.getByRole('listitem').nth(1).boundingBox())!;
+  const foot = (await card.getByRole('button', { name: known.skip }).boundingBox())!;
+  expect(second.y + second.height).toBeLessThanOrEqual(foot.y);
 });
