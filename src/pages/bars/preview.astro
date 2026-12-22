@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import BarSite from '../../components/site/BarSite.astro';
+import { readVenuePreview } from '../../lib/atproto/venue-preview';
+import { barSite as copy } from '../../lib/copy';
+import { publishedMenuLines } from '../../lib/drinks/menu-rank';
+import { menuHandoffHref } from '../../lib/map/map-url';
+
+export const prerender = true;
+
+const preview = await readVenuePreview();
+if (preview.status !== 'ok') throw new Error('The sample venue record could not be read.');
+const { venue } = preview;
+const handoff = new URL(menuHandoffHref(Astro.url.origin, publishedMenuLines(venue.menu?.sections ?? []), copy.sampleName(venue.name)));
+const matchHref = `${handoff.pathname}${handoff.search}`;
+---
+
+<Base title={copy.title(venue.name)} description={copy.fictional} noindex>
+  <BarSite venue={venue} matchHref={matchHref} preview />
+</Base>
