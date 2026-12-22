@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { restoredDid } from '@/lib/atproto/session';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { loadRegister } from '@/lib/drinks/register.server';
-import { captureMenuLines, enrichWithClef } from '@/lib/drinks/menu-capture';
+import { captureMenuLines } from '@/lib/drinks/menu-capture';
 import type { MenuItem } from '@/lib/drinks/menu-rank';
 import { recognizeMenuPhoto } from '@/lib/drinks/menu-ocr.server';
 import type { PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
@@ -17,8 +17,7 @@ import {
  *
  * Order: validate -> authenticate -> meter -> call models.
  * - Guests and offline environments always get deterministic parsing for text.
- * - Photo transcription (Gemma 4 Vision) and Clef-flash house-cocktail
- *   enrichment are members-only and metered per DID.
+ * - Photo transcription (Gemma 4 Vision) is members-only and metered per DID.
  * - A refused or failed photo never blocks typing or pasting a menu.
  */
 
@@ -173,19 +172,10 @@ export const POST: APIRoute = async ({ request }) => {
     lines = [...result.lines];
   }
 
-  const baseItems = image ? captureMenuLines(lines, register) : deterministicItems;
-  // The pre-existing optional classifier sits after OCR and the deterministic parser.
-  // It is not part of the OCR adapter or a photo retry.
-  const { items: enrichedItems, enriched } = await enrichWithClef(
-    baseItems,
-    undefined,
-    image ? { data: image, mime_type: mimeType } : undefined
-  );
-
   return respond({
     lines,
-    items: serializeItems(enrichedItems),
+    items: image ? serializeItems(captureMenuLines(lines, register)) : serializeItems(deterministicItems),
     method,
     ocr,
-  }, image || enriched > 0 ? 'model' : 'deterministic');
+  }, image ? 'model' : 'deterministic');
 };

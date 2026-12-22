@@ -299,7 +299,8 @@ its DID).
   the images in the same commit (`docs/operations.md`, Screenshots).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
-  model boundaries: the suite passes with no API key.
+  model boundaries: the suite passes with no API key, so it cannot say a model
+  works; `npm run eval:menu -- --mode photos` can.
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`

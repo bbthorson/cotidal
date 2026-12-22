@@ -1,5 +1,5 @@
 {
-  "description": "Williamsburg & Greenpoint, Brooklyn benchmark bar menus for evaluating Cotidal's menu capture pipeline (deterministic INGREDIENT_INDEX + Gemma 4 Vision + Clef-flash).",
+  "description": "Williamsburg & Greenpoint, Brooklyn benchmark bar menus for evaluating Cotidal's menu capture pipeline (deterministic INGREDIENT_INDEX + Gemma 4 Vision).",
   "bars": [
     {
       "id": "diamond-lil",

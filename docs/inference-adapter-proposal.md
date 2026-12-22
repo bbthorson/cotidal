@@ -8,7 +8,8 @@ read_when: Changing menu-photo providers, adding an OCR evaluation, or removing 
 **Keep Gemma as the only default OCR adapter.** Make another model easy to
 compare or substitute without changing the photo picker, menu parser, ranking
 or page UI. Do not add Moondream or a live comparison harness now. This is a
-proposal, not a change to today's model calls. The current system is in
+proposal from before the adapter was built. Since then the AI Gateway and the
+Clef call it describes were removed; the current system is in
 [generation.md](generation.md).
 
 ## Why Llama is still here

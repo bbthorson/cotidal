@@ -1,4 +1,4 @@
-import { runModelRaw } from '@/lib/generation';
+import { ModelError, runModel } from '@/lib/generation';
 import { workersEnv } from '@/lib/runtime';
 import type { PhotoOcrOutcome } from './menu-ocr-contract';
 
@@ -6,14 +6,15 @@ type MenuImage = { base64: string; mimeType: 'image/jpeg' | 'image/png' | 'image
 type OcrOutcome = Exclude<PhotoOcrOutcome, 'skipped'>;
 type Usage = { inputTokens?: number; outputTokens?: number };
 type Transcript = { lines: string[]; truncated: boolean; usage: Usage };
-type ModelRunner = typeof runModelRaw;
+type ModelRunner = typeof runModel;
 type Adapter = {
   model: string;
   transcribe(image: MenuImage, options: { maxTokens: number; signal: AbortSignal }, run: ModelRunner): Promise<Transcript | null>;
 };
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const BUDGET_MS = 10_000;
+/** A full card takes 7 to 12 seconds to write out (`npm run eval:menu -- --mode photos`). */
+const BUDGET_MS = 25_000;
 const MAX_OUTPUT_TOKENS = 2048;
 const DEFAULT_ADAPTER = 'gemma';
 const noLines: string[] = [];
@@ -44,7 +45,9 @@ const gemma: Adapter = {
       ],
       max_tokens: maxTokens,
       temperature: 0.1,
-    }, { photoOcr: true, signal });
+      // Gemma 4 thinks by default: 20 to 50 seconds on a card, often spending every token before the first line.
+      chat_template_kwargs: { enable_thinking: false },
+    }, signal);
     if (!res) return null;
     const first = Array.isArray(res.choices) ? res.choices[0] as { message?: { content?: unknown }; finish_reason?: unknown } | undefined : undefined;
     const text = typeof res.response === 'string' ? res.response : first?.message?.content;
@@ -75,6 +78,7 @@ export async function recognizeMenuPhoto(
   let outcome: OcrOutcome = 'unavailable';
   let lines: readonly string[] = noLines;
   let usage: Usage = {};
+  let errorCode: string | undefined;
   if (adapter) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -86,7 +90,7 @@ export async function recognizeMenuPhoto(
     });
     try {
       const result = await Promise.race([
-        adapter.transcribe(image, { maxTokens: MAX_OUTPUT_TOKENS, signal: controller.signal }, options.run ?? runModelRaw),
+        adapter.transcribe(image, { maxTokens: MAX_OUTPUT_TOKENS, signal: controller.signal }, options.run ?? runModel),
         deadline,
       ]);
       if (controller.signal.aborted) outcome = 'timed-out';
@@ -99,8 +103,9 @@ export async function recognizeMenuPhoto(
           outcome = 'empty';
         }
       }
-    } catch {
-      // A provider exception may contain request data. Never log it or expose it in the response.
+    } catch (err) {
+      // A provider exception may contain request data. Only its code is ever logged, and nothing of it is answered.
+      if (err instanceof ModelError) errorCode = err.code;
       outcome = controller.signal.aborted ? 'timed-out' : 'unavailable';
     } finally {
       clearTimeout(timer);
@@ -110,6 +115,7 @@ export async function recognizeMenuPhoto(
     event: 'cotidal.menu_ocr',
     ...(adapter ? { model: adapter.model } : {}),
     outcome,
+    ...(errorCode ? { errorCode } : {}),
     durationMs: Math.round(performance.now() - start),
     ...(usage.inputTokens !== undefined ? { inputTokens: usage.inputTokens } : {}),
     ...(usage.outputTokens !== undefined ? { outputTokens: usage.outputTokens } : {}),
