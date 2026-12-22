@@ -1,4 +1,4 @@
-import { DRINK_TYPES, drinkDatabase, type Drink } from '../drinks/data';
+import { DRINK_TYPES, drinkDatabase, type Drink, type PlacedDrink } from '../drinks/data';
 import { compareTerrains, type MapPoint } from './overlap';
 import { DISLIKED_AT } from './scoring';
 import { avoids } from './taste-reading';
@@ -59,11 +59,13 @@ export function intersectGrounds(grounds: readonly SampledGround[]): SampledGrou
  * highest worst-case rating across the group (tie-broken by group mean).
  * Shared by `/`'s Table overlay and `/mcp`'s `recommend_for_group`.
  */
+export function rankForTable(people: readonly TableMember[], pool?: readonly Drink[], count?: number): Drink[];
+export function rankForTable(people: readonly TableMember[], pool: readonly PlacedDrink[], count?: number): PlacedDrink[];
 export function rankForTable(
   people: readonly TableMember[],
-  pool: readonly Drink[] = drinkDatabase,
+  pool: readonly PlacedDrink[] = drinkDatabase,
   count?: number
-): Drink[] {
+): PlacedDrink[] {
   if (people.length === 0) return [];
   const eligible = pool.filter((drink) =>
     people.every(

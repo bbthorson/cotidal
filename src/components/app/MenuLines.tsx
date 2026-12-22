@@ -8,8 +8,8 @@ import type { UserProfile } from '@/lib/palate/profile';
 import { cn } from '@/lib/utils';
 
 /**
- * The menu's lines as entered, each saying whether it was placed, given a
- * direction, or left unplaced, with its closest classic and any flavour you
+ * The menu's lines as entered, each saying whether it was placed, estimated,
+ * or left unplaced, with its closest classic and any flavour you
  * avoid that an unplaced line names. Each can be taken off.
  */
 export function MenuLines({
@@ -40,8 +40,8 @@ export function MenuLines({
                 <span className={cn('text-meta', item.drink ? 'text-secondary' : 'text-muted-foreground')}>
                   {item.drink
                     ? compass.atMenu.placed
-                    : item.directional
-                      ? compass.atMenu.directional(quadrantFor(item.directional.x, item.directional.y).name)
+                    : item.house
+                      ? compass.atMenu.estimated(quadrantFor(item.house.x, item.house.y).name)
                       : compass.atMenu.unplaced}
                 </span>
                 {item.relative && (

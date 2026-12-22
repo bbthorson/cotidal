@@ -1,6 +1,6 @@
 ---
-summary: What menu-photo inference may write, the OCR adapter, how to check it against the real model, the taste comparison with a chatbot, the member gate and cost and privacy boundaries.
-read_when: Changing a model, menu capture, the session gate or rate limits, or asking whether a model works or whether Cotidal beats one.
+summary: What a model may do here (read a menu photo, say what an unknown drink tastes like), how a drink we do not have is placed on the map, how to check each against the real model, the taste comparison with a chatbot, the member gate and cost and privacy boundaries.
+read_when: Changing a model, menu capture, how a house drink is placed, the session gate or rate limits, or asking whether a model works or whether Cotidal beats one.
 ---
 
 # Generation
@@ -8,8 +8,10 @@ read_when: Changing a model, menu capture, the session gate or rate limits, or a
 ## Authored by default, generated at the edges
 
 The quiz, coordinate, rankings and reasons are authored or computed. They do
-not call a model, on the web or in Cotidal's MCP tools. A model may help read
-a menu; it does not choose a drink, sign a record or write on a public page.
+not call a model, on the web or in Cotidal's MCP tools. A model may read a
+menu photo, and may say which of our drinks an unknown one tastes like. It
+does not choose a drink, set a coordinate, sign a record or write on a public
+page.
 
 ## Menu capture
 
@@ -34,18 +36,78 @@ an image or create a menu record.
    go through the deterministic menu parser. If a provider reports a capped
    transcript and there are usable lines, the app keeps them and asks the
    reader to check for missing entries.
-A house drink the parser cannot place stays unplaced. Clef-flash used to guess
-it a direction; that call never worked (its request did not match the model's
-contract, and the error was swallowed), and put right it named the wrong
-region for a third of 94 known cocktails, so it was removed (December 2026).
-What Clef did well was choose from a list: 22 of 24 restaurant wines matched
-to one of our wine styles, in a second, where the parser matches none.
+
+A drink the library does not have is then placed as below.
 
 The response `ocr` names just the photo stage: `skipped`, `ok`, `partial`,
 `empty`, `timed-out` or `unavailable`. The `x-generation` header describes
 the whole request: `model` for model output, `deterministic` when a signed-in
 text request used only the parser, `unauthenticated`, `rate-limited` or
 `unavailable`. Invalid inputs get `400`, not model calls.
+
+## Placing any drink
+
+A bar's own drink is ranked beside the ones we know, by an estimate of where
+it sits (`placeHouse`, `src/lib/drinks/house-drink.ts`). From the surest
+evidence down:
+
+| What we have | Where it goes | How far off (`SPREAD`, one axis) |
+|---|---|---|
+| The style of a bottle or tap | The style's own place | 1.5 (a judgment, not measured) |
+| Its ingredients and the drinks it tastes like | Halfway between the two | 3 |
+| The drinks it tastes like (up to three, closest counting most) | Among them | 3.4 |
+| Its ingredients (`placeDirectional`) | Where they point | 3.5 |
+| None of these | Nowhere: it gets no rank | |
+
+The doubt is used, not only shown. An estimate's height is the average of the
+ground it may stand on (`drinkHeight`), so it rises on broad high ground, not
+on a narrow peak. In a simulation (150 made-up people, 12 drinks, 10 of them the
+bar's own), the drink ranked first was truly worth, on the nine-point scale:
+
+| | Known drinks only | Estimates taken as exact | With their doubt | Perfect places |
+|---|---|---|---|---|
+| Tastes made from the map | 5.4 | 6.2 | 6.5 | 7.2 |
+
+With tastes made from ingredients instead, ranking house drinks gained 0.2.
+
+**What a drink tastes like** comes from the classic or style in its name, or
+from a reader, which names drinks and never a coordinate:
+
+- **On the web**, `POST /api/menu/read` asks a model
+  (`menu-reader.server.ts`), for members, metered with the photo scan, up to
+  40 lines a call and 15 seconds. Only lines our own code cannot place whole
+  are sent (`needsReading`). It answers from our list of drinks or not at
+  all. If it cannot be asked, or the reader is a guest, the menu stands as
+  our own code placed it. Readings are kept on the device with the open bar, and
+  the card says when an AI is being asked. Only the lines are sent, never who
+  is asking or what they like.
+- **In chat**, the assistant calling `rank_menu` is the reader
+  (`tastesLike`), so it costs us nothing.
+
+`npm run eval:placing` checks it against the real model, for under a cent.
+December 22, 2026: 94 cocktails, each off the model's list while it was
+placed from its ingredients, in map points:
+
+| | Placed | Right region | Off by (RMS) | Half within |
+|---|---|---|---|---|
+| Ingredients alone (a guest) | 91 | 79% | 4.9 | 4.5 |
+| Model alone | 93 | 74% | 4.6 | 2.3 |
+| Both | 94 | 79% | 4.1 | 3.3 |
+| As the app does (a member) | 94 | 79% | 4.7 | 4.2 |
+
+Always guessing the middle is off by 8.5. Of 44 bottles and taps
+(`tests/fixtures/bottles.json`, styles assigned by us), the model matched
+44 to the right style and the name alone 14, with none wrong. It left alone all 8 lines
+that say nothing. These flatter us: our ingredient code was set from the same
+94 cocktails, and a model may know a classic by its recipe.
+
+DeepSeek V4.1 Flash is the model. It did best of eight at this for the time
+and money (about $0.0006 a menu). Clef 2 matched 43 of the 44 bottles but
+placed cocktails worse at ten times the cost; gpt-oss-120b came close and took 21
+seconds. The model is **named by date** (`MODEL`), so it will be retired: watch
+Cloudflare's deprecation list, run the check on its successor, then change
+it. Until then a retired model means no readings, a `cotidal.menu_reading`
+warning, and menus placed by our own code.
 
 ## Transport and privacy
 
@@ -61,8 +123,9 @@ say. The one thing it always logs is a call paid with gateway credits (any
 model not hosted by Cloudflare), without its body. Workers AI may still record billing metadata depending on account
 settings.
 
-The application only emits the fixed `cotidal.menu_ocr` event with model,
-outcome, duration, token counts and, when the call was refused, the
+Both uses go through `callModel`, which emits one fixed event
+(`cotidal.menu_ocr`, `cotidal.menu_reading`) with model, outcome, duration,
+token counts and, when the call was refused, the
 provider's error code. It never includes the image, menu text, the member's
 identity, or the rest of the upstream error. A read that failed or ran out of
 time is logged as a warning. Where to look: `docs/operations.md`, Logs.

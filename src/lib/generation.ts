@@ -67,6 +67,71 @@ export async function runModel(model: string, payload: Record<string, unknown>, 
   return data?.result && typeof data.result === 'object' ? data.result : null;
 }
 
+/** What a call used, for the log and the bill. */
+export type Usage = { inputTokens?: number; outputTokens?: number };
+
+const tokenCount = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+
+/** What a chat model wrote, whether it was cut short, and what it used; null when it wrote nothing. */
+export function chatAnswer(res: Record<string, unknown> | null): { text: string; truncated: boolean; usage: Usage } | null {
+  if (!res) return null;
+  const first = Array.isArray(res.choices) ? res.choices[0] as { message?: { content?: unknown }; finish_reason?: unknown } | undefined : undefined;
+  const text = typeof res.response === 'string' ? res.response : first?.message?.content;
+  if (typeof text !== 'string') return null;
+  const finish = first?.finish_reason ?? res.finish_reason;
+  const usage = res.usage as { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined;
+  return {
+    text,
+    truncated: finish === 'length' || finish === 'max_tokens',
+    usage: { inputTokens: tokenCount(usage?.prompt_tokens), outputTokens: tokenCount(usage?.completion_tokens) },
+  };
+}
+
+/**
+ * One model call for one purpose: stopped at its budget, never retried and
+ * never handed to a second model, and logged as one `event` with the model,
+ * the outcome, how long it took and what it used. Nothing of the request,
+ * the answer or the provider's error is logged, only the error's code.
+ * `call` says how it came out; null is no usable answer.
+ */
+export async function callModel<T, O extends string>(
+  { event, model, budgetMs }: { event: string; model: string; budgetMs: number },
+  call: (signal: AbortSignal) => Promise<{ outcome: O; value: T; usage: Usage } | null>
+): Promise<{ outcome: O; value: T } | { outcome: 'timed-out' | 'unavailable'; value: null }> {
+  const start = performance.now();
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(null);
+      controller.abort();
+    }, budgetMs);
+  });
+  let answer: Awaited<ReturnType<typeof call>> = null;
+  let errorCode: string | undefined;
+  try {
+    answer = await Promise.race([call(controller.signal), deadline]);
+  } catch (err) {
+    // A provider exception may contain request data. Only its code is ever logged, and nothing of it is answered.
+    if (err instanceof ModelError) errorCode = err.code;
+  } finally {
+    clearTimeout(timer);
+  }
+  const failed = controller.signal.aborted ? 'timed-out' as const : answer ? null : 'unavailable' as const;
+  const { inputTokens, outputTokens } = (!failed && answer?.usage) || {};
+  (failed ? console.warn : console.info)({
+    event,
+    model,
+    outcome: failed ?? answer!.outcome,
+    ...(errorCode ? { errorCode } : {}),
+    durationMs: Math.round(performance.now() - start),
+    ...(inputTokens !== undefined ? { inputTokens } : {}),
+    ...(outputTokens !== undefined ? { outputTokens } : {}),
+  });
+  return failed ? { outcome: failed, value: null } : { outcome: answer!.outcome, value: answer!.value };
+}
+
 /**
  * Why a response says what it says. These routes always answer with usable
  * content — a model outage, a missing key, a guest, and a throttled member all

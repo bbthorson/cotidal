@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
 import { captureMenu } from '@/lib/api-client';
 import { compass } from '@/lib/copy';
-import { compressMenuPhoto, mergeCapturedItems, type CompressedPhoto } from '@/lib/drinks/menu-photo';
-import type { MenuItem } from '@/lib/drinks/menu-rank';
+import { compressMenuPhoto, type CompressedPhoto } from '@/lib/drinks/menu-photo';
+import { addMenuLines, type MenuItem } from '@/lib/drinks/menu-rank';
 import type { Register } from '@/lib/drinks/register';
 
 /**
@@ -44,7 +44,7 @@ export function useMenuCapture(isMember: boolean, register: Register, setItems: 
     else if (!res || res.lines.length === 0) setMessage(compass.atMenu.photoEmpty);
     else {
       setPhoto(taken);
-      setItems((prev) => mergeCapturedItems(prev, res, register));
+      setItems((prev) => addMenuLines(prev, res.lines.join('\n'), register));
       if (res.ocr === 'partial') setMessage(compass.atMenu.photoPartial);
     }
   };

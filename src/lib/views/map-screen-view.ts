@@ -1,5 +1,5 @@
 import { chart } from '@/lib/copy';
-import type { Drink } from '@/lib/drinks/data';
+import type { Drink, PlacedDrink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { capMarks } from '@/lib/map/drawn';
 import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
@@ -74,7 +74,7 @@ export interface MapLayersView {
   against: SampledGround | null;
   shoal: { x: number; y: number; rx: number; ry: number } | null;
   points: MapPointSpec[] | undefined;
-  pins: { drink: Drink; rank: number }[] | null;
+  pins: { drink: PlacedDrink; rank: number }[] | null;
   focus: ReadonlySet<string> | null;
   emptyBar: boolean;
   selected: string | null;
@@ -98,7 +98,7 @@ export function resolveMapLayers(input: {
   againstGround: SampledGround | null;
   companionPoints: MapPointSpec[] | undefined;
   venueOpen: boolean;
-  rankedDrinks: readonly Drink[];
+  rankedDrinks: readonly PlacedDrink[];
   searchFocus: ReadonlySet<string> | null;
   searchShown: readonly Drink[];
   overlayFocus: ReadonlySet<string> | null;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { compass, explore } from '@/lib/copy';
 import { mapHref } from '@/lib/site-nav';
+import { menuMatching } from '@/lib/views/bar-view';
 import { formatDistance } from '@/lib/drinks/osm';
 import type { Explore } from '@/hooks/useExplore';
 import { useTypedEarly } from '@/hooks/useTypedEarly';
@@ -67,7 +68,7 @@ function Box({ e }: SearchBoxProps) {
     input.current?.blur();
   };
   const inMenu = !!e.venue;
-  const menuHits = inMenu && e.searching ? e.ranked.filter((r) => e.drinkHits.some((d) => d.name === r.drink.name)) : [];
+  const menuHits = inMenu && e.searching ? menuMatching(e.query, e.ranked, e.drinkHits) : [];
   const showResults = open && (e.searching || (!inMenu && (e.barHits.length > 0 || e.nearHits.length > 0)));
 
   return (

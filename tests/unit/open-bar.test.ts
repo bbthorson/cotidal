@@ -110,7 +110,7 @@ describe('keeping the open bar on the device', () => {
 
   it('keeps the name, the place and the menu’s lines, and round-trips them', () => {
     const now = new Date(NOW);
-    const record = openBarRecord({ name: 'The Rookery', at: AT, osmId: 'node/1', account: ACCOUNT }, 'The Rookery', items, now);
+    const record = openBarRecord({ name: 'The Rookery', at: AT, osmId: 'node/1', account: ACCOUNT }, 'The Rookery', items, {}, now);
     expect(record).toEqual(saved({ openedAt: now.toISOString() }));
     expect(menuItemsFrom(record!.lines, {})).toEqual(items);
   });

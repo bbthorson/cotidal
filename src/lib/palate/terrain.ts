@@ -1,4 +1,4 @@
-import { drinkDatabase, type Drink } from '../drinks/data';
+import { drinkDatabase, type Drink, type PlacedDrink } from '../drinks/data';
 import { drinkOf } from '../drinks/search';
 import { RATING_SD, settle, sourceOf, type RatedRecord, type RatingSource } from './ratings';
 
@@ -130,25 +130,36 @@ export function hillWidth(start: TerrainStart): { x: number; y: number } {
   return { x: Math.sqrt(PRIOR_BREADTH ** 2 + vx), y: Math.sqrt(PRIOR_BREADTH ** 2 + vy) };
 }
 
-/** The ground before any pour, above sea level, at a point. */
-function priorAt(start: TerrainStart, x: number, y: number): number {
+/**
+ * The ground before any pour, above sea level, at a point. With a `spread`,
+ * its average over the places the point may really be (a Gaussian that wide).
+ */
+function priorAt(start: TerrainStart, x: number, y: number, spread = 0): number {
   const w = hillWidth(start);
-  const dx = (x - start.x) / w.x;
-  const dy = (y - start.y) / w.y;
-  return PRIOR_PEAK * Math.exp(-0.5 * (dx * dx + dy * dy));
+  const wide = { x: Math.hypot(w.x, spread), y: Math.hypot(w.y, spread) };
+  const dx = (x - start.x) / wide.x;
+  const dy = (y - start.y) / wide.y;
+  return PRIOR_PEAK * ((w.x * w.y) / (wide.x * wide.y)) * Math.exp(-0.5 * (dx * dx + dy * dy));
 }
 
-/** How much the ground at one place and kind says about another: near and alike, much; far or unlike, little. */
-function ground(ax: number, ay: number, ak: Kind, bx: number, by: number, bk: Kind): number {
+/**
+ * How much the ground at one place and kind says about another: near and
+ * alike, much; far or unlike, little. With a `spread`, its average over the
+ * places the first may really be: less, and from further away.
+ */
+function ground(ax: number, ay: number, ak: Kind, bx: number, by: number, bk: Kind, spread = 0): number {
   const d2 = (ax - bx) ** 2 + (ay - by) ** 2;
-  return SIGNAL_SD ** 2 * Math.exp(-d2 / (2 * LENGTH ** 2)) * (ak === bk ? 1 : KIN_ACROSS);
+  const reach = LENGTH ** 2 + spread ** 2;
+  return SIGNAL_SD ** 2 * (LENGTH ** 2 / reach) * Math.exp(-d2 / (2 * reach)) * (ak === bk ? 1 : KIN_ACROSS);
 }
 
-/** How much the ground under one drink says about the ground under another. */
-export const groundBetween = (a: Drink, b: Drink): number => ground(a.x, a.y, kindOf(a), b.x, b.y, kindOf(b));
+const spreadOf = (d: PlacedDrink): number => d.estimate?.spread ?? 0;
+
+/** How much the ground under one drink says about the ground under another, which is in the library. */
+export const groundBetween = (a: PlacedDrink, b: Drink): number => ground(a.x, a.y, kindOf(a), b.x, b.y, kindOf(b), spreadOf(a));
 
 /** Two ratings' covariance: the ground they share, and the drink itself when it is the same drink. */
-function between(a: Drink, b: Drink): number {
+function between(a: PlacedDrink, b: Drink): number {
   return groundBetween(a, b) + (a.name === b.name ? DRINK_SD ** 2 : 0);
 }
 
@@ -212,10 +223,10 @@ export function buildTerrain(
 }
 
 /** The posterior at a query whose covariance with each rating is `cov` and whose own prior variance is `prior`. */
-function posterior(t: Terrain, x: number, y: number, cov: (o: Observation) => number, prior: number): Height {
+function posterior(t: Terrain, x: number, y: number, cov: (o: Observation) => number, prior: number, spread = 0): Height {
   const n = t.observations.length;
   const kx = new Float64Array(n);
-  let mean = priorAt(t.start, x, y);
+  let mean = priorAt(t.start, x, y, spread);
   for (let i = 0; i < n; i++) {
     kx[i] = cov(t.observations[i]);
     mean += kx[i] * t.alpha[i];
@@ -243,9 +254,14 @@ export function heightAt(t: Terrain, x: number, y: number, kind?: Kind): Height 
   return posterior(t, x, y, (o) => ground(x, y, kind, o.drink.x, o.drink.y, kindOf(o.drink)), SIGNAL_SD ** 2);
 }
 
-/** One drink's height: the ground under it, and what you have said of that drink itself. */
-export function drinkHeight(t: Terrain, drink: Drink): Height {
-  return posterior(t, drink.x, drink.y, (o) => between(drink, o.drink), SIGNAL_SD ** 2 + DRINK_SD ** 2);
+/**
+ * One drink's height: the ground under it, and what you have said of that
+ * drink itself. A drink whose place is an estimate has the average of the
+ * ground it may stand on, so it reaches a hilltop's height only where the
+ * high ground is broad (docs/generation.md, Placing any drink).
+ */
+export function drinkHeight(t: Terrain, drink: PlacedDrink): Height {
+  return posterior(t, drink.x, drink.y, (o) => between(drink, o.drink), SIGNAL_SD ** 2 + DRINK_SD ** 2, spreadOf(drink));
 }
 
 /** A rating that supports a drink's height: one near it, and how near. */
@@ -272,7 +288,7 @@ export const EVIDENCE_REACH = 2 * LENGTH;
 export const settledObservations = (t: Terrain): Map<string, Observation> => settle(t.observations, (o) => o.drink.name, (o) => o.source);
 
 /** How much of a lone rating the terrain believes, 0 to 1: its share of the spread it could explain. */
-function trust(source: RatingSource): number {
+export function trust(source: RatingSource): number {
   const spread = SIGNAL_SD ** 2 + DRINK_SD ** 2;
   return spread / (spread + RATING_SD[source] ** 2);
 }

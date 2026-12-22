@@ -2,7 +2,7 @@ import { useId, useMemo, useState, type Dispatch, type SetStateAction } from 're
 import type { MenuItem, RankedDrink } from '@/lib/drinks/menu-rank';
 import type { RisenDrink, Venue } from '@/lib/drinks/open-bar';
 import { chart, compass, explore, menu, overlays as overlayCopy, venuePage } from '@/lib/copy';
-import { quadrantFor } from '@/lib/map/coordinates';
+import { sameLine } from '@/lib/drinks/house-drink';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DrinkType, TableMember } from '@/lib/palate/overlays';
@@ -33,7 +33,10 @@ export function MenuView({
   setItems,
   typedBar,
   setTypedBar,
+  reading = false,
   ranked,
+  pinned = null,
+  onUnpin,
   barFeedback,
   ratings,
   drinkType,
@@ -57,6 +60,11 @@ export function MenuView({
   setTypedBar: (name: string) => void;
   /** The menu's placed drinks, ranked: the pins on the map, numbered the same. */
   ranked: RankedDrink[];
+  /** The lines we do not know are being read (`useMenuReadings`). */
+  reading?: boolean;
+  /** One of the bar's own drinks tapped on the map: chosen here, since it has no card of its own. */
+  pinned?: string | null;
+  onUnpin: () => void;
   /** Set when returning to this bar after rating a pour here: names which drink rose. */
   barFeedback?: { risen: RisenDrink | null } | null;
   /** Latest 1–9 rating per drink name, shown beside rated rows ("Manhattan · 9"). */
@@ -88,17 +96,12 @@ export function MenuView({
         drinkType,
         tableMembers,
         reasonFor,
+        register,
       }),
-    [venue.name, venue.osmId, typedBar, items, ranked, ratings, drinkType, tableMembers, reasonFor]
+    [venue.name, venue.osmId, typedBar, items, ranked, ratings, drinkType, tableMembers, reasonFor, register]
   );
   const best = view.rankedEntries[0];
-  const chosen = view.rankedEntries.find((entry) => entry.name === choice) ?? best;
-  const chosenDrink = view.displayRanked.find((drink) => drink.name === chosen?.name);
-  const answer = !chosen ? null : view.isGroup && tableMembers
-    ? overlayCopy.groupMenuNote(tableMembers.length)
-    : chosen.note === chart.reason([]) && chosenDrink
-      ? compass.atMenu.quizReason(quadrantFor(chosenDrink.x, chosenDrink.y).name)
-      : chosen.note;
+  const chosen = view.rankedEntries.find((entry) => entry.name === (pinned ?? choice)) ?? best;
 
   return (
     <div className="pb-6 motion-safe:animate-in motion-safe:fade-in">
@@ -114,7 +117,7 @@ export function MenuView({
           <div className="mt-3 border border-foreground bg-background px-4 py-3 shadow-mcm">
             <p className="label-caps text-primary">{chosen === best ? compass.atMenu.bestMatch : compass.atMenu.yourChoice}</p>
             <h3 className="mt-1 font-serif text-title leading-tight">{titleOf(register, chosen.name)}</h3>
-            <p className="mt-2 text-ui text-foreground">{answer}</p>
+            <p className="mt-2 text-ui text-foreground">{chosen.answer}</p>
             <button type="button" onClick={() => onPick(chosen.name)} className="btn btn-primary mt-4 w-full">
               {chart.pickThis}
             </button>
@@ -123,7 +126,10 @@ export function MenuView({
             drinks={view.rankedEntries}
             name={(n) => titleOf(register, n)}
             selected={chosen.name}
-            onChoose={setChoice}
+            onChoose={(name) => {
+              setChoice(name);
+              if (pinned) onUnpin();
+            }}
           />
         </section>
       )}
@@ -143,12 +149,13 @@ export function MenuView({
         </div>
       )}
 
-      {profile && !chosen && items.length > 0 && (
+      {reading && <p className="mt-3 text-meta text-muted-foreground" role="status">{compass.atMenu.readingDrinks}</p>}
+      {profile && !chosen && !reading && items.length > 0 && (
         <p className="mt-3 text-ui" role="status">
           {view.displayRanked.length === 0 && ranked.length > 0 ? compass.atMenu.noFilterMatches : compass.atMenu.noMatches}
         </p>
       )}
-      <MenuLines items={items} register={register} profile={profile} onRemove={(item) => setItems((prev) => prev.filter((i) => i !== item))} />
+      <MenuLines items={items} register={register} profile={profile} onRemove={(item) => setItems((prev) => prev.filter((i) => !sameLine(i, item)))} />
       <div className="mt-4">
         {venue.name === null && (
           <label className="mb-4 flex flex-col gap-1.5">

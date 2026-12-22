@@ -1,8 +1,11 @@
-import { mcp, publicMap } from '../copy';
+import { compass, mcp, publicMap } from '../copy';
+import type { Drink } from '../drinks/data';
 import { menuHandoffHref, readMenuHandoff } from '../map/map-url';
 import { addMenuLines, publishedMenuLines, rankPlacedMenu, type MenuItem } from '../drinks/menu-rank';
-import { menuCautions, type DirectionalConfidence } from '../drinks/ingredient-match';
+import { MAX_LIKE, withReadings } from '../drinks/house-drink';
+import { menuCautions } from '../drinks/ingredient-match';
 import { titleOf } from '../drinks/register';
+import { matchDrink } from '../drinks/search';
 import {
   bearing,
   palateOf,
@@ -17,21 +20,20 @@ import {
 export interface RankedItem extends DrinkSummary, Bearing {
   /** The name as it was on the menu. */
   item: string;
-  placement: 'catalog';
+  /** `catalog`: a drink Cotidal knows. `estimate`: this bar's own, placed by `placedBy`, held to less. */
+  placement: 'catalog' | 'estimate';
+  placedBy?: string;
+  nonAlcoholic?: true;
   /** A flavour they avoid, not an allergy or ingredient-safety claim. */
   caution: string | null;
 }
 
-export type MenuEntry = string | { name: string; description?: string; ingredients?: string[] };
+export type MenuEntry = string | { name: string; description?: string; ingredients?: string[]; tastesLike?: string[] };
 
-/** Not given a ranking. Listed ingredients may suggest a direction or classic, not a recommendation. */
+/** A line with nothing to place it by, and so no rank: what it needs is said, for the assistant to ask again. */
 export interface UnplacedItem {
   item: string;
   reason: string;
-  placement?: 'ingredients' | 'classic';
-  confidence?: DirectionalConfidence;
-  matchedIngredients?: string[];
-  closestClassic?: DrinkSummary;
   caution?: string;
 }
 
@@ -62,14 +64,21 @@ export async function rankMenu(
   if (!found.ok) return found;
   const person = found.data;
   const names = new Map<string, string>();
+  const tastesLike = new Map<string, Drink[]>();
   const lines = items.flatMap((entry) => {
     const line = menuLine(entry);
     const rows = line.split(/\r?\n/).map((row) => row.trim()).filter(Boolean);
-    for (const row of rows) if (!names.has(row)) names.set(row, typeof entry === 'string' ? row : entry.name.trim());
+    const like = typeof entry === 'string' ? [] : (entry.tastesLike ?? []).flatMap((name) => matchDrink(name) ?? []).slice(0, MAX_LIKE);
+    for (const row of rows) {
+      if (names.has(row)) continue;
+      names.set(row, typeof entry === 'string' ? row : entry.name.trim());
+      tastesLike.set(row, like);
+    }
     return rows;
   });
   const itemName = (item: MenuItem) => names.get(item.source ?? '') ?? item.label;
-  const menu = addMenuLines([], lines.join('\n'), ctx.register);
+  // The assistant asking can read a line as well as any model we would call: it says what a drink tastes like, and we place it.
+  const menu = withReadings(addMenuLines([], lines.join('\n'), ctx.register), (item) => tastesLike.get(item.source ?? '') ?? []);
   const cautionFor = (keys: ReturnType<typeof menuCautions>) => keys.length ? mcp.avoids(keys.map((key) => mcp.flavours[key])) : null;
   const ranked: RankedItem[] = rankPlacedMenu(menu, person.point, person.menuLogs, null, person.terrain, person.point.aversions)
     .map(({ item, drink, cautions, evidence, rated }) => ({
@@ -77,21 +86,18 @@ export async function rankMenu(
       ...summarize(drink, ctx),
       ...bearing(person, drink, ctx),
       reason: publicMap.reason(evidence.map((e) => ({ name: titleOf(ctx.register, e.drink.name), hedonic: e.hedonic, source: e.source })), rated),
-      placement: 'catalog',
+      ...(drink.estimate
+        ? { placement: 'estimate' as const, placedBy: compass.atMenu.placedBy[drink.estimate.from](drink.estimate.like.map((d) => titleOf(ctx.register, d.name))) }
+        : { placement: 'catalog' as const }),
+      ...(item.nonAlcoholic ? { nonAlcoholic: true as const } : {}),
       caution: cautionFor(cautions),
     }));
-  const mightBe = (item: MenuItem): UnplacedItem => {
+  const unplaced = (item: MenuItem): UnplacedItem => {
     const flavours = menuCautions(item, person.point.aversions).map((key) => mcp.flavours[key]);
     const caution = flavours.length ? mcp.menuMayAvoid(flavours) : null;
     return {
       item: itemName(item),
-      reason: item.nonAlcoholic ? mcp.zeroProofMenu : item.directional ? mcp.estimatedMenu : item.relative ? mcp.relatedMenu : mcp.unplaced,
-      ...(item.directional ? {
-        placement: 'ingredients',
-        confidence: item.directional.confidence,
-        matchedIngredients: item.directional.primitives.map((p) => p.name),
-      } : item.relative ? { placement: 'classic' } : {}),
-      ...(item.relative ? { closestClassic: summarize(item.relative, ctx) } : {}),
+      reason: mcp.unplaced,
       ...(caution ? { caution } : {}),
     };
   };
@@ -102,8 +108,8 @@ export async function rankMenu(
     data: {
       palate: person.summary,
       ranked,
-      recommendation: ranked[0] ? mcp.menuRecommendation(ranked[0].name, ranked[0].reason, ranked[0].caution) : mcp.menuNoPick,
-      unplaced: menu.filter((item) => !item.drink).map(mightBe),
+      recommendation: ranked[0] ? mcp.menuRecommendation(ranked[0].name, [ranked[0].reason, ranked[0].placedBy].filter(Boolean).join(', '), ranked[0].caution) : mcp.menuNoPick,
+      unplaced: menu.filter((item) => !item.drink && !item.house).map(unplaced),
       mapUrl,
       handoffComplete: handoff?.items.length === lines.length && lines.every((line, i) => line === handoff.items[i]),
     },

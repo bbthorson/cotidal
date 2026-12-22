@@ -40,7 +40,7 @@ describe('Menu handoff URLs & MCP rankMenu synergy', () => {
     });
   });
 
-  test('rankMenu attaches directional placement and returns a / handoff URL', async () => {
+  test('rankMenu ranks a house drink as an estimate and returns a / handoff URL', async () => {
     const ctx: ToolContext = {
       origin: 'https://cotidal.app',
       register: {},
@@ -70,12 +70,10 @@ describe('Menu handoff URLs & MCP rankMenu synergy', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.data.ranked[0].name).toBe('Daiquiri (Classic)');
-    const tiger = res.data.unplaced.find((r) => r.item === 'Paper Tiger');
-    expect(tiger?.placement).toBe('ingredients');
-    expect(tiger?.matchedIngredients?.length).toBeGreaterThanOrEqual(3);
-    // Smoke is avoided, even though the item remains unranked.
+    const tiger = res.data.ranked.find((r) => r.item === 'Paper Tiger');
+    expect(tiger?.placement).toBe('estimate');
     expect(tiger?.caution).toContain('smoke');
-    expect(res.data.ranked).toHaveLength(1);
+    expect(res.data.unplaced).toEqual([]);
     expect(res.data.handoffComplete).toBe(true);
     expect(res.data.mapUrl).toContain('/?menu=1&bar=Attaboy');
     expect(res.data.mapUrl).toContain('Paper+Tiger');

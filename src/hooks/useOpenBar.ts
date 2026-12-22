@@ -4,12 +4,14 @@ import type { Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { TerrainStart } from '@/lib/palate/terrain';
 import { clearOpenBar, loadOpenBar, saveOpenBar } from '@/lib/device-store';
+import { useMenuReadings } from '@/hooks/useMenuReadings';
 import { rankMenu, type MenuItem, type TasteRecord } from '@/lib/drinks/menu-rank';
 import {
   barMenuSource,
   barNameOf,
   menuItemsFrom,
   openBarRecord,
+  savedMenu,
   risenDrink,
   venueFromSaved,
   type RisenDrink,
@@ -23,9 +25,10 @@ import {
  * pour there the menu comes back re-ranked, naming the drink that rose. The
  * rules are in `open-bar.ts`; this holds the state.
  */
-export function useOpenBar(register: Register, profile: UserProfile | null, ratings: readonly TasteRecord[], terrainStart: TerrainStart | null) {
+export function useOpenBar(register: Register, profile: UserProfile | null, ratings: readonly TasteRecord[], terrainStart: TerrainStart | null, isMember: boolean) {
   const [venue, setVenue] = useState<Venue | null>(null);
-  const [items, setItems] = useState<MenuItem[]>([]);
+  const [lines, setItems] = useState<MenuItem[]>([]);
+  const { items, readings, setReadings, reading } = useMenuReadings(lines, isMember);
   const [typedBar, setTypedBar] = useState('');
   const [barFeedback, setBarFeedback] = useState<{ risen: RisenDrink | null } | null>(null);
 
@@ -37,19 +40,20 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
 
   // Keep the open bar on the device so it survives picks and reloads for a few hours.
   useEffect(() => {
-    const record = venue ? openBarRecord(venue, barNameOf(venue, typedBar), items) : null;
+    const record = venue ? openBarRecord(venue, barNameOf(venue, typedBar), items, readings) : null;
     if (record) saveOpenBar(record);
-  }, [venue, typedBar, items]);
+  }, [venue, typedBar, items, readings]);
 
   /** Open a bar, with the menu it came with. */
   const open = useCallback(
     (next: Venue) => {
       setVenue(next);
       setItems(menuItemsFrom(next.initialLines ?? [], register));
+      if (next.initialReadings) setReadings(next.initialReadings);
       setTypedBar('');
       setBarFeedback(null);
     },
-    [register]
+    [register, setReadings]
   );
   /** Put the bar away, still kept on the device (a pick waits to be rated there). */
   const close = () => {
@@ -71,7 +75,7 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       const source = barMenuSource(targetBar, { venue, barName }, saved);
       if (source === 'open') return ranked.map((r) => r.drink.name);
       if (source !== 'saved' || !saved) return [];
-      return rankMenu(menuItemsFrom(saved.lines, register), profile, ratings, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
+      return rankMenu(savedMenu(saved, register), profile, ratings, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
     },
     [venue, barName, ranked, profile, register, ratings, terrainStart]
   );
@@ -85,9 +89,10 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
 
       let nextItems = items;
       if (source === 'saved' && saved) {
-        nextItems = menuItemsFrom(saved.lines, register);
+        nextItems = savedMenu(saved, register);
         setVenue(venueFromSaved(saved));
-        setItems(nextItems);
+        setItems(menuItemsFrom(saved.lines, register));
+        setReadings(saved.readings ?? {});
         setTypedBar('');
       }
       const after = profile ? rankMenu(nextItems, profile, ratings, targetBar, terrainStart ?? undefined).map((r) => r.drink.name) : [];
@@ -95,8 +100,8 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       setBarFeedback({ risen });
       return true;
     },
-    [venue, barName, items, register, profile, ratings, terrainStart]
+    [venue, barName, items, register, profile, ratings, terrainStart, setReadings]
   );
 
-  return { venue, barName, typedBar, setTypedBar, items, setItems, ranked, barFeedback, barMenuFor, open, close, leave, restore };
+  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, ranked, barFeedback, barMenuFor, open, close, leave, restore };
 }

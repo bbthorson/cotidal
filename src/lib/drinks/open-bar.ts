@@ -1,5 +1,6 @@
 import type { DrinkPick, OpenBar } from '../device-store';
 import type { Register } from './register';
+import { drinksRead, readingLine, withReadings, type MenuReadings } from './house-drink';
 import { addMenuLines, capturedMenuLines, type MenuItem } from './menu-rank';
 import type { BarAccount, PourDraft, RateRequest } from '../pours/pour-draft';
 
@@ -61,6 +62,8 @@ export interface Venue {
   osmId?: string;
   /** Preloaded menu lines (from `/v/<handle>`). */
   initialLines?: string[];
+  /** What those lines were read as, when they were kept with them. */
+  initialReadings?: MenuReadings;
   /** The bar's account, when opened from its page (`/v/<handle>`). */
   account?: BarAccount;
 }
@@ -69,6 +72,10 @@ export interface Venue {
 export function menuItemsFrom(lines: readonly string[], register: Register): MenuItem[] {
   return lines.length > 0 ? addMenuLines([], lines.join('\n'), register) : [];
 }
+
+/** A saved bar's menu, with its lines placed as they were read. */
+export const savedMenu = (saved: OpenBar, register: Register): MenuItem[] =>
+  withReadings(menuItemsFrom(saved.lines, register), (item) => drinksRead(item, saved.readings ?? {}));
 
 /** The bar's name as a pour would carry it: the venue's own, or the one typed for a menu in hand; null with none. */
 export function barNameOf(venue: Venue | null, typedBar: string): string | null {
@@ -102,20 +109,23 @@ export function venueFromSaved(saved: OpenBar, withLines = false): Venue {
     ...(saved.at ? { at: saved.at } : {}),
     ...(saved.osmId ? { osmId: saved.osmId } : {}),
     ...(saved.account ? { account: saved.account } : {}),
-    ...(withLines && saved.lines.length > 0 ? { initialLines: saved.lines } : {}),
+    ...(withLines && saved.lines.length > 0 ? { initialLines: saved.lines, ...(saved.readings ? { initialReadings: saved.readings } : {}) } : {}),
   };
 }
 
 /** What to keep on the device for the open bar, or null when there is nothing to keep (no name, no menu). */
-export function openBarRecord(venue: Venue, barName: string | null, items: readonly MenuItem[], now = new Date()): OpenBar | null {
+export function openBarRecord(venue: Venue, barName: string | null, items: readonly MenuItem[], readings: MenuReadings = {}, now = new Date()): OpenBar | null {
   const lines = capturedMenuLines(items);
   if (!barName && lines.length === 0) return null;
+  // Only what this menu's lines were read as: the readings outlive a line taken off.
+  const kept = Object.fromEntries(items.map(readingLine).filter((line) => Object.hasOwn(readings, line)).map((line) => [line, readings[line]]));
   return {
     name: barName,
     ...(venue.at ? { at: venue.at } : {}),
     ...(venue.osmId ? { osmId: venue.osmId } : {}),
     ...(venue.account ? { account: venue.account } : {}),
     lines,
+    ...(Object.keys(kept).length > 0 ? { readings: kept } : {}),
     openedAt: now.toISOString(),
   };
 }

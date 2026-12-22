@@ -243,7 +243,7 @@ export function normalizeObservation(
  * than stored, so the map stays the one place a drink is described: each of
  * smoke, anise and bitterness is another layer to pick apart.
  */
-export function complexityDemand(drink: Drink): number {
+export function complexityDemand(drink: Pick<Drink, 'hasSmoke' | 'hasAnise' | 'isBitter'>): number {
   const layers = [drink.hasSmoke, drink.hasAnise, drink.isBitter].filter(Boolean).length;
   return 2.5 + layers * 2.5;
 }

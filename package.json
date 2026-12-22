@@ -16,6 +16,7 @@
     "check": "npm run lint && npm run typecheck && npm run knip",
     "eval:menu": "tsx scripts/eval-menu-capture.mjs",
     "eval:taste": "tsx scripts/eval-taste.ts",
+    "eval:placing": "tsx scripts/eval-placing.mts",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && CI=1 playwright test",
