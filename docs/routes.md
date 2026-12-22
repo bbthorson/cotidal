@@ -50,6 +50,7 @@ one earns promotion.
 | **Settings** | The account: sign out, your link, assistants, start over | Settings below your identity in the Account menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
 | **For bars** (`/bars`, `/v/<handle>`) | Claiming a bar and publishing its menu; a claimed bar's menu as pins | Footer |
+| **Bar site preview** (`/bars/preview`) | A fictional, noindex guest site. Its menu uses the same venue and menu reader as `/v/<handle>`. The link to the map opens that sample menu without creating a bar account. No domain is connected. | Direct preview link |
 | **Shared with your bar** (`/bars/shared`, `?bar=<handle>` for staff) | What patrons shared with a bar, read fresh; members only | `/bars#space`, the link a bar sends its staff |
 
 ## Destinations and gated actions
