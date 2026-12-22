@@ -30,7 +30,7 @@ export const prerender = false;
 const handle = Astro.params.handle ?? '';
 const account = await accountFor(Astro.request, false);
 const findYours = readerHasTaste(account, Astro.request.headers.get('cookie')) === false;
-const result = await readPublicVenue(handle);
+const result = await readPublicVenue(handle, { photos: true });
 
 if (result.status === 'invalid' || result.status === 'not-found') {
   Astro.response.status = 404;
@@ -161,6 +161,25 @@ const formatDate = (iso: string) => {
           <p class="text-ui text-muted-foreground">
             {result.venue.menuStyle === 'bespoke' ? copy.bespokeMenu : copy.noMenu}
           </p>
+        )}
+        {result.venue.photos.length > 0 && (
+          <section class="space-y-4" data-testid="menu-photos">
+            <SectionTitle>{copy.photosTitle}</SectionTitle>
+            {result.venue.photos.map(({ src, alt, credit }) => (
+              <figure class="space-y-2">
+                <img src={src} alt={alt} loading="lazy" referrerpolicy="no-referrer" class="w-full border border-border" />
+                <figcaption class="text-meta text-muted-foreground">
+                  {credit?.handle ? (
+                    <>{copy.photoBy} <a class="link-inline" rel="noopener noreferrer" href={credit.href}>@{credit.handle}</a></>
+                  ) : credit ? (
+                    <a class="link-inline" rel="noopener noreferrer" href={credit.href}>{copy.photoPost}</a>
+                  ) : (
+                    copy.photoByPatron
+                  )}
+                </figcaption>
+              </figure>
+            ))}
+          </section>
         )}
         {feedDrink && pours && <PublicPours rows={pours.rows} report={reportHref} drink={{ title: feedDrink.title, href: drinkPagePath(pours.drink) }} />}
       </>

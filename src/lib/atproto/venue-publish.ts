@@ -13,6 +13,20 @@ import { splitMenuLine } from '../drinks/ingredient-match';
 
 const VENUE_RKEY = 'self';
 
+/** Change one thing about a bar's venue record, leaving the rest as it stands. */
+export async function updateVenueRecord(agent: Agent, did: string, change: (venue: VenueRecord) => VenueRecord) {
+  const current = await readRecordForUpdate(agent, did, VENUE_COLLECTION, VENUE_RKEY);
+  if (!current) throw new Error('The venue record no longer exists');
+  const next = VenueRecordSchema.parse(change(VenueRecordSchema.parse(current.value)));
+  return agent.com.atproto.repo.putRecord({
+    repo: did,
+    collection: VENUE_COLLECTION,
+    rkey: VENUE_RKEY,
+    ...(current.cid ? { swapRecord: current.cid } : {}),
+    record: preserveRecordFields(current.value, next, Object.keys(VenueRecordSchema.shape)),
+  });
+}
+
 export interface PublishVenueInput {
   name: string;
   description?: string;
@@ -78,8 +92,9 @@ export function buildVenueRecord(
     reservationsUrl?: string;
     menuStyle?: 'written' | 'bespoke';
     externalIds?: { osm?: string; fsq?: string };
-    /** Kept from the record being replaced: the form doesn't ask, the bar's space does. */
+    /** Kept from the record being replaced: the form doesn't ask for these. */
     sharedPours?: boolean;
+    menuPhotos?: VenueRecord['menuPhotos'];
   },
   currentMenu?: { name: string; uri: string; cid?: string },
   now: Date = new Date()
@@ -99,6 +114,7 @@ export function buildVenueRecord(
     ...(externalIds ? { externalIds } : {}),
     ...(currentMenu ? { currentMenu } : {}),
     ...(input.sharedPours ? { sharedPours: true } : {}),
+    ...(input.menuPhotos?.length ? { menuPhotos: input.menuPhotos } : {}),
     createdAt: iso,
   });
 }
@@ -132,13 +148,14 @@ export async function publishVenueAndMenu(
     };
   }
 
-  // Re-publishing the form must not close the bar to shared pours.
+  // Re-publishing the form must not close the bar to shared pours, or drop its photos.
   const current = await readRecordForUpdate(agent, session.did, VENUE_COLLECTION, VENUE_RKEY);
   const prior = VenueRecordSchema.safeParse(current?.value);
 
   const venueRecord = buildVenueRecord(
     {
-      sharedPours: prior?.success === true && prior.data.sharedPours === true,
+      sharedPours: prior.data?.sharedPours,
+      menuPhotos: prior.data?.menuPhotos,
       name: input.name,
       description: input.description,
       website: input.website,

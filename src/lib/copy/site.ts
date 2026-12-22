@@ -176,6 +176,11 @@ export const notFound = {
 export const feedPost = {
   palate: (region: string, topDrink: string) =>
     `My palate lands in ${region} on Cotidal, and my top match is ${topDrink}. See how far yours is from mine:`,
+  /** A menu photo's words, filled in for the photographer to change. */
+  menuPhoto: (bar: string) => `The menu at ${bar}`,
+  /** The photo, read aloud: what was read off it. */
+  menuPhotoAlt: (bar: string, drinks: readonly string[]) =>
+    drinks.length > 0 ? `Photo of the menu at ${bar}. It lists ${drinks.join(', ')}.` : `Photo of the menu at ${bar}.`,
   /** In the pour form's own words: the hedonic label and its point on the 9-point scale. */
   pour: (drink: string, where: { atHome: boolean; venue: string | null }, hedonic: number) =>
     `${drink}${where.atHome ? ', poured at home' : where.venue ? ` at ${where.venue}` : ''}: ${pour.hedonic[hedonic - 1]} (${pour.scoreOf(hedonic)}). Logged on Cotidal:`,
@@ -244,6 +249,9 @@ export const apiErrors = {
   /** The member's sign-in doesn't hold the patron space scope. */
   shareNotGranted: 'Sign out and in again to share pours with bars. Nothing was saved.',
   /** The bar's space isn't there (or its host doesn't serve spaces). Never posted publicly instead. */
+  photoInvalid: 'That photo or its details didn’t look right. Nothing was posted.',
+  photoPostFailed: 'That photo did not post. Try again.',
+  photoNotAllowed: 'Cotidal cannot post to Bluesky for you yet. Nothing was posted.',
   shareUnavailable: 'That bar isn’t accepting shared pours right now. Nothing was saved.',
 } as const;
 

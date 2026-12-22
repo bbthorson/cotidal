@@ -1,6 +1,7 @@
 import { drinkDatabase, type Drink } from '../src/lib/drinks/data';
 import { matchDrink } from '../src/lib/drinks/search';
 import type { RatedRecord } from '../src/lib/palate/ratings';
+import { extractPrimitives } from '../src/lib/drinks/ingredient-match';
 import { buildTerrain, drinkHeight, type TerrainStart } from '../src/lib/palate/terrain';
 
 /**
@@ -109,6 +110,55 @@ export function chatPrompt({ shown, hidden }: Trial): string {
   ].join('\n');
 }
 
+/** What was rated, as a decision model reads it: the same lines a chatbot gets. */
+const shownAs = ({ shown }: Trial) => chatPrompt({ shown, hidden: [] } as unknown as Trial).split('\n\n')[0];
+
+/** One model, asked its own way: what to send, and how to read a score for each hidden drink out of what comes back. */
+export interface Asking {
+  payload(trial: Trial): Record<string, unknown>;
+  read(response: Record<string, unknown>, trial: Trial): Map<string, number>;
+}
+
+/** The hidden drinks as typed questions, `q0`, `q1`…, and each answer read back as a score. */
+const typed = (model: string, field: string, question: (drink: string) => object, score: (answer: Record<string, unknown>) => unknown): Asking => ({
+  payload: (trial) => ({
+    model: model.split('/').pop(),
+    state: shownAs(trial),
+    [field]: Object.fromEntries(trial.hidden.map(({ drink }, i) => [`q${i}`, question(drink.name)])),
+  }),
+  read: (response, trial) => {
+    const answers = (response.answers ?? {}) as Record<string, Record<string, unknown>>;
+    const out = new Map<string, number>();
+    trial.hidden.forEach(({ drink }, i) => {
+      const n = answers[`q${i}`] && score(answers[`q${i}`]);
+      if (typeof n === 'number' && Number.isFinite(n)) out.set(drink.name, n);
+    });
+    return out;
+  },
+});
+
+const SCALE = ['1, didn’t like it at all', '2', '3', '4', '5, neither', '6', '7', '8', '9, a favorite'];
+const wouldRate = (drink: string) => `Using what you know about these drinks, the score this person would give ${drink}, from 1 to 9`;
+
+/**
+ * How to ask a model: Clef rates against a scale, Clairic estimates a number
+ * (its `mean`, which is finer than its `value`), and anything else is a
+ * chatbot, asked in words.
+ */
+export function askingOf(model: string): Asking {
+  const name = model.split('/').pop() ?? model;
+  // Clef counts its scale from 0.
+  if (name.startsWith('clef')) return typed(model, 'questions', (d) => ({ type: 'score', instructions: wouldRate(d), criteria: SCALE }), (a) => typeof a.score === 'number' && a.score + 1);
+  if (name.startsWith('clairic')) return typed(model, 'fields', (d) => ({ type: 'estimate', min: 1, max: 9, step: 1, instructions: wouldRate(d) }), (a) => a.mean);
+  return {
+    payload: (trial) => ({ messages: [{ role: 'user', content: chatPrompt(trial) }], max_tokens: 8000, temperature: 0 }),
+    read: (response, trial) => {
+      const said = (response.choices as { message?: { content?: string } }[] | undefined)?.[0]?.message?.content ?? response.response;
+      return typeof said === 'string' ? readAnswer(said, trial.hidden) : new Map();
+    },
+  };
+}
+
 /** The scores in a chatbot's answer; a hidden drink it left out is missing, for the caller to count. */
 export function readAnswer(text: string, hidden: Person['ratings']): Map<string, number> {
   const out = new Map<string, number>();
@@ -171,6 +221,33 @@ export function samplePeople(count: number, drinks: readonly Drink[] = drinkData
         const near = Math.max(...homes.map((h) => Math.exp(-((h.x - drink.x) ** 2 + (h.y - drink.y) ** 2) / (2 * 4 ** 2))));
         return { drink, score: Math.min(9, Math.max(1, Math.round(3 + 5.5 * near + noise()))) };
       }),
+    };
+  });
+}
+
+/**
+ * Made-up people the map had no part in: each likes some ingredients and
+ * dislikes others, whatever region they turn up in. `madeOf` is what each
+ * drink is made of. Models that know recipes have the easier time of it here,
+ * as Cotidal does with `samplePeople`; the truth about real people is
+ * neither.
+ */
+export function ingredientPeople(count: number, madeOf: ReadonlyMap<Drink, string>, seed = 7): Person[] {
+  const next = random(seed);
+  const parts = new Map([...madeOf].map(([drink, words]) => [drink, extractPrimitives(words).map((p) => p.id)]));
+  const uses = new Map<string, number>();
+  for (const ids of parts.values()) for (const id of ids) uses.set(id, (uses.get(id) ?? 0) + 1);
+  // Only what turns up often enough to be learned from a few ratings.
+  const common = [...uses].filter(([, n]) => n >= 4).map(([id]) => id);
+  const noise = () => (next() + next() + next() - 1.5) * 1.6;
+  return Array.from({ length: count }, (_, i) => {
+    const feeling = new Map(common.map((id) => [id, (next() * 2 - 1) * 3]));
+    return {
+      name: `made-up ${i + 1}`,
+      ratings: [...parts].map(([drink, ids]) => ({
+        drink,
+        score: Math.min(9, Math.max(1, Math.round(5.5 + ids.reduce((sum, id) => sum + (feeling.get(id) ?? 0), 0) + noise()))),
+      })),
     };
   });
 }

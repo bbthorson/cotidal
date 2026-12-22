@@ -462,7 +462,9 @@ A bar opened from search, your bars, bars near you, or **Have a menu?**
 bar-name field), and the menu input. Typed lines that name a drink
 (`matchDrink`) are placed; others are kept and marked unplaced. A member can
 also **Scan a menu photo** (`/api/menu/capture`, `docs/generation.md`); a
-guest is offered sign-in for it. Each placed drink is a numbered pin (1 in
+guest is offered sign-in for it. A photo that was read can then be posted
+(**Post this photo**, `PostPhoto.tsx`): what becomes public and what the bar
+may do is said above the button. Each placed drink is a numbered pin (1 in
 terracotta), every other drink fades to a speck, and the card lists them in
 the same order (`rankMenu`). Nothing placed yet: **No known menu**. **Pick
 this** keeps the pick on the device (`pick`, `device-store.ts`, with its

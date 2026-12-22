@@ -8,7 +8,7 @@ import {
   type AuthStore,
   type ConditionalScope,
 } from '@bbthorson/atproto-cf-auth/server';
-import { CORE_TASTE_SCOPE, POST_SCOPE, VENUE_PUBLISH_SCOPES, scopedConsentEnabled } from './consent';
+import { CORE_TASTE_SCOPE, FEED_SCOPES, VENUE_PUBLISH_SCOPES, scopedConsentEnabled } from './consent';
 import { AUTH_BASE_PATH } from './paths';
 import { PATRON_BAR_SCOPE, STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
 import { movingStore } from './moving-store';
@@ -137,7 +137,7 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
     redirectTo: '/',
     scope: scoped ? CORE_TASTE_SCOPE : SIGN_IN_SCOPE,
     conditionalScopes: SIGN_IN_CONDITIONAL_SCOPES,
-    extraScopes: scoped ? [...SIGN_IN_EXTRA_SCOPES, POST_SCOPE, ...VENUE_PUBLISH_SCOPES] : SIGN_IN_EXTRA_SCOPES,
+    extraScopes: scoped ? [...SIGN_IN_EXTRA_SCOPES, ...FEED_SCOPES, ...VENUE_PUBLISH_SCOPES] : SIGN_IN_EXTRA_SCOPES,
     metadata: {
       logo_uri: 'https://cotidal.app/apple-touch-icon.png',
     },

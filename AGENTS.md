@@ -52,7 +52,7 @@ the server with no directive, so there is one copy of the map.
   `*.server.ts`), and `src/components/` cannot import ranking, terrain,
   comparison, tracking, or menu-audit modules at runtime.
 - **Member API:** one bootstrap read, `GET /api/me` (`useMemberData`); writes
-  at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`, `/api/me/recollections`. A guest's
+  at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`, `/api/me/recollections`, `/api/me/photos`. A guest's
   palate and quiz run on the device. Server pages call `src/lib/` directly
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`).
@@ -259,6 +259,10 @@ its DID).
   `lexInteger()` not `.int()`. `npm run lexicons` compares them field by
   field and parses with `parseLexiconDoc`;
   `tests/unit/lexicon-conformance.test.ts` runs both validators.
+- **Every feed post goes through `createFeedPost`** (`publish.ts`). A menu
+  photo is such a post with one more field, `app.cotidal.menuPhoto`
+  (`menu-photo.server.ts`), and a bar shows it by reference
+  (`venue-photos.server.ts`; `docs/map-first.md`, Where a bar's menu comes from).
 - **Datetimes:** lenient on read, strict on write (`writtenDatetime`,
   `new Date().toISOString()`); compare as instants.
 - **Objects nest by `ref`**, never inline `"type": "object"`; an open
@@ -320,8 +324,8 @@ Open work only; the reasoning for the order is `docs/routes.md`.
 
 1. **Namespace.** `app.cotidal.*` holds once `cotidal.app` is registered.
 2. **Menu capture.** Typed, pasted and (members) photographed menus work.
-   Next: keep a photo as a sighting (`app.cotidal.menu`), index sightings by
-   bar, and decide a guest allowance (`docs/map-first.md`, Where a bar's
+   A photo can be posted, and a claimed bar can show it, credited. Next: index
+   photos by bar, and decide a guest allowance (`docs/map-first.md`, Where a bar's
    menu comes from).
 3. **Venue claim.** Level 1 is built (`/bars`, `/v/<handle>`). Next: the
    postcard check, the bar confirming sightings, and aggregates from what

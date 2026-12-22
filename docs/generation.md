@@ -102,14 +102,34 @@ switches to it must follow its versions.
 
 `npm run eval:taste` (`scripts/eval-taste.ts`) hides a quarter of each
 person's ratings at a time and predicts them from the rest, by Cotidal's
-terrain, by what everyone else gave the drink, and with `--chat` by a chatbot
-given the same ratings in words. **Right order** is the one to read: of two
+terrain, by what everyone else gave the drink, and with `--models` by models
+given the same ratings in words: a chatbot, or a decision model asked for a
+score (`askingOf`). **Right order** is the one to read: of two
 hidden drinks, how often the one they liked more was put first (50% is a coin
 toss). It needs ten or more real people with ten or more ratings each
 (`--template` prints the sheet), and says when it is too close to call.
-`--sample` uses people made up from our own map, so it only shows that the
-test runs. There is no real result yet. Ratings files are about real people:
-keep them out of the repository.
+There is no real result yet. Ratings files are about real people: keep them
+out of the repository.
+
+`--sample` uses made-up people. `map` makes them from our own map, which
+favors Cotidal; `ingredients` makes people who like some ingredients and
+dislike others, which the map had no part in. Cloudflare's decision models,
+December 22, 2026, 20 made-up people each, right order:
+
+| | `map` | `ingredients` | Per 1M input tokens |
+|---|---|---|---|
+| Cotidal | 81% | 58% | free |
+| Clairic | 66% | 60% | $0.24 |
+| Clef 2 | 63% | 59% | $0.24 |
+| Clairic Flash | 62% | 56% | $0.10 |
+| Clef Flash | 58% | 52% | $0.038 |
+| Clef Omni | 53% | 52% | $0.15 |
+| Everyone else's scores | 64% | 54% | free |
+
+On `ingredients`, Cotidal, Clairic and Clef 2 are too close to call. So none
+of them replaces the terrain, which also says why and runs with no network.
+Clairic failed 4 of about 160 calls and answered on a second try. Run it on real ratings
+before deciding anything.
 
 ## Budget and evidence
 

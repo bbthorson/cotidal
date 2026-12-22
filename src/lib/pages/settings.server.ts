@@ -5,7 +5,7 @@ import { sampleTerrain } from '../palate/terrain';
 import { terrainOf } from '../palate/taste-reading';
 import { getAuth } from '../atproto/auth';
 import { AUTH_BASE_PATH, publicMapLinks, publicMapPath, signedOutPath } from '../atproto/paths';
-import { POST_SCOPE, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
+import { FEED_SCOPES, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
 import { oauthSession } from '../atproto/session';
 import { getPalateProfile, shareToFeed } from '../atproto/publish';
 import { authorizeContext } from '../mcp/authorize-context.server';
@@ -60,7 +60,7 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
       if (session && await scopedConsentEnabled() && !canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create')) {
         const auth = await getAuth();
         if (!auth) return '/settings?sharefailed=1#map';
-        const response = await beginConsent(auth, request, session, [POST_SCOPE], '/settings?sharingready=1#map');
+        const response = await beginConsent(auth, request, session, FEED_SCOPES, '/settings?sharingready=1#map');
         return response ?? '/settings?sharefailed=1#map';
       }
       const palate = session ? await getPalateProfile(session) : null;

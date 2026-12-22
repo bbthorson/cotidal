@@ -115,10 +115,10 @@ the bar's is the menu. **A bar that claims itself in two years lights up
 every old log at once**, because reconciliation happens in the app view
 (`docs/data-model.md`). The business case: `docs/data-model.md`, Venues.
 
-A patron can photograph a menu to get a recommendation, but that does not
-publish the photo or a sighting. [Patron sightings, the index and venue
-confirmation](map-first.md#where-a-bars-menu-comes-from) are planned, not
-required for a venue to publish its own menu.
+A patron can photograph a menu to get a recommendation, which publishes
+nothing, then choose to post the photo to their Bluesky; a claimed bar can
+show it on its page. [Finding photos by bar](map-first.md#where-a-bars-menu-comes-from)
+is planned, and not required for a venue to publish its own menu.
 
 ## Friends
 

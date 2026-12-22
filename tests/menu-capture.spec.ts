@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { compass } from '../src/lib/copy';
+import { apiErrors, compass } from '../src/lib/copy';
 
 const GUEST_PALATE = {
   x: 4,
@@ -93,4 +93,30 @@ test('a timed-out photo leaves paste usable and a partial scan keeps reviewable 
   await partial.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('ocr-partial-phone.png') });
   expect(scans).toBe(2);
+
+  // Posting is its own step: nothing is sent by scanning, and it needs the bar's name.
+  const posts: Record<string, unknown>[] = [];
+  await page.route('**/api/me/photos', (route) => {
+    posts.push(route.request().postDataJSON());
+    return posts.length === 1
+      ? route.fulfill({ status: 403, json: { success: false, error: apiErrors.photoNotAllowed } })
+      : route.fulfill({ json: { success: true, url: 'https://bsky.app/profile/did:plc:abc/post/3k2a' } });
+  });
+  await page.getByTestId('post-photo').click();
+  const form = page.getByTestId('post-photo-form');
+  const submit = form.getByRole('button', { name: compass.atMenu.post.submit });
+  await expect(submit).toBeDisabled();
+  await page.getByLabel(compass.atMenu.barLabel).fill('Attaboy');
+  await expect(form.getByLabel(compass.atMenu.post.textLabel)).toHaveValue('The menu at Attaboy');
+  await expect(form.getByLabel(compass.atMenu.post.credit)).toBeChecked();
+  await expect(form.getByText(compass.atMenu.post.agree('Attaboy'))).toBeVisible();
+  await form.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('post-photo-phone.png') });
+  expect(posts).toHaveLength(0);
+  await submit.click();
+  await expect(form.getByRole('alert')).toContainText(apiErrors.photoNotAllowed);
+  await submit.click();
+  await expect(page.getByTestId('photo-posted').getByRole('link', { name: compass.atMenu.post.see })).toHaveAttribute('href', /bsky\.app/);
+  await page.screenshot({ path: testInfo.outputPath('photo-posted-phone.png') });
+  expect(posts[1]).toMatchObject({ venue: { name: 'Attaboy' }, drinks: ['Greyhound', 'Negroni'], text: 'The menu at Attaboy', creditAuthor: true, width: 48, height: 30 });
 });

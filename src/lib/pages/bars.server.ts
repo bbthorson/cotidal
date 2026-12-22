@@ -1,4 +1,4 @@
-import { barPublish as copy, barSpace as spaceCopy, publicSafety } from '../copy';
+import { barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '../copy';
 import type { Account } from '../atproto/session';
 import { oauthSession } from '../atproto/session';
 import { beginConsent, canWriteRepo, readGrantedScope, scopedConsentEnabled, VENUE_PUBLISH_SCOPES } from '../atproto/consent';
@@ -16,9 +16,11 @@ import {
 } from '../atproto/bar-space.server';
 import { parseActor, resolvePublicRepo } from '../atproto/public-read';
 import { VENUE_BAR_SCOPE } from '../atproto/spaces';
+import type { ShownMenuPhoto } from '../atproto/menu-photo.server';
+import { addVenuePhoto, readVenuePhotos, removeVenuePhoto, venuePhotoStore, type AddPhotoResult, type VenuePhotoStore } from '../atproto/venue-photos.server';
 import { publishVenueAndMenu } from '../atproto/venue-publish';
 import { verifyVenueDomain } from '../atproto/venue-verify';
-import { barsHref, sharedPoursHref, signIn } from '../site-nav';
+import { barsHref, osmEditHref, sharedPoursHref, signIn } from '../site-nav';
 import { logError } from '../log';
 
 /**
@@ -30,6 +32,8 @@ import { logError } from '../log';
  * - `grant-publish`: sign in again asking for the scopes a claim writes with;
  * - `space`: open the bar's `app.cotidal.bar` space;
  * - `staff-add`, `staff-remove`: change who may read what patrons share.
+ * - `photo-add`, `photo-remove`: choose which patrons' menu photos the bar's
+ *   page shows (`venue-photos.server.ts`).
  * The space and staff need `VENUE_BAR_SCOPE`, which no sign-in asks for: the
  * first time, the bar signs in again for it and comes back to `#space`.
  */
@@ -72,10 +76,27 @@ export interface BarsView {
   staffRows: { did: string; label: string }[];
   /** Where staff read what was shared with this bar, once its space is open. */
   staffLink: string | null;
+  /** The bar's menu photos; null when this isn't a claimed bar. */
+  photos: BarPhotosView | null;
+  photoNotice: Notice | null;
+  /** A post link that could not be added, kept to correct. */
+  photoInput: string;
   /** Who is signed in, as the page names them. */
   actorLabel: string;
 }
 
+/** What `/bars#photos` draws. */
+export interface BarPhotosView {
+  shown: ShownMenuPhoto[];
+  /** Approved, but gone or not answering: listed by address, so they can still be removed. */
+  unreadable: string[];
+  /** The bar's own page, to link to from elsewhere. */
+  pageUrl: string;
+  /** Its place in OpenStreetMap's editor, when the claim named it. */
+  osmEdit: string | null;
+}
+
+const PHOTO_INTENTS = ['photo-add', 'photo-remove'];
 const SPACE_INTENTS = ['space', 'staff-add', 'staff-remove'];
 
 /** The claim form as a link prefills it (`/bars?name=…&website=…`, from a bar's page). */
@@ -142,6 +163,50 @@ export function staffNotice(result: Exclude<StaffChangeResult, 'no-grant'>, labe
     default:
       return { tone: 'alert', text: spaceCopy.staffInvalid };
   }
+}
+
+/** Choosing a photo, said. */
+export function photoNotice(result: AddPhotoResult): Notice {
+  if (result === 'added') return { tone: 'status', text: photosCopy.added };
+  const why = {
+    'no-venue': photosCopy.noVenue,
+    'bad-link': photosCopy.badLink,
+    'not-found': photosCopy.notFound,
+    unavailable: photosCopy.unavailable,
+    'not-allowed': photosCopy.notAllowed,
+    full: photosCopy.full,
+  } as const;
+  return { tone: 'alert', text: why[result] };
+}
+
+/** `intent=photo-add` or `photo-remove`. */
+async function handlePhotoIntent(store: VenuePhotoStore, intent: string, form: FormData): Promise<{ notice: Notice; photoInput: string }> {
+  const link = String(form.get('post') ?? '').trim().slice(0, 1000);
+  try {
+    if (intent === 'photo-remove') {
+      await removeVenuePhoto(store, link);
+      return { notice: { tone: 'status', text: photosCopy.removed }, photoInput: '' };
+    }
+    const result = await addVenuePhoto(store, link);
+    return { notice: photoNotice(result), photoInput: result === 'added' ? '' : link };
+  } catch (e) {
+    logError('Could not change the bar’s photos', e);
+    return { notice: { tone: 'alert', text: photosCopy.failed }, photoInput: intent === 'photo-add' ? link : '' };
+  }
+}
+
+/** The photos section as it stands, after any change. */
+async function readPhotoSection(member: Member | null, store: VenuePhotoStore | null, url: URL): Promise<BarPhotosView | null> {
+  const venue = await store?.readVenue();
+  if (!member || !store || !venue) return null;
+  const refs = venue.menuPhotos ?? [];
+  const shown = await readVenuePhotos(refs, { did: store.did, name: venue.name });
+  return {
+    shown,
+    unreadable: refs.map((ref) => ref.uri).filter((uri) => !shown.some((photo) => photo.ref.uri === uri)),
+    pageUrl: new URL(`/v/${encodeURIComponent(member.handle ?? member.did)}`, url).toString(),
+    osmEdit: osmEditHref(venue.externalIds?.osm),
+  };
 }
 
 const seeOther = (location: string) => new Response(null, { status: 303, headers: { Location: location } });
@@ -307,6 +372,9 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
   }
 
   const store = session ? barSpaceStore(session) : null;
+  const photoStore = session ? venuePhotoStore(session) : null;
+  let changedPhotos: Notice | null = null;
+  let photoInput = '';
 
   if (form && member && SPACE_INTENTS.includes(intent)) {
     if (!store) return seeOther(signIn.href);
@@ -314,6 +382,13 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
     if (outcome.response) return outcome.response;
     spaceNotice = outcome.notice ?? null;
     staffInput = outcome.staffInput;
+  } else if (form && member && PHOTO_INTENTS.includes(intent)) {
+    if (!photoStore) return seeOther(signIn.href);
+    const outcome = canPublishVenue
+      ? await handlePhotoIntent(photoStore, intent, form)
+      : { notice: { tone: 'alert' as const, text: copy.allowPublishingHint }, photoInput: '' };
+    changedPhotos = outcome.notice;
+    photoInput = outcome.photoInput;
   } else if (form && member && intent !== 'grant-publish') {
     values = postedValues(form);
     const outcome = await handleClaim(member, session, values, canPublishVenue);
@@ -321,7 +396,7 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
     error = outcome.error;
   }
 
-  const space = await readSpaceSection(member, store);
+  const [space, photos] = await Promise.all([readSpaceSection(member, store), readPhotoSection(member, photoStore, url)]);
   return {
     error,
     values,
@@ -329,6 +404,9 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
     spaceNotice,
     staffInput,
     ...space,
+    photos,
+    photoNotice: changedPhotos,
+    photoInput,
     actorLabel: member ? (member.handle ? `@${member.handle}` : publicSafety.unidentified) : '',
   };
 }

@@ -100,6 +100,8 @@ export interface ReadOptions {
   handleResolver?: string;
   /** Also read their taste (`public-taste.ts`): what the map draws as their terrain. */
   taste?: boolean;
+  /** Also read the menu photos a venue shows (`venue-photos.server.ts`), each from its author's repository. */
+  photos?: boolean;
   /** Where a taste is cached; the Workers cache by default (`defaultTasteCache`). */
   tasteCache?: TasteCache | null;
 }
@@ -268,7 +270,7 @@ export type PublicRepoResult =
       status: 'ok';
       actor: PublicActor;
       pds: URL;
-      getRecord(collection: string, rkey: string): Promise<{ status: number; value: unknown | null }>;
+      getRecord(collection: string, rkey: string): Promise<{ status: number; value: unknown | null; cid?: string }>;
       /** One page of a collection, newest first: the records' values, and where the next page starts. */
       listRecords(collection: string, page?: { limit?: number; cursor?: string }): Promise<{ values: unknown[]; cursor: string | null }>;
       /** A bounded newest-first page retaining record identities for moderation. */
@@ -342,7 +344,8 @@ export async function resolvePublicRepo(
       const { status, body } = await getJson(recordUrl, fetchImpl);
       if (status === 400 || status === 404) return { status, value: null };
       if (!body) throw new Unavailable(`getRecord ${status}`);
-      return { status, value: (body as { value?: unknown }).value ?? null };
+      const { value, cid } = body as { value?: unknown; cid?: unknown };
+      return { status, value: value ?? null, ...(typeof cid === 'string' ? { cid } : {}) };
     };
 
     const listRecordPage = async (collection: string, page: { limit?: number; cursor?: string } = {}) => {

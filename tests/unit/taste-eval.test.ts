@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { staples } from '../../src/lib/map/drawn';
-import { chatPrompt, cotidal, everyoneElse, interval, parseRatings, readAnswer, samplePeople, scorePerson, trialsFor } from '../../scripts/taste-eval';
+import { askingOf, chatPrompt, cotidal, everyoneElse, ingredientPeople, interval, parseRatings, readAnswer, samplePeople, scorePerson, trialsFor } from '../../scripts/taste-eval';
 
 const people = samplePeople(6, staples);
 const trials = trialsFor(people);
@@ -21,6 +21,32 @@ test('no contender can see a hidden score', () => {
   expect(everyoneElse(other, people)).toEqual(everyoneElse(t, people));
   expect(chatPrompt(other)).toBe(chatPrompt(t));
   expect(chatPrompt(t)).not.toContain(t.person.name);
+});
+
+test('a decision model is asked about each hidden drink, told no hidden score, and read back on our 1 to 9', () => {
+  const [t] = trials;
+  const other = { ...t, hidden: t.hidden.map((r) => ({ ...r, score: 10 - r.score })) };
+  for (const [model, field, answer] of [
+    ['@cf/cloudflare/clef-2', 'questions', { type: 'score', score: 7.2 }],
+    ['@cf/cloudflare/clairic', 'fields', { type: 'estimate', value: 8, mean: 8.2 }],
+  ] as const) {
+    const asking = askingOf(model);
+    const payload = asking.payload(t);
+    expect(asking.payload(other)).toEqual(payload);
+    expect(payload.state).not.toContain(`${t.hidden[0].drink.name}:`);
+    expect(Object.keys(payload[field] as object)).toHaveLength(t.hidden.length);
+    // The second drink went unanswered.
+    const read = asking.read({ answers: { q0: answer } }, t);
+    expect([...read]).toEqual([[t.hidden[0].drink.name, 8.2]]);
+  }
+});
+
+test('people who like ingredients are made without the map', () => {
+  const madeOf = new Map(staples.slice(0, 12).map((d, i) => [d, i % 2 ? 'gin, lime' : 'bourbon, Campari']));
+  const moved = new Map([...madeOf].map(([d, words]) => [{ ...d, x: -d.x, y: -d.y }, words]));
+  const scores = (m: typeof madeOf) => ingredientPeople(3, m).map((p) => p.ratings.map((r) => r.score));
+  expect(scores(moved)).toEqual(scores(madeOf));
+  expect(new Set(scores(madeOf).flat()).size).toBeGreaterThan(1);
 });
 
 test('a perfect guess orders everything, its reverse nothing, and one score for all is a coin toss', () => {

@@ -1,4 +1,4 @@
-import { canWriteRepo, readGrantedScope, scopedConsentEnabled } from '../atproto/consent';
+import { canPostToFeed } from '../atproto/consent';
 import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import type { LogDrinkOptions } from '@/lib/api-client';
 import type { Drink } from '@/lib/drinks/data';
@@ -202,7 +202,7 @@ export function sessionStore(session: OAuthSession): PourStore {
     grantedScope: async () => (await session.getTokenInfo()).scope,
     writeBarPour: (venueDid, pour) => publishBarPour(session, venueDid, pour),
     share: (text, url) => postToFeed(session, text, url),
-    canCrosspost: async () => !(await scopedConsentEnabled()) || canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create'),
+    canCrosspost: () => canPostToFeed(session),
   };
 }
 
