@@ -217,7 +217,7 @@ native `<details>` account menu that works without JavaScript.
 
 ## One kind of page
 
-Every page is the map and its card (`MapScreen.tsx`): `MapPage.astro` with no
+Every page but [a bar's site](#the-bars-site) is the map and its card (`MapScreen.tsx`): `MapPage.astro` with no
 script, or `/`'s island. A new page says what the map draws and what the
 card holds; it does not lay itself out.
 
@@ -250,6 +250,23 @@ card holds; it does not lay itself out.
   answers per reader and is cached publicly sends `Vary: Cookie`.
 - Between pages the map holds still (`view-transition-name: map`). The card
   comes first in reading order; CSS draws the map above it.
+
+## The bar's site
+
+`/bars/<handle>` (`BarSite.astro`) is the one exception to One kind of page:
+it is the bar's page, for its guests, so it has no map, app bar or card.
+
+- **One layout for every bar**, with the bar's name, words, menu, one photo
+  and one color in it. No themes: a new wish is a change to the layout for
+  all of them, or no change.
+- **The color is a ground, never ink** (`bg-site`, `btn-site`): it fills the
+  band at the top, and `inkOn` (`venue-look.ts`) picks black or white to read
+  on it, so no color a bar picks can be illegible. `siteStyle` sets the two
+  tokens on the page's root; with none chosen they are forest and paper.
+- **No words over the photo.** Without one, a line drawing of a glass takes
+  its place.
+- **It says who published it** in the foot, and that Cotidal hasn't checked
+  them, until the bar's domain is matched ([Verification](data-model.md#verification)).
 
 ## The app as a chart
 

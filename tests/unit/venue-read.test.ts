@@ -70,6 +70,32 @@ describe('readPublicVenue', () => {
     expect(result.venue.menu?.sections[0].items[1].placed).toBeNull();
   });
 
+  it('gives a bar’s site its address, links and look, and drops a link or color that is not one', async () => {
+    const photo = 'bafkreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const read = async (extra: Record<string, unknown>) => {
+      const result = await readPublicVenue(HANDLE, { fetch: fakeFetch({ 'app.cotidal.venue/self': { name: 'Attaboy', ...extra } }) });
+      if (result.status !== 'ok') throw new Error(result.status);
+      return result.venue;
+    };
+    expect(
+      await read({
+        location: { $type: 'community.lexicon.location.address', street: '134 Eldridge St', locality: 'New York', region: 'NY', postalCode: '10002', country: 'US' },
+        socialUrl: 'https://www.instagram.com/attaboy',
+        look: { photo: { $type: 'blob', ref: { $link: photo }, mimeType: 'image/webp', size: 1 }, photoAlt: 'The bar', color: { r: 1, g: 2, b: 3 } },
+      })
+    ).toMatchObject({
+      domainVerified: false,
+      address: ['134 Eldridge St', 'New York, NY 10002'],
+      socialUrl: 'https://www.instagram.com/attaboy',
+      look: { photo: { src: expect.stringContaining(`${DID}/${photo}`), alt: 'The bar' }, color: { r: 1, g: 2, b: 3 } },
+    });
+    expect(await read({ socialUrl: 'javascript:alert(1)', look: { color: { r: 999, g: 0, b: 0 } }, location: 'here' })).toMatchObject({
+      address: [],
+      socialUrl: null,
+      look: { photo: null, color: null },
+    });
+  });
+
   it('returns no-venue when the account has not published a venue record', async () => {
     const result = await readPublicVenue(HANDLE, { fetch: fakeFetch({}) });
     expect(result.status).toBe('no-venue');

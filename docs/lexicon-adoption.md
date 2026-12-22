@@ -18,8 +18,9 @@ permission or key from Cotidal is needed to read or write these.
 and syndicate across the open network.
 
 ### Step A: Claim the venue record
-Held at `rkey: self` in the venue's repository. Possession of this record
-under a verified domain handle (`attaboy.nyc`) *is* the claim:
+Held at `rkey: self` in the venue's repository. This record *is* the claim;
+a verified domain handle (`attaboy.nyc`) is what proves it. A bar with no
+website leaves `website` out, and may give its `socialUrl`:
 
 ```jsonc
 // app.cotidal.venue at rkey: self
@@ -36,6 +37,7 @@ under a verified domain handle (`attaboy.nyc`) *is* the claim:
     "postalCode": "10002",
     "country": "US"
   },
+  "look": { "color": { "r": 32, "g": 56, "b": 84 } },
   "currentMenu": {
     "name": "Spring 2026 Menu",
     "uri": "at://did:plc:venue123/app.cotidal.menu/3l1234567890"

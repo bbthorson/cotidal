@@ -1,0 +1,118 @@
+---
+import type { PublicVenue } from '../../lib/atproto/venue-read';
+import { barSite as copy, publicSafety } from '../../lib/copy';
+import { showPrice } from '../../lib/drinks/menu-price';
+import { barsHref } from '../../lib/site-nav';
+import { siteStyle } from '../../lib/venue-look';
+
+/**
+ * A bar's own site: one layout for every bar, with the bar's photo, colour
+ * and words in it (docs/design-system.md, The bar's site). Nothing here is
+ * about Cotidal but the button that reads the menu for you and the foot.
+ * The colour is only a ground (`bg-site`), never ink on paper.
+ */
+interface Props {
+  venue: PublicVenue;
+  /** The menu ranked for whoever opens it, or the questions that lead there. */
+  matchHref: string;
+  /** The account behind it, as a page names one. */
+  publishedBy: string;
+  sample: boolean;
+  reportHref: string | null;
+}
+
+const { venue, matchHref, publishedBy, sample, reportHref } = Astro.props;
+const { menu, look } = venue;
+const socialHost = venue.socialUrl ? new URL(venue.socialUrl).hostname.replace(/^www\./, '') : null;
+/** A menu with no sections runs its drinks across both columns. */
+const oneList = menu?.sections.length === 1;
+const visit = Boolean(venue.hours || venue.address.length || venue.reservationsUrl || venue.website || venue.socialUrl);
+---
+
+<div class="bg-background" style={siteStyle(look.color)}>
+  {sample && <aside class="border-b border-border bg-accent px-6 py-2 text-center text-meta text-foreground">
+    {copy.fictional} <a class="link-inline" href={barsHref}>{copy.makeYours}</a>
+  </aside>}
+
+  <header class="bg-site text-site-foreground">
+    <div class="mx-auto max-w-6xl px-5 sm:px-10">
+      <nav class="flex justify-end gap-5 py-2">
+        <a class="link-caps hover:underline hover:underline-offset-4" href="#drinks">{copy.drinks}</a>
+        {visit && <a class="link-caps hover:underline hover:underline-offset-4" href="#visit">{copy.visit}</a>}
+      </nav>
+      <div class="grid items-center gap-8 pb-9 pt-3 md:gap-12 md:pb-14 md:grid-cols-2">
+        <div class="space-y-5">
+          <h1 class="font-serif text-hero md:text-hero-lg">{venue.name}</h1>
+          {venue.description && <p class="max-w-md whitespace-pre-line font-serif text-prose">{venue.description}</p>}
+          {menu && <div class="space-y-2 pt-2">
+            <a class="btn btn-site btn-lg px-6" href={matchHref}>{copy.match}</a>
+            <p class="text-meta">{copy.matchHint}</p>
+          </div>}
+        </div>
+        {look.photo ? (
+          <img src={look.photo.src} alt={look.photo.alt || copy.photoOf(venue.name)} referrerpolicy="no-referrer" class="aspect-4/3 w-full object-cover" />
+        ) : (
+          <svg aria-hidden="true" class="h-40 w-full md:h-64" viewBox="0 0 300 212" fill="none" stroke="currentColor" stroke-width="1" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="150" cy="99" r="87" stroke-dasharray="2 5" />
+            <circle cx="150" cy="99" r="73" />
+            <path d="M47 99h21m164 0h21M150 3v15m0 162v16M85 40l11 11m108 96 11 11M85 158l11-11m108-96 11-11" />
+            <path d="M105 68h90c-7 40-22 51-45 51s-38-11-45-51ZM111 85h78m-39 34v37m-25 0h50" stroke-width="2" />
+            <path d="m160 83 20-36m-18 31a11 11 0 1 0-10-12m-36-26 4-5 4 5-4 5zm70 99 3-4 3 4-3 4z" />
+          </svg>
+        )}
+      </div>
+    </div>
+  </header>
+
+  <div class="mx-auto max-w-6xl px-5 sm:px-10">
+    <section id="drinks" class="scroll-mt-4 py-8 md:py-12">
+      <h2 class="font-serif text-display">{menu?.title ?? copy.drinks}</h2>
+      {menu ? <div class:list={['mt-6', { 'grid gap-8 md:grid-cols-2 md:gap-x-12': !oneList }]}>
+        {menu.sections.map((part) => (
+          <div>
+            {part.name && <h3 class="label-caps mb-3">{part.name}</h3>}
+            <ul class:list={{ 'md:grid md:grid-cols-2 md:gap-x-12': oneList }}>
+              {part.items.map((item) => {
+                const price = item.price && showPrice(item.price);
+                return (
+                  <li class="menu-row space-y-1 py-3">
+                    <div class="dot-leader">
+                      <span class="font-serif text-plate">{item.name}</span>
+                      {price && <><span class="leader" aria-hidden="true"></span><span class="shrink-0 text-ui tabular-nums">{price}</span></>}
+                    </div>
+                    {item.description && <p class="text-meta text-muted-foreground">{item.description}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div> : <p class="mt-4 text-ui text-muted-foreground">{venue.menuStyle === 'bespoke' ? copy.bespoke : copy.menuEmpty}</p>}
+    </section>
+
+    {visit && <section id="visit" class="scroll-mt-4 border-t-2 border-foreground py-8 md:py-12">
+      <h2 class="font-serif text-display">{copy.visit}</h2>
+      <dl class="mt-6 grid gap-6 md:grid-cols-3">
+        {venue.hours && <div class="border-t border-border pt-3"><dt class="label-caps">{copy.hours}</dt><dd class="mt-2 whitespace-pre-line text-ui">{venue.hours}</dd></div>}
+        {venue.address.length > 0 && <div class="border-t border-border pt-3"><dt class="label-caps">{copy.address}</dt><dd class="mt-2 text-ui">{venue.address.map((line) => <span class="block">{line}</span>)}</dd></div>}
+        {venue.reservationsUrl && <div class="border-t border-border pt-3">
+          <dt class="label-caps">{copy.reservations}</dt>
+          <dd class="mt-2 text-ui"><a class="link-inline" href={venue.reservationsUrl} rel="noopener noreferrer">{copy.reserve}</a></dd>
+        </div>}
+        {(venue.website || venue.socialUrl) && <div class="border-t border-border pt-3">
+          <dt class="label-caps">{copy.elsewhere}</dt>
+          {venue.website && <dd class="mt-2 text-ui"><a class="link-inline" href={venue.website} rel="noopener noreferrer">{copy.website}</a></dd>}
+          {socialHost && <dd class="mt-2 text-ui"><a class="link-inline" href={venue.socialUrl} rel="noopener noreferrer">{copy.social(socialHost)}</a></dd>}
+        </div>}
+      </dl>
+    </section>}
+
+    <footer class="flex flex-wrap items-center justify-between gap-x-6 border-t border-foreground py-3">
+      <p class="text-meta text-muted-foreground">
+        {!sample && <>{copy.publishedBy(publishedBy)} {!venue.domainVerified && copy.unverified}</>}
+        {reportHref && <> <a class="link-inline" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a></>}
+      </p>
+      <a class="link-caps text-secondary" href="/">{copy.builtWith}</a>
+    </footer>
+  </div>
+</div>

@@ -7,10 +7,11 @@ import { DrinkRow } from '../../components/app/DrinkRow';
 import { PalateMap, type Pin } from '../../components/app/PalateMap';
 import { readPublicVenue } from '../../lib/atproto/venue-read';
 import { formatCoordinate } from '../../lib/map/coordinates';
-import { explore, site, venuePage as copy } from '../../lib/copy';
+import { barSite, explore, site, venuePage as copy } from '../../lib/copy';
 import { accountFor } from '../../lib/atproto/session';
 import { readerHasTaste } from '../../lib/device-presence';
-import { questionsForVenue, drinkPagePath } from '../../lib/site-nav';
+import { showPrice } from '../../lib/drinks/menu-price';
+import { barSiteHref, questionsForVenue, drinkPagePath, venueHref, venueMapHref } from '../../lib/site-nav';
 import { loadDrinkEntry } from '../../lib/drinks/drink-entry.server';
 import PublicPours from '../../components/site/PublicPours.astro';
 import { venuePublicPours } from '../../lib/pours/public-feed.server';
@@ -52,7 +53,7 @@ if (result.status === 'ok' && result.venue.menu) {
 }
 
 const reportHref = result.status === 'ok'
-  ? await publicReportLink(Astro.url.origin, `/v/${encodeURIComponent(result.actor.did)}`) : null;
+  ? await publicReportLink(Astro.url.origin, venueHref({ handle: null, did: result.actor.did })) : null;
 
 const pours = result.status === 'ok' && result.venue.domainVerified ? await venuePublicPours(result.actor.did) : null;
 const feedDrink = pours?.rows.length ? await loadDrinkEntry(pours.drink) : null;
@@ -72,6 +73,7 @@ const formatDate = (iso: string) => {
   label={result.status === 'ok' ? result.venue.name : copy.eyebrow}
   eyebrow={result.status === 'ok' || result.status === 'no-venue' ? (result.actor.handle ? `@${result.actor.handle}` : copy.eyebrow) : copy.eyebrow}
   account={account}
+  noindex={result.status === 'ok' && result.actor.sample}
   asksForCoordinate={result.status === 'ok' && !!result.venue.menu}
 >
   {pins.length > 0 ? <PalateMap slot="map" label={explore.chartLabel} pins={pins} /> : <PalateMap slot="map" label={explore.chartLabel} tide />}
@@ -80,16 +82,20 @@ const formatDate = (iso: string) => {
       <>
         <div class="space-y-3">
           <ScreenHeader title={result.venue.name} gloss={result.venue.description ?? undefined} />
+          {result.actor.sample && <p class="text-meta text-muted-foreground">{barSite.fictional}</p>}
           {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
             {result.venue.menu && (
               <a
-                href={`/?venue=${encodeURIComponent(result.actor.handle ?? result.actor.did)}`}
+                href={venueMapHref(result.actor)}
                 class="btn btn-primary w-full"
               >
                 {copy.rankForMe}
               </a>
             )}
+            <a href={barSiteHref(result.actor)} class="link-caps text-secondary hover:underline hover:underline-offset-4">
+              {copy.siteLabel}
+            </a>
             {result.venue.website && (
               <a
                 href={result.venue.website}
@@ -118,8 +124,11 @@ const formatDate = (iso: string) => {
               <span class="tag">{copy.sharedPoursTag}</span>
             )}
           </div>
+          {result.venue.address.length > 0 && (
+            <p class="text-meta text-muted-foreground">{result.venue.address.join(', ')}</p>
+          )}
           {result.venue.hours && (
-            <p class="text-meta text-muted-foreground">{result.venue.hours}</p>
+            <p class="whitespace-pre-line text-meta text-muted-foreground">{result.venue.hours}</p>
           )}
         </div>
 
@@ -138,7 +147,7 @@ const formatDate = (iso: string) => {
                       rank={item.placed ? pins.find((p) => p.drink.name === item.placed!.name)?.rank : undefined}
                       title={item.name}
                       figure={item.placed ? formatCoordinate(item.placed.x, item.placed.y) : copy.unplaced}
-                      note={item.description || undefined}
+                      note={[item.description, item.price && showPrice(item.price)].filter(Boolean).join(' · ') || undefined}
                     />
                   ))}
                 </ul>

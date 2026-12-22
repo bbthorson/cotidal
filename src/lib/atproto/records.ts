@@ -509,6 +509,18 @@ export const VenueExternalIdsSchema = z.object({
   fsq: lexString({ maxLength: 64 }).optional(),
 });
 
+const channel = () => lexInteger().min(0).max(255);
+export const VenueColorSchema = z.object({ r: channel(), g: channel(), b: channel() });
+export type VenueColor = z.infer<typeof VenueColorSchema>;
+
+export const VenueLookSchema = z.object({
+  /** A blob, as the repository gives it. */
+  photo: z.unknown().optional(),
+  photoAlt: lexString({ maxLength: 1000, maxGraphemes: 500 }).optional(),
+  color: VenueColorSchema.optional(),
+});
+export type VenueLook = z.infer<typeof VenueLookSchema>;
+
 export const VenueRecordSchema = z.object({
   $type: z.literal(VENUE_COLLECTION),
   name: lexString({ maxLength: 200, maxGraphemes: 100 }),
@@ -517,6 +529,8 @@ export const VenueRecordSchema = z.object({
   website: lexString({ format: 'uri' }).optional(),
   hours: lexString({ maxLength: 500, maxGraphemes: 250 }).optional(),
   reservationsUrl: lexString({ format: 'uri' }).optional(),
+  socialUrl: lexString({ format: 'uri' }).optional(),
+  look: VenueLookSchema.optional(),
   menuStyle: z.enum(['written', 'bespoke']).optional(),
   externalIds: VenueExternalIdsSchema.optional(),
   /** Menus are immutable, so a venue points at the one that is live. */

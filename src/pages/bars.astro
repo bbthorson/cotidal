@@ -2,12 +2,12 @@
 import MapPage from '../layouts/MapPage.astro';
 import { Notice, ScreenHeader } from '../components/app/ui';
 import { DrinkRow } from '../components/app/DrinkRow';
-import { barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, site, venuePage, venuesCopy } from '../lib/copy';
+import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, site, venuePage, venuesCopy } from '../lib/copy';
 import { formatCoordinate } from '../lib/map/coordinates';
 import { exampleVenues } from '../lib/drinks/example-menus';
 import { accountFor } from '../lib/atproto/session';
 import { loadBarsPage } from '../lib/pages/bars.server';
-import { barsHref, sharedPoursHref, signIn } from '../lib/site-nav';
+import { barsHref, sampleBarHref, sharedPoursHref, signIn } from '../lib/site-nav';
 
 /**
  * The supply side, as one page: what a bar can do on the protocol, then
@@ -16,9 +16,13 @@ import { barsHref, sharedPoursHref, signIn } from '../lib/site-nav';
  * come, said as "Later:" (docs/brand.md, Claims). Reasoning in
  * docs/data-model.md (Venues) and docs/routes.md.
  *
- * Claiming verifies that the bar's website URL resolves to the signed-in
- * account's DID before writing `app.cotidal.venue` at `rkey: self`. A plain
- * POST form to this page, so it ships no client JavaScript.
+ * Claiming writes `app.cotidal.venue` at `rkey: self`. A website is optional,
+ * and when given has to resolve to the signed-in account's DID. A plain POST
+ * form to this page, so it ships no client JavaScript; it opens with what the
+ * bar has already saved.
+ *
+ * A claimed bar then has a site (`#site`, `/bars/<handle>`), and gives it a
+ * photo and a colour there (`intent=look`).
  *
  * A claimed bar then opens its `app.cotidal.bar` space (`#space`), a second
  * form on the same page (`intent=space`). Opening it needs `VENUE_BAR_SCOPE`,
@@ -37,7 +41,7 @@ export const prerender = false;
 const account = await accountFor(Astro.request, false);
 const page = await loadBarsPage(Astro.request, Astro.url, account);
 if (page instanceof Response) return page;
-const { error, values, canPublishVenue, spaceNotice, staffInput, spaceState, staffRows, staffLink, photos, photoNotice, photoInput, actorLabel } = page;
+const { error, values, detailsUnavailable, site: barSite, siteNotice, canPublishVenue, spaceNotice, staffInput, spaceState, staffRows, staffLink, photos, photoNotice, photoInput, actorLabel } = page;
 
 Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60, s-maxage=300');
 // Who is reading (the session) and whether they have a taste (the presence cookie) change the page.
@@ -50,7 +54,7 @@ Astro.response.headers.set('Vary', 'Cookie');
 
     <section id="claim" class="scroll-mt-4 space-y-6" data-testid="claim">
       <h2 class="section-title">{venuesCopy.publishCta}</h2>
-      <p class="text-meta text-muted-foreground">{copy.lede}</p>
+      <p class="text-meta text-muted-foreground">{copy.lede} <a class="link-inline" href={sampleBarHref}>{copy.sampleSite}</a></p>
       {
         account.kind === 'member' ? (
           <>
@@ -62,7 +66,9 @@ Astro.response.headers.set('Vary', 'Cookie');
         <Notice tone="alert">{error}</Notice>
       )}
 
-      {!canPublishVenue ? (
+      {detailsUnavailable ? (
+        <Notice tone="alert">{copy.detailsUnavailable}</Notice>
+      ) : !canPublishVenue ? (
         <form method="POST" action={`${Astro.url.pathname}${Astro.url.search}#claim`} class="space-y-3">
           <input type="hidden" name="intent" value="grant-publish" />
           <p class="text-meta text-muted-foreground">{copy.allowPublishingHint}</p>
@@ -70,6 +76,7 @@ Astro.response.headers.set('Vary', 'Cookie');
         </form>
       ) : (
       <form method="POST" action={`${barsHref}#claim`} class="space-y-5">
+        <input type="hidden" name="revision" value={values.revision} />
         <label class="flex flex-col gap-1.5">
           <span class="label-caps">{copy.nameLabel}</span>
           <input
@@ -94,13 +101,35 @@ Astro.response.headers.set('Vary', 'Cookie');
         </label>
 
         <label class="flex flex-col gap-1.5">
+          <span class="label-caps">{copy.socialLabel}</span>
+          <input
+            name="socialUrl"
+            type="url"
+            value={values.socialUrl}
+            placeholder={copy.socialPlaceholder}
+            maxlength={500}
+            class="field min-h-11"
+          />
+        </label>
+
+        <fieldset class="space-y-3">
+          <legend class="label-caps mb-1.5">{copy.addressLabel}</legend>
+          <input name="street" value={values.street} placeholder={copy.streetLabel} aria-label={copy.streetLabel} autocomplete="street-address" maxlength={200} class="field min-h-11" />
+          <div class="grid grid-cols-2 gap-3">
+            <input name="locality" value={values.locality} placeholder={copy.localityLabel} aria-label={copy.localityLabel} autocomplete="address-level2" maxlength={100} class="field min-h-11" />
+            <input name="region" value={values.region} placeholder={copy.regionLabel} aria-label={copy.regionLabel} autocomplete="address-level1" maxlength={100} class="field min-h-11" />
+            <input name="postalCode" value={values.postalCode} placeholder={copy.postalCodeLabel} aria-label={copy.postalCodeLabel} autocomplete="postal-code" maxlength={20} class="field min-h-11" />
+            <input name="country" value={values.country} placeholder={copy.countryLabel} aria-label={copy.countryLabel} autocomplete="country" pattern="[A-Za-z]{2}" title={copy.countryHint} maxlength={2} class="field min-h-11" />
+          </div>
+        </fieldset>
+
+        <label class="flex flex-col gap-1.5">
           <span class="label-caps">{copy.websiteLabel}</span>
           <input
             name="website"
             type="url"
             value={values.website}
             placeholder={copy.websitePlaceholder}
-            required
             maxlength={500}
             class="field min-h-11"
           />
@@ -108,13 +137,7 @@ Astro.response.headers.set('Vary', 'Cookie');
 
         <label class="flex flex-col gap-1.5">
           <span class="label-caps">{copy.hoursLabel}</span>
-          <input
-            name="hours"
-            value={values.hours}
-            placeholder={copy.hoursPlaceholder}
-            maxlength={500}
-            class="field min-h-11"
-          />
+          <textarea name="hours" placeholder={copy.hoursPlaceholder} rows={3} maxlength={500} class="field py-2.5">{values.hours}</textarea>
         </label>
 
         <label class="flex flex-col gap-1.5">
@@ -135,6 +158,29 @@ Astro.response.headers.set('Vary', 'Cookie');
             <option value="written" selected={values.menuStyle === 'written'}>{copy.menuStyleWritten}</option>
             <option value="bespoke" selected={values.menuStyle === 'bespoke'}>{copy.menuStyleBespoke}</option>
           </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="label-caps">{copy.menuTitleLabel}</span>
+          <input
+            name="menuTitle"
+            value={values.menuTitle}
+            placeholder={copy.menuTitlePlaceholder}
+            maxlength={200}
+            class="field min-h-11"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="label-caps">{copy.menuLinesLabel}</span>
+          <textarea
+            name="menuLines"
+            placeholder={copy.menuLinesPlaceholder}
+            rows={10}
+            aria-describedby="menu-hint"
+            class="field py-2.5"
+          >{values.menuLines}</textarea>
+          <span id="menu-hint" class="text-meta text-muted-foreground">{copy.menuLinesHint}</span>
         </label>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -161,27 +207,6 @@ Astro.response.headers.set('Vary', 'Cookie');
           </label>
         </div>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.menuTitleLabel}</span>
-          <input
-            name="menuTitle"
-            value={values.menuTitle}
-            placeholder={copy.menuTitlePlaceholder}
-            maxlength={200}
-            class="field min-h-11"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.menuLinesLabel}</span>
-          <textarea
-            name="menuLines"
-            placeholder={copy.menuLinesPlaceholder}
-            rows={8}
-            class="field py-2.5"
-          >{values.menuLines}</textarea>
-        </label>
-
         <button type="submit" class="btn btn-primary w-full">
           {copy.submit}
         </button>
@@ -195,6 +220,52 @@ Astro.response.headers.set('Vary', 'Cookie');
         )
       }
     </section>
+
+    {barSite && (
+      <section id="site" class="scroll-mt-4 space-y-6" data-testid="bar-site">
+        <h2 class="section-title">{lookCopy.title}</h2>
+        {siteNotice && <Notice tone={siteNotice.tone}>{siteNotice.text}</Notice>}
+        <p class="text-ui text-foreground">
+          {lookCopy.addressLabel} <a class="link-inline break-all" href={barSite.url}>{barSite.url}</a>
+        </p>
+        {canPublishVenue && (
+          <form method="POST" action={`${barsHref}#site`} enctype="multipart/form-data" class="space-y-5">
+            <input type="hidden" name="intent" value="look" />
+            {barSite.photo && (
+              <div class="space-y-2">
+                <img src={barSite.photo.src} alt={barSite.photo.alt} loading="lazy" referrerpolicy="no-referrer" class="w-full border border-border" />
+                <label class="flex min-h-11 items-center gap-2 text-ui">
+                  <input type="checkbox" name="removePhoto" value="yes" class="size-5" /> {lookCopy.removePhoto}
+                </label>
+              </div>
+            )}
+            <label class="flex flex-col gap-1.5">
+              <span class="label-caps">{barSite.photo ? lookCopy.newPhotoLabel : lookCopy.photoLabel}</span>
+              <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint" class="field min-h-11 py-2.5" />
+              <span id="photo-hint" class="text-meta text-muted-foreground">{lookCopy.photoHint}</span>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="label-caps">{lookCopy.altLabel}</span>
+              <input name="photoAlt" value={barSite.photo?.alt ?? ''} placeholder={lookCopy.altPlaceholder} maxlength={500} class="field min-h-11" />
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="label-caps">{lookCopy.colorLabel}</span>
+              <input type="color" name="color" value={barSite.color} aria-describedby="color-hint" class="field min-h-11 p-1" />
+              <span id="color-hint" class="text-meta text-muted-foreground">{lookCopy.colorHint}</span>
+            </label>
+            <button type="submit" class="btn btn-primary w-full">{lookCopy.save}</button>
+          </form>
+        )}
+        <div class="space-y-2 text-meta text-muted-foreground">
+          <h3 class="label-caps">{lookCopy.elsewhereTitle}</h3>
+          <p>{lookCopy.google}</p>
+          <p>
+            {lookCopy.osm}
+            {barSite.osmEdit && <> <a class="link-inline" rel="noopener noreferrer" href={barSite.osmEdit}>{lookCopy.osmEdit}</a></>}
+          </p>
+        </div>
+      </section>
+    )}
 
     {photos && canPublishVenue && (
       <section id="photos" class="scroll-mt-4 space-y-6" data-testid="bar-photos">
@@ -252,15 +323,6 @@ Astro.response.headers.set('Vary', 'Cookie');
           </label>
           <button type="submit" class="btn btn-outline w-full">{photosCopy.add}</button>
         </form>
-        <div class="space-y-2 text-meta text-muted-foreground">
-          <h3 class="label-caps">{photosCopy.elsewhereTitle}</h3>
-          <p>{photosCopy.elsewhereLede} <a class="link-inline break-all" href={photos.pageUrl}>{photos.pageUrl}</a></p>
-          <p>{photosCopy.google}</p>
-          <p>
-            {photosCopy.osm}
-            {photos.osmEdit && <> <a class="link-inline" rel="noopener noreferrer" href={photos.osmEdit}>{photosCopy.osmEdit}</a></>}
-          </p>
-        </div>
       </section>
     )}
 

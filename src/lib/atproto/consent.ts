@@ -9,9 +9,11 @@ export const POST_SCOPE = 'repo:app.bsky.feed.post?action=create';
 export const PHOTO_SCOPE = 'blob:image/*';
 /** Asked for together, so whoever may post may post a photo. */
 export const FEED_SCOPES = [POST_SCOPE, PHOTO_SCOPE];
+/** A bar's venue, its menus, and the photo on its site. */
 export const VENUE_PUBLISH_SCOPES = [
   'repo:app.cotidal.venue?action=create&action=update',
   'repo:app.cotidal.menu?action=create',
+  PHOTO_SCOPE,
 ];
 
 /** Leave off until the permission set resolves from multiple authorization servers. */
@@ -22,6 +24,20 @@ export async function scopedConsentEnabled(): Promise<boolean> {
 
 export function canWriteRepo(granted: string, collection: string, action: 'create' | 'update'): boolean {
   return granted.split(/\s+/).includes('transition:generic') || new ScopePermissions(granted).allowsRepo({ collection, action });
+}
+
+export function canUploadPhoto(granted: string): boolean {
+  return granted.split(/\s+/).includes('transition:generic') || new ScopePermissions(granted).allowsBlob({ mime: 'image/jpeg' });
+}
+
+/** Whether a session holding `granted` may write everything `/bars` writes in public: `VENUE_PUBLISH_SCOPES`. */
+export function grantsVenuePublishing(granted: string): boolean {
+  return (
+    canWriteRepo(granted, 'app.cotidal.venue', 'create') &&
+    canWriteRepo(granted, 'app.cotidal.venue', 'update') &&
+    canWriteRepo(granted, 'app.cotidal.menu', 'create') &&
+    canUploadPhoto(granted)
+  );
 }
 
 export async function readGrantedScope(session: Pick<OAuthSession, 'getTokenInfo'>): Promise<string> {
@@ -37,7 +53,7 @@ export async function canPostToFeed(session: Pick<OAuthSession, 'getTokenInfo'>,
   if (!(await scopedConsentEnabled())) return true;
   const granted = await readGrantedScope(session);
   if (!canWriteRepo(granted, 'app.bsky.feed.post', 'create')) return false;
-  return !photo || granted.split(/\s+/).includes('transition:generic') || new ScopePermissions(granted).allowsBlob({ mime: 'image/jpeg' });
+  return !photo || canUploadPhoto(granted);
 }
 
 /** Carry only previously granted, app-declared extras into this authorization request. */

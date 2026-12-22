@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import MapPage from '../../layouts/MapPage.astro';
+import BarSite from '../../components/site/BarSite.astro';
+import { ScreenHeader } from '../../components/app/ui';
+import { accountFor } from '../../lib/atproto/session';
+import { readPublicVenue } from '../../lib/atproto/venue-read';
+import { publicSafety, site, venuePage as copy } from '../../lib/copy';
+import { publicReportLink } from '../../lib/pages/public-report.server';
+import { readerHasTaste } from '../../lib/device-presence';
+import { barSiteHref, questionsForVenue, venueHref, venueMapHref } from '../../lib/site-nav';
+
+/**
+ * `/bars/<handle>` — a bar's own site, for its guests: the same records as
+ * `/v/<handle>`, which is Cotidal's page about the bar, drawn as the bar's
+ * own page instead. It is the one page that is not the map and its card
+ * (docs/design-system.md, The bar's site), and ships no script.
+ *
+ * Find my drink opens the menu ranked, or, for a guest with no taste yet, the
+ * questions that finish on it.
+ *
+ * Anyone can claim a bar without a website, so until its domain is matched
+ * the site names the account behind it and is kept out of search.
+ */
+export const prerender = false;
+
+const handle = Astro.params.handle ?? '';
+const result = await readPublicVenue(handle);
+const bar = result.status === 'ok' ? result : null;
+if (!bar) Astro.response.status = result.status === 'unavailable' ? 502 : 404;
+// `no-venue` answers on `/v/` too; here there is no site to show.
+const missing =
+  result.status === 'unavailable'
+    ? { title: copy.unavailableTitle, gloss: copy.unavailableBody }
+    : result.status === 'no-venue'
+      ? { title: copy.noVenueTitle, gloss: copy.noVenueBody }
+      : { title: copy.notFoundTitle, gloss: copy.notFoundBody };
+const account = await accountFor(Astro.request, false);
+const needsTaste = readerHasTaste(account, Astro.request.headers.get('cookie')) === false;
+const sample = bar?.actor.sample === true;
+const reportHref = bar && !sample ? await publicReportLink(Astro.url.origin, venueHref({ handle: null, did: bar.actor.did })) : null;
+if (bar) Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60');
+// Whether the reader has a taste changes where the button goes.
+Astro.response.headers.set('Vary', 'Cookie');
+---
+
+{bar ? (
+  <Base
+    title={bar.venue.name}
+    description={bar.venue.description ?? publicSafety.venuePreview(bar.venue.name)}
+    canonical={barSiteHref(bar.actor)}
+    noindex={sample || !bar.venue.domainVerified}
+  >
+    <BarSite
+      venue={bar.venue}
+      matchHref={needsTaste ? questionsForVenue(bar.actor.handle ?? bar.actor.did) : venueMapHref(bar.actor)}
+      publishedBy={bar.actor.handle ? `@${bar.actor.handle}` : bar.actor.did}
+      sample={sample}
+      reportHref={reportHref}
+    />
+  </Base>
+) : (
+  <MapPage title={`${site.name} — ${copy.eyebrow}`} currentPath={Astro.url.pathname} label={copy.eyebrow} eyebrow={copy.eyebrow} account={account}>
+    <ScreenHeader title={missing.title} gloss={missing.gloss} />
+  </MapPage>
+)}

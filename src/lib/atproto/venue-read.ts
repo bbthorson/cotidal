@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { MENU_COLLECTION, StrongRefSchema, VENUE_COLLECTION } from './records';
-import type { ShownMenuPhoto } from './menu-photo.server';
+import { MENU_COLLECTION, StrongRefSchema, VENUE_COLLECTION, VenueColorSchema, type VenueColor } from './records';
+import { addressLines, readAddress } from './location';
+import { photoSrc, type ShownMenuPhoto } from './menu-photo.server';
 import { readVenuePhotos } from './venue-photos.server';
 import { resolvePublicRepo, type PublicActor, type ReadOptions } from './public-read';
 import { domainMatchesHandle } from './venue-verify';
@@ -23,6 +24,16 @@ const PublicVenueSchema = z.object({
   website: z.string().max(500).optional(),
   hours: z.string().max(500).optional(),
   reservationsUrl: z.string().max(500).optional(),
+  socialUrl: z.string().max(500).optional(),
+  location: z.unknown().optional(),
+  look: z
+    .object({
+      photo: z.unknown().optional(),
+      photoAlt: z.string().max(1000).optional(),
+      color: VenueColorSchema.optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
   menuStyle: z.enum(['written', 'bespoke']).optional(),
   externalIds: z
     .object({
@@ -79,12 +90,31 @@ export interface PublicMenu {
   sections: PublicMenuSection[];
 }
 
+/** The id of a photo's blob, whether as a record's JSON holds it or as `@atproto/api` hands it over. */
+export function photoCid(photo: unknown): string | null {
+  const ref = (photo as { ref?: { $link?: unknown; toString(): string } } | null | undefined)?.ref;
+  if (!ref) return null;
+  const cid = typeof ref.$link === 'string' ? ref.$link : String(ref);
+  return /^[a-z0-9]{20,100}$/i.test(cid) ? cid : null;
+}
+
+/** How a bar's own site looks. */
+export interface PublicLook {
+  photo: { src: string; alt: string | null } | null;
+  color: VenueColor | null;
+}
+
 export interface PublicVenue {
   name: string;
   description: string | null;
   website: string | null;
   hours?: string | null;
   reservationsUrl?: string | null;
+  /** Where it is, a line at a time; empty when it hasn't said. */
+  address: string[];
+  /** Its page elsewhere, such as Instagram. */
+  socialUrl: string | null;
+  look: PublicLook;
   menuStyle?: 'written' | 'bespoke' | null;
   externalIds?: { osm?: string; fsq?: string } | null;
   /** True when the venue's website domain matches its bidirectionally verified AT Protocol handle. */
@@ -167,6 +197,9 @@ export async function readPublicVenue(
       : [];
     const website = safeWebsite(parsedVenue.data.website);
     const reservationsUrl = safeWebsite(parsedVenue.data.reservationsUrl);
+    const address = readAddress(parsedVenue.data.location);
+    const look = parsedVenue.data.look;
+    const cid = photoCid(look?.photo);
     return {
       status: 'ok',
       actor: repo.actor,
@@ -176,6 +209,9 @@ export async function readPublicVenue(
         website,
         ...(parsedVenue.data.hours ? { hours: parsedVenue.data.hours } : {}),
         ...(reservationsUrl ? { reservationsUrl } : {}),
+        address: address ? addressLines(address) : [],
+        socialUrl: safeWebsite(parsedVenue.data.socialUrl),
+        look: { photo: cid ? { src: photoSrc(repo.actor.did, cid), alt: look?.photoAlt ?? null } : null, color: look?.color ?? null },
         ...(parsedVenue.data.menuStyle ? { menuStyle: parsedVenue.data.menuStyle } : {}),
         ...(parsedVenue.data.externalIds ? { externalIds: parsedVenue.data.externalIds } : {}),
         domainVerified: domainMatchesHandle(website, repo.actor.handle),

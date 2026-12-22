@@ -242,18 +242,26 @@ function longestNamed(text: string, drinks: readonly Drink[], namesOf: (d: Drink
 /** A section that lists bottles and taps rather than cocktails. */
 const POURED_SECTION_RE = /\b(wines?|beers?|ciders?|draughts?|drafts?|on tap|cans?|bottles?|bubbles|sparkling|reds?|whites?|ros[eé]s?|oranges?|sherry|port)\b/i;
 
+/** What a drink is, when its description says only that: "Pale ale, 4.8%", not a list of ingredients. */
+function solePhrase(description = ''): string | null {
+  const phrases = description.split(/[,;·|(]/).map((part) => part.trim()).filter((part) => /\p{L}/u.test(part) && !/\d/.test(part));
+  return phrases.length === 1 && !/[+&/]|\b(and|with|over)\b/i.test(phrases[0]) ? phrases[0] : null;
+}
+
 /**
  * The wine, beer, cider or spirit style a line names: "Domaine Vacheron,
  * Sauvignon Blanc 2022", "Threes Brewing, IPA". Only where the line reads as
- * a bottle or a tap, by its section, a comma, a year or the style coming
- * last: "Champagne Supernova" is somebody's cocktail.
+ * a bottle or a tap, by its section, a comma, a year, the style coming last
+ * or a description that is nothing but the style ("Ghost Beer — pale ale"):
+ * "Champagne Supernova" is somebody's cocktail.
  */
 export function styleInName(item: { label: string; description?: string; section?: string }, drinks: readonly Drink[] = drinkDatabase): Drink | null {
   if (item.section && isNonAlcoholic('', item.section)) return null;
   const text = [item.label, item.description].filter(Boolean).join(', ');
   const style = longestNamed(text, drinks.filter((d) => d.type !== 'Cocktail'), (d) => [baseName(d.name), ...(d.aliases ?? []).map(normalizeName)]);
   if (!style) return null;
-  const last = [baseName(style.name), ...(style.aliases ?? []).map(normalizeName)].some((called) => normalizeName(item.label).endsWith(called));
+  const called = [baseName(style.name), ...(style.aliases ?? []).map(normalizeName)];
+  const last = [item.label, solePhrase(item.description) ?? ''].some((phrase) => called.some((name) => normalizeName(phrase).endsWith(name)));
   return last || /,|\b(19|20)\d\d\b/.test(item.label) || POURED_SECTION_RE.test(item.section ?? '') ? style : null;
 }
 

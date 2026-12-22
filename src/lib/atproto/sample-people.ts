@@ -1,4 +1,5 @@
-import { PALATE_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION } from './vocab';
+import { SAMPLE_BAR_DID, SAMPLE_BAR_RECORDS } from './sample-bar';
+import { PALATE_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION, SELF_RKEY } from './vocab';
 
 /**
  * Made-up people, so someone's map can be seen and tested with no network:
@@ -15,6 +16,7 @@ import { PALATE_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION } from './v
  *   /?palate=deep.test&with=surf.test     two who part ways
  *   /?palate=surf.test&drink=negroni      a drink they avoid
  *   /p/quiet.test                            someone with no palate
+ *   /bars/174rich.test                       a bar, and its site
  */
 
 interface SampleRating {
@@ -35,7 +37,7 @@ interface SamplePerson {
 
 const none = { smoke: false, bitter: false, anise: false };
 
-export const SAMPLE_PEOPLE: Record<string, SamplePerson | { did: string; point: null }> = {
+export const SAMPLE_PEOPLE: Record<string, SamplePerson | { did: string; point: null; records?: Record<string, unknown> }> = {
   'deep.test': {
     did: 'did:plc:sampledeepaaaaaaaaaaaaaa',
     point: { x: -5, y: -5 },
@@ -72,6 +74,7 @@ export const SAMPLE_PEOPLE: Record<string, SamplePerson | { did: string; point: 
     remembered: [{ drink: 'Negroni', slug: 'negroni', rating: 9 }],
   },
   'quiet.test': { did: 'did:plc:samplequietaaaaaaaaaaaaa', point: null },
+  '174rich.test': { did: SAMPLE_BAR_DID, point: null, records: SAMPLE_BAR_RECORDS },
 };
 
 /** Every sample person's revision: their records never change. */
@@ -115,7 +118,9 @@ export function sampleRepository(person: (typeof SAMPLE_PEOPLE)[string]) {
           [RECOLLECTION_COLLECTION]: rated(RECOLLECTION_COLLECTION, (person as SamplePerson).remembered),
         };
   return {
-    async getRecord(collection: string): Promise<{ status: number; value: unknown | null }> {
+    async getRecord(collection: string, rkey = SELF_RKEY): Promise<{ status: number; value: unknown | null }> {
+      const own = 'records' in person ? person.records?.[`${collection}/${rkey}`] : undefined;
+      if (own) return { status: 200, value: own };
       return collection === PALATE_COLLECTION && palate ? { status: 200, value: palate } : { status: 404, value: null };
     },
     async listRecords(collection: string, page: { limit?: number; cursor?: string } = {}): Promise<{ values: unknown[]; cursor: string | null }> {

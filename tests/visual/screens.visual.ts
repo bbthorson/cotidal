@@ -36,6 +36,7 @@ const shots: Shot[] = [
   { name: 'public-map', path: '/?palate=deep.test' },
   { name: 'compare', path: '/?palate=deep.test&with=surf.test' },
   { name: 'sign-in', path: '/sign-in', fullPage: true },
+  { name: 'bar-site', path: '/bars/174rich.test', fullPage: true },
   // The app, as a stranger and with a coordinate on the device
   { name: 'quiz', path: '/?quiz=1' },
   { name: 'app-home', path: '/?q=', seeded: true },

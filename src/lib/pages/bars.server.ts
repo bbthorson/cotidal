@@ -1,7 +1,7 @@
-import { barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '../copy';
+import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '../copy';
 import type { Account } from '../atproto/session';
 import { oauthSession } from '../atproto/session';
-import { beginConsent, canWriteRepo, readGrantedScope, scopedConsentEnabled, VENUE_PUBLISH_SCOPES } from '../atproto/consent';
+import { beginConsent, grantsVenuePublishing, readGrantedScope, scopedConsentEnabled, VENUE_PUBLISH_SCOPES } from '../atproto/consent';
 import { getAuth } from '../atproto/auth';
 import {
   addStaff,
@@ -16,22 +16,29 @@ import {
 } from '../atproto/bar-space.server';
 import { parseActor, resolvePublicRepo } from '../atproto/public-read';
 import { VENUE_BAR_SCOPE } from '../atproto/spaces';
-import type { ShownMenuPhoto } from '../atproto/menu-photo.server';
+import { photoSrc, type ShownMenuPhoto } from '../atproto/menu-photo.server';
+import { ADDRESS_FIELDS, readAddress, type PostalAddress } from '../atproto/location';
+import { lookStore, saveLook, type LookResult } from '../atproto/venue-look.server';
+import { photoCid } from '../atproto/venue-read';
+import { colorFromHex, DEFAULT_SITE_COLOR, hexFromColor } from '../venue-look';
 import { addVenuePhoto, readVenuePhotos, removeVenuePhoto, venuePhotoStore, type AddPhotoResult, type VenuePhotoStore } from '../atproto/venue-photos.server';
-import { publishVenueAndMenu } from '../atproto/venue-publish';
+import { publishVenueAndMenu, readOwnBar, type OwnBar } from '../atproto/venue-publish';
 import { verifyVenueDomain } from '../atproto/venue-verify';
-import { barsHref, osmEditHref, sharedPoursHref, signIn } from '../site-nav';
+import { barSiteHref, barsHref, osmEditHref, sharedPoursHref, signIn } from '../site-nav';
 import { logError } from '../log';
 
 /**
  * `/bars` on the server (src/pages/bars.astro draws what this returns).
  *
  * The page is one plain POST form per action, told apart by `intent`:
- * - none: claim a bar (verify the website names this account, then write
- *   `app.cotidal.venue` and its menu) and go to the bar's page;
+ * - none: claim a bar, or change its details: write `app.cotidal.venue` and
+ *   its menu. The form opens with what the bar has saved, so saving it changes
+ *   only what was changed. A website is optional, and checked to name this
+ *   account when given; a bar without one is claimed but not verified;
+ * - `look`: the bar's own photo and colour (`venue-look.server.ts`);
  * - `grant-publish`: sign in again asking for the scopes a claim writes with;
  * - `space`: open the bar's `app.cotidal.bar` space;
- * - `staff-add`, `staff-remove`: change who may read what patrons share.
+ * - `staff-add`, `staff-remove`: change who may read what patrons share;
  * - `photo-add`, `photo-remove`: choose which patrons' menu photos the bar's
  *   page shows (`venue-photos.server.ts`).
  * The space and staff need `VENUE_BAR_SCOPE`, which no sign-in asks for: the
@@ -47,17 +54,20 @@ export interface Notice {
 }
 
 /** The claim form's fields, as typed (or prefilled from the address). */
-export interface VenueValues {
+export interface VenueValues extends PostalAddress {
   name: string;
   description: string;
   website: string;
   hours: string;
   reservationsUrl: string;
+  socialUrl: string;
   menuStyle: 'written' | 'bespoke';
   osmId: string;
   fsqId: string;
   menuTitle: string;
   menuLines: string;
+  /** The version of the bar's record the form was opened on; empty when there was none. */
+  revision: string;
 }
 
 /** What `bars.astro` draws. */
@@ -65,6 +75,11 @@ export interface BarsView {
   /** The claim form's error, if it has one. */
   error: string | null;
   values: VenueValues;
+  /** The bar's saved details couldn't be read, so the form isn't offered: it would open blank and save over them. */
+  detailsUnavailable: boolean;
+  /** A claimed bar's site and how it looks; null when this isn't a claimed bar. */
+  site: BarSiteView | null;
+  siteNotice: Notice | null;
   /** Whether this session may write a venue and its menu (always, without scoped consent). */
   canPublishVenue: boolean;
   /** The outcome of a space or staff change, said above the space section. */
@@ -85,15 +100,22 @@ export interface BarsView {
   actorLabel: string;
 }
 
+/** What `/bars#site` draws. */
+export interface BarSiteView {
+  /** The address the bar gives out. */
+  url: string;
+  photo: { src: string; alt: string } | null;
+  /** As a colour field takes it. */
+  color: string;
+  /** Its place in OpenStreetMap's editor, when the claim named it. */
+  osmEdit: string | null;
+}
+
 /** What `/bars#photos` draws. */
 export interface BarPhotosView {
   shown: ShownMenuPhoto[];
   /** Approved, but gone or not answering: listed by address, so they can still be removed. */
   unreadable: string[];
-  /** The bar's own page, to link to from elsewhere. */
-  pageUrl: string;
-  /** Its place in OpenStreetMap's editor, when the claim named it. */
-  osmEdit: string | null;
 }
 
 const PHOTO_INTENTS = ['photo-add', 'photo-remove'];
@@ -107,11 +129,43 @@ export function prefilledValues(params: URLSearchParams): VenueValues {
     website: (params.get('website') ?? '').trim().slice(0, 500),
     hours: (params.get('hours') ?? '').trim().slice(0, 500),
     reservationsUrl: '',
+    socialUrl: '',
+    street: '',
+    locality: '',
+    region: '',
+    postalCode: '',
+    country: '',
     menuStyle: 'written',
     osmId: (params.get('osm') ?? '').trim().slice(0, 64),
     fsqId: (params.get('fsq') ?? '').trim().slice(0, 64),
     menuTitle: '',
     menuLines: '',
+    revision: '',
+  };
+}
+
+/** The claim form as a claimed bar's records fill it. */
+export function savedValues({ venue, menu, revision }: OwnBar): VenueValues | null {
+  if (!venue) return null;
+  const address = readAddress(venue.location);
+  return {
+    name: venue.name,
+    description: venue.description ?? '',
+    website: venue.website ?? '',
+    hours: venue.hours ?? '',
+    reservationsUrl: venue.reservationsUrl ?? '',
+    socialUrl: venue.socialUrl ?? '',
+    street: address?.street ?? '',
+    locality: address?.locality ?? '',
+    region: address?.region ?? '',
+    postalCode: address?.postalCode ?? '',
+    country: address?.country ?? '',
+    menuStyle: venue.menuStyle === 'bespoke' ? 'bespoke' : 'written',
+    osmId: venue.externalIds?.osm ?? '',
+    fsqId: venue.externalIds?.fsq ?? '',
+    menuTitle: menu?.title ?? '',
+    menuLines: menu?.lines ?? '',
+    revision: revision ?? '',
   };
 }
 
@@ -124,11 +178,18 @@ export function postedValues(form: FormData): VenueValues {
     website: field('website'),
     hours: field('hours'),
     reservationsUrl: field('reservationsUrl'),
+    socialUrl: field('socialUrl'),
+    street: field('street'),
+    locality: field('locality'),
+    region: field('region'),
+    postalCode: field('postalCode'),
+    country: field('country').toUpperCase(),
     menuStyle: field('menuStyle') === 'bespoke' ? 'bespoke' : 'written',
     osmId: field('osmId'),
     fsqId: field('fsqId'),
     menuTitle: field('menuTitle'),
     menuLines: field('menuLines'),
+    revision: field('revision'),
   };
 }
 
@@ -137,9 +198,10 @@ const isHttp = (url: string) => /^https?:\/\//i.test(url);
 /** What is wrong with a claim before anything is checked on the network; `null` if nothing. */
 export function claimError(values: VenueValues): string | null {
   if (!values.name) return copy.needName;
-  if (!values.website) return copy.needWebsite;
-  if (!isHttp(values.website)) return copy.invalidWebsite;
+  if (values.website && !isHttp(values.website)) return copy.invalidWebsite;
   if (values.reservationsUrl && !isHttp(values.reservationsUrl)) return copy.invalidReservations;
+  if (values.socialUrl && !isHttp(values.socialUrl)) return copy.invalidSocial;
+  if (values.country ? !/^[A-Z]{2}$/.test(values.country) : ADDRESS_FIELDS.some((key) => values[key])) return copy.needCountry;
   return null;
 }
 
@@ -179,6 +241,45 @@ export function photoNotice(result: AddPhotoResult): Notice {
   return { tone: 'alert', text: why[result] };
 }
 
+/** Saving the look, said. */
+export function lookNotice(result: LookResult): Notice {
+  if (result === 'saved') return { tone: 'status', text: lookCopy.saved };
+  const why = { 'too-big': lookCopy.tooBig, 'not-a-photo': lookCopy.notAPhoto, unavailable: lookCopy.photosOff } as const;
+  return { tone: 'alert', text: why[result] };
+}
+
+/** `intent=look`. */
+async function handleLook(session: Session, form: FormData): Promise<Notice> {
+  const file = form.get('photo');
+  const hex = String(form.get('color') ?? '').toLowerCase();
+  try {
+    return lookNotice(
+      await saveLook(lookStore(session), {
+        photo: file instanceof File && file.size > 0 ? file : null,
+        removePhoto: form.get('removePhoto') === 'yes',
+        photoAlt: String(form.get('photoAlt') ?? ''),
+        // A colour field always sends a colour: the one it starts on means none was chosen.
+        color: hex === DEFAULT_SITE_COLOR ? null : colorFromHex(hex),
+      })
+    );
+  } catch (e) {
+    logError('Could not change the bar’s look', e);
+    return { tone: 'alert', text: lookCopy.failed };
+  }
+}
+
+/** A claimed bar's site, for the section that links to it and changes how it looks. */
+function readSiteSection(member: Member | null, venue: OwnBar['venue'], url: URL): BarSiteView | null {
+  if (!member || !venue) return null;
+  const cid = photoCid(venue.look?.photo);
+  return {
+    url: new URL(barSiteHref(member), url).toString(),
+    photo: cid ? { src: photoSrc(member.did, cid), alt: venue.look?.photoAlt ?? '' } : null,
+    color: venue.look?.color ? hexFromColor(venue.look.color) : DEFAULT_SITE_COLOR,
+    osmEdit: osmEditHref(venue.externalIds?.osm),
+  };
+}
+
 /** `intent=photo-add` or `photo-remove`. */
 async function handlePhotoIntent(store: VenuePhotoStore, intent: string, form: FormData): Promise<{ notice: Notice; photoInput: string }> {
   const link = String(form.get('post') ?? '').trim().slice(0, 1000);
@@ -196,16 +297,13 @@ async function handlePhotoIntent(store: VenuePhotoStore, intent: string, form: F
 }
 
 /** The photos section as it stands, after any change. */
-async function readPhotoSection(member: Member | null, store: VenuePhotoStore | null, url: URL): Promise<BarPhotosView | null> {
-  const venue = await store?.readVenue();
-  if (!member || !store || !venue) return null;
+async function readPhotoSection(member: Member | null, venue: OwnBar['venue']): Promise<BarPhotosView | null> {
+  if (!member || !venue) return null;
   const refs = venue.menuPhotos ?? [];
-  const shown = await readVenuePhotos(refs, { did: store.did, name: venue.name });
+  const shown = await readVenuePhotos(refs, { did: member.did, name: venue.name });
   return {
     shown,
     unreadable: refs.map((ref) => ref.uri).filter((uri) => !shown.some((photo) => photo.ref.uri === uri)),
-    pageUrl: new URL(`/v/${encodeURIComponent(member.handle ?? member.did)}`, url).toString(),
-    osmEdit: osmEditHref(venue.externalIds?.osm),
   };
 }
 
@@ -273,39 +371,35 @@ export async function handleSpaceIntent(
   }
 }
 
-/** A claim: check it, verify the website names this account, then write it and go to the bar's page. */
+/** `?published=1`: just saved, and told so beside the bar's site. */
+const PUBLISHED_PARAM = 'published';
+
+/** A claim: check it, verify a website names this account, then write it and show the bar its site. */
 export async function handleClaim(
   member: Member,
   session: Session | null,
   values: VenueValues,
   canPublishVenue: boolean
-): Promise<{ response: Response } | { error: string }> {
+): Promise<{ response: Response } | { error: string; changed?: boolean }> {
   if (!canPublishVenue) return { error: copy.allowPublishingHint };
   const invalid = claimError(values);
   if (invalid) return { error: invalid };
-  const check = await verifyVenueDomain(values.website, member.did, member.handle);
-  if (!check.ok) {
+  const check = values.website ? await verifyVenueDomain(values.website, member.did, member.handle) : null;
+  if (check && !check.ok) {
     if (check.reason === 'invalid-url') return { error: copy.invalidWebsite };
     if (check.reason === 'unavailable') return { error: copy.domainCheckFailed };
     return { error: copy.domainMismatch(check.domain ?? values.website, member.did) };
   }
   if (!session) return { response: seeOther(signIn.href) };
   try {
-    await publishVenueAndMenu(session, {
-      name: values.name,
-      description: values.description || undefined,
-      website: values.website,
-      hours: values.hours || undefined,
-      reservationsUrl: values.reservationsUrl || undefined,
-      menuStyle: values.menuStyle,
-      externalIds:
-        values.osmId || values.fsqId
-          ? { ...(values.osmId ? { osm: values.osmId } : {}), ...(values.fsqId ? { fsq: values.fsqId } : {}) }
-          : undefined,
-      menuTitle: values.menuTitle || undefined,
-      menuLines: values.menuStyle === 'bespoke' ? undefined : values.menuLines || undefined,
-    });
-    return { response: seeOther(`/v/${encodeURIComponent(member.handle ?? member.did)}`) };
+    const { osmId, fsqId, revision, street, locality, region, postalCode, country, ...details } = values;
+    const result = await publishVenueAndMenu(
+      session,
+      { ...details, externalIds: { osm: osmId, fsq: fsqId }, address: { street, locality, region, postalCode, country } },
+      revision || null
+    );
+    if (result === 'changed') return { error: copy.changedElsewhere, changed: true };
+    return { response: seeOther(`${barsHref}?${PUBLISHED_PARAM}=1#site`) };
   } catch (e) {
     logError('Could not publish venue', e);
     return { error: copy.publishFailed };
@@ -345,7 +439,9 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
   const intent = String(form?.get('intent') ?? '');
 
   let error: string | null = null;
-  let values = prefilledValues(url.searchParams);
+  let posted: VenueValues | null = null;
+  let changed = false;
+  let siteNotice: Notice | null = null;
   let spaceNotice: Notice | null = null;
   let staffInput = '';
 
@@ -353,10 +449,7 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
   const scoped = await scopedConsentEnabled();
   const granted = scoped && session ? await readGrantedScope(session) : '';
   const canPublishVenue =
-    !scoped ||
-    (canWriteRepo(granted, 'app.cotidal.venue', 'create') &&
-      canWriteRepo(granted, 'app.cotidal.venue', 'update') &&
-      canWriteRepo(granted, 'app.cotidal.menu', 'create'));
+    !scoped || grantsVenuePublishing(granted);
 
   if (intent === 'grant-publish' && scoped && session) {
     const auth = await getAuth();
@@ -382,6 +475,9 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
     if (outcome.response) return outcome.response;
     spaceNotice = outcome.notice ?? null;
     staffInput = outcome.staffInput;
+  } else if (form && member && intent === 'look') {
+    if (!session) return seeOther(signIn.href);
+    siteNotice = canPublishVenue ? await handleLook(session, form) : { tone: 'alert', text: copy.allowPublishingHint };
   } else if (form && member && PHOTO_INTENTS.includes(intent)) {
     if (!photoStore) return seeOther(signIn.href);
     const outcome = canPublishVenue
@@ -390,16 +486,32 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
     changedPhotos = outcome.notice;
     photoInput = outcome.photoInput;
   } else if (form && member && intent !== 'grant-publish') {
-    values = postedValues(form);
-    const outcome = await handleClaim(member, session, values, canPublishVenue);
+    posted = postedValues(form);
+    const outcome = await handleClaim(member, session, posted, canPublishVenue);
     if ('response' in outcome) return outcome.response;
     error = outcome.error;
+    changed = outcome.changed ?? false;
   }
 
-  const [space, photos] = await Promise.all([readSpaceSection(member, store), readPhotoSection(member, photoStore, url)]);
+  const ownBar = session
+    ? await readOwnBar(session).catch((e) => {
+        logError('Could not read the bar’s own records', e);
+        return null;
+      })
+    : null;
+  const venue = ownBar?.venue ?? null;
+  if (venue && !form && url.searchParams.has(PUBLISHED_PARAM)) siteNotice = { tone: 'status', text: copy.published };
+  let values = posted ?? (ownBar && savedValues(ownBar)) ?? prefilledValues(url.searchParams);
+  // Told that it changed elsewhere, publishing again is the bar's own choice to replace it.
+  if (changed) values = { ...values, revision: ownBar?.revision ?? '' };
+
+  const [space, photos] = await Promise.all([readSpaceSection(member, store), readPhotoSection(member, venue)]);
   return {
     error,
     values,
+    detailsUnavailable: session !== null && ownBar === null,
+    site: readSiteSection(member, venue, url),
+    siteNotice,
     canPublishVenue,
     spaceNotice,
     staffInput,

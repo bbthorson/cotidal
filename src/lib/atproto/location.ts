@@ -44,3 +44,42 @@ export function readGeo(location: unknown): { lat: number; lon: number } | null 
   const lon = Number(loc.longitude);
   return inRange(lat, 90) && inRange(lon, 180) ? { lat, lon } : null;
 }
+
+/**
+ * A street address as `community.lexicon.location.address`, which asks only
+ * for the country (ISO 3166, two letters by preference).
+ */
+export const ADDRESS_TYPE = 'community.lexicon.location.address';
+
+/** An address as a form holds it: every line a string, empty when not given. */
+export interface PostalAddress {
+  street: string;
+  locality: string;
+  region: string;
+  postalCode: string;
+  country: string;
+}
+
+export const ADDRESS_FIELDS = ['street', 'locality', 'region', 'postalCode', 'country'] as const;
+
+/** The address in a record's location; null when it is another kind of location. */
+export function readAddress(location: unknown): PostalAddress | null {
+  const loc = location as Record<string, unknown> | null | undefined;
+  if (loc?.$type !== ADDRESS_TYPE) return null;
+  const line = (value: unknown) => (typeof value === 'string' ? value.trim().slice(0, 300) : '');
+  return { street: line(loc.street), locality: line(loc.locality), region: line(loc.region), postalCode: line(loc.postalCode), country: line(loc.country) };
+}
+
+/** A record's location for an address; null without a country, which the lexicon requires. */
+export function addressLocation(address: PostalAddress) {
+  const country = address.country.trim().toUpperCase();
+  if (!country) return null;
+  const given = ADDRESS_FIELDS.filter((key) => key !== 'country' && address[key].trim()).map((key) => [key, address[key].trim()]);
+  return { $type: ADDRESS_TYPE, country, ...Object.fromEntries(given) };
+}
+
+/** An address as it is written on an envelope, without the country: "8 Lantern Lane", "Portland, ME 04101". */
+export function addressLines({ street, locality, region, postalCode }: PostalAddress): string[] {
+  const place = [region, postalCode].filter(Boolean).join(' ');
+  return [street, [locality, place].filter(Boolean).join(', ')].filter(Boolean);
+}

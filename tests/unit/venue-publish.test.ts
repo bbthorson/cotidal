@@ -18,7 +18,7 @@ describe('venue-publish', () => {
     expect(menu?.$type).toBe('app.cotidal.menu');
     expect(menu?.venue.entity).toEqual({ name: 'Attaboy', did: DID });
     expect(menu?.sections?.[0].items).toEqual([
-      { drink: { name: 'Paper Plane' }, description: 'bourbon, Aperol, Amaro Nonino, lemon' },
+      { drink: { name: 'Paper Plane' }, description: 'bourbon, Aperol, Amaro Nonino, lemon', price: { amount: 1800, currency: 'USD' } },
       { drink: { name: 'Negroni' } },
     ]);
   });
@@ -57,7 +57,11 @@ describe('venue-publish', () => {
         osm: 'node/4123456789',
         fsq: '54321abcdef0987654321abc',
       },
-    });
+      socialUrl: 'https://www.instagram.com/freshkillsbar',
+      address: { street: '161 Grand St', locality: 'Brooklyn', region: 'NY', postalCode: '11249', country: 'US' },
+    }, undefined, { $type: 'app.cotidal.venue', name: 'Fresh Kills', look: { photoAlt: 'The bar', color: { r: 32, g: 56, b: 84 } }, createdAt: '2026-10-01T00:00:00.000Z' });
+    expect(record.look?.color).toEqual({ r: 32, g: 56, b: 84 });
+    expect(record.location?.$type).toBe('community.lexicon.location.address');
 
     expect(VenueRecordSchema.parse(record)).toEqual(record);
     expect(record.menuStyle).toBe('bespoke');
