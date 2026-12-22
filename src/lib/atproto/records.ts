@@ -24,6 +24,7 @@ import {
   ELICITATION_COLLECTION,
   MAKER_COLLECTION,
   MENU_COLLECTION,
+  MENU_PHOTO_FIELD,
   PALATE_COLLECTION,
   POUR_COLLECTION,
   RECIPE_COLLECTION,
@@ -42,6 +43,7 @@ export {
   POUR_COLLECTION,
   RECOLLECTION_COLLECTION,
   MENU_COLLECTION,
+  MENU_PHOTO_FIELD,
   RECIPE_COLLECTION,
   VENUE_COLLECTION,
   MAKER_COLLECTION,
@@ -445,6 +447,26 @@ export function isVenueAuthored(record: MenuRecord, signerDid: string): boolean 
   return record.venue.entity.did === signerDid;
 }
 
+/** What a photo of a menu is of: carried on a feed post, never a record of its own. */
+export const MenuPhotoSchema = z.object({
+  $type: z.literal(MENU_PHOTO_FIELD),
+  venue: VenueRefSchema,
+  drinks: z.array(DrinkRefSchema).max(200).optional(),
+  venueMayShow: z.boolean(),
+  creditAuthor: z.boolean(),
+});
+export type MenuPhoto = z.infer<typeof MenuPhotoSchema>;
+
+/** `com.atproto.repo.strongRef`: a record, at the version that was seen. */
+export const StrongRefSchema = z.object({
+  uri: lexString({ format: 'at-uri' }),
+  cid: lexString({ format: 'cid' }),
+});
+export type StrongRef = z.infer<typeof StrongRefSchema>;
+
+/** The most menu photos a venue shows. */
+export const MAX_MENU_PHOTOS = 4;
+
 // ---------------------------------------------------------------------------
 // app.cotidal.recipe / venue / maker
 // ---------------------------------------------------------------------------
@@ -503,6 +525,8 @@ export const VenueRecordSchema = z.object({
   publication: EntityRefSchema.optional(),
   /** Its `app.cotidal.bar` space is open to pours shared with it alone (docs/data-model.md, Bars as spaces). */
   sharedPours: z.boolean().optional(),
+  /** Patrons' photos of its menu that it chose to show, by post (docs/map-first.md, Where a bar's menu comes from). */
+  menuPhotos: z.array(StrongRefSchema).max(MAX_MENU_PHOTOS).optional(),
   createdAt: datetime(),
 });
 export type VenueRecord = z.infer<typeof VenueRecordSchema>;
@@ -536,4 +560,9 @@ export const RECORD_SCHEMAS: Record<string, z.ZodObject> = {
   [RECIPE_COLLECTION]: RecipeRecordSchema,
   [VENUE_COLLECTION]: VenueRecordSchema,
   [MAKER_COLLECTION]: MakerRecordSchema,
+};
+
+/** Objects carried on another app's record, by their lexicon: compared the same way. */
+export const OBJECT_SCHEMAS: Record<string, z.ZodObject> = {
+  [MENU_PHOTO_FIELD]: MenuPhotoSchema,
 };

@@ -27,7 +27,7 @@ test('Waiting pick: one tap logs the pour, shows Moved with the map in view on a
 
   // One tap on a hedonic cell logs immediately and shows Moved without scrolling the map away.
   await strip.getByRole('radio', { name: /^8:/ }).click();
-  await expect(page.getByRole('heading', { name: /^(Moved \d|Held\.)/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^\d+ drinks? (rose|fell)$|^Held\.$/ })).toBeVisible();
   const mapBox = await page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`).boundingBox();
   expect(mapBox).not.toBeNull();
   expect(mapBox!.y).toBeGreaterThanOrEqual(0);
@@ -55,7 +55,7 @@ test('Waiting pick: Another needs a liking tap before logging the next round', a
   await expect(strip.getByText(waitingPick.anotherHint)).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('guest_pours') ?? '[]'))).toHaveLength(0);
   await strip.getByRole('radio', { name: /^6:/ }).click();
-  await expect(page.getByRole('heading', { name: /^(Moved \d|Held\.)/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^\d+ drinks? (rose|fell)$|^Held\.$/ })).toBeVisible();
   await page.getByRole('button', { name: moved.back }).click();
 
   // Pick stays waiting for the next round, and the pour is recorded with wouldOrderAgain.

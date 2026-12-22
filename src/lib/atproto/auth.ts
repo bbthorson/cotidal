@@ -8,11 +8,12 @@ import {
   type AuthStore,
   type ConditionalScope,
 } from '@bbthorson/atproto-cf-auth/server';
-import { CORE_TASTE_SCOPE, POST_SCOPE, VENUE_PUBLISH_SCOPES, scopedConsentEnabled } from './consent';
+import { CORE_TASTE_SCOPE, FEED_SCOPES, VENUE_PUBLISH_SCOPES, scopedConsentEnabled } from './consent';
 import { AUTH_BASE_PATH } from './paths';
 import { PATRON_BAR_SCOPE, STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
 import { movingStore } from './moving-store';
 import { d1Binding, durableObjectBinding, kvBinding, workersEnv } from '../runtime';
+import { logError } from '../log';
 
 /**
  * Sign-in, sessions and OAuth state are `@bbthorson/atproto-cf-auth`'s job.
@@ -115,7 +116,7 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
     process.env.SESSION_SECRET ??
     (env ? undefined : DEV_SECRET);
   if (!secret) {
-    console.error('SESSION_SECRET is not set; sign-in is disabled.');
+    logError('SESSION_SECRET is not set; sign-in is disabled.');
     return (auth = null);
   }
 
@@ -126,7 +127,7 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
   } catch (e) {
     // A malformed key is a misconfiguration, not a reason to sign everyone
     // out: stay a public client and say so.
-    console.error(`${PRIVATE_KEY_SECRET} could not be read; signing in as a public client.`, e);
+    logError(`${PRIVATE_KEY_SECRET} could not be read; signing in as a public client.`, e);
   }
 
   const scoped = await scopedConsentEnabled();
@@ -136,7 +137,7 @@ export async function getAuth(): Promise<AtprotoAuth | null> {
     redirectTo: '/',
     scope: scoped ? CORE_TASTE_SCOPE : SIGN_IN_SCOPE,
     conditionalScopes: SIGN_IN_CONDITIONAL_SCOPES,
-    extraScopes: scoped ? [...SIGN_IN_EXTRA_SCOPES, POST_SCOPE, ...VENUE_PUBLISH_SCOPES] : SIGN_IN_EXTRA_SCOPES,
+    extraScopes: scoped ? [...SIGN_IN_EXTRA_SCOPES, ...FEED_SCOPES, ...VENUE_PUBLISH_SCOPES] : SIGN_IN_EXTRA_SCOPES,
     metadata: {
       logo_uri: 'https://cotidal.app/apple-touch-icon.png',
     },

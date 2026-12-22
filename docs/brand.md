@@ -50,7 +50,8 @@ treasure, setting sail.
 | **Log** | Where a rated pour lands | Never *ledger* in the interface |
 | **Sign in / Sign out** | Bluesky sign-in | Plain words: navigation |
 | **Your track** | The way your coordinate came | Not *wake*, not *course* |
-| **Moved** / **held** | What one pour did | "Moved 0.7", or "held" for a 4–6. Never *fix* |
+| **Rose** / **fell** / **held** | What one rating did to the drinks near it | "29 drinks rose", measured, never guessed from the score |
+| **Moved** | How far a pour took your coordinate, in the log and on your track only | "Moved 0.7", or "held" for a 4–6. Never *fix* |
 
 ## Claims
 

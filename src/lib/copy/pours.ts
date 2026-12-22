@@ -4,12 +4,12 @@ import type { RatingSource } from '../palate/ratings';
 /** Discovery quiz, reveal, pour logging form, and post-pour moved reveal copy. */
 
 
-/** The rating sheet, over Compass or Your map: one pour, rated, and where the coordinate went. */
+/** The rating sheet, over Compass or Your map: one pour, rated, and what it did to the map. */
 export const ratePage = {
   title: 'Rate a drink',
   heading: 'How was it?',
   /** For a screen reader: what the sheet that just opened is for. */
-  description: 'Say how it was, and see where your coordinate goes.',
+  description: 'Say how it was, and see what it does to your map.',
   close: 'Close',
 } as const;
 
@@ -39,23 +39,28 @@ export const reveal = {
   retry: 'Retry quiz save',
 } as const;
 
-/** After a pour is logged: the payoff of signing in, shown every time. */
+/** After a pour is logged: what it did to your map, shown every time. */
 export const moved = {
   eyebrow: 'Logged',
-  /** How far the pour moved you, to a tenth. */
-  title: (distance: number) => `Moved ${distance}`,
-  /** A pour on the map that moved you nowhere: a rating between 4 and 6. */
+  /** How many other drinks went the same way as the one rated. */
+  title: (n: number, way: 'rose' | 'fell') => `${n} ${n === 1 ? 'drink' : 'drinks'} ${way}`,
+  /** The drinks that moved the most, at most three. */
+  mostOfAll: (names: readonly string[]) =>
+    `${names.length > 1 ? 'Most of all ' : ''}${new Intl.ListFormat('en-US').format(names)}, near it on your map.`,
+  /** Liked, but less than the ground there: the drinks near it fall. */
+  hadHigher: 'You liked it, but your map had it higher still, so the drinks near it came down.',
+  hadLower: 'You didn’t like it, but your map had it lower still, so the drinks near it came up.',
+  /** No other drink moved enough to count: the map had it about there, or little sits near it. */
   heldTitle: 'Held.',
-  held: 'A rating between 4 and 6 holds you where you are.',
-  unlistedTitle: 'Logged.',
-  unlisted: (name: string) => `${name} is not on the map yet, so your coordinate stayed where it was.`,
-  stillIn: 'Still in',
-  nowIn: 'Now in',
+  held: 'It wasn’t enough to move the other drinks on your map.',
+  plainTitle: 'Logged.',
+  unlisted: (name: string) => `${name} is not on the map yet, so the drinks around it stayed put.`,
+  /** The ground did not take it in: a pour shared only with a bar. */
+  unread: 'It’s saved, but it isn’t one of the ratings your map is drawn from.',
+  clear: (now: number, before: number) => `${now}% of your map is clear, up from ${before}%.`,
   rankOnMenu: (n: number) => `Now No. ${n} on your menu`,
   offMenu: 'Not on your menu',
   newOnMenu: 'New on your menu',
-  groundRaised: (region: string) => `Raised your ground in ${region}.`,
-  groundLowered: (region: string) => `Lowered your ground in ${region}.`,
   back: 'Done',
 } as const;
 
@@ -226,8 +231,9 @@ export const recollection = {
   accountAudience: 'This rating is a public record in your account. It won’t post to your feed.',
   /** On a drink's card, beside your last pour. */
   lastLabel: 'From memory',
-  /** After one is saved. It moves no coordinate, so there is no reveal. */
-  saved: 'Noted. Rate it again next time you have one: that rating will count for more.',
+  /** After one is saved, around what it did to the map (`rememberedLine`). There is no reveal: the drink stays open. */
+  noted: 'Noted.',
+  again: 'Rate it again next time you have one: that rating will count for more.',
   listTitle: 'From memory',
   listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
 } as const;

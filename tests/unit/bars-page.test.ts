@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { barPublish as copy, barSpace as spaceCopy, publicSafety } from '@/lib/copy';
+import { barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '@/lib/copy';
 import type { Account } from '@/lib/atproto/session';
 import { claimError, loadBarsPage, prefilledValues, type BarsView, type VenueValues } from '@/lib/pages/bars.server';
 
@@ -22,6 +22,10 @@ const fakes = vi.hoisted(() => ({
   resolvePublicRepo: vi.fn(),
   verify: vi.fn(),
   publish: vi.fn(),
+  readVenue: vi.fn(),
+  addPhoto: vi.fn(),
+  removePhoto: vi.fn(),
+  readPhotos: vi.fn(),
 }));
 vi.mock('@/lib/atproto/session', () => ({ oauthSession: fakes.oauthSession }));
 vi.mock('@/lib/atproto/auth', () => ({ getAuth: async () => ({ authorize: fakes.authorize }) }));
@@ -45,6 +49,13 @@ vi.mock('@/lib/atproto/public-read', async (actual) => ({
 }));
 vi.mock('@/lib/atproto/venue-verify', () => ({ verifyVenueDomain: fakes.verify }));
 vi.mock('@/lib/atproto/venue-publish', () => ({ publishVenueAndMenu: fakes.publish }));
+
+vi.mock('@/lib/atproto/venue-photos.server', () => ({
+  venuePhotoStore: (session: { did: string }) => ({ did: session.did, readVenue: fakes.readVenue }),
+  addVenuePhoto: fakes.addPhoto,
+  removeVenuePhoto: fakes.removePhoto,
+  readVenuePhotos: fakes.readPhotos,
+}));
 
 const BAR = { kind: 'member', did: 'did:plc:barbarbarbarbarbarbarbarb', handle: 'attaboy.test' } as const satisfies Account;
 const GUEST: Account = { kind: 'guest', canSignIn: true };
@@ -268,5 +279,45 @@ describe('Staff', () => {
     fakes.removeStaff.mockResolvedValue('no-grant');
     fakes.authorize.mockResolvedValue({ ok: true, url: 'https://pds.example/authorize', cookies: [] });
     expect(redirect(await post({ intent: 'staff-remove', did: STAFF_DID })).headers.get('location')).toBe('https://pds.example/authorize');
+  });
+});
+
+describe('Choosing menu photos', () => {
+  const LINK = 'https://bsky.app/profile/pat.example.com/post/3k2a';
+  const ref = { uri: 'at://did:plc:pat/app.bsky.feed.post/3k2a', cid: 'cid' };
+  beforeEach(() => {
+    fakes.readVenue.mockResolvedValue({ name: 'Attaboy', externalIds: { osm: 'node/42' }, menuPhotos: [ref] });
+    fakes.readPhotos.mockResolvedValue([]);
+  });
+
+  it('is offered to a claimed bar only, with its page to link to', async () => {
+    expect(view(await get()).photos).toEqual({
+      shown: [],
+      unreadable: [ref.uri],
+      pageUrl: 'https://cotidal.example/v/attaboy.test',
+      osmEdit: 'https://www.openstreetmap.org/edit?node=42',
+    });
+    fakes.readVenue.mockResolvedValue(null);
+    expect(view(await get()).photos).toBeNull();
+    expect(view(await get(GUEST)).photos).toBeNull();
+  });
+
+  it('adds by link, and keeps a link that was refused', async () => {
+    fakes.addPhoto.mockResolvedValueOnce('added').mockResolvedValueOnce('not-allowed');
+    expect(view(await post({ intent: 'photo-add', post: ` ${LINK} ` }))).toMatchObject({ photoNotice: { tone: 'status', text: photosCopy.added }, photoInput: '' });
+    expect(fakes.addPhoto.mock.calls[0][1]).toBe(LINK);
+    expect(view(await post({ intent: 'photo-add', post: LINK }))).toMatchObject({ photoNotice: { tone: 'alert', text: photosCopy.notAllowed }, photoInput: LINK });
+    // Not a claim: the claim form's own checks never ran.
+    expect(fakes.verify).not.toHaveBeenCalled();
+  });
+
+  it('removes one, says when that failed, and writes nothing without permission', async () => {
+    expect(view(await post({ intent: 'photo-remove', post: ref.uri })).photoNotice).toEqual({ tone: 'status', text: photosCopy.removed });
+    fakes.removePhoto.mockRejectedValueOnce(new Error('swap'));
+    expect(view(await post({ intent: 'photo-remove', post: ref.uri })).photoNotice).toEqual({ tone: 'alert', text: photosCopy.failed });
+    fakes.removePhoto.mockClear();
+    fakes.scoped.mockResolvedValue(true);
+    expect(view(await post({ intent: 'photo-remove', post: ref.uri })).photoNotice?.tone).toBe('alert');
+    expect(fakes.removePhoto).not.toHaveBeenCalled();
   });
 });

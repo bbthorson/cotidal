@@ -15,6 +15,7 @@
     "knip:strict": "knip --include exports,types",
     "check": "npm run lint && npm run typecheck && npm run knip",
     "eval:menu": "tsx scripts/eval-menu-capture.mjs",
+    "eval:taste": "tsx scripts/eval-taste.ts",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && CI=1 playwright test",

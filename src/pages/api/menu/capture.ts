@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { restoredDid } from '@/lib/atproto/session';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { loadRegister } from '@/lib/drinks/register.server';
-import { captureMenuLines, enrichWithClef } from '@/lib/drinks/menu-capture';
+import { captureMenuLines } from '@/lib/drinks/menu-capture';
 import type { MenuItem } from '@/lib/drinks/menu-rank';
 import { recognizeMenuPhoto } from '@/lib/drinks/menu-ocr.server';
+import { base64Length, matchesImage } from '@/lib/drinks/photo-bytes';
 import type { PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
 import {
   generationHeaders,
@@ -17,35 +18,22 @@ import {
  *
  * Order: validate -> authenticate -> meter -> call models.
  * - Guests and offline environments always get deterministic parsing for text.
- * - Photo transcription (Gemma 4 Vision) and Clef-flash house-cocktail
- *   enrichment are members-only and metered per DID.
+ * - Photo transcription (Gemma 4 Vision) is members-only and metered per DID.
  * - A refused or failed photo never blocks typing or pasting a menu.
  */
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-const MAX_IMAGE_BASE64 = Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
-
-/** Cheap bounds and a MIME signature check; workers never decode the full image. */
-function matchesImage(image: string, mimeType: 'image/jpeg' | 'image/png' | 'image/webp'): boolean {
-  if (image.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) return false;
-  const padding = image.endsWith('==') ? 2 : image.endsWith('=') ? 1 : 0;
-  if (image.length / 4 * 3 - padding > MAX_IMAGE_BYTES) return false;
-  const start = atob(image.slice(0, 16));
-  if (mimeType === 'image/png') return start.startsWith('\x89PNG\r\n\x1a\n');
-  if (mimeType === 'image/webp') return start.startsWith('RIFF') && start.slice(8, 12) === 'WEBP';
-  return start.startsWith('\xff\xd8\xff');
-}
 
 const InputSchema = z
   .object({
     text: z.string().max(10_000).optional(),
-    image: z.string().min(16).max(MAX_IMAGE_BASE64).optional(),
+    image: z.string().min(16).max(base64Length(MAX_IMAGE_BYTES)).optional(),
     mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
   })
   .refine((d) => Boolean(d.text?.trim() || d.image), {
     message: 'Provide menu text or an image.',
   })
-  .refine((d) => !d.image || matchesImage(d.image, d.mimeType ?? 'image/jpeg'), { message: 'Invalid menu photo.' });
+  .refine((d) => !d.image || matchesImage(d.image, d.mimeType ?? 'image/jpeg', MAX_IMAGE_BYTES), { message: 'Invalid menu photo.' });
 
 export interface SerializedCaptureItem {
   label: string;
@@ -173,19 +161,10 @@ export const POST: APIRoute = async ({ request }) => {
     lines = [...result.lines];
   }
 
-  const baseItems = image ? captureMenuLines(lines, register) : deterministicItems;
-  // The pre-existing optional classifier sits after OCR and the deterministic parser.
-  // It is not part of the OCR adapter or a photo retry.
-  const { items: enrichedItems, enriched } = await enrichWithClef(
-    baseItems,
-    undefined,
-    image ? { data: image, mime_type: mimeType } : undefined
-  );
-
   return respond({
     lines,
-    items: serializeItems(enrichedItems),
+    items: image ? serializeItems(captureMenuLines(lines, register)) : serializeItems(deterministicItems),
     method,
     ocr,
-  }, image || enriched > 0 ? 'model' : 'deterministic');
+  }, image ? 'model' : 'deterministic');
 };

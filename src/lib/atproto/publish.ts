@@ -26,12 +26,12 @@ import { feedPost } from '../copy';
 import { fitString, graphemeLength, utf8Length } from './lex-string';
 import { barSpace } from './spaces';
 import { preserveRecordFields, readRecordForUpdate } from './record-update';
-import { canWriteRepo, readGrantedScope, scopedConsentEnabled } from './consent';
+import { canPostToFeed } from './consent';
 import { BAR_SPACE_TYPE } from './vocab';
 
 /** `app.bsky.feed.post#text`: 300 graphemes, 3000 bytes. */
-const POST_MAX_GRAPHEMES = 300;
-const POST_MAX_BYTES = 3000;
+export const POST_MAX_GRAPHEMES = 300;
+export const POST_MAX_BYTES = 3000;
 
 export async function publishPalateProfile(
   session: OAuthSession,
@@ -83,16 +83,9 @@ export function feedPostRecord(text: string, url: string, now: Date = new Date()
   };
 }
 
-/** A post on the member's own feed. */
-export async function postToFeed(
-  session: OAuthSession,
-  text: string,
-  url: string
-): Promise<{ uri: string; cid: string }> {
-  if (await scopedConsentEnabled() && !canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create')) {
-    throw new Error('Bluesky posting permission was not granted');
-  }
-  const record = feedPostRecord(text, url);
+/** Write a post to the member's own feed: every post Cotidal makes goes through here. */
+export async function createFeedPost(session: OAuthSession, record: Record<string, unknown>): Promise<{ uri: string; cid: string }> {
+  if (!(await canPostToFeed(session, { photo: 'embed' in record }))) throw new Error('Bluesky posting permission was not granted');
   const validation = AppBskyFeedPost.validateRecord(record);
   if (!validation.success) throw validation.error;
   const response = await new Agent(session).com.atproto.repo.createRecord({
@@ -102,6 +95,9 @@ export async function postToFeed(
   });
   return { uri: response.data.uri, cid: response.data.cid };
 }
+
+/** A post on the member's own feed: words, then a link. */
+export const postToFeed = (session: OAuthSession, text: string, url: string) => createFeedPost(session, feedPostRecord(text, url));
 
 /** The palate, shared from the menu: where it lands and the top drink, linking `mapUrl`. */
 export async function shareToFeed(

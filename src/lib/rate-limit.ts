@@ -1,4 +1,5 @@
 import { rateLimiterBinding } from './runtime';
+import { logError } from './log';
 
 export interface RateLimitConfig {
   windowMs: number;
@@ -91,7 +92,7 @@ export async function checkRateLimit(
       const { success } = await binding.limit({ key });
       return success;
     } catch (error) {
-      console.error('Rate limiter binding failed, falling back to in-memory:', error);
+      logError('Rate limiter binding failed, falling back to in-memory', error);
     }
   }
 

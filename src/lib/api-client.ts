@@ -141,6 +141,33 @@ export async function saveRecollections(ratings: readonly Remembered[]): Promise
   }
 }
 
+export interface MenuPhotoToPost {
+  image: string;
+  width: number;
+  height: number;
+  text: string;
+  /** `did`: the bar's account, when it was opened from its own page. */
+  venue: { name: string; did?: string; lat?: number; lon?: number };
+  drinks: string[];
+  creditAuthor: boolean;
+}
+
+/** Post a menu photo to the member's Bluesky: the post's link, or why not. */
+export async function postMenuPhoto(photo: MenuPhotoToPost): Promise<{ url: string } | { error: string; permissionNeeded?: boolean }> {
+  try {
+    const res = await fetch('/api/me/photos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(photo),
+    });
+    const data = await res.json();
+    if (res.ok && typeof data?.url === 'string') return { url: data.url };
+    return { error: typeof data?.error === 'string' ? data.error : apiErrors.photoPostFailed, ...(res.status === 403 ? { permissionNeeded: true } : {}) };
+  } catch {
+    return { error: apiErrors.photoPostFailed };
+  }
+}
+
 /** Fetch someone's public palate + tasting history for `/` overlays (`with=` / `table=`). */
 export async function fetchPublicPalate(
   actor: string

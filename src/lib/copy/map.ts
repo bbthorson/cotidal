@@ -102,6 +102,24 @@ export const compass = {
     photoUnavailable: 'Photo reading is unavailable right now. You can still paste the menu.',
     photoPartial: 'The photo scan may have missed part of the menu. Check the list and add anything missing.',
     photoRateLimited: 'You have reached the photo scan limit for now. Paste the menu text instead.',
+    /** After a scan: posting the photo, a separate choice from reading it. */
+    post: {
+      open: 'Post this photo',
+      lede: 'The scan stays private. Posting puts the photo on your Bluesky, where anyone can see it.',
+      needsBar: 'Type the bar’s name first, so people know whose menu it is.',
+      textLabel: 'Your post',
+      agree: (bar: string) => `By posting, you let ${bar} show this photo on its Cotidal page.`,
+      tagsBar: 'We tag the bar, so it knows.',
+      credit: 'Put my name beside it on the bar’s page',
+      submit: 'Post to Bluesky',
+      posting: 'Posting…',
+      cancel: 'Not now',
+      done: 'Posted to your Bluesky.',
+      see: 'See your post',
+      maps: 'Add it to Google Maps too',
+      mapsNote: 'Upload it there yourself and it carries your name. If the bar uploads it, it carries the bar’s.',
+      settings: 'Allow posting in Settings',
+    },
     rankedAt: (bar: string) => `What to have at ${bar}`,
     rankedHome: 'What to have',
     rankedBody: 'Ranked by your ratings of the drinks around each one, and where your answers put you.',
@@ -285,7 +303,6 @@ export const chart = {
   /** The mark for you on a map, read aloud. */
   you: 'Your coordinate',
   youIn: (region: string) => `Your coordinate, in ${region}`,
-  youNowIn: (region: string) => `Your coordinate, now in ${region}`,
   lastPour: 'Your last pour',
   logThis: 'Rate this',
   /** The rating row on a drink's card: one tap logs it, where it says. */

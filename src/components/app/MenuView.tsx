@@ -12,6 +12,7 @@ import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { questionsHref } from '@/lib/site-nav';
 import { MenuEntry } from './MenuEntry';
 import { MenuLines } from './MenuLines';
+import { PostPhoto } from './PostPhoto';
 import { WithSomeoneFooter } from './OverlayBar';
 import { RankedList } from './RankedList';
 import { Empty, Notice, Readout, ScreenHeader, SectionTitle } from './ui';
@@ -169,6 +170,7 @@ export function MenuView({
           onAddLine={(line) => setItems((prev) => appendBarLine(prev, line, register))}
           onAddLines={(text) => setItems((prev) => appendBarLines(prev, text, register))}
         />
+        {capture.photo && <PostPhoto key={capture.photo.base64} photo={capture.photo} venue={venue} bar={view.bar} items={items} />}
       </div>
       {!profile && (
         <Empty

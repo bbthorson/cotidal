@@ -1,6 +1,6 @@
 ---
-summary: How to test locally, prepare an isolated signed-in Worker, release from main and roll back safely.
-read_when: Running or updating the screenshot tests, preparing a preview, changing OAuth or a Worker binding, releasing, or responding to a failed deployment.
+summary: How to test locally, prepare an isolated signed-in Worker, release from main, read production's logs and roll back safely.
+read_when: Running or updating the screenshot tests, preparing a preview, changing OAuth or a Worker binding, releasing, logging an error, or responding to a failed deployment.
 ---
 
 # Cotidal operations
@@ -90,6 +90,25 @@ setting one up, not evidence that a preview or its resources already exist.
    expected member status is `404` while the member connector is disabled.
    Keep account, permission, billed model and PDS write checks in staging
    unless the operator has separately approved a production check.
+
+## Logs
+
+Production keeps what the server logs for seven days (`[observability]` in
+`wrangler.toml`): Cloudflare dashboard, Workers, `cotidal`, Observability.
+The events are:
+
+| Event | Says |
+|---|---|
+| `cotidal.error` | What failed, the kind of error and where in the code |
+| `cotidal.menu_ocr` | One photo read: outcome, time, tokens, the provider's error code |
+| `cotidal.account_api` | One member request: route, outcome, status |
+
+Log an error only with `logError` (`src/lib/log.ts`; lint refuses
+`console.error`). It leaves out the message, which can quote a handle, a
+record or part of a key. Requests themselves are not logged. Cloudflare may
+attach the address to an event, without its parameters; a path such as
+`/p/<handle>` still names whose map was open. A crash nothing caught is logged
+by the platform as it is, message included.
 
 ## Roll back
 

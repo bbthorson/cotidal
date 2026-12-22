@@ -9,6 +9,8 @@ import { userFromProfile, type UserProfile } from '@/lib/palate/profile';
 import { guestShift } from '@/lib/palate/guest-palate';
 import { closestDrinks } from '@/lib/drinks/search';
 import { barPointFor, guestPourRecord, logOptionsFor, menuChange, type PourEntry } from '@/lib/pours/pour-entry';
+import type { Side } from '@/lib/palate/compare';
+import { ratingEffect } from '@/lib/palate/rating-effect';
 import type { PourDraft, RateRequest } from '@/lib/pours/pour-draft';
 import type { TasteRecord } from '@/lib/drinks/menu-rank';
 import type { TrackStart } from '@/lib/palate/track';
@@ -17,7 +19,8 @@ import { clearRateRequestFromUrl } from '@/hooks/useRateSheet';
 
 /** The pour just logged, and your menu as it stood before it, to show what it changed. */
 export interface LastPour {
-  from: { x: number; y: number };
+  /** Your taste as it stood before it; null with no coordinate. */
+  before: Side | null;
   drinkName: string;
   hedonic: number;
   menuBefore: string[];
@@ -51,6 +54,7 @@ export function useRatePour({
   pours,
   ratings,
   start,
+  side,
   reload,
   barMenuFor,
 }: {
@@ -62,6 +66,8 @@ export function useRatePour({
   /** Everything rated, poured or remembered: what the menu is ranked by. */
   ratings: readonly TasteRecord[];
   start: TrackStart | null;
+  /** Your taste now, to measure what a pour did to it. */
+  side: Side | null;
   reload: () => Promise<void>;
   /** Snapshot of an open bar's ranked menu before logging a pour there. */
   barMenuFor?: (barName: string) => string[];
@@ -102,7 +108,7 @@ export function useRatePour({
     const at = barPointFor(entry, activeDraft);
     setSubmitting(true);
     setError(null);
-    const from = { x, y };
+    const before = side;
     const menuBefore = menu.map((d) => d.name);
     const bar = !entry.isHomePour && entry.venue.trim() ? entry.venue.trim() : undefined;
     const barMenuBefore = bar && barMenuFor ? barMenuFor(bar) : undefined;
@@ -135,7 +141,7 @@ export function useRatePour({
       // Rated: a reload must not offer the same pour again.
       clearRateRequestFromUrl();
       setLastPour({
-        from,
+        before,
         drinkName: entry.drinkName,
         hedonic: entry.hedonic,
         menuBefore,
@@ -162,12 +168,18 @@ export function useRatePour({
   // A stranger with no coordinate: the sheet says what this is, and the ways in.
   const cold = !profile && !isMember;
 
+  // What the pour did, once the ratings it joined have been read again.
+  const effect = useMemo(
+    () => (lastPour?.before && side ? ratingEffect(lastPour.before, side, lastPour.drinkName) : null),
+    [lastPour, side]
+  );
+
   return {
     cold,
-    /** Logged: the form gives way to where the coordinate went. */
+    /** Logged: the form gives way to what it did. */
     reveal: !cold && !!lastPour,
     lastPour,
-    to: { x, y },
+    effect,
     menuChange: lastPour
       ? menuChange(
           lastPour.menuBefore,

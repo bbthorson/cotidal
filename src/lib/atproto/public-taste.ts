@@ -5,6 +5,7 @@ import type { PublicRepoResult } from './public-read';
 import { quizStart } from '../palate/track';
 import { tasteRatings, type RatedRecord } from '../palate/ratings';
 import type { TerrainStart } from '../palate/terrain';
+import { logError } from '../log';
 
 /**
  * Someone's taste, as the map draws it, from what they said: their latest
@@ -92,7 +93,7 @@ export async function readPublicTaste(
     if (cache && key) await cache.put(key, JSON.stringify(taste)).catch(() => {});
     return taste;
   } catch (e) {
-    console.error('readPublicTaste:', e);
+    logError('readPublicTaste', e);
     return null;
   }
 }

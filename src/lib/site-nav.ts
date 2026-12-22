@@ -39,6 +39,13 @@ export const barsHref = '/bars';
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */
+/** A bar on Google Maps, found by its name. */
+export const googleMapsHref = (bar: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bar)}`;
+/** A place in OpenStreetMap's editor, by its element id (`node/123`); null when it isn't one. */
+export const osmEditHref = (osmId: string | undefined) => {
+  const m = /^(node|way|relation)\/(\d+)$/.exec(osmId ?? '');
+  return m ? `https://www.openstreetmap.org/edit?${m[1]}=${m[2]}` : null;
+};
 export const drinkMapHref = (slug: string) => viewHref(mapHref, { drink: slug });
 /** A drink's own page: its entry, server-rendered and script-free, for search and for a link sent to someone. */
 export const drinkPagePath = (slug: string) => `/drinks/${slug}`;

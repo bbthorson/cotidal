@@ -1,0 +1,32 @@
+{
+  "lexicon": 1,
+  "id": "app.cotidal.menuPhoto",
+  "defs": {
+    "main": {
+      "type": "object",
+      "description": "What a photo of a bar's menu is of. Not a record: it is carried on an ordinary `app.bsky.feed.post`, as the field `app.cotidal.menuPhoto`, beside the post's own image. The post is the sighting: any Bluesky client shows it, its author is the photographer, and deleting it withdraws the photo everywhere. A venue shows the photo by listing the post in its own `app.cotidal.venue#menuPhotos`.",
+      "required": ["venue", "venueMayShow", "creditAuthor"],
+      "properties": {
+        "venue": {
+          "type": "ref",
+          "ref": "app.cotidal.defs#venueRef",
+          "description": "Whose menu it is, as the photographer knew it."
+        },
+        "drinks": {
+          "type": "array",
+          "maxLength": 200,
+          "items": { "type": "ref", "ref": "app.cotidal.defs#drinkRef" },
+          "description": "The drinks read off the photo, as the photographer left the list."
+        },
+        "venueMayShow": {
+          "type": "boolean",
+          "description": "The photographer agreed that this venue may show the photo on its own page. False: the post is only a post."
+        },
+        "creditAuthor": {
+          "type": "boolean",
+          "description": "Whether to name the photographer wherever the venue shows the photo. The post is public under their account either way."
+        }
+      }
+    }
+  }
+}

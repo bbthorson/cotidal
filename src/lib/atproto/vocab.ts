@@ -11,6 +11,8 @@ export const POUR_COLLECTION = 'app.cotidal.pour';
 /** A drink rated from memory (`src/lib/palate/ratings.ts` says how it counts). */
 export const RECOLLECTION_COLLECTION = 'app.cotidal.recollection';
 export const MENU_COLLECTION = 'app.cotidal.menu';
+/** The field a menu photo's `app.bsky.feed.post` carries, named for its lexicon so no other app's can collide. */
+export const MENU_PHOTO_FIELD = 'app.cotidal.menuPhoto';
 export const RECIPE_COLLECTION = 'app.cotidal.recipe';
 export const VENUE_COLLECTION = 'app.cotidal.venue';
 export const MAKER_COLLECTION = 'app.cotidal.maker';

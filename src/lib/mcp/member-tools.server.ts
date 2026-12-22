@@ -3,6 +3,7 @@ import { getAuth } from '../atproto/auth';
 import { getPours } from '../atproto/publish';
 import { logPour, sessionStore } from '../pours/pours.server';
 import type { MemberTools } from './tools';
+import { logError } from '../log';
 
 /**
  * `/mcp/me`'s tools as its member, through their own AT-Proto session,
@@ -20,7 +21,7 @@ export function memberTools(did: string, origin: string): MemberTools {
       try {
         return await auth.restore(did, { origin });
       } catch (e) {
-        console.error('Could not restore a member session for /mcp/me:', e);
+        logError('Could not restore a member session for /mcp/me', e);
         return null;
       }
     })());

@@ -138,30 +138,49 @@ one for both. Two people who agree get no invented contrast. A height decides
 
 Built: anyone can type or paste a menu, and signed-in members can scan a
 menu photo (`POST /api/menu/capture`). The person reviews what was read;
-the working menu stays on the device. A claimed bar can publish its own
-menu separately. Not built: saving a patron's photo as a network sighting,
-indexing sightings by bar, or asking a bar to confirm a sighting.
+the working menu stays on the device. After a scan, **Post this photo** puts
+it on their Bluesky. A claimed bar can publish its own menu, and show
+patrons' photos of it. Not built: finding photos by bar, or drawing a
+patron's photo as pins for anyone else.
 
 | State | What exists | On the map |
 |---|---|---|
 | No known menu | Nothing | Empty, and Photograph the menu |
-| From patrons' photos | `app.cotidal.menu` sightings in patrons' repos (`capture.method: "photo"`, the blob, `confidence`) | Pins, not confirmed |
+| From patrons' photos | Posts carrying `app.cotidal.menuPhoto`: the photo, the bar, the drinks read off it | Planned: pins, not confirmed |
 | Confirmed | The venue's own `app.cotidal.menu`, signed by the DID its domain proves | Pins, confirmed |
 
-- **Confirming is publishing.** The bar reviews patrons' photos and publishes
-  its own menu; nothing anyone else wrote is edited. Recording *which* photos
-  it approved needs a new lexicon field (a list of `strongRef`s).
+- **A photo is an ordinary Bluesky post** (`menu-photo.server.ts`), the
+  photographer's own, with one more field saying whose menu it is and what
+  they agreed to. Not a second record beside the post: two would drift, and
+  this way deleting the post withdraws the photo everywhere.
+- **Scanning is private; posting is its own step** (`PostPhoto.tsx`), which
+  says the photo becomes public and that the bar may show it
+  (`venueMayShow`). The browser re-encodes the photo first, which drops the
+  location a phone writes into it.
+- **Credit by default.** The bar's page says "Photo by @handle", linking the
+  post, unless the photographer unticked it (`creditAuthor`). The post is
+  public under their account either way.
+- **The bar chooses, one photo at a time** (`/bars#photos`,
+  `venue-photos.server.ts`): it pastes the post's link, and its venue record
+  keeps a `strongRef` in `menuPhotos`, never a copy. Each time the page is
+  drawn the post is read again and must be the version approved, posted for
+  this bar. A bar with an account is tagged in the post, so Bluesky tells it.
+- **Other listings get a link, not the photo.** A bar uploading a patron's
+  photo to Google would carry the bar's name, so `/bars` suggests linking its
+  Cotidal page (Google's menu link, OpenStreetMap's `website:menu`), and the
+  photographer is offered Google Maps to upload it themselves.
+- **Confirming is publishing.** The bar publishes its own menu; nothing
+  anyone else wrote is edited.
 - **A model can transcribe or classify, not make a map coordinate.** The
   person checks the lines before saving, and placement is deterministic.
   See [generation](generation.md) for the signed-in model path and fallback.
 - **A guest can't scan a photo:** the capture API requires a member session.
   Typing and pasting do not use that photo allowance.
-- **The index** of sightings by bar is a cache of public records (D1 or KV
+- **The index** of photos by bar, not built, is a cache of public records (D1 or KV
   for Cotidal's own writes; the firehose for other apps'), never the source.
 - **Which bar:** a typed name is only `venueRef.entity.name`; with a
-  position (bars near you) the sighting also carries `venueRef.address` as
-  `community.lexicon.location.geo`, and the bar's confirmation settles it.
+  position (bars near you) the photo also carries `venueRef.address` as
+  `community.lexicon.location.geo`, and the bar's confirmation settles it. A bar may show a photo
+  posted for its account or, where none was named, for its name.
 
-Open questions: should guests get a photo allowance? Should the app say, when
-saving, that a patron's photo is public in their repo? Does a bar approve
-photos all at once or one by one (the lexicon change depends on it)?
+Open question: should guests get a photo allowance?

@@ -99,7 +99,6 @@
   --color-reveal-foreground: hsl(var(--reveal-foreground));
   --color-reveal-muted: hsl(var(--reveal-muted));
   --color-reveal-mark: hsl(var(--reveal-mark));
-  --color-reveal-trace: hsl(var(--reveal-trace));
   --color-reveal-rule: hsl(var(--reveal-rule));
   --color-reveal-hairline: hsl(var(--reveal-hairline));
   --color-reveal-dim: hsl(var(--reveal-dim));
@@ -210,7 +209,7 @@
 
     /* The reveal ground (evolution B): forest ink laid as the stock, paper as
        the ink. Used only where the product reveals something — your
-       coordinate landing, and your coordinate moving after a pour. Never a
+       coordinate landing, and what a pour did to your map. Never a
        theme the user switches to. */
     --reveal: 148 20% 17%;
     --reveal-foreground: 47 39% 93%;
@@ -218,8 +217,6 @@
     --reveal-muted: 80 24% 76%;
     /* Terracotta lifted so the dot holds its own against forest */
     --reveal-mark: 9 55% 52%;
-    /* Pale terracotta for the trace a moved dot leaves behind */
-    --reveal-trace: 12 58% 78%;
     /* Rules on the ink ground: the map's frame and a list's top rule, then the
        lighter hairline for its axes and between rows */
     --reveal-rule: var(--reveal-muted) / 0.45;

@@ -6,10 +6,14 @@
  *   npx tsx scripts/eval-menu-capture.mjs --mode local
  *   npx tsx scripts/eval-menu-capture.mjs --mode live --url http://localhost:9002 [--cookie "..."] [--vision] [--bar bar-madonna]
  *   npx tsx scripts/eval-menu-capture.mjs --mode live --url http://localhost:9002 --image ./menu.png
+ *   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… npx tsx scripts/eval-menu-capture.mjs --mode photos
  *
  * Modes:
  * - `local`: runs the deterministic pipeline (`captureMenuLines` + `summarizeCoverage`)
  *   against `tests/fixtures/williamsburg-menus.json` with zero network calls.
+ * - `photos`: reads the photos in `tests/fixtures/menu-photos/` with the real model, through the app's own
+ *   adapter, and fails unless nearly every drink comes back. The unit tests fake the model, so this is what
+ *   says it works: run it after changing the model, the prompt, the budget or the transport. Costs under a cent.
  * - `live`: posts text or menu photos (`--vision` / `--image`) to `POST /api/menu/capture`.
  */
 
@@ -156,6 +160,30 @@ async function runLocal(bars) {
   return { mode: 'local', reports, failures: allFailures };
 }
 
+/** The least share of a photo's drinks that must be read. */
+const READ_AT_LEAST = 0.9;
+
+async function runPhotos(bars) {
+  const { recognizeMenuPhoto } = await import('../src/lib/drinks/menu-ocr.server.ts');
+  const { captureMenuLines } = await import('../src/lib/drinks/menu-capture.ts');
+  const labels = (lines) => new Set(captureMenuLines(lines, {}).map((i) => i.label.toLowerCase()));
+  const reports = await Promise.all(
+    bars.filter((bar) => bar.lines?.length).map(async (bar) => {
+      const image = readFileSync(resolve(process.cwd(), `tests/fixtures/menu-photos/${bar.id}.jpg`)).toString('base64');
+      const start = performance.now();
+      const { outcome, lines } = await recognizeMenuPhoto({ base64: image, mimeType: 'image/jpeg' });
+      const [printed, read] = [labels(bar.lines), labels([...lines])];
+      const found = [...printed].filter((l) => read.has(l)).length;
+      const invented = [...read].filter((l) => !printed.has(l)).length;
+      return { bar: bar.name, outcome, seconds: Math.round((performance.now() - start) / 100) / 10, printed: printed.size, found, invented };
+    })
+  );
+  const failures = reports
+    .filter((r) => r.outcome !== 'ok' || r.found < r.printed * READ_AT_LEAST || r.invented > r.printed * (1 - READ_AT_LEAST))
+    .map((r) => `${r.bar}: ${r.outcome}, ${r.found} of ${r.printed} drinks read, ${r.invented} invented`);
+  return { mode: 'photos', reports, failures };
+}
+
 async function fetchImageBase64(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch menu image ${url} (${res.status})`);
@@ -215,7 +243,8 @@ async function runLive(bars, args) {
 
     const res = await postCapture(args.url, payload, args.cookie);
     const items = Array.isArray(res.body.items) ? res.body.items : [];
-    const failures = useVision ? [] : checkAssertions(bar, items);
+    // A photo's wording can differ from the fixture's, but a read that never happened is a failure.
+    const failures = !useVision ? checkAssertions(bar, items) : res.outcome === 'model' ? [] : [`${bar.id}: photo not read (${res.outcome})`];
     allFailures.push(...failures);
 
     reports.push({
@@ -248,7 +277,7 @@ async function main() {
     process.exit(1);
   }
 
-  const result = args.mode === 'live' ? await runLive(bars, args) : await runLocal(bars);
+  const result = args.mode === 'live' ? await runLive(bars, args) : args.mode === 'photos' ? await runPhotos(bars) : await runLocal(bars);
 
   if (args.json) {
     console.log(JSON.stringify(result, null, 2));
@@ -257,6 +286,10 @@ async function main() {
     for (const r of result.reports) {
       if (r.skipped) {
         console.log(`- ${r.bar} [${r.menuStyle}]: bespoke / no written menu (0 items)`);
+        continue;
+      }
+      if (result.mode === 'photos') {
+        console.log(`- ${r.bar}: ${r.outcome} in ${r.seconds}s, ${r.found} of ${r.printed} drinks read, ${r.invented} invented`);
         continue;
       }
       const cov = r.coverage

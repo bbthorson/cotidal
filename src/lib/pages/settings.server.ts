@@ -5,7 +5,7 @@ import { sampleTerrain } from '../palate/terrain';
 import { terrainOf } from '../palate/taste-reading';
 import { getAuth } from '../atproto/auth';
 import { AUTH_BASE_PATH, publicMapLinks, publicMapPath, signedOutPath } from '../atproto/paths';
-import { POST_SCOPE, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
+import { FEED_SCOPES, canWriteRepo, scopedConsentEnabled, beginConsent, readGrantedScope } from '../atproto/consent';
 import { oauthSession } from '../atproto/session';
 import { getPalateProfile, shareToFeed } from '../atproto/publish';
 import { authorizeContext } from '../mcp/authorize-context.server';
@@ -14,6 +14,7 @@ import { quadrantFor } from '../map/coordinates';
 import { closestDrinks } from '../drinks/search';
 import { loadRegister } from '../drinks/register.server';
 import { titleOf } from '../drinks/register';
+import { logError } from '../log';
 
 export interface MemberAccount {
   did: string;
@@ -48,7 +49,7 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
       headers.set('Location', signedOutPath);
       return new Response(null, { status: 303, headers });
     } catch (error) {
-      console.error('Could not revoke Cotidal access:', error);
+      logError('Could not revoke Cotidal access', error);
       return '/settings?revokefailed=1#access';
     }
   }
@@ -59,7 +60,7 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
       if (session && await scopedConsentEnabled() && !canWriteRepo(await readGrantedScope(session), 'app.bsky.feed.post', 'create')) {
         const auth = await getAuth();
         if (!auth) return '/settings?sharefailed=1#map';
-        const response = await beginConsent(auth, request, session, [POST_SCOPE], '/settings?sharingready=1#map');
+        const response = await beginConsent(auth, request, session, FEED_SCOPES, '/settings?sharingready=1#map');
         return response ?? '/settings?sharefailed=1#map';
       }
       const palate = session ? await getPalateProfile(session) : null;
@@ -73,7 +74,7 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
         await shareToFeed(session, nearest ? titleOf(register, nearest.name) : '', quadrantFor(at.x, at.y).name, mapUrl);
       }
     } catch (e) {
-      console.error('Could not share to the feed:', e);
+      logError('Could not share to the feed', e);
       outcome = 'sharefailed';
     }
     return `/settings?${outcome}=1#map`;
@@ -86,7 +87,7 @@ export async function handleSettingsPost(request: Request, url: URL, account: Me
     if (!context) throw new Error('Assistants are off here');
     await disconnectAssistant(context.oauth, account.did, String(form?.get('grant') ?? ''));
   } catch (e) {
-    console.error('Could not disconnect an assistant:', e);
+    logError('Could not disconnect an assistant', e);
     outcome = 'failed';
   }
   return `/settings?${outcome}=1#assistants`;
@@ -103,7 +104,7 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
     try {
       assistants = await listAssistants(context.oauth, account.did);
     } catch (e) {
-      console.error('Could not list connected assistants:', e);
+      logError('Could not list connected assistants', e);
       listFailed = true;
     }
   }

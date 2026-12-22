@@ -1,9 +1,10 @@
 import type { UserProfile } from '@/lib/palate/profile';
-import { coldState, moved, pour, ratePage } from '@/lib/copy';
+import { coldState, pour, ratePage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { drinkPagePath } from '@/lib/site-nav';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { RateRequest } from '@/lib/pours/pour-draft';
+import { movedView } from '@/lib/views/moved-view';
 import type { RatePourState } from '@/hooks/useRatePour';
 import { useAtprotoContext } from './AtprotoProvider';
 import { ColdState } from './ColdState';
@@ -13,19 +14,12 @@ import { ScreenHeader } from './ui';
 
 /**
  * Rating one pour, in the map's card: the form, then the screen that shows
- * what the pour moved. It opens on a drink when one was handed over ("Rate
+ * what the pour did to the map. It opens on a drink when one was handed over ("Rate
  * this" on a drink, a waiting pick's "What was off" / "More detail", a chat
  * assistant's draft, `?rate=`) and on the drink closest to you when not.
  * Inline one-tap rating on `WaitingPick` logs through the same `useRatePour`
  * state and lands directly on `Moved`.
  */
-/** How a pour just moved you: drawn on the map while the reveal is in the card. */
-export interface PourMove {
-  from: { x: number; y: number };
-  to: { x: number; y: number };
-  drinkName: string;
-}
-
 export function RatePanel({
   request,
   ratePour: r,
@@ -53,6 +47,7 @@ export function RatePanel({
     );
   }
   if (r.lastPour && r.menuChange) {
+    const displayName = (name: string) => titleOf(register, name);
     return (
       <section aria-label={ratePage.title}>
         {r.crosspost && (
@@ -68,14 +63,11 @@ export function RatePanel({
           </p>
         )}
         <Moved
-          from={r.lastPour.from}
-          to={r.to}
+          view={movedView(r.effect, r.lastPour.drinkName, r.lastPour.hedonic, displayName)}
           drinkName={r.lastPour.drinkName}
-          hedonic={r.lastPour.hedonic}
           scoreLabel={pour.scoreOf(r.lastPour.hedonic)}
           menuChange={r.menuChange}
-          displayName={(name) => titleOf(register, name)}
-          backLabel={moved.back}
+          displayName={displayName}
           onDone={onClose}
         />
       </section>
