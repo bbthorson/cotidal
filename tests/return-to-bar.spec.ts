@@ -30,9 +30,9 @@ test('Return to bar: after rating a pick at a bar, Done returns to that bar re-r
   }
 
   // Pick the #1 ranked drink (Negroni in The Deep for (-5, -5)).
-  const ranked = page.locator('ol').filter({ hasText: 'Negroni' });
-  const firstDrink = (await ranked.locator('li').first().locator('.font-serif').textContent())!.trim();
-  const secondDrink = (await ranked.locator('li').nth(1).locator('.font-serif').textContent())!.trim();
+  const ranked = page.getByTestId('menu-list');
+  const firstDrink = (await ranked.locator('li').first().locator('.font-serif').first().textContent())!.trim();
+  const secondDrink = (await ranked.locator('li').nth(1).locator('.font-serif').first().textContent())!.trim();
   await page.getByRole('button', { name: chart.pickThis }).click();
 
   // Rate it low (2) inline on the waiting pick so it drops off the bar's ranked menu and #2 rises to No. 1.
@@ -51,7 +51,7 @@ test('Return to bar: after rating a pick at a bar, Done returns to that bar re-r
   await expect(card(page).getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
 
   // Leaving the bar clears it so a reload returns to where to next.
-  await page.getByRole('button', { name: explore.leave('Attaboy') }).click();
+  await page.getByRole('button', { name: explore.backToStart }).click();
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
   await page.reload();
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();

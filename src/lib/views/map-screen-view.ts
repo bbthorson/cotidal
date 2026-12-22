@@ -1,8 +1,9 @@
 import { chart } from '@/lib/copy';
-import type { Drink, PlacedDrink } from '@/lib/drinks/data';
+import type { Drink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { capMarks } from '@/lib/map/drawn';
 import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
+import type { MenuPin } from '@/lib/views/bar-view';
 import { NAMED_MOVED } from '@/lib/views/moved-view';
 import type { RateRequest } from '@/lib/pours/pour-draft';
 import type { AxisBelief } from '@/lib/palate/belief-state';
@@ -74,7 +75,7 @@ export interface MapLayersView {
   against: SampledGround | null;
   shoal: { x: number; y: number; rx: number; ry: number } | null;
   points: MapPointSpec[] | undefined;
-  pins: { drink: PlacedDrink; rank: number }[] | null;
+  pins: readonly MenuPin[] | null;
   focus: ReadonlySet<string> | null;
   emptyBar: boolean;
   selected: string | null;
@@ -98,7 +99,9 @@ export function resolveMapLayers(input: {
   againstGround: SampledGround | null;
   companionPoints: MapPointSpec[] | undefined;
   venueOpen: boolean;
-  rankedDrinks: readonly PlacedDrink[];
+  /** The open menu's drinks, numbered as the card numbers them (`buildBarView`), and whether it has any lines at all. */
+  menuPins: readonly MenuPin[];
+  menuEmpty: boolean;
   searchFocus: ReadonlySet<string> | null;
   searchShown: readonly Drink[];
   overlayFocus: ReadonlySet<string> | null;
@@ -127,7 +130,7 @@ export function resolveMapLayers(input: {
       ? undefined
       : input.companionPoints;
 
-  const pins = input.venueOpen ? input.rankedDrinks.map((drink, i) => ({ drink, rank: i + 1 })) : null;
+  const pins = input.venueOpen ? input.menuPins : null;
   // The reveal shows what it moved, in place of the staples; with nothing moved, the map stays as it was.
   const movedDrinks = input.moved && !input.quizOpen && !input.venueOpen ? input.moved.drinks : [];
   const movedFocus = movedDrinks.length > 0 ? new Set(capMarks(movedDrinks).map((d) => d.name)) : null;
@@ -152,7 +155,7 @@ export function resolveMapLayers(input: {
     points,
     pins,
     focus,
-    emptyBar: input.venueOpen && input.rankedDrinks.length === 0,
+    emptyBar: input.venueOpen && input.menuEmpty,
     selected,
     named,
   };

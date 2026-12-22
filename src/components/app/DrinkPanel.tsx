@@ -12,7 +12,8 @@ import type { Venue } from '@/lib/drinks/open-bar';
 import { Comparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
 import { DrinkRating } from './DrinkRating';
-import { Readout, ScreenHeader } from './ui';
+import { Readout, } from './ui';
+import { CardScreen } from './CardScreen';
 
 export interface DrinkPanelProps {
   drink: Drink;
@@ -27,7 +28,8 @@ export interface DrinkPanelProps {
   recalled: RecollectionRecord | undefined;
   sameSpot: Drink[];
   venue: Venue | null;
-  atBar: boolean;
+  /** The open bar's name, its own or typed. */
+  bar: string | null;
   regionOpen: QuadrantId | null;
   onClose: () => void;
   onChooseDrink: (drinkName: string) => void;
@@ -64,7 +66,7 @@ export function DrinkPanel({
   recalled,
   sameSpot,
   venue,
-  atBar,
+  bar,
   regionOpen,
   onClose,
   onChooseDrink,
@@ -90,11 +92,11 @@ export function DrinkPanel({
   ].filter((s) => s.line);
 
   return (
-    <div className="pt-1">
-      <button type="button" onClick={onClose} className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground">
-        &larr; {venue?.name ?? (venue ? compass.atMenu.homeTitle : (regionLabel?.name ?? explore.backToStart))}
-      </button>
-      <ScreenHeader title={name(drink.name)} gloss={cold || !side ? chart.coldDrinkPrompt : undefined}>
+    <CardScreen
+      back={{ label: bar ?? (venue ? compass.atMenu.homeTitle : (regionLabel?.name ?? explore.backToStart)), onBack: onClose }}
+      title={name(drink.name)}
+      gloss={cold || !side ? chart.coldDrinkPrompt : undefined}
+      header={
         <Readout
           className="mt-4"
           cells={[
@@ -102,7 +104,8 @@ export function DrinkPanel({
             { label: region.axis, value: region.name, href: regionPath(region.id) },
           ]}
         />
-      </ScreenHeader>
+      }
+    >
 
       {comparison && (
         <Comparison
@@ -169,13 +172,13 @@ export function DrinkPanel({
               onForm={(opts) => onRate(drink.name, opts)}
             />
             <button type="button" onClick={() => onPick(drink.name)} className="btn btn-outline w-full">
-              {atBar ? compass.pickAt(venue?.name ?? '') : chart.pickThis}
+              {chart.pickThis}
             </button>
           </>
         )}
       </div>
 
       {entry?.name === drink.name && <DrinkEntry entry={entry} neighbours={neighbours} onSelect={onChooseDrink} />}
-    </div>
+    </CardScreen>
   );
 }

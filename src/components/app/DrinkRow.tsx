@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
  * the hairline under it, so a list is an `<ol>` or `<ul>` of these under a
  * `SectionTitle`.
  *
+ * An `action` is a control of its own at the row's end, beside the target.
+ *
  *   rank   · title · · · · · · · · figure
  *            note
  *            children (tags, a quote)
@@ -28,6 +30,7 @@ export function DrinkRow({
   selected = false,
   expanded,
   lead = false,
+  action,
   href,
   onSelect,
   onHover,
@@ -47,6 +50,8 @@ export function DrinkRow({
   expanded?: boolean;
   /** The first of your menu, yours above all: terracotta too, without being the one shown. */
   lead?: boolean;
+  /** At the row's end, outside its target: taking a line off a menu. */
+  action?: ReactNode;
   href?: string;
   onSelect?: () => void;
   onHover?: (on: boolean) => void;
@@ -82,26 +87,34 @@ export function DrinkRow({
     </>
   );
   const row = 'group flex min-h-11 w-full items-baseline gap-3 py-3 text-left';
+  const target = href ? (
+    <a href={href} className={cn(row, 'focus-ring-inset')} aria-current={selected || undefined}>
+      {body}
+    </a>
+  ) : onSelect ? (
+    <button
+      type="button"
+      onClick={onSelect}
+      onMouseEnter={onHover && (() => onHover(true))}
+      onMouseLeave={onHover && (() => onHover(false))}
+      aria-pressed={expanded === undefined ? selected : undefined}
+      aria-expanded={expanded}
+      className={cn(row, 'focus-ring-inset')}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={row}>{body}</div>
+  );
   return (
-    <li className="border-b border-border">
-      {href ? (
-        <a href={href} className={cn(row, 'focus-ring-inset')} aria-current={selected || undefined}>
-          {body}
-        </a>
-      ) : onSelect ? (
-        <button
-          type="button"
-          onClick={onSelect}
-          onMouseEnter={onHover && (() => onHover(true))}
-          onMouseLeave={onHover && (() => onHover(false))}
-          aria-pressed={expanded === undefined ? selected : undefined}
-          aria-expanded={expanded}
-          className={cn(row, 'focus-ring-inset')}
-        >
-          {body}
-        </button>
+    <li className="scroll-my-16 border-b border-border" data-open={expanded ? '' : undefined}>
+      {action ? (
+        <div className="flex items-center">
+          {target}
+          {action}
+        </div>
       ) : (
-        <div className={row}>{body}</div>
+        target
       )}
       {expanded && <div className="pb-3">{children}</div>}
     </li>

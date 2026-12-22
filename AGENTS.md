@@ -46,6 +46,8 @@ the server with no directive, so there is one copy of the map.
   screen views (shared across `/` and server pages); components only draw them.
   `useExplore` puts the map screen together from `useTaste`, `useSearch` and
   `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
+  A screen opened in the card (a bar, a drink, a region) is a `CardScreen`:
+  the way back, the title once, then its content.
   Rules are plain functions in `src/lib/<domain>/`, tested in `tests/unit/`.
   ESLint enforces the boundaries: `src/lib/` imports nothing from `hooks/` or
   `components/`, `src/lib/views/` stays pure (no React, no `device-store`, no
@@ -60,10 +62,8 @@ the server with no directive, so there is one copy of the map.
   and color (`venue-look.ts`). `/bars` publishes them (`publishVenueAndMenu`),
   opening with what is saved. A bar needs no domain; until one is matched its
   site says so and is `noindex` (`docs/data-model.md`, Venues).
-- **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`).
-- **Menu audit:** the bar view uses `summarizeCoverage` from
-  `src/lib/drinks/menu-audit.ts` to show its menu's footprint. The broader
-  `auditMenu` helper is exercised in tests but is not called by an app screen.
+- **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`)
+  and the menu audit (`auditMenu`, `menu-audit.ts`), both for the bar, not its guests.
 
 ## Single sources of truth
 
@@ -123,7 +123,8 @@ structure 0–4) by `placeStyle`, fit to the hand-placed ones (`CALIBRATION`,
 
 **Bars** are a filter on the map, never a street map: `MenuView` in the card,
 `addMenuLine` → `matchDrink`, ranked by `rankMenu`
-(`src/lib/drinks/menu-rank.ts`) as numbered pins. A drink the library does
+(`src/lib/drinks/menu-rank.ts`) as numbered pins. `buildBarView` makes the one
+list the card's rows and the map's pins are both drawn from. A drink the library does
 not have is a `PlacedDrink` with an `estimate`, made only by `placeHouse`
 (`house-drink.ts`) from its ingredients, the drinks it tastes like or its
 style; it is ranked with the rest, held to less by `drinkHeight`, and always

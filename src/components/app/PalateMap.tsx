@@ -2,8 +2,9 @@ import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore, quadrants } from '@/lib/copy';
-import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type LabelWant } from '@/lib/map/map-draw';
+import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
 import type { SampledFog } from '@/lib/palate/fog';
+import type { MenuPin } from '@/lib/views/bar-view';
 import type { DrinkRating } from '@/lib/palate/ratings';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import { LIKED_AT } from '@/lib/palate/scoring';
@@ -12,12 +13,6 @@ import { useSide, useTextMeasure } from '@/hooks/useMapLayout';
 import { Contours, FogLayer, GroundLayer, type Ground } from './PalateMapLayers';
 
 export type { Ground };
-
-/** A drink pinned on the map by a bar's menu, numbered as the card's list numbers it. */
-export interface Pin {
-  drink: PlacedDrink;
-  rank: number;
-}
 
 /** The graticule's spacing, and how far past the plane it runs (the screen clips it). */
 const TICK = 2.5;
@@ -93,13 +88,13 @@ export function PalateMap({
    */
   frames?: readonly { ground: Ground; ratings: ReadonlyMap<string, DrinkRating> }[];
   /** A bar's menu, placed: null when no bar is open. */
-  pins?: Pin[] | null;
+  pins?: readonly MenuPin[] | null;
   /**
    * A filter's drinks (a region, `type=`, `lens=explore`), capped by `capMarks`: drawn in place of
    * the staples. Null draws the staples. Your pours, the open drink and `named` are drawn either way.
    */
   focus?: ReadonlySet<string> | null;
-  /** A bar is open and nothing on its menu is placed yet. */
+  /** A bar is open and nothing is on its menu yet. */
   emptyBar?: boolean;
   selected?: string | null;
   hover?: string | null;
@@ -374,17 +369,19 @@ interface MapMark {
   x: number;
   y: number;
   rank: number | undefined;
+  /** The best match on a ranked menu. */
+  lead: boolean;
   /** Your rating of it, and whether it was poured or remembered. */
   rated: DrinkRating | undefined;
 }
 
 /** Every drink where it is drawn, a bar's own pins with the library's: at its coordinate, or fanned out where a bar's pins share one. */
-function placeMarks(pins: Pin[] | null, ratings: ReadonlyMap<string, DrinkRating> | undefined, side: number): MapMark[] {
+function placeMarks(pins: readonly MenuPin[] | null, ratings: ReadonlyMap<string, DrinkRating> | undefined, side: number): MapMark[] {
   const seen = new Map<string, number>();
-  const pinned = new Map(pins?.map((p) => [p.drink.name, p.rank]) ?? []);
+  const pinned = new Map(pins?.map((p) => [p.drink.name, p]) ?? []);
   const own = pins?.flatMap((p) => (p.drink.estimate ? [p.drink] : [])) ?? [];
   return [...drinkDatabase, ...own].map((d: PlacedDrink) => {
-    const rank = pinned.get(d.name);
+    const { rank, lead = false } = pinned.get(d.name) ?? {};
     // Pins sharing a coordinate fan out, so each number can be read: 13px, as a share of the plane.
     let { x, y } = d;
     if (rank !== undefined) {
@@ -397,12 +394,12 @@ function placeMarks(pins: Pin[] | null, ratings: ReadonlyMap<string, DrinkRating
         y -= Math.sin(n * 2.1) * reach;
       }
     }
-    return { drink: d, x, y, rank, rated: ratings?.get(d.name) };
+    return { drink: d, x, y, rank, lead, rated: ratings?.get(d.name) };
   });
 }
 
 interface LabelView {
-  pins: Pin[] | null;
+  pins: readonly MenuPin[] | null;
   /** A caption sits in the lower-left corner, and the region name there stands clear of it. */
   captioned: boolean;
   selected: string | null;
@@ -467,11 +464,12 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
   ];
   const dots = marks
     .filter((m) => !pins || m.rank !== undefined)
-    .map((m) => {
+    .map((m): Box => {
       const r = m.rank !== undefined ? 10 : 4;
       return { x0: px(m.x) - r, y0: py(m.y) - r, x1: px(m.x) + r, y1: py(m.y) + r };
     });
-  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, [], [...names, ...words, ...dots]).map((p) => {
+  // A menu's pins are read by their numbers, so no name covers one; the list has every name.
+  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...names, ...words, ...dots]).map((p) => {
     const m = marks.find((k) => k.drink.name === p.id)!;
     return {
       ...p,
@@ -480,7 +478,7 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
       text: texts.get(p.id)!,
       rated: !pins ? m.rated?.source : undefined,
       pinned: m.rank !== undefined,
-      first: m.rank === 1,
+      first: m.lead,
     };
   });
 }
@@ -506,7 +504,7 @@ function Mark({
   onKeyboardFocus,
 }: {
   m: MapMark;
-  pins: Pin[] | null;
+  pins: readonly MenuPin[] | null;
   selected: string | null;
   hover: string | null;
   name: (drinkName: string) => string;
@@ -547,8 +545,8 @@ function Mark({
             isSel || isHover ? 'h-6 w-6' : 'h-5 w-5',
             // A drink whose place is an estimate is an open ring, dashed: about here.
             m.drink.estimate
-              ? cn('border-dashed bg-card', m.rank === 1 ? 'border-primary text-primary' : 'border-foreground text-foreground')
-              : cn('border-card text-card', m.rank === 1 ? 'bg-primary' : 'bg-foreground')
+              ? cn('border-dashed bg-card', m.lead ? 'border-primary text-primary' : 'border-foreground text-foreground')
+              : cn('border-card text-card', m.lead ? 'bg-primary' : 'bg-foreground')
           )}
         >
           {m.rank}

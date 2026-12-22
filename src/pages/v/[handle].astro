@@ -4,7 +4,8 @@ import { publicReportLink } from '../../lib/pages/public-report.server';
 import MapPage from '../../layouts/MapPage.astro';
 import { ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
-import { PalateMap, type Pin } from '../../components/app/PalateMap';
+import { PalateMap } from '../../components/app/PalateMap';
+import type { MenuPin } from '../../lib/views/bar-view';
 import { readPublicVenue } from '../../lib/atproto/venue-read';
 import { formatCoordinate } from '../../lib/map/coordinates';
 import { barSite, explore, site, venuePage as copy } from '../../lib/copy';
@@ -45,11 +46,11 @@ const title =
     : `${site.name} — ${copy.eyebrow}`;
 
 /** The menu's drinks that are on the map, numbered in the menu's own order. */
-const pins: Pin[] = [];
+const pins: MenuPin[] = [];
 if (result.status === 'ok' && result.venue.menu) {
   for (const section of result.venue.menu.sections)
     for (const item of section.items)
-      if (item.placed && !pins.some((p) => p.drink.name === item.placed!.name)) pins.push({ drink: item.placed, rank: pins.length + 1 });
+      if (item.placed && !pins.some((p) => p.drink.name === item.placed!.name)) pins.push({ drink: item.placed, rank: pins.length + 1, lead: false });
 }
 
 const reportHref = result.status === 'ok'

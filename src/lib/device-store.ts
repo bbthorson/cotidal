@@ -133,6 +133,8 @@ export interface OpenBar {
   osmId?: string;
   /** The bar's account, when opened from its page (`/v/<handle>`). */
   account?: BarAccount;
+  /** The lines the bar put up itself (`Venue`). */
+  published?: string[];
   /** Raw menu lines entered for this bar, so reopening restores its ranked menu. */
   lines: string[];
   /** What the lines our own code could not place were read as (`house-drink.ts`), so reopening does not ask again. */

@@ -108,36 +108,3 @@ export function auditMenu(block: string, register: Register = {}): MenuAuditResu
 
   return { items, placed, unplaced, coverage, blindSpots, aversionCounts };
 }
-
-/**
- * Compact region footprint for an already-parsed `MenuItem[]` list (`MenuView`):
- * which regions the bar's placed drinks (the library's or the bar's own) cover and
- * which are blind spots.
- */
-export function summarizeCoverage(items: readonly MenuItem[]): {
-  placedCount: number;
-  coverage: RegionCoverage[];
-  blindSpots: RegionCoverage[];
-} {
-  const counts = new Map<Quadrant['id'], number>(quadrants.map((q) => [q.id, 0]));
-  let placedCount = 0;
-  for (const item of items) {
-    const point = item.drink ?? item.house;
-    if (!point) continue;
-    const region = quadrantFor(point.x, point.y);
-    counts.set(region.id, (counts.get(region.id) ?? 0) + 1);
-    placedCount += 1;
-  }
-  const coverage: RegionCoverage[] = quadrants.map((q) => {
-    const count = counts.get(q.id) ?? 0;
-    return {
-      id: q.id,
-      name: q.name,
-      axis: q.axis,
-      count,
-      percent: placedCount > 0 ? Math.round((count / placedCount) * 100) : 0,
-    };
-  });
-  const blindSpots = placedCount > 0 ? coverage.filter((c) => c.count === 0) : [];
-  return { placedCount, coverage, blindSpots };
-}

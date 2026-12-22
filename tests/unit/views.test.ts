@@ -3,9 +3,11 @@ import { recollectionRecord } from '@/lib/pours/recollections';
 import { describe, expect, it } from 'vitest';
 import type { PourRecord } from '@/lib/atproto/records';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { addMenuLines, rankMenu } from '@/lib/drinks/menu-rank';
+import { chart, compass } from '@/lib/copy';
+import { addMenuLines, placedLines, rankMenu } from '@/lib/drinks/menu-rank';
 import { buildTerrain } from '@/lib/palate/terrain';
-import { buildBarView } from '@/lib/views/bar-view';
+import type { TableMember } from '@/lib/palate/overlays';
+import { buildBarView, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import { buildHomeLists } from '@/lib/views/home-view';
 import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
@@ -67,24 +69,62 @@ describe('buildHomeLists', () => {
 });
 
 describe('buildBarView', () => {
-  it('crosses drink-type filter and attaches latest ratings to ranked rows', () => {
-    const profile = { x: -5, y: -5, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
-    const items = addMenuLines([], 'Manhattan\nDaiquiri\nCabernet Sauvignon', {});
-    const ranked = rankMenu(items, profile, [], 'Attaboy');
-    const view = buildBarView({
-      venueName: 'Attaboy',
-      typedBar: '',
-      items,
-      ranked,
-      ratings: new Map([[manhattan.name, 9]]),
-      drinkType: 'Cocktail',
-      reasonFor: () => 'Near you',
-    });
+  const profile = { x: -5, y: -5, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
+  const lines = 'Cabernet Sauvignon $12\nManhattan — rye, sweet vermouth $16\nThe Velvet Fox\nPaper Tiger — mezcal, Aperol, lime $15\nDaiquiri';
+  const items = addMenuLines([], lines, {});
+  const base = { venue: { name: 'Attaboy' }, bar: 'Attaboy', items, reasonFor: () => chart.reason([]), register: {} };
+  const ranked = { ...base, tasted: true, placed: rankMenu(items, profile, [], 'Attaboy') };
+  const printed = { ...base, tasted: false, placed: placedLines(items) };
+  const numbered = (view: BarView) => view.rows.flatMap((r) => (r.place ? [[r.place.rank, r.place.drink.name]] : []));
 
-    expect(view.bar).toBe('Attaboy');
-    expect(view.displayRanked.every((d) => d.type === 'Cocktail')).toBe(true);
-    expect(view.rankedEntries.find((e) => e.name === manhattan.name)?.rating).toBe(9);
-    expect(view.footprint.placedCount).toBe(3);
+  it('numbers the rows as the pins, whatever orders or narrows them', () => {
+    const point = { x: 5, y: 5 };
+    const friend = { rated: new Map<string, number>(), terrain: buildTerrain(point, []), point, aversions: { smoke: false, bitter: false, anise: false } };
+    const tableMembers: TableMember[] = [{ ...friend, id: 'a', label: 'a' }, { ...friend, id: 'b', label: 'b' }];
+    for (const view of [buildBarView(ranked), buildBarView(printed), buildBarView({ ...ranked, drinkType: 'Cocktail' }), buildBarView({ ...ranked, tableMembers })]) {
+      expect(numbered(view)).toEqual(view.pins.map((p) => [p.rank, p.drink.name]));
+      expect(view.pins.map((p) => p.rank)).toEqual(view.pins.map((_, i) => i + 1));
+    }
+    expect(buildBarView({ ...ranked, drinkType: 'Cocktail' }).pins.every((p) => p.drink.type === 'Cocktail')).toBe(true);
+  });
+
+  it('has every line once, those with no place last and unnumbered', () => {
+    const { rows } = buildBarView(ranked);
+    expect(rows.map((r) => r.item.label).sort()).toEqual(items.map((i) => i.label).sort());
+    expect(rows.at(-1)).toMatchObject({ title: 'The Velvet Fox', place: null });
+  });
+
+  it('opens the best match, or the row chosen, or none once shut', () => {
+    const best = buildBarView(ranked);
+    expect(best.open).toBe(best.pins[0].drink.name);
+    expect(best.pins.map((p) => p.lead)).toEqual([true, false, false, false]);
+    expect(buildBarView({ ...ranked, line: { name: 'Paper Tiger' } }).open).toBe('Paper Tiger');
+    expect(buildBarView({ ...ranked, line: { name: null } }).open).toBeNull();
+    expect(buildBarView({ ...ranked, line: { name: 'Gone' } }).open).toBe(best.open);
+  });
+
+  it('with no taste, is the menu as printed: numbered, with no best match', () => {
+    const view = buildBarView(printed);
+    expect(view.pins.map((p) => p.drink.name)).toEqual(printed.placed.map((p) => p.drink.name));
+    expect(view.pins.some((p) => p.lead)).toBe(false);
+    expect(view.open).toBeNull();
+    expect(view.lede).toBe(compass.atMenu.numbersNote);
+  });
+
+  it('says what is in a drink, its price and your rating, and why only when there is more than your answers', () => {
+    const at = (view: BarView, label: string) => view.rows.find((r) => r.item.label === label)!;
+    const view = buildBarView({ ...ranked, ratings: new Map([[manhattan.name, 9]]) });
+    expect(at(view, 'Manhattan')).toMatchObject({ title: 'Manhattan · 9', about: 'rye, sweet vermouth', price: '$16', note: null });
+    expect(at(view, 'Paper Tiger').place).toMatchObject({ hasCard: false });
+    expect(at(view, 'Paper Tiger').place!.answer).toContain(compass.atMenu.placedBy.ingredients());
+    expect(at(buildBarView({ ...ranked, reasonFor: () => 'Near your Negroni (9)' }), 'Manhattan').note).toBe('Near your Negroni (9)');
+  });
+
+  it("keeps a bar's own lines, and lets a reader take off what they added", () => {
+    const published = ['Manhattan — rye, sweet vermouth $16'];
+    const view = buildBarView({ ...ranked, venue: { name: 'Attaboy', published } });
+    expect(view.published).toBe(true);
+    expect(view.rows.filter((r) => !r.removable).map((r) => r.item.label)).toEqual(['Manhattan']);
   });
 });
 
@@ -169,7 +209,8 @@ describe('resolveCardMode & resolveMapLayers', () => {
     againstGround: null,
     companionPoints: [],
     venueOpen: false,
-    rankedDrinks: [],
+    menuPins: [],
+    menuEmpty: true,
     searchFocus: null,
     searchShown: [],
     overlayFocus: null,
@@ -203,10 +244,10 @@ describe('resolveCardMode & resolveMapLayers', () => {
   });
 
   it('resolves pins and emptyBar when a venue is open', () => {
-    const layers = resolveMapLayers({ ...layerInput, venueOpen: true, rankedDrinks: [manhattan, negroni] });
+    const layers = resolveMapLayers({ ...layerInput, venueOpen: true, menuEmpty: false, menuPins: [{ drink: manhattan, rank: 1, lead: true }, { drink: negroni, rank: 2, lead: false }] });
     expect(layers.pins).toEqual([
-      { drink: manhattan, rank: 1 },
-      { drink: negroni, rank: 2 },
+      { drink: manhattan, rank: 1, lead: true },
+      { drink: negroni, rank: 2, lead: false },
     ]);
     expect(layers.emptyBar).toBe(false);
     expect(layers.named).toBeUndefined();

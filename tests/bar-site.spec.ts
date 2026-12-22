@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { compass } from '../src/lib/copy';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 
 /** `/bars/<handle>`, on the made-up bar (`sample-people.ts`): a bar's own site, for its guests. */
@@ -55,4 +56,24 @@ test('/bars leads to the example', async ({ page }) => {
   await page.goto('/bars');
   await page.getByRole('link', { name: 'See an example site' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '174 Rich' })).toBeVisible();
+});
+
+test('Find my drink: the map on top draws the bar\'s drinks before any questions, and the menu is there to read', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?venue=174rich.test');
+  const list = page.getByTestId('menu-list');
+  await expect(list.getByRole('listitem')).toHaveCount(8);
+  await expect(page.locator('.map-region [data-map-control]')).toHaveCount(8);
+  await expect(page.getByText('174 Rich', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: compass.atMenu.findMine })).toBeInViewport();
+  await expect(list.getByRole('button', { name: /Pepperoncini Martini/ })).toContainText('$16');
+  await expect(page.getByText(compass.atMenu.bestMatch)).toHaveCount(0);
+
+  // The bar's own menu is read, not edited: something missing can be added, and only that taken off again.
+  await expect(page.getByLabel(compass.atMenu.addLabel)).toHaveCount(0);
+  await page.getByRole('button', { name: compass.atMenu.missing }).click();
+  await page.getByLabel(compass.atMenu.addLabel).fill('Negroni');
+  await page.getByLabel(compass.atMenu.addLabel).press('Enter');
+  await expect(list.getByRole('listitem')).toHaveCount(9);
+  await expect(list.getByRole('button', { name: /^Remove / })).toHaveCount(1);
 });

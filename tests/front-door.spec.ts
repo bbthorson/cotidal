@@ -99,6 +99,6 @@ test('Find yours: from a bar, the questions finish on its menu, ranked', async (
   await page.getByRole('button', { name: compass.atMenu.resume, exact: true }).click();
 
   await expect(page.getByRole('heading', { name: 'The Tidewater', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: compass.atMenu.rankedAt('The Tidewater') })).toBeVisible();
+  await expect(page.getByText(compass.atMenu.rankedNote, { exact: false })).toBeVisible();
   await expect(page.getByText('Negroni').first()).toBeVisible();
 });

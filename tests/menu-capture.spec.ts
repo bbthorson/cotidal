@@ -42,13 +42,13 @@ test.describe('Menu capture & MCP handoff', () => {
 
     await expect(page.getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
     await expect(page.getByText('Negroni').first()).toBeVisible();
-    const own = page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /Paper Tiger/ });
-    await expect(own).toContainText(compass.atMenu.placedBy.ingredients());
+    const own = page.getByTestId('menu-list').getByRole('button', { name: /Paper Tiger/ });
+    await expect(own).toContainText('mezcal, aperol, lime, agave');
     await expect(own).toContainText(/smoke/);
     // Its pin is drawn as an estimate, and choosing it makes it the pick.
     await expect(page.locator('.map-region [data-estimate]')).toHaveCount(1);
     await own.click();
-    await expect(page.getByText(compass.atMenu.estimateNote)).toBeVisible();
+    await expect(page.getByTestId('menu-open-row')).toContainText(compass.atMenu.estimateNote(compass.atMenu.placedBy.ingredients()));
   });
 
   test('Scan a menu photo shows a light sign-in nudge for guests without blocking paste', async ({
@@ -146,7 +146,7 @@ test('a member’s unknown drinks are read, ranked, and kept without asking agai
 
   await signedIn(page);
   await page.goto(menu);
-  const wine = page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /Vacheron 2022/ });
+  const wine = page.getByTestId('menu-list').getByRole('button', { name: /Vacheron 2022/ });
   await expect(wine).toBeVisible();
   await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toHaveCount(1);
   expect(asked).toEqual([['Vacheron 2022', 'The Velvet Fox']]);
@@ -154,7 +154,7 @@ test('a member’s unknown drinks are read, ranked, and kept without asking agai
   // Tapping its pin chooses it here: a bar's own drink has no card of its own.
   await page.locator('.map-region [data-estimate]').click();
   await expect(page.getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
-  await expect(page.getByText(compass.atMenu.estimateNote)).toBeVisible();
+  await expect(page.getByTestId('menu-open-row')).toContainText(/best guess \(drinks like/);
 
   // Coming back to the open bar, its wine is still placed, and nobody is asked twice.
   await page.goto('/');
