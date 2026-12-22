@@ -193,7 +193,9 @@ native `<details>` account menu that works without JavaScript.
    (`WaitingPick`), a drink not on the map from the search, a chat's draft
    from its link.
 9. **One page title:** every card opens with `ScreenHeader` (title, optional
-   action, `gloss` or `lede`, optional readout). The eyebrow is the app bar's
+   action, `gloss` or `lede`, optional readout). On `/`, a screen opened
+   from another (a bar, a drink, a region) opens with `CardScreen`: the way
+   back, then that header. A name in the title isn't said again under it. The eyebrow is the app bar's
    (`MapPage`'s `eyebrow`); rating keeps its own.
 10. **One sheet per screen.** Only what is yours (the chosen option, the
     map's card from `lg`) is a sheet with `shadow-mcm`; everything else is a
@@ -364,8 +366,8 @@ script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 
 **The card** opens with the search, followed by a waiting pick (when one is
 pending) and the scope row (`OverlayBar.tsx`: **At a bar** — opening an inline
-picker with your bars, bars near you, and **Have a menu?** — or the active bar
-chip with `×`). Active companion chips (`@handle ×` and **Add to table**) only
+picker with your bars, bars near you, and **Have a menu?**; an open bar is the
+card's title, not a chip). Active companion chips (`@handle ×` and **Add to table**) only
 appear in this row when a group decision is active; starting one lives quietly
 at the foot of the card (**Deciding with someone?**). Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the filter
@@ -373,7 +375,7 @@ button beside the search, as a row of chips under it (an active chip stays
 visible when collapsed). The filter narrows what the map draws on every screen
 that shows the search (a drink and a region too), so the button and its chip
 stay wherever the search does. Controls cross: an open bar with a companion ranks that bar's menu
-for both (`rankForTable` in `MenuView`), and a drink-type chip narrows it too.
+for both (`rankForTable` in `buildBarView`), and a drink-type chip narrows it too.
 It holds one of:
 
 - **Where to next:** **Pick from a menu**, two stacked solo lanes from
@@ -474,24 +476,39 @@ checks are in [Coasters](coasters.md).
 
 ## A bar's menu (`MenuView.tsx`, `menu-rank.ts`)
 
-A bar opened from search, your bars, bars near you, or **Have a menu?**
-(`/?menu=1`) fills the card: a back link, the bar's name (or an optional
-bar-name field), and the menu input. Typed lines that name a drink
-(`matchDrink`) are placed; the bar's own are placed by an estimate
-(`docs/generation.md`, Placing any drink) and say so, in the list, under the
-pick, and on the map, where their pin is an open dashed ring. Tapping that pin
-chooses the drink here: it has no card of its own. A line that says too little
-is kept and marked unplaced. A member can
-also **Scan a menu photo** (`/api/menu/capture`, `docs/generation.md`); a
-guest is offered sign-in for it. A photo that was read can then be posted
-(**Post this photo**, `PostPhoto.tsx`): what becomes public and what the bar
-may do is said above the button. Each placed drink is a numbered pin (1 in
-terracotta), every other drink fades to a speck, and the card lists them in
-the same order (`rankMenu`). Nothing placed yet: **No known menu**. **Pick
-this** keeps the pick on the device (`pick`, `device-store.ts`, with its
-timestamp). The open bar stays persisted on the device (`openBar`,
-`device-store.ts`, `OPEN_BAR_TTL_HOURS`) until explicitly left or a few hours
-pass.
+A bar opened from search, your bars, bars near you, its own site, or **Have a
+menu?** (`/?menu=1`) fills the card (`CardScreen`): the way back, the bar's
+name once, and its menu.
+
+**One list, and the map is numbered from it.** `buildBarView` makes the rows
+and the pins together, so a filter or a companion that reorders one reorders
+the other. A row has the drink's number, name, price, what is in it, and a
+short reason when there is more to say than your answers. Every other drink on
+the map fades to a speck, and a name never covers another pin's number.
+
+- **Ranked for you** (`rankMenu`), with the best match in terracotta and its
+  row open. **With no taste yet**, the menu as printed, every drink pinned and
+  none called best, under one button: **Find my drink**.
+- **One row is open at a time:** why it stands there, **Pick this**, and the
+  way to the drink's own card if it has one. A tap on the row, its pin or a
+  search result opens it, and brings it into sight.
+- **The bar's own drinks** are placed by an estimate (`docs/generation.md`,
+  Placing any drink) and say so in the open row and on the map, where their pin
+  is an open dashed ring. A line that says too little is last, unnumbered and
+  marked **Not on the map**.
+
+**Reading a menu and putting one in are apart** (`MenuEditor`). A menu you
+typed, pasted or scanned has **Edit this menu** at its foot, and starts there
+when empty; one the bar put up (`Venue.published`) has **Something missing?**,
+which adds lines and takes off only those. A member can **Scan a menu photo**
+(`/api/menu/capture`, `docs/generation.md`); a guest is offered sign-in for
+it. A photo that was read can then be posted (**Post this photo**,
+`PostPhoto.tsx`): what becomes public and what the bar may do is said above
+the button.
+
+**Pick this** keeps the pick on the device (`pick`, `device-store.ts`, with its
+timestamp). The open bar stays there too (`openBar`, `OPEN_BAR_TTL_HOURS`)
+until left or a few hours pass.
 
 A bar picked from bars near you carries its point through the pick, the draft
 link (`lat`, `lon`) and the form, and the pour records it as `venue.address`

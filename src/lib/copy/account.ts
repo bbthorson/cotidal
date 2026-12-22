@@ -1,3 +1,5 @@
+import { compass } from './map';
+
 /** Account, settings, sign-in connect flow, and bar/venue publishing copy. */
 
 
@@ -405,7 +407,7 @@ export const barSite = {
   website: 'Website',
   /** Its page on another site, by that site's name: "instagram.com". */
   social: (host: string) => `On ${host}`,
-  match: 'Find my drink',
+  match: compass.atMenu.findMine,
   matchHint: 'See which drinks on this menu fit your taste.',
   menuEmpty: 'The bar has not published a menu yet.',
   bespoke: 'No printed menu: tell the bartender what you like, and they make it.',

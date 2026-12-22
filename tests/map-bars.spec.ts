@@ -52,20 +52,29 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
     await add.fill(drink);
     await add.press('Enter');
   }
-  await expect(page.getByText(compass.atMenu.placed, { exact: true })).toHaveCount(2);
+  const list = page.getByTestId('menu-list');
+  await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toHaveCount(1);
 
   // Two pins on the map, numbered as the card numbers them; every other drink is a speck.
   await expect(theMap(page).getByRole('button')).toHaveCount(2);
   await expect(theMap(page).getByRole('button', { name: 'Negroni', exact: true })).toBeVisible();
 
-  // Ranked on your terrain, each saying what put it there, never a distance.
-  await expect(page.getByRole('heading', { name: compass.atMenu.rankedAt('Attaboy') })).toBeVisible();
-  const ranked = page.locator('ol').filter({ hasText: chart.reason([]) });
-  await expect(ranked.getByText(chart.reason([]), { exact: true })).toHaveCount(2);
-  await expect(ranked.getByLabel(/ away$/)).toHaveCount(0);
+  // The bar is named once, and the best match is open, saying why, never a distance.
+  await expect(card(page).getByText('Attaboy', { exact: true })).toHaveCount(1);
+  await expect(card(page).getByText(compass.atMenu.rankedNote, { exact: false })).toBeVisible();
+  const open = page.getByTestId('menu-open-row');
+  await expect(open).toHaveCount(1);
+  await expect(open).toContainText(compass.atMenu.bestMatch);
+  await expect(list.getByLabel(/ away$/)).toHaveCount(0);
 
-  await ranked.getByRole('button', { name: /Negroni/ }).click();
+  // A pin opens its row, one at a time; the drink's own card is a tap further, and comes back here.
+  await theMap(page).getByRole('button', { name: 'Negroni', exact: true }).click();
+  await expect(list.getByRole('button', { name: /Negroni/, expanded: true })).toBeVisible();
+  await expect(open).toHaveCount(1);
+  await open.getByRole('button', { name: compass.atMenu.about('Negroni') }).click();
+  await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
+  await card(page).getByRole('button', { name: /Attaboy/ }).first().click();
   await page.getByRole('button', { name: chart.pickThis }).click();
 
   // Back to where to next: the pick waits with inline cells; What was off opens the full draft with no rating.
@@ -101,17 +110,16 @@ test('A drink found in the header can be picked, too', async ({ page }) => {
   await expect(page.getByText(waitingPick.waiting)).toBeVisible();
 });
 
-test('A bar typed in the header opens as a filter on the map, its name in the overlay chip row', async ({ page }) => {
+test('A bar typed in the header opens as a filter on the map, its name the title of the card', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
   await search(page).fill('Attaboy');
   await page.getByRole('button', { name: new RegExp(compass.pickAt('Attaboy')) }).click();
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(card(page).getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
-  await expect(page.getByTestId('where-chip-active')).toContainText('Attaboy');
   await expect(search(page)).toHaveAttribute('placeholder', explore.searchThisMenu);
-  // Leaving the bar via the chip puts the whole map back.
-  await page.getByRole('button', { name: explore.leave('Attaboy') }).click();
+  // The way back puts the whole map back.
+  await page.getByRole('button', { name: explore.backToStart }).click();
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
 });
 

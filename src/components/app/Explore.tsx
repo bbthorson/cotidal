@@ -10,12 +10,14 @@ import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
 import { rememberedLine } from '@/lib/views/moved-view';
 import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
+import { useBarView } from '@/hooks/useBarView';
 import { useHomeLists } from '@/hooks/useHomeLists';
 import { useOverlays } from '@/hooks/useOverlays';
 import { useQuizOverlay } from '@/hooks/useQuizOverlay';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useCardScroll } from '@/hooks/useCardScroll';
 import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
+import { BackLink } from './CardScreen';
 import { ColdState } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
 import { HomePanel } from './HomePanel';
@@ -102,6 +104,7 @@ function ExploreContent({
   });
 
   const home = useHomeLists(e, overlays);
+  const barView = useBarView(e, overlays, scores, register);
 
   const mode = resolveCardMode({
     quizOpen: quiz.open,
@@ -128,7 +131,8 @@ function ExploreContent({
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
     venueOpen: !quiz.open && !!e.venue,
-    rankedDrinks: e.ranked.map((r) => r.drink),
+    menuPins: barView?.pins ?? [],
+    menuEmpty: e.items.length === 0,
     searchFocus: e.searchFocus,
     searchShown: e.searchShown,
     overlayFocus: overlays.focusDrinks,
@@ -136,7 +140,7 @@ function ExploreContent({
     region: e.region,
     regionFocus: e.regionFocus,
     regionShown: e.regionShown,
-    selected: e.selected,
+    selected: mode.kind === 'venue' ? (barView?.open ?? null) : e.selected,
     cold: e.cold,
     homeMenuNames: home.menu.map((d) => d.name),
   });
@@ -156,16 +160,21 @@ function ExploreContent({
     }
   };
 
-  // While it asks which drinks you know, a drink tapped on the map or found in the search is one more to rate.
-  // One you have poured has a better rating than memory, so it opens as ever.
-  const chooseDrink =
-    mode.kind === 'known'
-      ? (drinkName: string) => {
-          if (e.lastPour.has(drinkName)) return e.chooseDrink(drinkName);
-          e.setQuery('');
-          e.known.add(drinkName);
-        }
-      : e.chooseDrink;
+  const chooseDrink = (drinkName: string) => {
+    // On an open bar's menu, a drink opens there, in its row; its own card is a tap further.
+    if (barView?.pins.some((pin) => pin.drink.name === drinkName)) {
+      if (e.selected) e.closeDrink();
+      e.setQuery('');
+      return e.openLine(drinkName);
+    }
+    // While it asks which drinks you know, one tapped on the map or found in the search is one more to rate.
+    // One you have poured has a better rating than memory, so it opens as ever.
+    if (mode.kind === 'known' && !e.lastPour.has(drinkName)) {
+      e.setQuery('');
+      return e.known.add(drinkName);
+    }
+    e.chooseDrink(drinkName);
+  };
 
   const startMenu = () => e.openBar({ name: null });
 
@@ -221,7 +230,7 @@ function ExploreContent({
           recalled={e.recalled.get(mode.drink.name)}
           sameSpot={e.sameSpot}
           venue={e.venue}
-          atBar={!!e.venue && e.ranked.some((r) => r.drink.name === mode.drink.name)}
+          bar={e.barName}
           regionOpen={e.region}
           onClose={e.closeDrink}
           onChooseDrink={e.chooseDrink}
@@ -245,35 +254,22 @@ function ExploreContent({
       );
       break;
     case 'venue':
-      content = (
+      content = barView && (
         <MenuView
           key={mode.venue.name ?? ''}
           venue={mode.venue}
+          view={barView}
           register={register}
-          profile={e.profile}
+          e={e}
           isMember={e.isMember}
           signInEnabled={isEnabled}
           onSignIn={openSignIn}
-          items={e.items}
-          setItems={e.setItems}
-          typedBar={e.typedBar}
-          setTypedBar={e.setTypedBar}
-          ranked={e.ranked}
-          reading={e.reading}
-          pinned={e.selected}
-          onUnpin={e.closeDrink}
-          barFeedback={e.barFeedback}
-          ratings={scores}
-          drinkType={overlays.drinkType}
-          reasonFor={e.reasonFor}
-          tableMembers={overlays.tableMembers}
           overlays={overlays}
           onQuiz={quiz.openQuiz}
           onBack={() => {
             e.leaveBar();
             e.setQuery('');
           }}
-          onPick={e.pick}
         />
       );
       break;
@@ -295,14 +291,8 @@ function ExploreContent({
       break;
     case 'pours':
       content = (
-        <div className="pb-6 pt-2">
-          <button
-            type="button"
-            onClick={e.closePours}
-            className="link-caps mb-2 flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            &larr; {explore.backToStart}
-          </button>
+        <div className="pb-6 pt-1">
+          <BackLink label={explore.backToStart} onBack={e.closePours} />
           <YourPours
             member={member}
             isMember={e.isMember}
@@ -406,7 +396,7 @@ function ExploreContent({
       barAccount={barAccount}
       label={explore.cardLabel}
       tone={reveal || quiz.point ? 'reveal' : 'card'}
-      rest={quiz.open ? 'quiz' : mode.kind === 'venue' ? 'menu' : 'standard'}
+      rest={quiz.open ? 'quiz' : 'standard'}
       cardRef={card}
       bodyRef={body}
       map={
@@ -466,7 +456,7 @@ function ExploreContent({
               />
             </>
           )}
-          {(mode.kind === 'home' || mode.kind === 'venue') && <OverlayBar overlays={overlays} e={e} />}
+          {(mode.kind === 'home' || (mode.kind === 'venue' && overlays.companions.length > 0)) && <OverlayBar overlays={overlays} e={e} />}
         </div>
       )}
       {member && e.accountIssue && (

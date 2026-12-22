@@ -1,5 +1,6 @@
 import type { OpenBar } from '../device-store';
 import { isOpenBarFresh, venueFromSaved, type Venue } from '../drinks/open-bar';
+import type { MenuPrice } from '../drinks/menu-price';
 import { publishedMenuLines } from '../drinks/menu-rank';
 import { cleanBarAccount } from '../pours/pour-draft';
 import type { QuadrantId } from './coordinates';
@@ -49,7 +50,7 @@ export interface PublishedVenue {
   venue?: {
     name: string;
     sharedPours?: boolean;
-    menu?: { sections: { name?: string | null; items: { name: string; description: string | null }[] }[] } | null;
+    menu?: { sections: { name?: string | null; items: { name: string; description: string | null; price?: MenuPrice | null }[] }[] } | null;
   };
 }
 
@@ -58,5 +59,5 @@ export function venueFromPublished(data: PublishedVenue | null): Venue | null {
   if (!data || data.status !== 'ok' || !data.venue) return null;
   const initialLines = publishedMenuLines(data.venue.menu?.sections ?? []);
   const account = cleanBarAccount({ did: data.actor?.did, sharedPours: data.venue.sharedPours });
-  return { name: data.venue.name, initialLines, ...(account ? { account } : {}) };
+  return { name: data.venue.name, initialLines, ...(initialLines.length > 0 ? { published: initialLines } : {}), ...(account ? { account } : {}) };
 }

@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { addMenuLines } from '@/lib/drinks/menu-rank';
-import { summarizeCoverage } from '@/lib/drinks/menu-audit';
 import { readMapView, viewHref } from '@/lib/map/map-url';
 import { buildTerrain, sampleTerrain } from '@/lib/palate/terrain';
 import {
@@ -92,20 +90,11 @@ describe('splitHomeLanes', () => {
   });
 });
 
-describe('filterDrinksByType & summarizeCoverage', () => {
+describe('filterDrinksByType', () => {
   test('filters by drink type cleanly', () => {
     const wines = filterDrinksByType(drinkDatabase, 'Wine');
     expect(wines.length).toBeGreaterThan(0);
     expect(wines.every((d) => d.type === 'Wine')).toBe(true);
-  });
-
-  test('summarizes region coverage and blind spots for a bar menu', () => {
-    const items = addMenuLines([], 'Negroni\nManhattan\nDaiquiri', {});
-    const summary = summarizeCoverage(items);
-    expect(summary.placedCount).toBe(3);
-    expect(summary.coverage.find((c) => c.id === 'deep')?.count).toBe(2);
-    expect(summary.coverage.find((c) => c.id === 'surf')?.count).toBe(1);
-    expect(summary.blindSpots.map((b) => b.id)).toContain('eddy');
   });
 });
 

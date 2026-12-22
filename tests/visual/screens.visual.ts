@@ -48,6 +48,7 @@ const shots: Shot[] = [
     path: '/?menu=1&bar=Attaboy&item=Last%20Word&item=Negroni&item=Daiquiri%20(Classic)&item=House%20Special',
     seeded: true,
   },
+  { name: 'bar-open', path: '/?venue=174rich.test' },
   { name: 'rate', path: '/?rate=negroni', seeded: true },
 ];
 

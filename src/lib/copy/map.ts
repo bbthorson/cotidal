@@ -72,7 +72,8 @@ export const compass = {
     homeTitle: 'Pick from a menu',
     resume: 'See picks from this menu',
     bestMatch: 'Best match',
-    yourChoice: 'Your selection',
+    /** An open drink, for a reader with no taste to rank by. */
+    sitsIn: (region: string) => `It sits in ${region}.`,
     quizReason: (region: string) => `It sits in ${region}, ranked against the taste you’ve put on the chart.`,
     noMatches: 'We can’t place anything here yet. Add what’s in the drinks, like “Paper Tiger — mezcal, lime, agave”.',
     noFilterMatches: 'No ranked drinks fit this filter. Clear it to see the full list.',
@@ -83,18 +84,15 @@ export const compass = {
     addPlaceholder: 'Last Word, house Negroni…',
     add: 'Add',
     remove: (name: string) => `Remove ${name}`,
-    placed: 'On the map',
-    /** A bar's own drink, placed by what we could tell of it (`placeHouse`). */
-    estimated: (region: string) => `Estimate · ${region}`,
     unplaced: 'Not on the map',
-    /** Beside the reason for an estimated drink in the ranked list: what placed it. */
+    /** What placed a bar's own drink (`placeHouse`), for `estimateNote`. */
     placedBy: {
       ingredients: () => 'placed by its ingredients',
       similar: (names: string[]) => `drinks like ${names.length > 1 ? 'a mix of ' : ''}${names.join(' and ')}`,
       style: (names: string[]) => `drinks like ${names.join(' and ')}`,
     },
-    /** Under the pick, when its place is an estimate. */
-    estimateNote: 'This one’s not in our library, so its spot is a best guess.',
+    /** Under an open drink, when its place is an estimate, with what placed it. */
+    estimateNote: (by: string) => `This one’s not in our library, so its spot is a best guess (${by}).`,
     /** A menu's zero-proof version of a drink we know, so the two are never taken for each other. */
     zeroProofName: (name: string) => `Zero-proof ${name}`,
     zeroProof: 'zero-proof',
@@ -133,9 +131,17 @@ export const compass = {
       mapsNote: 'Upload it there yourself and it carries your name. If the bar uploads it, it carries the bar’s.',
       settings: 'Allow posting in Settings',
     },
-    rankedAt: (bar: string) => `What to have at ${bar}`,
-    rankedHome: 'What to have',
-    rankedBody: 'Ranked by your ratings of the drinks around each one, and where your answers put you.',
+    /** Under a menu's title: what its order is, and what its numbers are. */
+    rankedNote: 'Ranked for your taste',
+    numbersNote: 'The numbers match the map.',
+    /** For a guest with no taste yet, over a menu and on the bar's own site. */
+    findMine: 'Find my drink',
+    /** An open row's way to the drink's own card. */
+    about: (name: string) => `About the ${name}`,
+    /** Putting a menu in, out of the way of reading one. The second is for a menu the bar put up itself. */
+    edit: 'Edit this menu',
+    missing: 'Something missing?',
+    editDone: 'Done',
     drinkRose: (name: string, rank: number) => `${name} rose to No. ${rank} after your pour.`,
     reranked: 'Re-ranked after your pour.',
   },
@@ -160,8 +166,6 @@ export const explore = {
   backToStart: 'Where to next',
   yoursTitle: 'Your pours',
   barsNear: 'Bars near you',
-  /** The bar open on the map, in the search box; and how to leave it. */
-  leave: (bar: string) => `Leave ${bar}`,
   searchThisMenu: 'Search this menu',
   clear: 'Clear',
   /** A bar with nothing on its menu yet: the map is empty under it. */
@@ -499,7 +503,7 @@ export const publicMap = {
   compareSubmit: 'Compare',
 } as const;
 
-/** Map overlays: At a bar, With someone / Table, Type filter, and Bar footprint. */
+/** Map overlays: At a bar, With someone / Table, and Type filter. */
 export const overlays = {
   barLabel: 'Map overlays',
   whereButton: 'At a bar',
@@ -535,9 +539,6 @@ export const overlays = {
   tableNote: 'Best worst-case across everyone’s ground',
   tableEmpty: 'No drink on the map clears everyone’s limits.',
   tableContrast: 'Widest contrast',
-  /** Bar footprint summary in MenuView. */
-  footprintTitle: 'Bar footprint',
-  footprintBlindSpots: (regions: string[]) => `Thin in ${regions.join(', ')}`,
-  footprintBalanced: 'Covers all four regions',
+  /** A bar's menu, ranked for everyone at the table. */
   groupMenuNote: (count: number) => `Ranked for the ${count} of you`,
 } as const;

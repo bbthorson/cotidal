@@ -1,3 +1,4 @@
+import { showPrice, type MenuPrice } from '@/lib/drinks/menu-price';
 import { drinkDatabase, type Drink, type PlacedDrink, type User } from '@/lib/drinks/data';
 import { placeHouse } from '@/lib/drinks/house-drink';
 import { baseName, matchDrink } from '@/lib/drinks/search';
@@ -102,15 +103,21 @@ export function addMenuLines(items: MenuItem[], block: string, register: Registe
   return next;
 }
 
-/** Keep the section names when a bar's published menu opens in the app or the assistant. */
+/** A price as a pasted line carries it, `" $14"`; nothing for one `extractMenuPrice` could not take off again. */
+function pricedAs(price: MenuPrice | null | undefined): string {
+  const shown = price ? showPrice(price) : null;
+  return shown && extractMenuPrice(shown) === shown ? ` ${shown}` : '';
+}
+
+/** Keep the section names and prices when a bar's published menu opens in the app or the assistant. */
 export function publishedMenuLines(sections: readonly {
   name?: string | null;
-  items: readonly { name: string; description: string | null }[];
+  items: readonly { name: string; description: string | null; price?: MenuPrice | null }[];
 }[]): string[] {
   const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
   return sections.flatMap((section) => [
     `## ${flat(section.name ?? '') || 'Menu'}`,
-    ...section.items.map(({ name, description }) => description ? `${flat(name)} — ${flat(description)}` : flat(name)),
+    ...section.items.map(({ name, description, price }) => (description ? `${flat(name)} — ${flat(description)}` : flat(name)) + pricedAs(price)),
   ]);
 }
 
@@ -201,12 +208,23 @@ export function ratingLogs(ratings: readonly TasteRecord[]): MinimalDrinkLog[] {
   }));
 }
 
-export interface RankedDrink extends Relevance {
+/** A menu's line with a place on the map. */
+export interface PlacedLine {
   /** From the library, or this bar's own with an `estimate`. */
   drink: PlacedDrink;
   item: MenuItem;
+  /** What it has that you avoid; empty with no taste to say. */
   cautions: (keyof Aversions)[];
 }
+
+export interface RankedDrink extends PlacedLine, Relevance {}
+
+/** The lines with a place, in the menu's own order: what a reader with no taste yet is shown. */
+export const placedLines = (items: readonly MenuItem[]): PlacedLine[] =>
+  items.flatMap((item) => {
+    const drink = item.drink ?? item.house;
+    return drink ? [{ item, drink, cautions: [] }] : [];
+  });
 
 type MenuTaste = Parameters<typeof relevanceOf>[0] & {
   variance?: { x: number; y: number };
@@ -230,11 +248,9 @@ export function rankPlacedMenu(
   terrain: Terrain,
   aversions: Aversions,
 ): RankedDrink[] {
-  return items.flatMap((item) => {
-    const drink = item.drink ?? item.house;
-    if (!drink) return [];
-    return [{ item, drink, cautions: menuCautions(item, aversions), ...relevanceOf(you, drink, logs, where, terrain) }];
-  }).sort((a, b) =>
+  return placedLines(items).map(({ item, drink }) => (
+    { item, drink, cautions: menuCautions(item, aversions), ...relevanceOf(you, drink, logs, where, terrain) }
+  )).sort((a, b) =>
     Number(!!a.cautions.length) - Number(!!b.cautions.length)
     || Number(!!a.item.nonAlcoholic) - Number(!!b.item.nonAlcoholic)
     || byRelevance(a, b));

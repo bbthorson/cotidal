@@ -66,7 +66,12 @@ export interface Venue {
   initialReadings?: MenuReadings;
   /** The bar's account, when opened from its page (`/v/<handle>`). */
   account?: BarAccount;
+  /** The lines the bar put up itself, when it did: they are read, not edited. */
+  published?: string[];
 }
+
+/** Whether a line is the bar's own, not one a reader added to it. */
+export const isBarsLine = (venue: Venue, item: MenuItem): boolean => !!item.source && !!venue.published?.includes(item.source);
 
 /** The menu a list of typed or saved lines makes, each line matched to a drink (`addMenuLines`). */
 export function menuItemsFrom(lines: readonly string[], register: Register): MenuItem[] {
@@ -109,6 +114,7 @@ export function venueFromSaved(saved: OpenBar, withLines = false): Venue {
     ...(saved.at ? { at: saved.at } : {}),
     ...(saved.osmId ? { osmId: saved.osmId } : {}),
     ...(saved.account ? { account: saved.account } : {}),
+    ...(saved.published ? { published: saved.published } : {}),
     ...(withLines && saved.lines.length > 0 ? { initialLines: saved.lines, ...(saved.readings ? { initialReadings: saved.readings } : {}) } : {}),
   };
 }
@@ -124,6 +130,7 @@ export function openBarRecord(venue: Venue, barName: string | null, items: reado
     ...(venue.at ? { at: venue.at } : {}),
     ...(venue.osmId ? { osmId: venue.osmId } : {}),
     ...(venue.account ? { account: venue.account } : {}),
+    ...(venue.published ? { published: venue.published } : {}),
     lines,
     ...(Object.keys(kept).length > 0 ? { readings: kept } : {}),
     openedAt: now.toISOString(),

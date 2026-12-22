@@ -160,7 +160,7 @@ test('MCP menu and browser handoff agree for the same fixture palate', async ({ 
   await page.goto(url.pathname + url.search);
   await expect(page.getByRole('heading', { name: 'Tidewater', exact: true })).toBeVisible();
   const first = page.getByRole('button', { name: /Daiquiri.*You gave it 9/ });
-  const house = page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /Paper Tiger.*Has bitterness/ });
+  const house = page.getByTestId('menu-list').getByRole('button', { name: /Paper Tiger.*Has bitterness/ });
   const second = page.getByRole('button', { name: /Negroni.*Has bitterness/ });
   await expect(first).toBeVisible();
   await expect(second).toBeVisible();
@@ -168,7 +168,7 @@ test('MCP menu and browser handoff agree for the same fixture palate', async ({ 
   expect(top).toBeLessThan(middle);
   expect(middle).toBeLessThan(last);
   await expect(page.getByText('Secret Punch', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('menu-recommendation').getByRole('button', { name: /Secret Punch/ })).toHaveCount(0);
+  await expect(page.getByTestId('menu-list').getByRole('button', { name: /Secret Punch/ })).toHaveCount(0);
   if (process.env.COTIDAL_PARITY_SCREENSHOT) {
     await second.scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env.COTIDAL_PARITY_SCREENSHOT, animations: 'disabled' });

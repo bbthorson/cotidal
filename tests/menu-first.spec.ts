@@ -26,15 +26,20 @@ test('Menu-first: guest pastes before taking the quiz and returns to the same me
   await page.getByRole('button', { name: compass.atMenu.pasteAdd }).click();
   await expect(page.getByRole('button', { name: compass.atMenu.photoNeedsAccount })).toBeVisible();
   await expect(page.getByRole('button', { name: chart.pickThis })).toHaveCount(0);
-  await page.getByRole('link', { name: compass.findYours }).click();
+  await page.getByRole('link', { name: compass.atMenu.findMine }).click();
   await finishQuiz(page);
   await page.getByRole('button', { name: compass.atMenu.resume }).click();
-  await expect(page.getByRole('heading', { name: compass.atMenu.rankedAt('Sample bar') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sample bar', level: 1 })).toBeVisible();
   await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toBeVisible();
-  await expect(page.getByTestId('menu-recommendation').getByRole('list').getByRole('button', { name: /House Special/ })).toHaveCount(0);
-  const pick = await page.getByRole('button', { name: chart.pickThis }).boundingBox();
-  const map = await page.locator('.map-region').boundingBox();
-  expect(pick && map && pick.y + pick.height < map.y).toBe(true);
+  await expect(page.getByTestId('menu-list').getByRole('button', { name: /House Special/ })).toHaveCount(0);
+  // The map stays on top, as on every screen, with the bar's name in sight under it.
+  // The card glides back to the top as the questions close, so it is asked until it settles.
+  await expect(async () => {
+    const map = (await page.locator('.map-region').boundingBox())!;
+    const title = (await page.getByRole('heading', { name: 'Sample bar', level: 1 }).boundingBox())!;
+    expect(map.y + map.height).toBeLessThan(title.y);
+    expect(title.y + title.height).toBeLessThan(viewport.height);
+  }).toPass({ timeout: 5000 });
   expect(nearRequests).toEqual([]);
 });
 

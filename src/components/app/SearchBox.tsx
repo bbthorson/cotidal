@@ -36,7 +36,7 @@ type SearchBoxProps = {
     | 'reasonFor'
     | 'chooseDrink'
     | 'venue'
-    | 'ranked'
+    | 'placed'
     | 'openBar'
     | 'rate'
   >;
@@ -68,7 +68,7 @@ function Box({ e }: SearchBoxProps) {
     input.current?.blur();
   };
   const inMenu = !!e.venue;
-  const menuHits = inMenu && e.searching ? menuMatching(e.query, e.ranked, e.drinkHits) : [];
+  const menuHits = inMenu && e.searching ? menuMatching(e.query, e.placed, e.drinkHits) : [];
   const showResults = open && (e.searching || (!inMenu && (e.barHits.length > 0 || e.nearHits.length > 0)));
 
   return (

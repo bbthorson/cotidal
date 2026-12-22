@@ -60,10 +60,12 @@ describe("a bar's published menu", () => {
     const venue = venueFromPublished({
       status: 'ok',
       actor: { did: 'did:plc:abc123' },
-      venue: { name: 'The Rookery', sharedPours: true, menu: { sections: [{ name: 'Cocktails', items: [{ name: 'Negroni', description: null }] }] } },
+      venue: { name: 'The Rookery', sharedPours: true, menu: { sections: [{ name: 'Cocktails', items: [{ name: 'Negroni', description: null, price: { amount: 1450, currency: 'USD' } }, { name: 'Last Word', description: null, price: { amount: 1800, currency: 'CHF' } }] }] } },
     });
     expect(venue?.name).toBe('The Rookery');
-    expect(venue?.initialLines?.some((l) => l.includes('Negroni'))).toBe(true);
+    // A price a line can't carry back is left off, not run into the name.
+    expect(venue?.initialLines).toEqual(['## Cocktails', 'Negroni $14.50', 'Last Word']);
+    expect(venue?.published).toEqual(venue?.initialLines);
     expect(venue?.account).toEqual({ did: 'did:plc:abc123', sharedPours: true });
   });
 

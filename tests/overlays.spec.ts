@@ -90,19 +90,20 @@ test('Overlays: Wheelhouse and Worth a shot lanes compose with the Wine type fil
   await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
 });
 
-test('Overlays: Opening a bar menu shows its region footprint summary', async ({ page }) => {
+test('Overlays: a type filter narrows a bar\'s list and its pins together, with the same numbers', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
-  await page.goto('/?menu=1');
-
-  const input = page.getByLabel('A drink on their menu');
-  await input.fill('Negroni');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await input.fill('Daiquiri');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-
-  await expect(page.getByTestId('bar-footprint')).toBeVisible();
-  await expect(page.getByTestId('bar-footprint')).toContainText('The Deep');
-  await expect(page.getByTestId('bar-footprint')).toContainText('The Surf');
+  await page.goto('/?menu=1&bar=Attaboy&item=Negroni&item=Sancerre&item=Daiquiri&item=Pilsner');
+  const pins = page.locator('.map-region [data-map-control]');
+  await expect(pins).toHaveCount(4);
+  await page.getByTestId('map-filter-toggle').click();
+  await page.getByTestId('overlay-type-cocktail').click();
+  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(2);
+  await expect(pins).toHaveCount(2);
+  for (const drink of ['Negroni', 'Daiquiri']) {
+    const pin = page.locator('.map-region').getByRole('button', { name: new RegExp(drink) });
+    const row = page.getByTestId('menu-list').getByRole('button', { name: new RegExp(drink) }).first();
+    await expect(row).toContainText((await pin.textContent())!.trim());
+  }
 });
 
 test('Overlays: Where and With chips cross on an open bar, and rated drinks show in Again and in the bar menu', async ({ page }) => {
@@ -134,7 +135,8 @@ test('Overlays: Where and With chips cross on an open bar, and rated drinks show
   // Open Attaboy from the Where chip picker (Your bars first).
   await page.getByTestId('overlay-where-btn').click();
   await page.getByTestId('where-picker').getByRole('button', { name: /Attaboy/ }).click();
-  await expect(page.getByTestId('where-chip-active')).toContainText('Attaboy');
+  const title = page.getByRole('heading', { name: 'Attaboy', level: 1 });
+  await expect(title).toBeVisible();
 
   // Add drinks to Attaboy's menu; rated Manhattan shows "Manhattan · 9".
   const input = page.getByLabel('A drink on their menu');
@@ -147,9 +149,9 @@ test('Overlays: Where and With chips cross on an open bar, and rated drinks show
   // Add a companion in the same chip row: chips cross and rank Attaboy's menu for both.
   await page.getByTestId('overlay-with-btn').click();
   await page.getByRole('button', { name: copy.sampleSurf }).click();
-  await expect(page.getByTestId('where-chip-active')).toContainText('Attaboy');
+  await expect(title).toBeVisible();
   await expect(page.getByTestId('companion-chip-surf.test')).toBeVisible();
-  await expect(page.getByText(copy.groupMenuNote(2))).toBeVisible();
+  await expect(page.getByText(copy.groupMenuNote(2), { exact: false })).toBeVisible();
 });
 
 test('Overlays: a handle suggests matching accounts as it is typed, and choosing one compares with it', async ({ page }) => {

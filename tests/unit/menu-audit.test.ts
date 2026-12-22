@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditMenu, summarizeCoverage } from '@/lib/drinks/menu-audit';
-import { addMenuLines } from '@/lib/drinks/menu-rank';
+import { auditMenu } from '@/lib/drinks/menu-audit';
 
 describe('auditMenu', () => {
   it('computes quadrant coverage, blind spots, and aversion exposure across catalog and directional drinks', () => {
@@ -32,7 +31,7 @@ describe('auditMenu', () => {
     expect(result.aversionCounts).toEqual({ smoke: 1, bitter: 1, anise: 0 });
   });
 
-  it('counts directional house cocktails in auditMenu and summarizeCoverage when catalog hits are zero', () => {
+  it('counts directional house cocktails when catalog hits are zero', () => {
     const menu = [
       '## Les Martinis',
       'Blondeau Martini — gin, dry vermouth, olive brine · $20',
@@ -46,11 +45,6 @@ describe('auditMenu', () => {
     expect(audited.placed).toHaveLength(4);
     expect(audited.placed.every((p) => p.source === 'directional')).toBe(true);
     expect(audited.blindSpots).toEqual([]);
-
-    const items = addMenuLines([], menu, {});
-    const summary = summarizeCoverage(items);
-    expect(summary.placedCount).toBe(4);
-    expect(summary.blindSpots).toEqual([]);
   });
 
   it('returns no blind spots when nothing is placed yet', () => {

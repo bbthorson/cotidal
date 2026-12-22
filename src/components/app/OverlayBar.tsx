@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import type { HandleSuggestion } from '@bbthorson/atproto-cf-auth/client';
-import { compass, explore, overlays as copy } from '@/lib/copy';
+import { compass, overlays as copy } from '@/lib/copy';
 import type { Explore } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { cn } from '@/lib/utils';
@@ -166,8 +166,8 @@ export function WithSomeoneFooter({ overlays }: { overlays: CompanionControls })
 
 /**
  * Scope row under `SearchBox` in the drawer on `/`:
- * - Always shows `At a bar` (or the active bar chip) to narrow options to a
- *   bar's menu.
+ * - Shows `At a bar` to narrow options to a bar's menu. With one open, the
+ *   card's title and its way back say so, and there is no chip.
  * - Shows removable `@handle ×` chips and `Add to table` only when a group
  *   overlay is active; starting a group lives quietly in `WithSomeoneFooter`.
  */
@@ -176,31 +176,15 @@ export function OverlayBar({
   e,
 }: {
   overlays: OverlaysState;
-  e: Pick<Explore, 'venue' | 'barName' | 'barHits' | 'nearby' | 'openBar' | 'leaveBar' | 'setQuery'>;
+  e: Pick<Explore, 'venue' | 'barHits' | 'nearby' | 'openBar'>;
 }) {
   const [pickingBar, setPickingBar] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  const activeBarLabel = e.barName ?? compass.atMenu.homeTitle;
-
   return (
     <div aria-label={copy.barLabel} className="mt-2.5 flex flex-col gap-2" data-testid="overlay-bar">
       <div className="flex flex-wrap items-center gap-1.5">
-        {e.venue ? (
-          <button
-            type="button"
-            onClick={() => {
-              e.leaveBar();
-              e.setQuery('');
-              setPickingBar(false);
-            }}
-            aria-label={explore.leave(activeBarLabel)}
-            className="chip border-secondary bg-secondary text-secondary-foreground"
-            data-testid="where-chip-active"
-          >
-            {activeBarLabel} &times;
-          </button>
-        ) : (
+        {!e.venue && (
           <button
             type="button"
             onClick={() => {

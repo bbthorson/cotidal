@@ -117,11 +117,10 @@ describe('ranking a menu of a bar’s own drinks', () => {
   test('the list says what placed each one, and the search finds it by what is in it', () => {
     const items = menu('Night Shift — rye, sweet vermouth, Angostura', 'Manhattan');
     const ranked = rankMenu(items, you, likes, null);
-    const view = buildBarView({ venueName: 'The Rookery', typedBar: '', items, ranked, reasonFor: () => 'Near your Manhattan (9)', register: {} });
-    const own = view.rankedEntries.find((e) => e.name === 'Night Shift')!;
-    expect(own.note).toContain(compass.atMenu.placedBy.ingredients());
-    expect(own.answer).toContain(compass.atMenu.estimateNote);
-    expect(view.rankedEntries.find((e) => e.name === 'Manhattan')!.note).toBe('Near your Manhattan (9)');
+    const view = buildBarView({ venue: { name: 'The Rookery' }, bar: 'The Rookery', items, placed: ranked, tasted: true, reasonFor: () => 'Near your Manhattan (9)', register: {} });
+    const row = (label: string) => view.rows.find((r) => r.item.label === label)!;
+    expect(row('Night Shift').place!.answer).toBe(`Near your Manhattan (9). ${compass.atMenu.estimateNote(compass.atMenu.placedBy.ingredients())}`);
+    expect(row('Manhattan').place!.answer).toBe('Near your Manhattan (9).');
     expect(menuMatching('rye', ranked, []).map((r) => r.drink.name)).toEqual(['Night Shift']);
   });
 });
