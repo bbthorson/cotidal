@@ -232,6 +232,23 @@ export const recollection = {
   listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
 } as const;
 
+/** Drinks you already know: several rated from memory at once, after the questions or from where to next. */
+export const known = {
+  title: 'Drinks you already know',
+  body: 'The fog on your map is where we’re guessing. Tap a drink you’ve had, say how you remember it, and some of it clears.',
+  more: 'Show more drinks',
+  another: 'Had something else? Search for it, or tap it on the map.',
+  deviceAudience: 'Your ratings stay on this device while you’re signed out.',
+  accountAudience: 'Your ratings are public records in your account. They won’t post to your feed.',
+  clearRating: 'Clear this rating',
+  clearSoFar: (percent: number) => `${percent}% of your map is clear`,
+  save: (n: number) => (n === 1 ? 'Save 1 rating' : `Save ${n} ratings`),
+  discard: 'Don’t save',
+  skip: 'Skip for now',
+  /** The way back to it, at the foot of where to next. */
+  link: 'Rate drinks you know',
+} as const;
+
 export const publicPours = {
   drinkTitle: 'Recent public pours',
   venueTitle: 'Recent public pours here',

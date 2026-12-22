@@ -38,6 +38,9 @@ export const QUIZ_PARAM = 'quiz';
 export const START_OVER_PARAM = 'startover';
 export const startOverPath = `/?${QUIZ_PARAM}=1&${START_OVER_PARAM}=1`;
 
+/** Rating several drinks you already know, from memory (`KnownDrinks`): `?known=1` on `/`, handled once on arrival. */
+export const KNOWN_PARAM = 'known';
+
 /**
  * Rating a pour is a sheet over an app page, not a page of its own. A URL asks
  * for it with `?rate=<drink>` (an empty value opens on the drink closest to

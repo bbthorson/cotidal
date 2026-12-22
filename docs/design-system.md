@@ -47,6 +47,7 @@ A colour that needs transparency gets a name here, in `globals.css`, rather than
 | Token | Value | Role |
 |---|---|---|
 | `--scrim` | `--foreground` at 55% | Laid over the page behind a sheet |
+| `--fog` | `--border` at 50% | Fog over your map, where the ground is a guess. Nothing else |
 | `--chart-axis` | `--foreground` at 20% | The map's axes on the cotidal chart (`ChartFigure`) |
 | `--chart-ring` | `--foreground` at 40% | Its co-range rings |
 | `--chart-cross` | `--card` at 70% | The crosshair on the terracotta band |
@@ -267,7 +268,7 @@ standard deviation each way).
 
 ## The first-visit flow (`/?quiz=1`)
 
-Questions → reveal → the map, all in the card. The map draws the ground the
+Questions → reveal → drinks you already know → the map, all in the card. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint while unsure, with
 the dashed shoal over it; at the reveal the point settles on that hill, on
 the reveal ground. On a phone the app bar steps aside (`data-focus-mode`) and
@@ -276,6 +277,17 @@ screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). From a drink's
 page (`/?drink=<slug>&quiz=1`) they finish on that drink. Anyone with a
 coordinate goes straight on unless starting over (`&startover=1`, which
 clears the device first). Skipping lands on the map's cold state.
+
+**Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) follows the
+reveal, unless the reader came for a drink, a region or a menu, and is always
+at `/?known=1` and at the foot of where to next. It lists eight staples, the
+ones whose rating would clear the most fog (`drinksToAsk`), with more on
+request; a drink tapped on the map or found in the search joins the list. A
+tap on a drink you have had opens the nine cells under it; one you don't know
+is left alone, which says nothing about it. The foot of the card stays in
+sight and says how much of the map is clear. Scores are drafts: the map
+answers each at once, any can be changed or cleared, and **Save** keeps them
+together as ratings from memory. Skipping is one tap and is not asked again.
 
 Sign-in is one sheet (`SignInSheet.tsx`, mounted once by `AtprotoProvider`,
 `createSignInController`: remembered accounts, handle typeahead, account
@@ -312,7 +324,9 @@ out, since they sit over the dots and the drinks' own names say more; they
 stay where a region is the subject, in the questions and an open region, and
 from `lg`); the axis words; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
-nothing supports it) with dashed contours; the drinks the view draws as rings
+nothing supports it) with dashed contours; **fog** where that ground is a
+guess (`src/lib/palate/fog.ts`), on your own map only, and not while a menu is
+open, two tastes are compared or the questions run; the drinks the view draws as rings
 (the staples, or a filter's own; `docs/map-first.md`, What the map draws);
 your menu named; your pours
 in terracotta, filled at 7+, named with your rating ("Negroni · 9"); what you rated from memory as a fine
@@ -323,7 +337,7 @@ drawn. On a phone the map is full width and the card rests below it; from
 `lg` the card is a panel down the left.
 
 **Drawn by the server, to scale.** One SVG whose viewBox is the map; the
-terrain's shading is three alpha masks (`groundMasks` in `map-draw.ts`, PNGs
+terrain's shading and the fog are alpha masks (`groundMasks`, `alphaMask` in `map-draw.ts`, PNGs
 from `png.ts`) filled with token colours. Marks and labels are HTML over the
 plane in percentages (`planePercent`) on a paper halo (`.halo-card`); the
 server places labels for `NOMINAL_SIDE` and `/` re-places them once
@@ -349,8 +363,8 @@ It holds one of:
   proven favorites and high-confidence matches via `rating - 0.5 · sd` — and
   **Worth a shot** — untried drinks with high uncertainty and plausible upside
   via `rating + 1.0 · sd` that sharpen your map; or the table's picks when
-  deciding with others), and quiet **Deciding with someone?** and **Your pours**
-  links at the foot. In every ranked list (`RankedList`), a drink you have rated
+  deciding with others), and quiet **Deciding with someone?**, **Rate drinks you
+  know** and **Your pours** links at the foot. In every ranked list (`RankedList`), a drink you have rated
   shows your rating (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link

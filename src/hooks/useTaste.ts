@@ -4,6 +4,8 @@ import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
 import { lastPourByDrink } from '@/lib/pours/pour-history';
+import { clearShare, sampleFog } from '@/lib/palate/fog';
+import { recollectionRecord, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { currentRecollections, settledRatings, tasteRatings } from '@/lib/palate/ratings';
 import type { Side } from '@/lib/palate/compare';
 import { buildTerrain, evidenceAt, kindOf, leanings, sampleTerrain, type TerrainStart } from '@/lib/palate/terrain';
@@ -18,13 +20,21 @@ import { useTrack } from '@/hooks/useTrack';
  * the questions put you and everything rated since), your menu, and what your pours
  * add up to. Everything here is derived; nothing a tap changes lives here.
  */
-export function useTaste(register: Register, member: { did: string; handle: string | null } | null) {
+export function useTaste(
+  register: Register,
+  member: { did: string; handle: string | null } | null,
+  /** Drinks scored from memory and not kept yet (`useKnownDrinks`): the ground is drawn with them. */
+  drafts: readonly Remembered[]
+) {
   const isMember = !!member;
   const { profile, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
   const history = useMemo(() => pours ?? [], [pours]);
   // Everything you have rated, poured or remembered: what the terrain, the menus and the map read.
   // `history` is pours alone, for what is about occasions: the log, the track, your bars.
-  const ratings = useMemo(() => tasteRatings(history, recollections), [history, recollections]);
+  const ratings = useMemo(() => {
+    const now = new Date().toISOString();
+    return tasteRatings(history, withRecollections(recollections, drafts.map((d) => recollectionRecord(d, now))));
+  }, [history, recollections, drafts]);
   const user = useMemo(() => userFromProfile(profile), [profile]);
   const { scored, menu } = useMenu(user, profile?.vibeTags, ratings, start);
   const { track, fromQuiz } = useTrack(isMember, profile, pours, start);
@@ -37,6 +47,9 @@ export function useTaste(register: Register, member: { did: string; handle: stri
   );
   const terrain = useMemo(() => (terrainStart ? buildTerrain(terrainStart, ratings) : null), [terrainStart, ratings]);
   const ground = useMemo(() => (terrain ? sampleTerrain(terrain, 0.5) : null), [terrain]);
+  // Where nothing you rated is near, so the ground is a guess (`fog.ts`).
+  const fog = useMemo(() => (terrain ? sampleFog(terrain) : null), [terrain]);
+  const clearPercent = useMemo(() => (terrain ? Math.round(clearShare(terrain) * 100) : 0), [terrain]);
   // Your taste as one side of a comparison (`compare.ts`): what a drink, or a person, is measured against.
   const side: Side | null = useMemo(
     () =>
@@ -85,6 +98,8 @@ export function useTaste(register: Register, member: { did: string; handle: stri
 
     // The map
     ground,
+    fog,
+    clearPercent,
     side,
     lastPour,
     /** Your latest word on each drink rated from memory, by its name on the map. */

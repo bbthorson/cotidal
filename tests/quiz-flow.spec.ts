@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { questions } from '../src/lib/palate/discovery-questions';
-import { a11y, quadrants, chart, compass, explore, reveal as revealCopy } from '../src/lib/copy';
+import { a11y, quadrants, chart, compass, explore, known, reveal as revealCopy } from '../src/lib/copy';
 
 /**
  * Questionnaire flow contract:
@@ -99,7 +99,11 @@ test('Questionnaire: finishing the questions reveals a region before the menu', 
   await page.getByRole('button', { name: revealCopy.continue }).click();
   await expect(page).toHaveURL(/\/(\?q=)?$/);
 
-  // After the reveal, the map: your terrain, your menu, and a search over drinks and bars in the header.
+  // Then the drinks they already know, which can be skipped.
+  await expect(page.getByRole('heading', { name: known.title })).toBeVisible();
+  await page.getByRole('button', { name: known.skip }).click();
+
+  // After that, the map: your terrain, your menu, and a search over drinks and bars in the header.
   await expect(page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`)).toBeVisible();
   await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: compass.searchLabel })).toBeVisible();

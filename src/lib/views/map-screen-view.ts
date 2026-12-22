@@ -4,6 +4,7 @@ import { matchDrink } from '@/lib/drinks/search';
 import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
 import type { RateRequest } from '@/lib/pours/pour-draft';
 import type { AxisBelief } from '@/lib/palate/belief-state';
+import type { SampledFog } from '@/lib/palate/fog';
 import type { SampledGround } from '@/lib/palate/overlays';
 
 export interface MapVenueSummary {
@@ -22,13 +23,14 @@ export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
   | { kind: 'drink'; key: string; drink: Drink }
   | { kind: 'venue'; key: string; venue: V }
   | { kind: 'region'; key: string; regionId: QuadrantId }
+  | { kind: 'known'; key: 'known' }
   | { kind: 'pours'; key: 'pours' }
   | { kind: 'cold'; key: 'home' }
   | { kind: 'home'; key: 'home' };
 
 /**
  * Resolves which screen the map's card shows, in strict priority order:
- * quiz -> rating / moved reveal -> drink -> bar -> region -> pours -> cold -> home.
+ * quiz -> rating / moved reveal -> drink -> bar -> region -> drinks you know -> pours -> cold -> home.
  */
 export function resolveCardMode<V extends MapVenueSummary>(input: {
   quizOpen: boolean;
@@ -38,6 +40,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   selectedDrink: Drink | null;
   venue: V | null;
   region: QuadrantId | null;
+  knownOpen: boolean;
   poursOpen: boolean;
   cold: boolean;
 }): CardMode<V> {
@@ -48,6 +51,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
   if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
   if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };
+  if (input.knownOpen && !input.cold) return { kind: 'known', key: 'known' };
   if (input.poursOpen && !input.cold) return { kind: 'pours', key: 'pours' };
   if (input.cold) return { kind: 'cold', key: 'home' };
   return { kind: 'home', key: 'home' };
@@ -63,6 +67,8 @@ export interface MapPointSpec {
 
 export interface MapLayersView {
   ground: SampledGround | null;
+  /** Where your ground is a guess: over your own map alone, not while it asks, reveals, compares or ranks a menu. */
+  fog: SampledFog | null;
   against: SampledGround | null;
   shoal: { x: number; y: number; rx: number; ry: number } | null;
   points: MapPointSpec[] | undefined;
@@ -85,6 +91,9 @@ export function resolveMapLayers(input: {
   quizPoint: { x: number; y: number } | null;
   moved: PourMoveSummary | null;
   ground: SampledGround | null;
+  fog: SampledFog | null;
+  /** The drinks asked about in Drinks you already know, while it has the card. */
+  askedNames: readonly string[] | null;
   againstGround: SampledGround | null;
   companionPoints: MapPointSpec[] | undefined;
   venueOpen: boolean;
@@ -125,10 +134,13 @@ export function resolveMapLayers(input: {
       ? undefined
       : input.searchFocus
         ? input.searchShown.map((d) => d.name)
-        : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
+        : input.askedNames
+          ? [...input.askedNames]
+          : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
 
   return {
     ground: input.quizOpen ? input.quizGround : input.ground,
+    fog: !input.quizOpen && !reveal && !input.venueOpen && !input.againstGround ? input.fog : null,
     against: !input.quizOpen && !reveal ? input.againstGround : null,
     shoal,
     points,

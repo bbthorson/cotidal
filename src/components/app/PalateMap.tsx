@@ -3,12 +3,13 @@ import { drinkDatabase, type Drink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore, quadrants } from '@/lib/copy';
 import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type LabelWant } from '@/lib/map/map-draw';
+import type { SampledFog } from '@/lib/palate/fog';
 import type { DrinkRating } from '@/lib/palate/ratings';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import { LIKED_AT } from '@/lib/palate/scoring';
 import { cn } from '@/lib/utils';
 import { useSide, useTextMeasure } from '@/hooks/useMapLayout';
-import { Contours, GroundLayer, type Ground } from './PalateMapLayers';
+import { Contours, FogLayer, GroundLayer, type Ground } from './PalateMapLayers';
 
 export type { Ground };
 
@@ -58,6 +59,7 @@ const pct = (x: number, y: number) => {
  */
 export function PalateMap({
   ground = null,
+  fog = null,
   ratings,
   frames,
   pins = null,
@@ -81,6 +83,8 @@ export function PalateMap({
 }: {
   /** Your terrain, or null with no coordinate. */
   ground?: Ground | null;
+  /** Where that terrain is a guess, drawn as fog over it. */
+  fog?: SampledFog | null;
   /** Your latest rating of each drink you have poured, by name. */
   ratings?: ReadonlyMap<string, DrinkRating>;
   /**
@@ -252,6 +256,7 @@ export function PalateMap({
         )}
 
         {ground && <GroundLayer ground={ground} id={maskId} faded={!!pins} />}
+        {fog && <FogLayer fog={fog} id={maskId} />}
         {against && <Contours ground={against} tone="against" />}
         {steps?.map((f, i) => (
           <g key={i} className="tide-frame" data-last={lastFrame(i)} style={frameStyle(i)}>

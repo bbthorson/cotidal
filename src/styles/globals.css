@@ -106,6 +106,7 @@
   --color-reveal-shoal: hsl(var(--reveal-shoal));
 
   --color-scrim: hsl(var(--scrim));
+  --color-fog: hsl(var(--fog));
   --color-shoal: hsl(var(--shoal));
 
   --color-chart-axis: hsl(var(--chart-axis));
@@ -248,6 +249,10 @@
        and on the questions where your answers point so far. Never a fill
        for anything else. On the ink ground the same patch is sage, thinly. */
     --shoal: 156 17% 88%;
+
+    /* Fog: over your map wherever nothing you rated is near, so the ground is
+       a guess. The hairline's tan, thin enough to read the hill through. */
+    --fog: var(--border) / 0.5;
 
     /* The sheet a printer feeds: white, not the screen's paper. Printing the
        coaster (Settings) lays it on this. */

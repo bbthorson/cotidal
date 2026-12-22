@@ -93,7 +93,7 @@ export interface TerrainStart {
 export type Kind = 'spirits' | 'wine' | 'beer' | 'cider';
 const KIND_OF: Record<Drink['type'], Kind> = { Cocktail: 'spirits', Spirit: 'spirits', Wine: 'wine', Beer: 'beer', Cider: 'cider', Seltzer: 'spirits' };
 export const kindOf = (d: Pick<Drink, 'type'>): Kind => KIND_OF[d.type];
-const KINDS: readonly Kind[] = ['spirits', 'wine', 'beer', 'cider'];
+export const KINDS: readonly Kind[] = ['spirits', 'wine', 'beer', 'cider'];
 
 /** A rating placed on the map. */
 interface Observation {
@@ -144,9 +144,12 @@ function ground(ax: number, ay: number, ak: Kind, bx: number, by: number, bk: Ki
   return SIGNAL_SD ** 2 * Math.exp(-d2 / (2 * LENGTH ** 2)) * (ak === bk ? 1 : KIN_ACROSS);
 }
 
+/** How much the ground under one drink says about the ground under another. */
+export const groundBetween = (a: Drink, b: Drink): number => ground(a.x, a.y, kindOf(a), b.x, b.y, kindOf(b));
+
 /** Two ratings' covariance: the ground they share, and the drink itself when it is the same drink. */
 function between(a: Drink, b: Drink): number {
-  return ground(a.x, a.y, kindOf(a), b.x, b.y, kindOf(b)) + (a.name === b.name ? DRINK_SD ** 2 : 0);
+  return groundBetween(a, b) + (a.name === b.name ? DRINK_SD ** 2 : 0);
 }
 
 /** Lower-triangular Cholesky factor of a symmetric positive-definite n×n matrix (row-major). */

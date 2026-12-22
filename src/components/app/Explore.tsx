@@ -18,6 +18,7 @@ import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
 import { ColdState } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
 import { HomePanel } from './HomePanel';
+import { KnownDrinks } from './KnownDrinks';
 import { MapScreen } from './MapScreen';
 import { MenuView } from './MenuView';
 import { OverlayBar } from './OverlayBar';
@@ -108,6 +109,7 @@ function ExploreContent({
     selectedDrink: e.selectedDrink,
     venue: e.venue,
     region: e.region,
+    knownOpen: e.known.open,
     poursOpen: e.poursOpen,
     cold: e.cold,
   });
@@ -119,6 +121,8 @@ function ExploreContent({
     quizPoint: quiz.point,
     moved,
     ground: e.ground,
+    fog: e.fog,
+    askedNames: mode.kind === 'known' ? (e.known.asked ?? []) : null,
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
     venueOpen: !quiz.open && !!e.venue,
@@ -148,10 +152,21 @@ function ExploreContent({
     }
   };
 
+  // While it asks which drinks you know, a drink tapped on the map or found in the search is one more to rate.
+  // One you have poured has a better rating than memory, so it opens as ever.
+  const chooseDrink =
+    mode.kind === 'known'
+      ? (drinkName: string) => {
+          if (e.lastPour.has(drinkName)) return e.chooseDrink(drinkName);
+          e.setQuery('');
+          e.known.add(drinkName);
+        }
+      : e.chooseDrink;
+
   const startMenu = () => e.openBar({ name: null });
 
   // How the open drink's rating from memory went, when that was the last thing tapped.
-  const memory = e.memory.last?.drinkName === e.selectedDrink?.name ? e.memory.last : null;
+  const memory = e.selectedDrink && e.memory.last?.drinkNames.includes(e.selectedDrink.name) ? e.memory.last : null;
 
   let content: ReactNode;
   switch (mode.kind) {
@@ -168,6 +183,8 @@ function ExploreContent({
             if (!member) e.setProfile(finished);
             if (pickFromMenu && !e.venue) startMenu();
             quiz.closeQuiz();
+            // On to clearing some fog, unless they came for a drink, a region or a menu: then that is next.
+            if (!pickFromMenu && !e.venue && !e.selectedDrink && !e.region) e.known.start();
           }}
           onSkip={quiz.closeQuiz}
         />
@@ -209,7 +226,10 @@ function ExploreContent({
             const draft = e.rateDraftFor(drinkName);
             void ratePour.submit(entryFromDraft(draft, hedonic), draft.bar ? { draft } : undefined);
           }}
-          onRemember={(drinkName, hedonic) => void e.memory.remember({ drinkName, hedonic })}
+          onRemember={(drinkName, hedonic) => {
+            e.known.clear(drinkName);
+            void e.memory.remember([{ drinkName, hedonic }]);
+          }}
           remembered={memory?.error === null}
           ratingPlace={e.rateDraftFor(mode.drink.name).bar ?? null}
           isMember={e.isMember}
@@ -262,6 +282,9 @@ function ExploreContent({
           onChooseDrink={e.chooseDrink}
         />
       );
+      break;
+    case 'known':
+      content = <KnownDrinks state={e.known} drafts={e.drafts} register={e.register} clear={e.clearPercent} isMember={e.isMember} />;
       break;
     case 'pours':
       content = (
@@ -380,6 +403,7 @@ function ExploreContent({
       map={
         <PalateMap
           ground={layers.ground}
+          fog={layers.fog}
           against={layers.against}
           shoal={layers.shoal}
           points={layers.points}
@@ -393,7 +417,7 @@ function ExploreContent({
           regionNamesOnPhone={quiz.open || !!e.region}
           named={layers.named}
           hover={e.hover}
-          onSelect={e.chooseDrink}
+          onSelect={chooseDrink}
           name={e.name}
           caption={
             quiz.open ? undefined : e.leanings.length > 0 ? (
@@ -411,7 +435,7 @@ function ExploreContent({
       {searchShown && (
         <div className="pt-3">
           <div className="flex items-start gap-2">
-            <SearchBox e={e} />
+            <SearchBox e={{ ...e, chooseDrink }} />
             {filterTrigger}
           </div>
           {filterBar}

@@ -11,6 +11,9 @@ import { cn } from '@/lib/utils';
  *            note
  *            children (tags, a quote)
  *
+ * With `expanded`, a button that opens and shuts what is under it: then the
+ * children sit below the row, outside the button, and can be controls.
+ *
  * The whole row is the target: a link with `href`, a button with `onSelect`,
  * or plain text with neither. Rendered on the server with no directive as
  * well as in the island, so `/drinks` and `/` draw the same row.
@@ -23,6 +26,7 @@ export function DrinkRow({
   note,
   children,
   selected = false,
+  expanded,
   lead = false,
   href,
   onSelect,
@@ -39,6 +43,8 @@ export function DrinkRow({
   children?: ReactNode;
   /** The one the map is showing: the title in terracotta. */
   selected?: boolean;
+  /** Whether the children are out, for a row that opens in place. */
+  expanded?: boolean;
   /** The first of your menu, yours above all: terracotta too, without being the one shown. */
   lead?: boolean;
   href?: string;
@@ -71,7 +77,7 @@ export function DrinkRow({
           )}
         </span>
         {note !== undefined && <span className="text-meta text-muted-foreground">{note}</span>}
-        {children}
+        {expanded === undefined && children}
       </span>
     </>
   );
@@ -88,7 +94,8 @@ export function DrinkRow({
           onClick={onSelect}
           onMouseEnter={onHover && (() => onHover(true))}
           onMouseLeave={onHover && (() => onHover(false))}
-          aria-pressed={selected}
+          aria-pressed={expanded === undefined ? selected : undefined}
+          aria-expanded={expanded}
           className={cn(row, 'focus-ring-inset')}
         >
           {body}
@@ -96,6 +103,7 @@ export function DrinkRow({
       ) : (
         <div className={row}>{body}</div>
       )}
+      {expanded && <div className="pb-3">{children}</div>}
     </li>
   );
 }

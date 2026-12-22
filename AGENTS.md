@@ -31,14 +31,16 @@ the server with no directive, so there is one copy of the map.
   `QuizCard.tsx`), never a page. Rating a pour is in the card too
   (`RatePanel.tsx`, `useRateSheet`; `?rate=<drink>` or `?draft=1&…` opens it
   once; a new trigger calls `open()` and does not navigate). The URL contract
-  is `docs/design-system.md`, Rating a pour.
+  is `docs/design-system.md`, Rating a pour. Rating several drinks you already
+  know, from memory, is the card's state after the reveal (`KnownDrinks.tsx`,
+  `useKnownDrinks`, `?known=1`).
 - The account control is server truth (`accountFor`): `@handle` for a
   member, Sign in for a guest, Account on a prerendered page. Sign out is on
   `/settings` alone and lands on `/?signed_out=1`, where
   `AtprotoProvider` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
   `src/hooks/` (`useExplore`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
-  `useRemember`, `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
+  `useRemember`, `useKnownDrinks`, `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
@@ -127,7 +129,8 @@ rating raising or lowering ground around its drink. Two liked areas are two
 hills (`tests/unit/terrain.test.ts`). A rating is partly about the drink
 itself (`DRINK_SD`) and carries less to another kind of drink (`KIN_ACROSS`).
 Recomputed from quiz answers and ratings, never stored. Every height has an
-`sd`; `evidenceAt` names the ratings behind it. Constants
+`sd`, and `fog.ts` is the one reading of it as fog, a share of the map, and
+which drinks to ask about next; `evidenceAt` names the ratings behind it. Constants
 are uncalibrated; `LENGTH` stays above placement's 2.9-point error.
 
 **Ratings come from two records**, a pour and a recollection (a drink rated
