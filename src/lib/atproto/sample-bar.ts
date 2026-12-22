@@ -4,8 +4,8 @@ import type { MenuRecord, VenueRecord } from './records';
 /**
  * A made-up bar's records, as its repository would hold them: 174 Rich, at
  * `/bars/174rich.test` (`sample-people.ts`). It shows a bar site without
- * standing in for any real bar. Three of its drinks are its own (Harbor Light,
- * Last Ferry, Low Tide), so the map places them from their ingredients.
+ * standing in for any real bar. Its four cocktails are its own, one for each
+ * region, so the map places them from their ingredients.
  */
 
 export const SAMPLE_BAR_DID = 'did:plc:samplebarrichaaaaaaaaaaa';
@@ -37,35 +37,21 @@ const menu = {
   createdAt: publishedAt,
   sections: [
     {
-      name: 'Martinis, very cold',
+      name: 'Cocktails',
       items: [
-        { drink: { name: 'Dry Martini' }, description: 'London dry gin, dry vermouth, lemon twist', price: usd(16) },
-        { drink: { name: 'Gibson' }, description: 'Gin, dry vermouth, onions pickled here', price: usd(16) },
-        { drink: { name: 'Vesper' }, description: 'Gin, vodka, Lillet Blanc', price: usd(17) },
+        { drink: { name: 'Pepperoncini Martini' }, description: 'Gin, dry vermouth, pepperoncini brine', price: usd(16) },
+        { drink: { name: 'Fire Escape' }, description: 'Tequila, grapefruit, lime, honey, chili', price: usd(15) },
+        { drink: { name: 'Quiet Hours' }, description: 'Rye, Averna, fernet, orange bitters', price: usd(16) },
+        { drink: { name: 'Last Call' }, description: 'Bourbon, coffee liqueur, maple syrup, black walnut bitters', price: usd(16) },
       ],
     },
     {
-      name: 'Cold and bright',
+      name: 'Wine, beer and cider',
       items: [
-        { drink: { name: 'Daiquiri' }, description: 'White rum, fresh lime, cane sugar', price: usd(14) },
-        { drink: { name: 'Southside' }, description: 'Gin, lime, mint', price: usd(15) },
-        { drink: { name: 'Harbor Light' }, description: 'Gin, grapefruit, lime, honey, sea salt', price: usd(15) },
-      ],
-    },
-    {
-      name: 'Dark and stirred',
-      items: [
-        { drink: { name: 'Manhattan' }, description: 'Rye, sweet vermouth, Angostura bitters', price: usd(16) },
-        { drink: { name: 'Boulevardier' }, description: 'Bourbon, Campari, sweet vermouth', price: usd(16) },
-        { drink: { name: 'Last Ferry' }, description: 'Rye, Averna, maple syrup, black walnut bitters', price: usd(17) },
-      ],
-    },
-    {
-      name: 'Easy, or none',
-      items: [
-        { drink: { name: 'Bamboo' }, description: 'Fino sherry, dry vermouth, orange bitters', price: usd(13) },
-        { drink: { name: 'Pilsner' }, description: 'From the tap, in a cold glass', price: usd(8) },
-        { drink: { name: 'Low Tide' }, description: 'Grapefruit juice, rosemary syrup, tonic, sea salt. No alcohol', price: usd(10) },
+        { drink: { name: 'Grüner Veltliner' }, description: 'The house white', price: usd(12) },
+        { drink: { name: 'Beaujolais' }, description: 'The house red, served with a chill', price: usd(12) },
+        { drink: { name: 'Dutchess Ales Ghost Beer' }, description: 'Pale ale, 4.8%', price: usd(9) },
+        { drink: { name: 'Dry Cider' }, description: 'Crisp, and not at all sweet', price: usd(9) },
       ],
     },
   ],
