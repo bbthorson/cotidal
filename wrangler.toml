@@ -16,6 +16,18 @@ main = "src/worker.ts"
 [ai]
 binding = "AI"
 
+# Keep what the server logs, for Cloudflare's seven days, so a failure can be
+# seen afterwards (docs/operations.md, Logs). Not a line per request
+# (`invocation_logs`): those say who looked at whose map. An address kept with
+# an event loses its parameters, which can hold a handle or a sign-in code.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 # Sign-in's switch (src/lib/atproto/auth.ts, `signInEnabled()`), read by the
 # server at runtime. It lives here rather than in the dashboard because
 # `wrangler deploy` replaces the Worker's plain-text variables with this

@@ -223,6 +223,19 @@ export default [
     },
   },
 
+  // Production keeps the server's logs, and an error's message can quote what it was handling.
+  {
+    files: ['src/lib/**/*.ts', 'src/pages/**/*.{ts,astro}', 'src/worker.ts'],
+    ignores: ['src/lib/log.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'console', property: 'error', message: 'Use logError (src/lib/log.ts), which leaves out what an error quotes.' },
+        { object: 'console', property: 'log', message: 'Log a fixed event with console.info, or an error with logError (src/lib/log.ts).' },
+      ],
+    },
+  },
+
   /**
    * `src/env.d.ts` is Astro's ambient-types entry point and a triple-slash
    * reference is the only way to pull in `.astro/types.d.ts`, which is

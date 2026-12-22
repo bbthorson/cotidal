@@ -4,6 +4,7 @@ import { resolvePublicRepo, type PublicActor, type ReadOptions } from './public-
 import { domainMatchesHandle } from './venue-verify';
 import { drinkOf } from '../drinks/search';
 import type { Drink } from '../drinks/data';
+import { logError } from '../log';
 
 /** `app.cotidal.venue` is always held at literal rkey `self` in the venue's repo. */
 const VENUE_RKEY = 'self';
@@ -175,7 +176,7 @@ export async function readPublicVenue(
       },
     };
   } catch (e) {
-    console.error('readPublicVenue:', e);
+    logError('readPublicVenue', e);
     return { status: 'unavailable', actor: repo.actor };
   }
 }

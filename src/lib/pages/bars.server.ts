@@ -19,6 +19,7 @@ import { VENUE_BAR_SCOPE } from '../atproto/spaces';
 import { publishVenueAndMenu } from '../atproto/venue-publish';
 import { verifyVenueDomain } from '../atproto/venue-verify';
 import { barsHref, sharedPoursHref, signIn } from '../site-nav';
+import { logError } from '../log';
 
 /**
  * `/bars` on the server (src/pages/bars.astro draws what this returns).
@@ -154,7 +155,7 @@ async function stepUp(request: Request, did: string): Promise<Response | null> {
     for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
     return new Response(null, { status: 303, headers });
   }
-  if (started) console.error('Could not start the bar-scope sign-in:', started.error, started.cause);
+  if (started) logError(`Could not start the bar-scope sign-in (${started.error})`, started.cause);
   return null;
 }
 
@@ -202,7 +203,7 @@ export async function handleSpaceIntent(
     if (result === 'no-grant') return await needsGrant();
     return { notice: staffNotice(result, staffLabel), staffInput: result === 'added' ? '' : staffInput };
   } catch (e) {
-    console.error('Could not change the bar space:', e);
+    logError('Could not change the bar space', e);
     return { notice: { tone: 'alert', text: spaceCopy.failed }, staffInput };
   }
 }
@@ -241,7 +242,7 @@ export async function handleClaim(
     });
     return { response: seeOther(`/v/${encodeURIComponent(member.handle ?? member.did)}`) };
   } catch (e) {
-    console.error('Could not publish venue:', e);
+    logError('Could not publish venue', e);
     return { error: copy.publishFailed };
   }
 }
@@ -253,7 +254,7 @@ async function readSpaceSection(member: Member | null, store: BarSpaceStore | nu
     try {
       spaceState = await readBarSpace(store);
     } catch (e) {
-      console.error('Could not read the bar space:', e);
+      logError('Could not read the bar space', e);
     }
   }
   // A DID stands in when a handle doesn't resolve.

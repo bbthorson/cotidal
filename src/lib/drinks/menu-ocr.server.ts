@@ -111,7 +111,8 @@ export async function recognizeMenuPhoto(
       clearTimeout(timer);
     }
   }
-  console.info({
+  const log = outcome === 'timed-out' || outcome === 'unavailable' ? console.warn : console.info;
+  log({
     event: 'cotidal.menu_ocr',
     ...(adapter ? { model: adapter.model } : {}),
     outcome,

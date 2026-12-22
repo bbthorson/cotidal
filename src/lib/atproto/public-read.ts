@@ -5,6 +5,7 @@ import { PALATE_COLLECTION, PALATE_RKEY, decodeCoordinates } from './records';
 import { lexInteger } from './lex-string';
 import { readPublicTaste, type PublicTaste, type TasteCache } from './public-taste';
 import { samplePerson, sampleRepository } from './sample-people';
+import { logError } from '../log';
 
 /**
  * Reading someone else's palate, with no session.
@@ -387,7 +388,7 @@ export async function resolvePublicRepo(
     return { status: 'ok', actor, pds: doc.pds, getRecord, listRecords, listRecordEntries, isActive, latestRev };
   } catch (e) {
     if (e instanceof Unavailable) return { status: 'unavailable', actor };
-    console.error('resolvePublicRepo:', e);
+    logError('resolvePublicRepo', e);
     return { status: 'unavailable', actor };
   }
 }
@@ -414,7 +415,7 @@ export async function readPublicPalate(
     return { status: 'ok', actor: repo.actor, palate, taste };
   } catch (e) {
     if (e instanceof Unavailable) return { status: 'unavailable', actor: repo.actor };
-    console.error('readPublicPalate:', e);
+    logError('readPublicPalate', e);
     return { status: 'unavailable', actor: repo.actor };
   }
 }

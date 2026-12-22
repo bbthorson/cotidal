@@ -31,7 +31,7 @@ test('keeps useful partial chat output but separates empty transcripts and malfo
 });
 
 test('an unrecognized selection fails closed and a provider exception never escapes', async () => {
-  const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const run = vi.fn<typeof runModel>().mockRejectedValue(new Error('upstream error with a private payload'));
   expect(await recognizeMenuPhoto(image, { adapter: 'constructor', run })).toEqual({ outcome: 'unavailable', lines: [] });
   expect(run).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ test('the photo goes straight to Workers AI: no gateway to cache it or log it, o
 });
 
 test('a refused call logs the provider’s code, so an outage can be told from a bad photo, and nothing else of the error', async () => {
-  const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
   binding.mockResolvedValueOnce({ run: vi.fn().mockRejectedValue(new Error('5006: bad input near private-menu-photo')) });
   expect(await recognizeMenuPhoto(image, selection)).toEqual({ outcome: 'unavailable', lines: [] });
   vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'local-fixture');

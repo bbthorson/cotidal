@@ -24,8 +24,7 @@ function restCredentials(): { accountId: string; apiToken: string } | null {
 /**
  * Run a model through the Worker's binding, or over REST with credentials
  * (the live check, `npm run eval:menu -- --mode photos`). Straight to Workers
- * AI, with no AI Gateway: a gateway adds response caching and payload logs,
- * and a menu photo should have neither. `null` with neither way to reach it;
+ * AI, with no AI Gateway (docs/generation.md, Transport and privacy). `null` with neither way to reach it;
  * a refused or failed call throws `ModelError`.
  */
 export async function runModel(model: string, payload: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown> | null> {

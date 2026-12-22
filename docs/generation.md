@@ -50,17 +50,18 @@ text request used only the parser, `unauthenticated`, `rate-limited` or
 ## Transport and privacy
 
 Models are called on Workers AI directly, by the binding or over REST
-(`runModel`). There is no AI Gateway: it would add response caching and
-payload logs, and a menu photo should have neither. (The code once named a
-gateway the account did not have, which failed every photo.) Workers AI may
-still record billing metadata depending on account settings.
+(`runModel`), with no AI Gateway. The code once named a gateway the account
+did not have, which failed every photo. One could come back: it would add
+cost and error charts, budgets and retries. It keeps request bodies unless
+told not to, so it must send `cf-aig-collect-log-payload: false`, or a menu
+photo is stored. Workers AI may still record billing metadata depending on
+account settings.
 
 The application only emits the fixed `cotidal.menu_ocr` event with model,
 outcome, duration, token counts and, when the call was refused, the
 provider's error code. It never includes the image, menu text, the member's
-identity, or the rest of the upstream error. **Production does not keep these
-events**: `wrangler.toml` does not turn on Workers Logs, so an outage shows
-only as people being told photo reading is unavailable.
+identity, or the rest of the upstream error. A read that failed or ran out of
+time is logged as a warning. Where to look: `docs/operations.md`, Logs.
 
 The optional REST credentials are `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN`, read only without a Worker AI binding. Do not add a
