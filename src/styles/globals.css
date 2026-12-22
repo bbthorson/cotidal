@@ -253,8 +253,9 @@
     --shoal: 156 17% 88%;
 
     /* Fog: over your map wherever nothing you rated is near, so the ground is
-       a guess. The hairline's tan, thin enough to read the hill through. */
-    --fog: var(--border) / 0.5;
+       a guess. The hairline's tan, for fine strokes and never a tint: the
+       map's paper is `--card` on every screen. */
+    --fog: var(--border);
 
     /* The sheet a printer feeds: white, not the screen's paper. Printing the
        coaster (Settings) lays it on this. */

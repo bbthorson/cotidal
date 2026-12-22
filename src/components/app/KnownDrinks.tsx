@@ -41,12 +41,12 @@ export function KnownDrinks({
         <ScreenHeader title={copy.title} gloss={state.fromChat ? copy.fromChat : copy.body} />
       </div>
       {asked ? (
-        <ul className="mt-4 border-t border-foreground">
+        <ul className="border-t border-foreground">
           {knownRows(asked, drafts, register).map((r) => (
             <DrinkRow
               key={r.name}
               title={r.title}
-              note={r.note}
+              note={r.note && <span className={active === r.name ? undefined : 'block truncate'}>{r.note}</span>}
               figure={r.hedonic && pour.scoreOf(r.hedonic)}
               expanded={active === r.name}
               onSelect={() => state.toggle(r.name)}
@@ -76,10 +76,18 @@ export function KnownDrinks({
             {error}
           </Notice>
         )}
-        <p role="status" className="text-meta">
-          {copy.clearSoFar(clear)}
-        </p>
-        {drafts.length > 0 ? (
+        <div className="flex items-center justify-between gap-4">
+          <p role="status" className="text-meta">
+            {copy.clearSoFar(clear)}
+          </p>
+          {/* On the line with it: a whole button here left a phone room for one drink. */}
+          {drafts.length === 0 && (
+            <button type="button" onClick={state.leave} className="link-caps text-muted-foreground hover:text-foreground">
+              {copy.skip}
+            </button>
+          )}
+        </div>
+        {drafts.length > 0 && (
           <div className="mt-2 flex items-center gap-4">
             <button type="button" disabled={saving} onClick={() => void state.finish()} className="btn btn-primary flex-1">
               {copy.save(drafts.length)}
@@ -88,10 +96,6 @@ export function KnownDrinks({
               {copy.discard}
             </button>
           </div>
-        ) : (
-          <button type="button" onClick={state.leave} className="btn btn-outline mt-2 w-full">
-            {copy.skip}
-          </button>
         )}
       </div>
     </div>

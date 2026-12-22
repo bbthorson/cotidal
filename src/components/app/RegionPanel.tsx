@@ -39,8 +39,8 @@ export function RegionPanel({
   return (
     <CardScreen back={{ label: explore.backToStart, onBack: () => onOpenRegion(null) }} title={region.name} gloss={region.gloss}>
       <RegionFilter current={region.id} onSelect={onOpenRegion} />
-      <section className="mt-6" data-testid="region-drinks">
-        <ul className="border-t border-foreground">
+      <section data-testid="region-drinks">
+        <ul>
           {drinks.map((d) => (
             <DrinkRow
               key={d.name}

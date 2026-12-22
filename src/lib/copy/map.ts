@@ -384,9 +384,8 @@ export const drinks = {
   methodLabel: 'Method',
   garnishLabel: 'Garnish',
   emptyQuadrant: 'Nothing written up here yet.',
-  /** The regions as a filter on the list (`RegionFilter.astro`). */
+  /** The regions as a filter on the map (`RegionFilter`). */
   filterLabel: 'Filter by region',
-  filterAll: 'All',
   /** Compare-to-palate band on `/drinks/<slug>` for readers arriving from search or assistants. */
   compareLabel: 'Your palate',
   compareTitle: (title: string) => `See how ${title} fits your palate`,

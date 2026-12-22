@@ -241,7 +241,7 @@ export const recollection = {
 /** Drinks you already know: several rated from memory at once, after the questions or from where to next. */
 export const known = {
   title: 'Drinks you already know',
-  body: 'The fog on your map is where we’re guessing. Tap a drink you’ve had, say how you remember it, and some of it clears.',
+  body: 'Fog on the map is where we’re guessing. Tap a drink you’ve had and score it to clear some.',
   /** In its place when a chat assistant's link listed them. */
   fromChat: 'From your chat. Say how you remember each one, and some of the fog on your map clears. Nothing is kept until you tap Save.',
   /** The same link, opened with no coordinate yet. */

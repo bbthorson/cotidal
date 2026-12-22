@@ -46,7 +46,7 @@ A colour that needs transparency gets a name here, in `globals.css`, rather than
 | Token | Value | Role |
 |---|---|---|
 | `--scrim` | `--foreground` at 55% | Laid over the page behind a sheet |
-| `--fog` | `--border` at 50% | Fog over your map, where the ground is a guess. Nothing else |
+| `--fog` | `--border` | The fine strokes of the fog over your map, where the ground is a guess. Never a tint |
 | `--chart-axis` | `--foreground` at 20% | The map's axes on the cotidal chart (`ChartFigure`) |
 | `--chart-ring` | `--foreground` at 40% | Its co-range rings |
 | `--chart-cross` | `--card` at 70% | The crosshair on the terracotta band |
@@ -345,8 +345,9 @@ stay where a region is the subject, in the questions and an open region, and
 from `lg`); the axis words; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
 nothing supports it) with dashed contours; **fog** where that ground is a
-guess (`src/lib/palate/fog.ts`), on your own map only, and not while a menu is
-open, two tastes are compared or the questions run; the drinks the view draws as rings
+guess (`src/lib/palate/fog.ts`), in fine broken lines on your own map only,
+and not while a menu is open, two tastes are compared or the questions run. It
+is never a tint: the map is the same paper on every screen; the drinks the view draws as rings
 (the staples, or a filter's own; `docs/map-first.md`, What the map draws);
 your menu named; your pours
 in terracotta, filled at 7+, named with your rating ("Negroni · 9"); what you rated from memory as a fine
@@ -358,7 +359,7 @@ drawn. On a phone the map is full width and the card rests below it; from
 
 **Drawn by the server, to scale.** One SVG whose viewBox is the map; the
 terrain's shading and the fog are alpha masks (`groundMasks`, `alphaMask` in `map-draw.ts`, PNGs
-from `png.ts`) filled with token colours. Marks and labels are HTML over the
+from `png.ts`) filled with token colours or, for the fog, a pattern of strokes. Both run to the map's frame. Marks and labels are HTML over the
 plane in percentages (`planePercent`) on a paper halo (`.halo-card`); the
 server places labels for `NOMINAL_SIDE` and `/` re-places them once
 measured. Screen geometry is CSS (`.map-screen-*`), so nothing moves when the
