@@ -1,6 +1,7 @@
 import { drinkDatabase, type Drink } from '../drinks/data';
 import { DISLIKED_AT } from './scoring';
-import { buildTerrain, evidenceAt, kindOf, peaks, rankByTerrain, type Terrain, type TerrainPour, type TerrainStart } from './terrain';
+import { hedonicsOf, settledRatings, type DrinkRating, type RatedRecord } from './ratings';
+import { buildTerrain, evidenceAt, kindOf, peaks, rankByTerrain, type Terrain, type TerrainStart } from './terrain';
 
 /**
  * Reading someone's taste from their ground, as the map's card reads yours:
@@ -16,19 +17,15 @@ import { buildTerrain, evidenceAt, kindOf, peaks, rankByTerrain, type Terrain, t
 export type Aversions = { smoke: boolean; bitter: boolean; anise: boolean };
 
 /**
- * Someone's ground: from where their questions put them and every pour they
+ * Someone's ground: from where their questions put them and everything they
  * rated, or, with no quiz on record, from their point — as `/` builds yours.
  */
-export function terrainOf(start: TerrainStart | null, point: { x: number; y: number }, pours: readonly TerrainPour[]): Terrain {
-  return buildTerrain(start ?? { x: point.x, y: point.y }, pours);
+export function terrainOf(start: TerrainStart | null, point: { x: number; y: number }, ratings: readonly RatedRecord[]): Terrain {
+  return buildTerrain(start ?? { x: point.x, y: point.y }, ratings);
 }
 
-/** Their latest rating of each drink they poured, by name (pours newest first). */
-export function ratingsOf(pours: readonly TerrainPour[]): Map<string, number> {
-  const rated = new Map<string, number>();
-  for (const p of pours) if (!rated.has(p.drink.name)) rated.set(p.drink.name, p.rating.hedonic);
-  return rated;
-}
+/** The score that speaks for each drink they rated, by name (`settledRatings`). */
+export const ratingsOf = (ratings: readonly RatedRecord[]): Map<string, number> => hedonicsOf(settledRatings(ratings));
 
 /** Whether a drink has a flavour they avoid. */
 export const avoids = (d: Drink, a: Aversions) => (a.smoke && d.hasSmoke) || (a.bitter && d.isBitter) || (a.anise && d.hasAnise);
@@ -51,11 +48,16 @@ export function menuOf(
     .map((r) => r.drink);
 }
 
+/** A rating named by its drink, as a reason says it. */
+export interface NamedRating extends DrinkRating {
+  name: string;
+}
+
 /** Their ratings near a drink, the ones that put it where it stands (`evidenceAt`), not counting the drink itself. */
-export function evidenceFor(terrain: Terrain, d: Drink): { name: string; hedonic: number }[] {
+export function evidenceFor(terrain: Terrain, d: Drink): NamedRating[] {
   return evidenceAt(terrain, d.x, d.y, kindOf(d))
     .filter((e) => e.drink.name !== d.name)
-    .map((e) => ({ name: e.drink.name, hedonic: e.hedonic }));
+    .map((e) => ({ name: e.drink.name, hedonic: e.hedonic, source: e.source }));
 }
 
 /**

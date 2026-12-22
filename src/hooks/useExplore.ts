@@ -12,6 +12,7 @@ import { capMarks } from '@/lib/map/drawn';
 import { useOpenBar } from '@/hooks/useOpenBar';
 import { useRateSheet } from '@/hooks/useRateSheet';
 import { useSearch } from '@/hooks/useSearch';
+import { useRemember } from '@/hooks/useRemember';
 import { useTaste } from '@/hooks/useTaste';
 
 /**
@@ -40,10 +41,11 @@ export function useExplore(
   initialRegion: QuadrantId | null = null
 ) {
   const taste = useTaste(register, member);
-  const { name, profile, history, terrainStart } = taste;
+  const { name, profile, history, ratings, terrainStart } = taste;
+  const memory = useRemember(taste.remember);
   const rate = useRateSheet();
   const search = useSearch(initialQuery, history, taste.scored, register);
-  const bar = useOpenBar(register, profile, history, terrainStart);
+  const bar = useOpenBar(register, profile, ratings, terrainStart);
   const { setQuery } = search;
 
   // ---- What the card is about ------------------------------------------------------------
@@ -172,7 +174,6 @@ export function useExplore(
     setSelected(null);
     setUp(false);
   };
-  /** Rate this: the drink, at the bar that is open when one is named. */
   /** Rate this: the full form on the drink, at the open bar; `elsewhere` leaves the place to be said. */
   const rateDrink = (drinkName: string, opts?: { openDetail?: boolean; elsewhere?: boolean }) =>
     rate.open(opts?.elsewhere ? { drink: drinkName } : { ...rateRequestFor(drinkName, bar.venue, bar.barName), ...(opts?.openDetail ? { openDetail: true } : {}) });
@@ -214,6 +215,7 @@ export function useExplore(
     pick,
     rateDrink,
     rateDraftFor,
+    memory,
     pickVersion: pickVersion + rate.version,
     rate,
 

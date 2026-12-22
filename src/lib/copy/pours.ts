@@ -1,4 +1,5 @@
 import type { AskedIntensity, BaseSpirit, Glassware, GlmsAnchor } from '../atproto/vocab';
+import type { RatingSource } from '../palate/ratings';
 
 /** Discovery quiz, reveal, pour logging form, and post-pour moved reveal copy. */
 
@@ -211,6 +212,24 @@ export const pour = {
     'Check the details and choose how much you liked it. Nothing is saved until you log it.',
   failed: 'That pour did not save. Try again.',
   home: 'Home',
+} as const;
+
+/**
+ * Rating a drink from memory, beside rating one you just had. Said plainly
+ * that it counts for less: how much less is `RATING_SD` (ratings.ts).
+ */
+export const recollection = {
+  sourceLabel: 'Now, or from memory',
+  sources: { pour: 'Having it now', memory: 'From memory' } satisfies Record<RatingSource, string>,
+  weight: 'How you remember it counts, but less than a rating with the drink in hand.',
+  deviceAudience: 'This rating stays on this device while you’re signed out.',
+  accountAudience: 'This rating is a public record in your account. It won’t post to your feed.',
+  /** On a drink's card, beside your last pour. */
+  lastLabel: 'From memory',
+  /** After one is saved. It moves no coordinate, so there is no reveal. */
+  saved: 'Noted. Rate it again next time you have one: that rating will count for more.',
+  listTitle: 'From memory',
+  listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
 } as const;
 
 export const publicPours = {

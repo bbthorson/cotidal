@@ -123,7 +123,7 @@ export async function loadSettingsPage(url: URL, account: MemberAccount) {
   const palate = await readPublicPalate(account.did, { taste: true });
   const ground =
     palate.status === 'ok'
-      ? sampleTerrain(terrainOf(palate.taste?.start ?? null, palate.palate, palate.taste?.pours ?? []), 0.5)
+      ? sampleTerrain(terrainOf(palate.taste?.start ?? null, palate.palate, palate.taste?.ratings ?? []), 0.5)
       : null;
   const codeHref = memberCodeUrl(url.origin, account.did);
   const qr = qrPath(codeHref);

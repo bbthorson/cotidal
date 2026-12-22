@@ -38,7 +38,7 @@ the server with no directive, so there is one copy of the map.
   `AtprotoProvider` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
   `src/hooks/` (`useExplore`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
-  `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
+  `useRemember`, `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
@@ -50,7 +50,7 @@ the server with no directive, so there is one copy of the map.
   `*.server.ts`), and `src/components/` cannot import ranking, terrain,
   comparison, tracking, or menu-audit modules at runtime.
 - **Member API:** one bootstrap read, `GET /api/me` (`useMemberData`); writes
-  at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`. A guest's
+  at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`, `/api/me/recollections`. A guest's
   palate and quiz run on the device. Server pages call `src/lib/` directly
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`).
@@ -66,6 +66,7 @@ first, silently.
 | Layer | Truth | Drift is caught by |
 |---|---|---|
 | Records | `src/lib/atproto/lexicons/*.json` | `npm run lexicons` |
+| What a rating counts for | `src/lib/palate/ratings.ts` (`RATING_SD`, `settledOf`) | `tests/unit/ratings.test.ts` |
 | Styling | `globals.css`: the tokens and their `@theme` | `npm run lint`: in classes (ESLint), arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes; in CSS (Stylelint), raw colours, sizes and faces off the scale, and widths for breakpoints |
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
@@ -121,13 +122,20 @@ OpenStreetMap (`src/lib/drinks/osm.ts`, `useNearby`). "Pick this" saves a
 ### Terrain — `src/lib/palate/terrain.ts`
 
 Taste as ground, not a point: expected rating at every coordinate by
-Gaussian-process regression, the quiz's point as a first hill and each rated
-pour raising or lowering ground around its drink. Two liked areas are two
+Gaussian-process regression, the quiz's point as a first hill and each
+rating raising or lowering ground around its drink. Two liked areas are two
 hills (`tests/unit/terrain.test.ts`). A rating is partly about the drink
 itself (`DRINK_SD`) and carries less to another kind of drink (`KIN_ACROSS`).
-Recomputed from quiz answers and pours, never stored; order doesn't matter.
-Every height has an `sd`; `evidenceAt` names the pours behind it. Constants
+Recomputed from quiz answers and ratings, never stored. Every height has an
+`sd`; `evidenceAt` names the ratings behind it. Constants
 are uncalibrated; `LENGTH` stays above placement's 2.9-point error.
+
+**Ratings come from two records**, a pour and a recollection (a drink rated
+from memory), and `ratings.ts` is the one place that tells them apart. Merge
+them with `tasteRatings`, newest first, and pass that one list to the terrain
+and the menus; ask `settledRatings` which rating speaks for a drink. What is
+about occasions (the log, the track, the point, bars, feeds) takes pours
+alone. Why: `docs/data-model.md`, Pours and recollections.
 
 It ranks menus (`scoreDrinks`, `rankMenu`): by height in bands of
 `HEIGHT_BAND`, and only within a band do `VibeTag`s sort

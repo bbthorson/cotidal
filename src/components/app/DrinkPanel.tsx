@@ -1,6 +1,6 @@
 import type { Drink } from '@/lib/drinks/data';
-import type { PourRecord } from '@/lib/atproto/records';
-import { chart, compare as compareCopy, compass, drinks, explore, pour, quadrants, waitingPick } from '@/lib/copy';
+import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
+import { chart, compare as compareCopy, compass, drinks, explore, quadrants, recollection } from '@/lib/copy';
 import { formatCoordinate, regionPath, type QuadrantId } from '@/lib/map/coordinates';
 import { questionsHref } from '@/lib/site-nav';
 import type { Register } from '@/lib/drinks/register';
@@ -11,8 +11,8 @@ import { buildDrinkView } from '@/lib/views/drink-view';
 import type { Venue } from '@/lib/drinks/open-bar';
 import { Comparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
-import { RatingCells } from './RatingCells';
-import { Notice, Readout, ScreenHeader } from './ui';
+import { DrinkRating } from './DrinkRating';
+import { Readout, ScreenHeader } from './ui';
 
 export interface DrinkPanelProps {
   drink: Drink;
@@ -23,6 +23,8 @@ export interface DrinkPanelProps {
   side: Side | null;
   reason: string;
   lastPour: PourRecord | undefined;
+  /** What you last said of it from memory. */
+  recalled: RecollectionRecord | undefined;
   sameSpot: Drink[];
   venue: Venue | null;
   atBar: boolean;
@@ -33,6 +35,10 @@ export interface DrinkPanelProps {
   onRate: (drinkName: string, opts?: { openDetail?: boolean; elsewhere?: boolean }) => void;
   /** One tap on the rating row: logs the pour where `ratingPlace` says, and shows what it moved. */
   onQuickRate: (drinkName: string, hedonic: number) => void;
+  /** One tap on the rating row with From memory chosen: no pour, and no reveal. */
+  onRemember: (drinkName: string, hedonic: number) => void;
+  /** This drink was just rated from memory. */
+  remembered: boolean;
   /** Where a tap on the rating row logs the pour: the open bar's name, or null for at home. */
   ratingPlace: string | null;
   isMember: boolean;
@@ -44,7 +50,7 @@ export interface DrinkPanelProps {
 
 /**
  * A drink, opened in the card: draws the `buildDrinkView` view model (position,
- * comparison against your terrain, last pour, neighbours, and actions).
+ * comparison against your terrain, what you last said of it, neighbours, and actions).
  */
 export function DrinkPanel({
   drink,
@@ -55,6 +61,7 @@ export function DrinkPanel({
   side,
   reason,
   lastPour,
+  recalled,
   sameSpot,
   venue,
   atBar,
@@ -63,6 +70,8 @@ export function DrinkPanel({
   onChooseDrink,
   onRate,
   onQuickRate,
+  onRemember,
+  remembered,
   ratingPlace,
   isMember,
   submitting,
@@ -73,7 +82,12 @@ export function DrinkPanel({
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
   const regionLabel = regionOpen ? quadrants.find((q) => q.id === regionOpen) : null;
-  const { region, comparison, neighbours, lastLine } = buildDrinkView({ drink, side, lastPour, name });
+  const { region, comparison, neighbours, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name });
+
+  const said = [
+    { label: chart.lastPour, line: lastLine },
+    { label: recollection.lastLabel, line: recalledLine },
+  ].filter((s) => s.line);
 
   return (
     <div className="pt-1">
@@ -99,13 +113,15 @@ export function DrinkPanel({
         />
       )}
 
-      {lastLine && (
+      {said.length > 0 && (
         <dl className="mt-3 border-t border-border pt-1">
-          <div className="dot-leader py-1.5">
-            <dt className="text-meta text-muted-foreground">{chart.lastPour}</dt>
-            <span aria-hidden="true" className="leader" />
-            <dd className="font-condensed text-ui font-semibold">{lastLine}</dd>
-          </div>
+          {said.map(({ label, line }) => (
+            <div key={label} className="dot-leader py-1.5">
+              <dt className="text-meta text-muted-foreground">{label}</dt>
+              <span aria-hidden="true" className="leader" />
+              <dd className="font-condensed text-ui font-semibold">{line}</dd>
+            </div>
+          ))}
         </dl>
       )}
 
@@ -140,46 +156,18 @@ export function DrinkPanel({
           </>
         ) : (
           <>
-            <section aria-label={chart.hadIt} data-testid="drink-rating" className="border-y border-foreground py-3">
-              <span className="label-caps">{chart.hadIt}</span>
-              <p className="mt-1 text-meta text-muted-foreground">
-                {ratingPlace ? chart.hadItAt(ratingPlace) : chart.hadItHome}
-                {' · '}
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => onRate(drink.name, { elsewhere: true })}
-                  className="link-inline"
-                >
-                  {chart.hadItElsewhere}
-                </button>
-              </p>
-              <p className="mt-1 text-meta text-muted-foreground">{isMember ? pour.accountAudience : pour.deviceAudience}</p>
-              <RatingCells disabled={submitting} onRate={(n) => onQuickRate(drink.name, n)} />
-              {error && (
-                <Notice tone="alert" className="mt-2">
-                  {error}
-                </Notice>
-              )}
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => onRate(drink.name)}
-                  className="link-caps text-muted-foreground hover:text-foreground"
-                >
-                  {waitingPick.whatWasOff}
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => onRate(drink.name, { openDetail: true })}
-                  className="link-caps text-muted-foreground hover:text-foreground"
-                >
-                  {pour.moreDetail}
-                </button>
-              </div>
-            </section>
+            <DrinkRating
+              key={drink.name}
+              atBar={!!venue}
+              place={ratingPlace}
+              isMember={isMember}
+              submitting={submitting}
+              error={error}
+              remembered={remembered}
+              onPour={(n) => onQuickRate(drink.name, n)}
+              onMemory={(n) => onRemember(drink.name, n)}
+              onForm={(opts) => onRate(drink.name, opts)}
+            />
             <button type="button" onClick={() => onPick(drink.name)} className="btn btn-outline w-full">
               {atBar ? compass.pickAt(venue?.name ?? '') : chart.pickThis}
             </button>

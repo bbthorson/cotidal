@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import { byRelevance, DISLIKED_AT, HEIGHT_BAND, relevanceOf, type MinimalDrinkLog } from '../../src/lib/palate/scoring';
-import { buildTerrain, drinkHeight, type TerrainPour } from '../../src/lib/palate/terrain';
+import type { RatedRecord } from '@/lib/palate/ratings';
+import { buildTerrain, drinkHeight } from '../../src/lib/palate/terrain';
 import type { Drink } from '../../src/lib/drinks/data';
 
 /**
@@ -28,7 +29,7 @@ const log = (drinkName: string, hedonicScale: number, location = 'Home Pour'): M
   hedonicScale,
   createdAt: new Date().toISOString(),
 });
-const asPour = (l: MinimalDrinkLog): TerrainPour => ({ drink: { name: l.drinkName }, rating: { hedonic: l.hedonicScale } });
+const asPour = (l: MinimalDrinkLog): RatedRecord => ({ drink: { name: l.drinkName }, rating: { hedonic: l.hedonicScale } });
 
 /** The order of `drinks` for someone the questions put at `user`, who has poured `logs`. */
 const order = (user: Parameters<typeof relevanceOf>[0], drinks: Drink[], logs: MinimalDrinkLog[] = [], at?: string) => {
@@ -77,7 +78,7 @@ test('Relevance: says what put a drink there — the ratings near it, not itself
   expect(beside.rated).toBeUndefined();
   const itself = relevanceOf({ x: 0, y: 0 }, drinks[0], logs, null, t);
   expect(itself.evidence).toEqual([]);
-  expect(itself.rated).toBe(9);
+  expect(itself.rated).toEqual({ hedonic: 9, source: 'pour' });
 });
 
 test(`Relevance: a drink you rated ${DISLIKED_AT} or less goes below everything`, () => {

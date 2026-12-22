@@ -1,5 +1,5 @@
 import type { UserProfile } from '@/lib/palate/profile';
-import type { DynamicState, ElicitationRecord, PourRecord } from '@/lib/atproto/records';
+import type { DynamicState, ElicitationRecord, PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { coordinateCookie } from '@/lib/device-presence';
 import type { BarAccount } from '@/lib/pours/pour-draft';
 
@@ -30,6 +30,8 @@ const KEYS = {
   openBar: 'open_bar',
   /** A guest's pours, newest first, so Your map has them after a reload. */
   guestPours: 'guest_pours',
+  /** Drinks a guest rated from memory, newest first, each drink once. */
+  guestRecollections: 'guest_recollections',
   /** The latest finished quiz's answers, kept after they are written: where your track starts. */
   lastQuiz: 'last_quiz',
 } as const;
@@ -145,6 +147,10 @@ const GUEST_POUR_LIMIT = 50;
 export const loadGuestPours = () => read<PourRecord[]>(KEYS.guestPours) ?? [];
 export const addGuestPour = (p: PourRecord) => write(KEYS.guestPours, [p, ...loadGuestPours()].slice(0, GUEST_POUR_LIMIT));
 export const clearGuestPours = () => remove(KEYS.guestPours);
+
+export const loadGuestRecollections = () => read<RecollectionRecord[]>(KEYS.guestRecollections) ?? [];
+export const saveGuestRecollections = (all: readonly RecollectionRecord[]) => write(KEYS.guestRecollections, all);
+export const clearGuestRecollections = () => remove(KEYS.guestRecollections);
 
 export const loadGuestState = () => read<DynamicState>(KEYS.guestState);
 export const saveGuestState = (state: DynamicState) => write(KEYS.guestState, state);

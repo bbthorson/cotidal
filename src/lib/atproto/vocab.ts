@@ -8,6 +8,8 @@ export const DEFS_LEXICON = 'app.cotidal.defs';
 export const PALATE_COLLECTION = 'app.cotidal.palate';
 export const PALATE_RKEY = 'self';
 export const POUR_COLLECTION = 'app.cotidal.pour';
+/** A drink rated from memory (`src/lib/palate/ratings.ts` says how it counts). */
+export const RECOLLECTION_COLLECTION = 'app.cotidal.recollection';
 export const MENU_COLLECTION = 'app.cotidal.menu';
 export const RECIPE_COLLECTION = 'app.cotidal.recipe';
 export const VENUE_COLLECTION = 'app.cotidal.venue';

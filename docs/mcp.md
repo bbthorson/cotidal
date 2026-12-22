@@ -69,6 +69,8 @@ of where a pour is saved follows the [ordinary rating flow](routes.md#the-return
   selected and won't log until one is tapped.
 - **Only what the form shows:** unknown ids dropped, a bar dropped for a pour
   at home, text cut to the form's limits.
+- **Pours only.** A drink someone remembers liking isn't a pour. They rate it
+  on its own card, From memory; reasons that rest on one say "from memory".
 - **Once:** after logging, the draft leaves the form and the URL.
 
 ## Staged member connector: `/mcp/me`

@@ -1,5 +1,24 @@
 /** Map screen, compass/menu ranking, drinks, regions, comparisons, and public map copy. */
 
+import type { DrinkRating } from '../palate/ratings';
+
+/** A rating as words need it. Only one from memory says where it came from. */
+export type SaidRating = Pick<DrinkRating, 'hedonic'> & Partial<Pick<DrinkRating, 'source'>>;
+
+/** A rating wherever it is given as a reason: "9", or "9, from memory". */
+export const ratingWords = ({ hedonic, source }: SaidRating): string => (source === 'memory' ? `${hedonic}, from memory` : String(hedonic));
+
+/**
+ * Why a drink stands where it does on a menu, said to or of someone: their
+ * rating of it, then the ratings near it, never a predicted score.
+ */
+const reasonIn =
+  (words: { whose: string; gave: string; answers: string }) =>
+  (near: readonly (SaidRating & { name: string })[], rated?: SaidRating): string => {
+    const nearBy = near.length ? `near ${words.whose} ${near.map((e) => `${e.name} (${ratingWords(e)})`).join(' and ')}` : '';
+    if (rated) return [`${words.gave} ${ratingWords(rated)}`, nearBy].filter(Boolean).join(' · ');
+    return nearBy ? nearBy[0].toUpperCase() + nearBy.slice(1) : words.answers;
+  };
 
 /**
  * Finding something on the map — a drink, a bar — and a bar's menu. The
@@ -121,6 +140,8 @@ export const explore = {
   nothing: 'Nothing on the map by that name.',
   /** On the map, under a drink you rated: its name and your rating. */
   ratedMark: (name: string, hedonic: number) => `${name} · ${hedonic}`,
+  /** The same for a screen reader, which cannot see that the mark of a remembered drink is lighter. */
+  ratedMarkLabel: (name: string, rating: SaidRating) => `${name} · ${ratingWords(rating)}`,
   /** The legend under the card's head. */
   legend: { liked: 'Liked (7+)', poured: 'Other pours', ground: 'Your high ground', pinned: 'On this menu' },
 } as const;
@@ -284,11 +305,7 @@ export const chart = {
    * Why a drink stands where it does on your menu: your own ratings, never a
    * predicted score (`relevanceOf`'s `evidence` and `rated`). Names come titled.
    */
-  reason: (near: readonly { name: string; hedonic: number }[], rated?: number) => {
-    const nearBy = near.length ? `near your ${near.map((e) => `${e.name} (${e.hedonic})`).join(' and ')}` : '';
-    if (rated !== undefined) return nearBy ? `You gave it ${rated} · ${nearBy}` : `You gave it ${rated}`;
-    return nearBy ? nearBy[0].toUpperCase() + nearBy.slice(1) : 'From your answers';
-  },
+  reason: reasonIn({ whose: 'your', gave: 'You gave it', answers: 'From your answers' }),
 } as const;
 
 /**
@@ -386,9 +403,9 @@ export const compare = {
   drinkReach: (who: string, reach: boolean) =>
     reach ? `On the high ground: one ${who}’d reach for.` : `Outside the high ground: not one ${who}’d reach for yet.`,
   /** What is behind a person's comparison: the taste's own ratings of their top drinks. */
-  personBehind: (whose: string, rated: readonly { name: string; hedonic: number }[]) =>
+  personBehind: (whose: string, rated: readonly (SaidRating & { name: string })[]) =>
     rated.length
-      ? `${whose[0].toUpperCase()}${whose.slice(1)} ratings of their top drinks: ${rated.map((r) => `${r.name} (${r.hedonic})`).join(', ')}`
+      ? `${whose[0].toUpperCase()}${whose.slice(1)} ratings of their top drinks: ${rated.map((r) => `${r.name} (${ratingWords(r)})`).join(', ')}`
       : `No ratings of their top drinks on ${whose} map yet.`,
   partLabel: 'Where you part',
 } as const;
@@ -425,11 +442,7 @@ export const publicMap = {
   /** Their menu: the drinks highest on their terrain, each with what put it there. */
   menuLabel: (self: boolean) => (self ? 'Your menu' : 'Their menu'),
   /** What put a drink on their menu (`chart.reason`, said of them). */
-  reason: (near: readonly { name: string; hedonic: number }[], rated?: number) => {
-    const nearBy = near.length ? `near their ${near.map((e) => `${e.name} (${e.hedonic})`).join(' and ')}` : '';
-    if (rated !== undefined) return nearBy ? `Rated ${rated} · ${nearBy}` : `Rated ${rated}`;
-    return nearBy ? nearBy[0].toUpperCase() + nearBy.slice(1) : 'From their answers';
-  },
+  reason: reasonIn({ whose: 'their', gave: 'Rated', answers: 'From their answers' }),
   selfNote: 'This is your link: your map as anyone who opens it sees it, drawn from the record in your own account.',
   linkLabel: 'Your link',
   permanentLink: 'Permanent link',

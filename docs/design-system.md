@@ -288,12 +288,14 @@ Everything works signed out, on the device; signing in moves the record into
 the member's account. The server says which (`accountFor`, passed to every
 island as `member`), so nothing guesses or flashes. A member's first visit
 writes what they did as a guest (coordinate and answers) to the account,
-unless it already has a coordinate; a guest's pours stay on the device.
+unless it already has a coordinate, and brings over their pours and their
+ratings from memory, each when the account has none of that kind.
 
 | | Guest | Member |
 |---|---|---|
 | **The map** | Before a position: every drink, search, **Find your coordinate**. After: everything | Everything |
 | **Rating** | Moves the coordinate here; pour kept on the device (`guestPours`) | Written to their repository, with detail fields and cross-posting |
+| **Rating from memory** | Kept on the device (`guestRecollections`) | Written to their repository |
 | **Your pours** | Track, pours, what signing in keeps, Start over | Track, pours, a link to compare |
 | **Your link** (`/p/<handle>`) | — | Your map as others see it; Compare palates (people you follow, or a handle via `GET /p?handle=`) |
 | **Settings** | Sends to `/sign-in` | Sign out, your link, Share to your feed, chat assistants, Start over |
@@ -313,7 +315,8 @@ wash (sage to forest where high, terracotta where you rated low, paler where
 nothing supports it) with dashed contours; the drinks the view draws as rings
 (the staples, or a filter's own; `docs/map-first.md`, What the map draws);
 your menu named; your pours
-in terracotta, filled at 7+, named with your rating ("Negroni · 9"). Labels
+in terracotta, filled at 7+, named with your rating ("Negroni · 9"); what you rated from memory as a fine
+terracotta ring, its name in regular weight, until a pour of it fills it in. Labels
 go by priority (the open drink, a bar's pins, your pours) and drop where they
 would overlap. A tap takes the nearest mark within reach. Your point is not
 drawn. On a phone the map is full width and the card rests below it; from
@@ -348,15 +351,15 @@ It holds one of:
   via `rating + 1.0 · sd` that sharpen your map; or the table's picks when
   deciding with others), and quiet **Deciding with someone?** and **Your pours**
   links at the foot. In every ranked list (`RankedList`), a drink you have rated
-  shows your latest rating (`Manhattan · 9`). The cold state before a position.
+  shows your rating (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link
   (`/p/<handle>#yours`, reached from where to next or their handle via
   Settings); for a guest whose pours live only on the device, the **Your
   pours** link at the foot of where to next opens it in the card (figures,
-  `TrackFigure`, `PourLedger`, what signing in keeps, and Start over).
-- **A drink:** region and coordinate, what put it there, your last pour,
-  Also here, its rating row (**Had it? Rate it**), **Pick this** (at an
+  `TrackFigure`, `PourLedger`, `Recollections`, what signing in keeps, and Start over).
+- **A drink:** region and coordinate, what put it there, your last pour
+  and what you said from memory, Also here, its rating row (**Had it? Rate it**), **Pick this** (at an
   open bar), its entry; with no coordinate yet, **Rate this** opens the
   form, which starts with the questions or a guest. Ringed
   on the map.
@@ -462,8 +465,17 @@ bartender takes the order.
 
 ## Rating a pour (in the card)
 
-**A drink's rating row (`DrinkPanel.tsx`)** is the same nine cells as a
-waiting pick (`RatingCells.tsx`): one tap logs the pour (`entryFromDraft`)
+**A drink's rating row (`DrinkRating.tsx`)** is the same nine cells as a
+waiting pick (`RatingCells.tsx`), under a choice of **Having it now** or
+**From memory**. It opens on a pour at an open bar and on memory otherwise,
+so someone browsing never logs a pour they didn't have.
+
+*From memory*, one tap keeps a recollection (`useRemember`; what it counts
+for is `docs/data-model.md`, Pours and recollections). There is no reveal,
+because the coordinate doesn't move: the row says **Noted**, and the map and
+the drink's card show it.
+
+*Having it now*, one tap logs the pour (`entryFromDraft`)
 and shows `Moved`; **Done** returns to the drink, now with your last pour.
 The row says where the pour is: at the open bar, or at home with none
 open; **Somewhere else** opens the full form with the place left to say,

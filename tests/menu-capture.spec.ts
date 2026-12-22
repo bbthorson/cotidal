@@ -46,7 +46,7 @@ test.describe('Menu capture & MCP handoff', () => {
 test('a timed-out photo leaves paste usable and a partial scan keeps reviewable drinks', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const did = 'did:plc:abcdefghijklmnopqrstuvwx';
-  await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null } }));
+  await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null, recollections: [] } }));
   await page.route((url) => url.pathname === '/' && url.searchParams.has('menu'), async (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();

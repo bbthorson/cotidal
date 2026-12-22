@@ -25,7 +25,7 @@ test('Rating: a guest can like the drink and notice mouth dryness, or skip it en
 
 test('Rating: member sees the audience before saving and keeps a felt answer on retry', async ({ page }) => {
   const did = 'did:plc:abcdefghijklmnopqrstuvwx';
-  await page.route('**/api/me?*', r => r.fulfill({json:{status:'ok',profile,pours:[],quiz:null}}));
+  await page.route('**/api/me?*', r => r.fulfill({json:{status:'ok',profile,pours:[],quiz:null,recollections:[]}}));
   await page.route(url => url.pathname === '/' && url.searchParams.has('draft'), async route => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();

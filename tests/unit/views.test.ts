@@ -1,3 +1,5 @@
+import { settledRatings } from '@/lib/palate/ratings';
+import { recollectionRecord } from '@/lib/pours/recollections';
 import { describe, expect, it } from 'vitest';
 import type { PourRecord } from '@/lib/atproto/records';
 import { drinkDatabase } from '@/lib/drinks/data';
@@ -26,14 +28,11 @@ describe('buildHomeLists', () => {
   it('splits into Wheelhouse and Worth a shot using terrain rating and sd, carrying latest ratings', () => {
     const pour = makePour(manhattan.name, 9, 'Attaboy');
     const terrain = buildTerrain({ x: -5, y: -5 }, [pour]);
-    const lastPour = new Map<string, PourRecord>([
-      [manhattan.name, pour],
-      [daiquiri.name, makePour(daiquiri.name, 5, 'Attaboy')],
-    ]);
+    const settled = settledRatings([pour, makePour(daiquiri.name, 5, 'Attaboy')]);
     const view = buildHomeLists({
       scored: drinkDatabase,
       side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
-      lastPour,
+      settled,
       lens: 'self',
       drinkType: null,
       tableMembers: [],
@@ -54,7 +53,7 @@ describe('buildHomeLists', () => {
     const view = buildHomeLists({
       scored: drinkDatabase,
       side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
-      lastPour: new Map(),
+      settled: new Map(),
       lens: 'self',
       drinkType: 'Wine',
       tableMembers: [],
@@ -106,6 +105,14 @@ describe('buildDrinkView', () => {
     expect(view.neighbours.length).toBe(5);
     expect(view.lastLine).toContain('9 of 9');
     expect(view.lastLine).toContain('Attaboy');
+    expect(view.recalledLine).toBeNull();
+  });
+
+  it('keeps what you remember of a drink apart from your last pour of it', () => {
+    const recalled = recollectionRecord({ drinkName: manhattan.name, hedonic: 7 }, '2026-11-02T20:00:00.000Z');
+    const view = buildDrinkView({ drink: manhattan, side: null, lastPour: undefined, recalled, name: (n) => n, locale: 'en-US' });
+    expect(view.lastLine).toBeNull();
+    expect(view.recalledLine).toContain('7 of 9');
   });
 });
 

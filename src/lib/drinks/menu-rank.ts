@@ -1,5 +1,5 @@
 import { drinkDatabase, type Drink, type User } from '@/lib/drinks/data';
-import { baseName, drinkOf, matchDrink } from '@/lib/drinks/search';
+import { baseName, matchDrink } from '@/lib/drinks/search';
 import {
   extractMenuPrice,
   menuCautions,
@@ -10,10 +10,10 @@ import {
   suggestClosestDrink,
   type DirectionalPlacement,
 } from '@/lib/drinks/ingredient-match';
-import { byRelevance, DISLIKED_AT, relevanceOf, type MinimalDrinkLog, type Relevance } from '@/lib/palate/scoring';
+import { byRelevance, DISLIKED_AT, relevanceOf, settledLog, type MinimalDrinkLog, type Relevance } from '@/lib/palate/scoring';
+import { ratedDrinkName, sourceOf, type RatedRecord } from '@/lib/palate/ratings';
 import { buildTerrain, type Terrain, type TerrainStart } from '@/lib/palate/terrain';
 import { titleOf, type Register } from '@/lib/drinks/register';
-import type { PourRecord } from '@/lib/atproto/records';
 import type { Aversions } from '@/lib/palate/taste-reading';
 
 /**
@@ -151,7 +151,7 @@ const startFrom = (you: { x: number; y: number; variance?: { x: number; y: numbe
 export function scoreDrinks(
   user: User & { variance?: { x: number; y: number } },
   vibeTags: Record<string, number> | undefined,
-  history: PourRecord[],
+  ratings: readonly TasteRecord[],
   start: TerrainStart = startFrom(user),
   drinks: Drink[] = drinkDatabase
 ): ScoredDrink[] {
@@ -159,15 +159,13 @@ export function scoreDrinks(
   const dislikesBitter = user.filters.includes('noBitter');
   const dislikesAnise = user.filters.includes('noAnise');
 
-  const logs = pourLogs(history);
-  const terrain = buildTerrain(start, history, drinks);
+  const logs = ratingLogs(ratings);
+  const terrain = buildTerrain(start, ratings, drinks);
 
   return drinks
     .filter((d) => !(dislikesSmoke && d.hasSmoke) && !(dislikesBitter && d.isBitter) && !(dislikesAnise && d.hasAnise))
     .filter((drink) => {
-      const latest = logs
-        .filter((log) => log.drinkName.toLowerCase() === drink.name.toLowerCase())
-        .sort((a, b) => a.createdAt && b.createdAt ? new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() : 0)[0];
+      const latest = settledLog(logs, drink.name);
       return !(latest && latest.hedonicScale <= DISLIKED_AT);
     })
     .map((drink) => ({
@@ -183,15 +181,22 @@ export function scoreDrinks(
     .sort(byRelevance);
 }
 
-/** Pours as the scorer reads them: what was rated, where, and when. */
-export function pourLogs(pours: PourRecord[]): MinimalDrinkLog[] {
-  return pours.map((p) => ({
-    // The catalog's name for the drink the pour means, by slug then name: the scorer
-    // compares names, and a pour saved as typed ("margarita") is the Margarita.
-    drinkName: drinkOf(p.drink)?.name ?? p.drink.name,
-    location: p.isHomePour ? 'Home Pour' : p.venue?.entity?.name,
-    hedonicScale: p.rating.hedonic,
-    createdAt: p.createdAt,
+/** What a menu is ranked by: a rating, and where it was poured when it says. A memory has no place. */
+export interface TasteRecord extends RatedRecord {
+  isHomePour?: boolean;
+  venue?: { entity: { name: string } };
+}
+
+/** Ratings as the scorer reads them: what was rated, how it came to be, where, and when. */
+export function ratingLogs(ratings: readonly TasteRecord[]): MinimalDrinkLog[] {
+  return ratings.map((r) => ({
+    // The catalog's name for the drink, by slug then name: the scorer compares
+    // names, and a pour saved as typed ("margarita") is the Margarita.
+    drinkName: ratedDrinkName(r),
+    location: r.isHomePour ? 'Home Pour' : r.venue?.entity.name,
+    hedonicScale: r.rating.hedonic,
+    source: sourceOf(r),
+    createdAt: r.createdAt,
   }));
 }
 
@@ -227,11 +232,11 @@ export function rankPlacedMenu(
 export function rankMenu(
   items: MenuItem[],
   you: MenuTaste,
-  pours: PourRecord[],
+  ratings: readonly TasteRecord[],
   where: string | null,
   start: TerrainStart = startFrom(you),
 ): RankedDrink[] {
-  return rankPlacedMenu(items, you, pourLogs(pours), where, buildTerrain(start, pours), {
+  return rankPlacedMenu(items, you, ratingLogs(ratings), where, buildTerrain(start, ratings), {
     smoke: you.dislikesSmoke ?? false, bitter: you.dislikesBitter ?? false, anise: you.dislikesAnise ?? false,
   });
 }

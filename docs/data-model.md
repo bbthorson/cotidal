@@ -86,7 +86,7 @@ recipe or the person.
 The palate carries a 5D preference state and its uncertainty
 (`docs/sensory-science.md`). How much someone drank and how long since they
 ate normalise a rating on the device and are never in a record. Guests keep
-their pours on the device. With sign-in, an ordinary pour is published to
+their pours, and what they rated from memory, on the device. With sign-in, an ordinary pour is published to
 the member's public repo; a pour the drinker chooses to share with an
 eligible bar goes to its permissioned Space instead. [Bars as spaces](#bars-as-spaces)
 explains who can read it. Posting to a feed is a separate action.
@@ -105,6 +105,7 @@ Every record Cotidal defines. Other docs link here rather than repeat it.
 |---|---|---|---|
 | `app.cotidal.palate` | `self` | Rater | Coordinates, 5D state and covariance, aversions, vibe tags (hundredths) |
 | `app.cotidal.pour` | tid | Rater | A check-in: 9-point hedonic and gLMS ratings, CATA notes, what was served |
+| `app.cotidal.recollection` | tid | Rater | How they remember liking a drink, with no occasion ([Pours and recollections](#pours-and-recollections)) |
 | `app.cotidal.elicitation` | tid | Rater | One completed quiz's answers, kept to refit the response model later |
 | `app.cotidal.menu` | tid | Venue or patron | An immutable menu snapshot |
 | `app.cotidal.recipe` | tid | Author | An authored spec: technique, credits, stimulus |
@@ -112,6 +113,30 @@ Every record Cotidal defines. Other docs link here rather than repeat it.
 | `app.cotidal.maker` | `self` | Maker | A professional profile linking recipes |
 | `app.cotidal.bar` | space, `self` | Venue (authority) | A claimed bar's permissioned space (Bars as spaces, below) |
 | `app.cotidal.defs` | — | — | `entityRef`, `venueRef`, `drinkSlug`, `drinkRef`, `stimulus`, `credit`, `price` |
+
+### Pours and recollections
+
+A pour is one drink, drunk once. A drink rated from memory is an opinion, so
+it is a record of its own rather than a flag on a pour: a pour always means
+something was poured, and the log, the track, bar figures, public feeds and
+bar spaces never have to ask. Both use the same rating
+(`app.cotidal.pour#rating`), so they can be compared.
+
+- **The score is never changed.** An 8 from memory is an 8. What is lower is
+  how firmly it is held: `RATING_SD` (`src/lib/palate/ratings.ts`), 1 for a
+  pour and 2 for a memory. Remembered as a 9 and then rated 4, a drink stands
+  at about 5.
+- **One opinion per drink.** A newer recollection stands in place of the
+  older one (`currentRecollections`), which is not edited. A pour speaks for
+  the drink over any memory of it (`settledOf`), and the memory stays, as
+  weaker evidence.
+- **It shapes the ground, not the point.** Terrain, menus, comparisons and
+  reasons read it; `applyPour`, the coordinate and the track do not.
+- **Always public** in a member's repository, like an ordinary pour. It is
+  never shared with a bar, because it says nothing about one.
+
+The 2 is a judgment, not a measurement. Drinks remembered and later poured
+are what will measure it.
 
 ## Venues
 

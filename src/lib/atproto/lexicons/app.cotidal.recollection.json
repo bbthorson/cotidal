@@ -1,0 +1,28 @@
+{
+  "lexicon": 1,
+  "id": "app.cotidal.recollection",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "How the author remembers liking a drink, said without one in hand: a general opinion, not an occasion. A drink drunk once and rated then is an app.cotidal.pour. Never edited: a newer recollection of the same drink stands in place of an older one. A reader should count it as weaker evidence of taste than a pour.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["drink", "rating", "createdAt"],
+        "properties": {
+          "drink": { "type": "ref", "ref": "app.cotidal.defs#drinkRef" },
+          "rating": {
+            "type": "ref",
+            "ref": "app.cotidal.pour#rating",
+            "description": "On the scales a pour is rated on, so the two can be compared."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the author said so, not when they had the drink."
+          }
+        }
+      }
+    }
+  }
+}

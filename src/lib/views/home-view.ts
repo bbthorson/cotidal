@@ -1,12 +1,12 @@
 import { compass, overlays as overlayCopy } from '@/lib/copy';
-import type { PourRecord } from '@/lib/atproto/records';
 import type { Drink } from '@/lib/drinks/data';
 import type { Side } from '@/lib/palate/compare';
+import { hedonicsOf, type DrinkRating } from '@/lib/palate/ratings';
 import { DRINK_TYPES, splitHomeLanes, type DrinkType, type TableMember } from '@/lib/palate/overlays';
 
 export { DRINK_TYPES };
 
-/** A drink in a ranked list: its name, what put it there, and optional latest 1–9 rating. */
+/** A drink in a ranked list: its name, what put it there, and your 1–9 rating when you have rated it. */
 export interface RankedEntry {
   name: string;
   note: string;
@@ -47,7 +47,7 @@ const MENU_LIMIT = 8;
 export function buildHomeLists({
   scored,
   side,
-  lastPour,
+  settled,
   lens,
   drinkType,
   tableMembers,
@@ -56,7 +56,8 @@ export function buildHomeLists({
 }: {
   scored: readonly Drink[];
   side: Pick<Side, 'terrain' | 'aversions'> | null;
-  lastPour: ReadonlyMap<string, PourRecord>;
+  /** The rating that speaks for each drink you have rated. */
+  settled: ReadonlyMap<string, DrinkRating>;
   lens: 'self' | 'with' | 'table';
   drinkType: DrinkType | null;
   tableMembers: readonly TableMember[];
@@ -67,16 +68,11 @@ export function buildHomeLists({
   const toEntry = (d: Drink): RankedEntry => ({
     name: d.name,
     note: reasonFor(d),
-    rating: lastPour.get(d.name)?.rating.hedonic,
+    rating: settled.get(d.name)?.hedonic,
   });
 
-  const rated = new Map<string, number>();
-  for (const [name, pour] of lastPour) {
-    rated.set(name, pour.rating.hedonic);
-  }
-
   const lanes = side
-    ? splitHomeLanes(pool, side.terrain, side.aversions, rated, {
+    ? splitHomeLanes(pool, side.terrain, side.aversions, hedonicsOf(settled), {
         wheelhouse: WHEELHOUSE_LIMIT,
         worthAShot: WORTH_A_SHOT_LIMIT,
       })

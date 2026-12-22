@@ -32,6 +32,16 @@
           "type": "permission",
           "resource": "repo",
           "collection": [
+            "app.cotidal.recollection"
+          ],
+          "action": [
+            "create"
+          ]
+        },
+        {
+          "type": "permission",
+          "resource": "repo",
+          "collection": [
             "app.cotidal.elicitation"
           ],
           "action": [

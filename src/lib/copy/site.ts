@@ -115,6 +115,7 @@ export const howItWorks = {
         'You rate a drink from 1 to 9. A 7 or higher pulls your point toward that drink, a 3 or lower pushes it away, and anything in between leaves it where it is.',
         'Each step shrinks as your point grows surer, so your hundredth rating moves it less than your first. One drink never moves your point more than a tenth of the way across the chart.',
         '“What was off” adds a fixed nudge: too sweet moves you toward savory, too rich toward crisp. Too smoky, too bitter or too much anise marks a flavor you avoid, and those drinks leave your menu.',
+        'You can also rate a drink from memory. Its score shapes your menu like any other, but counts for less than one you give when you’ve just had the drink, and it leaves your point where it is. Rate that drink again when you next have it, and the new rating counts for more.',
         'A drink not on the map has no place to pull toward, so only “what was off” counts for it.',
       ],
     },
@@ -141,7 +142,7 @@ export const howItWorks = {
       title: 'What is kept, and where',
       paragraphs: [
         'Before you sign in, your coordinate, answers and ratings stay on this device — and come with you when you sign in.',
-        'Once you sign in, your coordinate, every answer as you gave it and every drink you rate are saved to your own Bluesky account. They’re public there, and they’re yours. Nothing appears in your Bluesky feed unless you share it. Retaking the questions adds a new set beside the old one.',
+        'Once you sign in, your coordinate, every answer as you gave it and every drink you rate, from memory or not, are saved to your own Bluesky account. They’re public there, and they’re yours. Nothing appears in your Bluesky feed unless you share it. Retaking the questions adds a new set beside the old one.',
         'Signing out clears your coordinate from this device. It stays in your account.',
       ],
     },
@@ -235,6 +236,8 @@ export const apiErrors = {
   unknownAction: 'That request was not understood.',
   publishFailed: 'Couldn’t save your coordinate. Try again.',
   publishAnswersFailed: 'Couldn’t save your answers. Try again.',
+  invalidRating: 'That rating didn’t look right.',
+  rememberFailed: 'That rating did not save. Try again.',
   logFailed: 'That pour did not save. Try again.',
   /** Sharing with a bar needs the bar named, from its own page. */
   shareNeedsBar: 'Only a pour at a bar that accepts shared pours can be shared with it.',

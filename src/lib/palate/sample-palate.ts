@@ -1,5 +1,6 @@
 import { drinkDatabase } from '../drinks/data';
-import { buildTerrain, sampleTerrain, type TerrainPour, type TerrainStart } from './terrain';
+import { settledRatings, type DrinkRating, type RatedRecord } from './ratings';
+import { buildTerrain, sampleTerrain, type TerrainStart } from './terrain';
 
 /**
  * The front door's map: a made-up palate gaining ratings, so a stranger sees
@@ -32,7 +33,7 @@ export const SAMPLE_FRAMES = SAMPLE_POURS.length + 1;
 /** One step of the sample: the ground after the first `k` pours, and those pours' ratings. */
 export interface SampleFrame {
   ground: ReturnType<typeof sampleTerrain>;
-  ratings: Map<string, number>;
+  ratings: Map<string, DrinkRating>;
 }
 
 const frameCache = new Map<number, SampleFrame[]>();
@@ -48,10 +49,10 @@ export function sampleFrames(step = 1): SampleFrame[] {
   if (cached) return cached;
   const frames: SampleFrame[] = [];
   for (let k = 0; k <= SAMPLE_POURS.length; k++) {
-    const pours: TerrainPour[] = SAMPLE_POURS.slice(0, k).map((p) => ({ drink: { name: p.drink }, rating: { hedonic: p.rating } }));
+    const pours: RatedRecord[] = SAMPLE_POURS.slice(0, k).map((p) => ({ drink: { name: p.drink }, rating: { hedonic: p.rating } }));
     frames.push({
       ground: sampleTerrain(buildTerrain(SAMPLE_START, pours, drinkDatabase), step),
-      ratings: new Map(SAMPLE_POURS.slice(0, k).map((p) => [p.drink, p.rating])),
+      ratings: settledRatings(pours),
     });
   }
   frameCache.set(step, frames);

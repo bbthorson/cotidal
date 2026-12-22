@@ -1,7 +1,8 @@
 import type { UserProfile } from '@/lib/palate/profile';
-import type { PourRecord, PerceivedIntensities, ElicitationRecord } from '@/lib/atproto/records';
+import type { PourRecord, PerceivedIntensities, ElicitationRecord, RecollectionRecord } from '@/lib/atproto/records';
 import type { BaseSpirit, Glassware } from '@/lib/atproto/vocab';
 import { apiErrors } from '@/lib/copy';
+import type { Remembered } from '@/lib/pours/recollections';
 import { readPhotoOcrOutcome, type PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
 import { clearPendingAnswers, loadPendingAnswers, saveLastQuiz, savePendingAnswers } from '@/lib/device-store';
 
@@ -36,6 +37,8 @@ export interface MemberSnapshot {
   profile: UserProfile | null;
   pours: PourRecord[];
   quiz: ElicitationRecord | null;
+  /** Drinks rated from memory, newest first. */
+  recollections: RecollectionRecord[];
 }
 
 export type AccountReadIssue = 'signed-out' | 'unavailable';
@@ -53,9 +56,9 @@ async function readAccount<T extends { pours: PourRecord[] }>(url: string, compl
   return { status: 'unavailable' };
 }
 
-/** A signed-in member's palate, recent pours, and latest quiz in one request. */
+/** A signed-in member's palate, recent pours, latest quiz and recollections in one request. */
 export const getMemberSnapshot = (limit = 50) => readAccount<MemberSnapshot>(`/api/me?limit=${limit}`, (data) =>
-  'profile' in data && 'quiz' in data);
+  'profile' in data && 'quiz' in data && Array.isArray(data.recollections));
 
 export const getConnectedPours = (limit = 50) => readAccount<{ pours: PourRecord[] }>(`/api/me/pours?limit=${limit}`, () => true);
 
@@ -119,6 +122,22 @@ export async function logDrinkFeedback(
     return await res.json();
   } catch {
     return { success: false, error: apiErrors.logFailed };
+  }
+}
+
+/** Write drinks rated from memory to the member's account: all of them, or none and why. */
+export async function saveRecollections(ratings: readonly Remembered[]): Promise<{ recollections: RecollectionRecord[] } | { error: string }> {
+  try {
+    const res = await fetch('/api/me/recollections', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ratings }),
+    });
+    const data = await res.json();
+    if (res.ok && Array.isArray(data?.recollections)) return { recollections: data.recollections };
+    return { error: typeof data?.error === 'string' ? data.error : apiErrors.rememberFailed };
+  } catch {
+    return { error: apiErrors.rememberFailed };
   }
 }
 

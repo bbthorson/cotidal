@@ -123,7 +123,7 @@ describe('Menu handoff URLs & MCP rankMenu synergy', () => {
         },
         taste: {
           start: { x: 4, y: 4 },
-          pours: [],
+          ratings: [],
         },
       }),
     };

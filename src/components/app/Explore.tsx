@@ -28,6 +28,7 @@ import { RegionPanel } from './RegionPanel';
 import { SearchBox } from './SearchBox';
 import { WaitingPick } from './WaitingPick';
 import { entryFromDraft } from '@/lib/pours/pick-age';
+import { hedonicsOf } from '@/lib/palate/ratings';
 import { YourPours } from './YourPours';
 
 /**
@@ -69,6 +70,7 @@ function ExploreContent({
     profile: e.profile,
     setProfile: e.setProfile,
     pours: e.pours,
+    ratings: e.ratings,
     start: e.start,
     reload: e.reload,
     barMenuFor: e.barMenuFor,
@@ -83,15 +85,16 @@ function ExploreContent({
 
   const quiz = useQuizOverlay(e.profile, e.forgetProfile);
   const ratings = useMemo(() => {
-    const visible = new Map([...e.lastPour].map(([name, record]) => [name, record.rating.hedonic]));
-    if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, ratePour.pendingPour.rating);
+    const visible = new Map(e.settled);
+    if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, { hedonic: ratePour.pendingPour.rating, source: 'pour' });
     return visible;
-  }, [e.lastPour, ratePour.pendingPour]);
+  }, [e.settled, ratePour.pendingPour]);
+  const scores = useMemo(() => hedonicsOf(ratings), [ratings]);
 
   const overlays = useOverlays({
     mySide: e.side,
     myGround: e.ground,
-    myRated: ratings,
+    myRated: scores,
     myLabel: member?.handle ? `@${member.handle}` : compareCopy.you,
   });
 
@@ -147,6 +150,9 @@ function ExploreContent({
 
   const startMenu = () => e.openBar({ name: null });
 
+  // How the open drink's rating from memory went, when that was the last thing tapped.
+  const memory = e.memory.last?.drinkName === e.selectedDrink?.name ? e.memory.last : null;
+
   let content: ReactNode;
   switch (mode.kind) {
     case 'quiz':
@@ -191,6 +197,7 @@ function ExploreContent({
           side={e.side}
           reason={e.reasonFor(mode.drink)}
           lastPour={e.lastPour.get(mode.drink.name)}
+          recalled={e.recalled.get(mode.drink.name)}
           sameSpot={e.sameSpot}
           venue={e.venue}
           atBar={!!e.venue && e.ranked.some((r) => r.drink.name === mode.drink.name)}
@@ -202,10 +209,12 @@ function ExploreContent({
             const draft = e.rateDraftFor(drinkName);
             void ratePour.submit(entryFromDraft(draft, hedonic), draft.bar ? { draft } : undefined);
           }}
+          onRemember={(drinkName, hedonic) => void e.memory.remember({ drinkName, hedonic })}
+          remembered={memory?.error === null}
           ratingPlace={e.rateDraftFor(mode.drink.name).bar ?? null}
           isMember={e.isMember}
-          submitting={ratePour.submitting}
-          error={ratePour.error}
+          submitting={ratePour.submitting || e.memory.saving}
+          error={ratePour.error ?? memory?.error}
           onPick={e.pick}
           onQuiz={quiz.openQuiz}
         />
@@ -227,7 +236,7 @@ function ExploreContent({
           setTypedBar={e.setTypedBar}
           ranked={e.ranked}
           barFeedback={e.barFeedback}
-          ratings={ratings}
+          ratings={scores}
           drinkType={overlays.drinkType}
           reasonFor={e.reasonFor}
           tableMembers={overlays.tableMembers}
@@ -272,6 +281,7 @@ function ExploreContent({
             register={e.register}
             pours={e.pours}
             history={e.history}
+            recollections={[...e.recalled.values()]}
             track={e.track}
             startLabel={e.startLabel}
             stats={e.stats}

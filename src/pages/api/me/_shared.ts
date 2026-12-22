@@ -2,9 +2,9 @@ import { getAuth } from '@/lib/atproto/auth';
 import { apiErrors } from '@/lib/copy';
 
 const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
-type Route = 'GET /api/me' | 'GET /api/me/pours' | 'POST /api/me/palate' | 'POST /api/me/elicitation' | 'POST /api/me/pours';
+type Route = 'GET /api/me' | 'GET /api/me/pours' | 'POST /api/me/palate' | 'POST /api/me/elicitation' | 'POST /api/me/pours' | 'POST /api/me/recollections';
 type Outcome = 'ok' | 'empty' | 'signed-out' | 'unavailable' | 'invalid' | 'account-mismatch' | 'denied' | 'conflict' | 'write-failed';
-type Stage = 'session' | 'palate' | 'quiz' | 'pours';
+type Stage = 'session' | 'palate' | 'quiz' | 'pours' | 'recollections';
 
 /** One bounded event per response. Never pass request data or an upstream error to the logger. */
 export function respond(route: Route, outcome: Outcome, status: number, body: unknown, stages?: readonly Stage[]): Response {

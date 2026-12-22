@@ -21,7 +21,7 @@ const context: ToolContext = {
     : {
       status: 'ok', actor: { did: 'did:plc:taster', handle },
       palate: { ...point, aversions, pours: pours.length, updatedAt: null },
-      taste: { start, pours: pours.map(({ drink, rating }) => ({ drink, rating })) },
+      taste: { start, ratings: pours.map(({ drink, rating }) => ({ drink, rating })) },
     },
 };
 
@@ -44,7 +44,7 @@ test('matching taste and menu give web and public MCP the same pick, order, rati
   expect(ranked[0].name).toBe('Daiquiri (Classic)');
   expect(ranked.map((r) => r.name)).toEqual(expect.arrayContaining(['Last Word', 'Cuba Libre']));
   expect(ranked.map((r) => r.name)).toEqual(browser.map((r) => r.drink.name));
-  expect(browser[0].rated).toBe(8); // Not the older 2, even though the newer pour used an alias.
+  expect(browser[0].rated).toEqual({ hedonic: 8, source: 'pour' }); // Not the older 2, even though the newer pour used an alias.
   for (const [i, current] of browser.entries()) {
     const evidence = current.evidence.map((e) => ({ name: e.drink.name, hedonic: e.hedonic }));
     expect(ranked[i].reason).toBe(publicMap.reason(evidence, current.rated));

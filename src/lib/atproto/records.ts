@@ -8,8 +8,8 @@
  * definitions of the old `drinkLog`. So a schema here says exactly what its
  * lexicon says: no stricter, no looser.
  *
- * `app.cotidal.palate`, `app.cotidal.pour` and
- * `app.cotidal.elicitation` live here.
+ * `app.cotidal.palate`, `app.cotidal.pour`,
+ * `app.cotidal.recollection` and `app.cotidal.elicitation` live here.
  */
 import { z } from 'zod';
 // Relative imports name their `.ts` file: `npm run lexicons` loads these modules
@@ -27,6 +27,7 @@ import {
   PALATE_COLLECTION,
   POUR_COLLECTION,
   RECIPE_COLLECTION,
+  RECOLLECTION_COLLECTION,
   VENUE_COLLECTION,
 } from './vocab.ts';
 import { datetime, lexInteger, lexString, registerFormat, writtenDatetime } from './lex-string.ts';
@@ -39,6 +40,7 @@ export {
   PALATE_COLLECTION,
   PALATE_RKEY,
   POUR_COLLECTION,
+  RECOLLECTION_COLLECTION,
   MENU_COLLECTION,
   RECIPE_COLLECTION,
   VENUE_COLLECTION,
@@ -372,6 +374,28 @@ export function readPour(value: unknown): PourRecord | null {
 }
 
 // ---------------------------------------------------------------------------
+// app.cotidal.recollection
+// ---------------------------------------------------------------------------
+
+/** A drink rated from memory: no occasion, so no venue, no notes and nothing that was off. */
+export const RecollectionRecordSchema = z.object({
+  $type: z.literal(RECOLLECTION_COLLECTION),
+  drink: DrinkRefSchema,
+  rating: RatingSchema,
+  createdAt: datetime(),
+});
+export type RecollectionRecord = z.infer<typeof RecollectionRecordSchema>;
+
+/** A recollection this app is about to write. */
+export const RecollectionWriteSchema = RecollectionRecordSchema.extend({ createdAt: writtenDatetime() });
+
+/** A recollection as read from a repository, or `null` when it is not one: parsed, as a pour is. */
+export function readRecollection(value: unknown): RecollectionRecord | null {
+  const parsed = RecollectionRecordSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+// ---------------------------------------------------------------------------
 // app.cotidal.menu
 // ---------------------------------------------------------------------------
 
@@ -506,6 +530,7 @@ export type MakerRecord = z.infer<typeof MakerRecordSchema>;
 export const RECORD_SCHEMAS: Record<string, z.ZodObject> = {
   [PALATE_COLLECTION]: PalateRecordSchema,
   [POUR_COLLECTION]: PourRecordSchema,
+  [RECOLLECTION_COLLECTION]: RecollectionRecordSchema,
   [ELICITATION_COLLECTION]: ElicitationRecordSchema,
   [MENU_COLLECTION]: MenuRecordSchema,
   [RECIPE_COLLECTION]: RecipeRecordSchema,
