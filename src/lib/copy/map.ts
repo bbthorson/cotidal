@@ -285,7 +285,6 @@ export const chart = {
   /** The mark for you on a map, read aloud. */
   you: 'Your coordinate',
   youIn: (region: string) => `Your coordinate, in ${region}`,
-  youNowIn: (region: string) => `Your coordinate, now in ${region}`,
   lastPour: 'Your last pour',
   logThis: 'Rate this',
   /** The rating row on a drink's card: one tap logs it, where it says. */

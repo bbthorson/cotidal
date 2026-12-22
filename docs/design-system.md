@@ -28,7 +28,7 @@ and in `globals.css` (mapped to Tailwind in its `@theme` block), nowhere else.
 **Colour rules.** Terracotta marks what is *yours* and nothing else: your dot, your region, your track, the first drink on your menu, a value you gave and the app records (a rating, a chosen answer), and the focus ring. Forest is for acting and switching: the primary button, a pressed filter, segment or chip. **"You are here"** — the current page, tab or step — is neither: a bold label over a heavy ink (`foreground`) rule, like a printed tab (`.tab`, below). Links are underlined in grey-green and darken to ink on hover; text that is not underlined underlines on hover. Text is full-strength ink, forest, terracotta or grey-green — de-emphasise with size and weight, never with opacity.
 
 ### The reveal ground (`reveal-*`)
-Forest laid as the stock, paper as the ink. Used **only** where the product reveals something: the coordinate landing after the questions (`Reveal.tsx`) and moving after a pour (`Moved.tsx`). Never a theme the user switches to.
+Forest laid as the stock, paper as the ink. Used **only** where the product reveals something: the coordinate landing after the questions (`Reveal.tsx`) and what a pour did to the map (`Moved.tsx`). Never a theme the user switches to.
 
 | Token | HSL Value | Hex | Role |
 |---|---|---|---|
@@ -36,7 +36,6 @@ Forest laid as the stock, paper as the ink. Used **only** where the product reve
 | `--reveal-foreground` | `47 39% 93%` | `#F4F1E6` | Text and rules |
 | `--reveal-muted` | `80 24% 76%` | `#C6D1B2` | Labels (sage) |
 | `--reveal-mark` | `9 55% 52%` | `#C8543F` | Your dot |
-| `--reveal-trace` | `12 58% 78%` | `#E7B3A6` | Where your dot was |
 | `--reveal-rule` | `--reveal-muted` at 45% | — | The map's frame, a list's top rule |
 | `--reveal-hairline` | `--reveal-muted` at 28% | — | The map's axes, rules between rows |
 | `--reveal-dim` | `--reveal-foreground` at 58% | — | Drinks off your menu, your mark's crosshair |
@@ -255,7 +254,7 @@ card holds; it does not lay itself out.
 ## The app as a chart
 
 The screens show what the model knows rather than describe it: your terrain,
-what put each drink where it stands, your track, how far a pour moved you,
+what put each drink where it stands, your track, what a rating did to the drinks near it,
 and the shoal narrowing while the questions run (`PalateMap`'s `shoal`, one
 standard deviation each way).
 
@@ -487,9 +486,9 @@ waiting pick (`RatingCells.tsx`), under a choice of **Having it now** or
 so someone browsing never logs a pour they didn't have.
 
 *From memory*, one tap keeps a recollection (`useRemember`; what it counts
-for is `docs/data-model.md`, Pours and recollections). There is no reveal,
-because the coordinate doesn't move: the row says **Noted**, and the map and
-the drink's card show it.
+for is `docs/data-model.md`, Pours and recollections). There is no reveal:
+the drink stays open, and the row says what the rating did in a line or two
+(`rememberedLine`), as the map shows it.
 
 *Having it now*, one tap logs the pour (`entryFromDraft`)
 and shows `Moved`; **Done** returns to the drink, now with your last pour.
@@ -523,9 +522,13 @@ navigate nowhere. Closing or logging removes the request from the address
 One form (`PourForm.tsx`): nine cells for the 9-point hedonic scale; "What
 was off" as axis tags; spirit, glass, garnish and sensory sliders under "More
 detail" for members. Logging replaces it with `Moved.tsx` on the reveal
-ground: **Moved 0.7** or **Held.** (a rating of 4–6), which way, and what
-changed on your menu. The move is drawn on the map: a dashed terracotta trail
-from a ring to your point. **Done** returns to the open bar's ranked menu
+ground: **29 drinks rose** (or fell), the three that moved most, how much of
+the map is now clear, and what changed on your menu. It is measured from the
+terrain before and after (`ratingEffect`, `src/lib/palate/rating-effect.ts`),
+never read off the score: a 7 where the map stood higher lowers its
+neighbours, and the screen says why. **Held.** is a rating that moved no
+other drink enough to count (`HEIGHT_BAND`). The map draws the drinks that moved in place of the staples, names
+the top three, and keeps its fog. **Done** returns to the open bar's ranked menu
 when the pour was rated at that bar (re-ranked by the pour, with a notice
 naming which drink rose, `risenDrink` in `open-bar.ts`), or to where to next
 otherwise, which already shows the pour and has dropped the waiting pick.

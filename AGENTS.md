@@ -130,7 +130,8 @@ hills (`tests/unit/terrain.test.ts`). A rating is partly about the drink
 itself (`DRINK_SD`) and carries less to another kind of drink (`KIN_ACROSS`).
 Recomputed from quiz answers and ratings, never stored. Every height has an
 `sd`, and `fog.ts` is the one reading of it as fog, a share of the map, and
-which drinks to ask about next; `evidenceAt` names the ratings behind it. Constants
+which drinks to ask about next; `evidenceAt` names the ratings behind it, and
+`ratingEffect` (`rating-effect.ts`) what one rating did, for the message after it. Constants
 are uncalibrated; `LENGTH` stays above placement's 2.9-point error.
 
 **Ratings come from two records**, a pour and a recollection (a drink rated
@@ -152,8 +153,8 @@ region share cards.
 
 ### Point, track and EKF — `src/lib/palate/palate-state.ts`, `track.ts`
 
-The point is what a pour's reveal shows moving (`Moved.tsx`, `trail` on
-`PalateMap`); it is not drawn otherwise. `applyPour` moves x/y by a capped
+The point is not drawn on the map after the questions; the log and the track
+say how far each pour took it. `applyPour` moves x/y by a capped
 rule; a 5D EKF (`StateVector`: Rich-Crisp, Savory-Sweet, bitter, tannin,
 complexity tolerance, in the order of `latentVector` in
 `app.cotidal.palate.json`) learns the rest. An axis learns only if

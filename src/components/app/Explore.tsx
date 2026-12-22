@@ -7,6 +7,7 @@ import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
 import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
+import { rememberedLine } from '@/lib/views/moved-view';
 import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
 import { useHomeLists } from '@/hooks/useHomeLists';
@@ -24,7 +25,7 @@ import { MenuView } from './MenuView';
 import { OverlayBar } from './OverlayBar';
 import { PalateMap } from './PalateMap';
 import { QuizCard } from './QuizCard';
-import { RatePanel, type PourMove } from './RatePanel';
+import { RatePanel } from './RatePanel';
 import { RegionPanel } from './RegionPanel';
 import { SearchBox } from './SearchBox';
 import { WaitingPick } from './WaitingPick';
@@ -73,14 +74,15 @@ function ExploreContent({
     pours: e.pours,
     ratings: e.ratings,
     start: e.start,
+    side: e.side,
     reload: e.reload,
     barMenuFor: e.barMenuFor,
   });
 
-  // How a pour just moved you, while the reveal has the card: the map draws it.
-  const moved: PourMove | null =
+  // What a pour just moved, while the reveal has the card: the map draws those drinks.
+  const moved =
     ratePour.reveal && ratePour.lastPour
-      ? { from: ratePour.lastPour.from, to: ratePour.to, drinkName: ratePour.lastPour.drinkName }
+      ? { drinkName: ratePour.lastPour.drinkName, drinks: ratePour.effect?.drinks ?? [] }
       : null;
   const reveal = !!moved;
 
@@ -146,6 +148,7 @@ function ExploreContent({
   const closeRate = () => {
     const finished = ratePour.lastPour;
     ratePour.reset();
+    e.memory.settle();
     e.rate.close();
     e.setUp(false);
     if (finished?.bar && !finished.keepPick) {
@@ -167,7 +170,7 @@ function ExploreContent({
   const startMenu = () => e.openBar({ name: null });
 
   // How the open drink's rating from memory went, when that was the last thing tapped.
-  const memory = e.selectedDrink && e.memory.last?.drinkNames.includes(e.selectedDrink.name) ? e.memory.last : null;
+  const memory = e.selectedDrink && e.memory.last?.ratings.some((r) => r.drinkName === e.selectedDrink?.name) ? e.memory.last : null;
 
   let content: ReactNode;
   switch (mode.kind) {
@@ -231,7 +234,7 @@ function ExploreContent({
             e.known.clear(drinkName);
             void e.memory.remember([{ drinkName, hedonic }]);
           }}
-          remembered={memory?.error === null}
+          remembered={memory && !memory.error ? rememberedLine(e.memory.effect, mode.drink.name, memory.ratings[0].hedonic, e.name) : null}
           ratingPlace={e.rateDraftFor(mode.drink.name).bar ?? null}
           isMember={e.isMember}
           submitting={ratePour.submitting || e.memory.saving}
@@ -410,7 +413,6 @@ function ExploreContent({
           against={layers.against}
           shoal={layers.shoal}
           points={layers.points}
-          trail={layers.trail}
           ratings={ratings}
           pins={layers.pins}
           focus={layers.focus}

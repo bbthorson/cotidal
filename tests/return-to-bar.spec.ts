@@ -39,7 +39,7 @@ test('Return to bar: after rating a pick at a bar, Done returns to that bar re-r
   const strip = page.getByTestId('waiting-pick');
   await expect(strip).toContainText(firstDrink);
   await strip.getByRole('radio', { name: /^2:/ }).click();
-  await expect(page.getByRole('heading', { name: /^Moved \d/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^\d+ drinks? (rose|fell)$/ })).toBeVisible();
 
   // Done returns to Attaboy (not where to next), re-ranked, naming the drink that rose.
   await page.getByRole('button', { name: moved.back }).click();

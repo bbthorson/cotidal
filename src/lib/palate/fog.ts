@@ -45,6 +45,9 @@ export function clearShare(t: Terrain, drinks: readonly Drink[] = drinkDatabase)
   return drinks.reduce((sum, d) => sum + 1 - fogAt(t, d.x, d.y), 0) / drinks.length;
 }
 
+/** The same in whole percent, as every screen says it. */
+export const clearPercentOf = (t: Terrain): number => Math.round(clearShare(t) * 100);
+
 /**
  * The drinks whose rating from memory would tell the most about the rest,
  * best first. Each is chosen given the ones before it, so they spread over

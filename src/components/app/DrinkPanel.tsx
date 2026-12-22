@@ -38,7 +38,7 @@ export interface DrinkPanelProps {
   /** One tap on the rating row with From memory chosen: no pour, and no reveal. */
   onRemember: (drinkName: string, hedonic: number) => void;
   /** This drink was just rated from memory. */
-  remembered: boolean;
+  remembered: string | null;
   /** Where a tap on the rating row logs the pour: the open bar's name, or null for at home. */
   ratingPlace: string | null;
   isMember: boolean;
