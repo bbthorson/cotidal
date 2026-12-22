@@ -3,6 +3,7 @@ import { compass, explore } from '@/lib/copy';
 import { mapHref } from '@/lib/site-nav';
 import { formatDistance } from '@/lib/drinks/osm';
 import type { Explore } from '@/hooks/useExplore';
+import { useTypedEarly } from '@/hooks/useTypedEarly';
 import { cn } from '@/lib/utils';
 
 /** The search's id, which the server-rendered page is checked for. */
@@ -18,7 +19,7 @@ const SEARCH_ID = 'map-search';
  * It is content, not navigation, so it lives in the card rather than the app
  * bar. Rendered on the server as a plain GET form to `/?q=`, so it works
  * before the island does and with script off; once the island is up, a
- * submit opens the first result in place.
+ * submit opens the first result in place, and what was typed before then is kept.
  */
 type SearchBoxProps = {
   e: Pick<
@@ -48,6 +49,10 @@ function Box({ e }: SearchBoxProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  useTypedEarly(`#${SEARCH_ID} input`, e.query, (typed) => {
+    e.setQuery(typed);
+    if (document.activeElement === input.current) setOpen(true);
+  });
 
   useEffect(() => {
     const away = (ev: PointerEvent) => {
