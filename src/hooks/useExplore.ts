@@ -3,11 +3,11 @@ import { drinkDatabase } from '@/lib/drinks/data';
 import { clearOpenBar, loadOpenBar, loadPick, savePick } from '@/lib/device-store';
 import type { Register } from '@/lib/drinks/register';
 import { drinksAtSameSpot } from '@/lib/drinks/search';
-import { pickFor, rateRequestFor, type Venue } from '@/lib/drinks/open-bar';
+import { pickFor, rateRequestFor, venueFromSaved, type Venue } from '@/lib/drinks/open-bar';
 import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
-import { arrivalFor, venueFromPublished, type PublishedVenue } from '@/lib/map/arrival';
-import { readMapView, withDrinkAndRegion } from '@/lib/map/map-url';
+import { arrivalFor } from '@/lib/map/arrival';
+import { readMapView, withDrinkAndRegion, withoutBar } from '@/lib/map/map-url';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { useOpenBar } from '@/hooks/useOpenBar';
@@ -16,6 +16,12 @@ import { useSearch } from '@/hooks/useSearch';
 import { useKnownDrinks } from '@/hooks/useKnownDrinks';
 import { useRemember } from '@/hooks/useRemember';
 import { useTaste } from '@/hooks/useTaste';
+
+/** Whether this page was open before, and is again (a reload, the browser's back), not come to by a link. */
+const cameBack = () => {
+  const [nav] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return nav?.type === 'reload' || nav?.type === 'back_forward';
+};
 
 /**
  * Everything the map screen knows and can do, so `Explore.tsx` only draws it.
@@ -40,16 +46,20 @@ export function useExplore(
   /** The drink the address opens (`?drink=`), as the server read it, so the page is drawn with its card open. */
   initialDrink: string | null = null,
   /** The region the address narrows the map to (`?region=`), as the server read it. */
-  initialRegion: QuadrantId | null = null
+  initialRegion: QuadrantId | null = null,
+  /** The bar the address opens (`?venue=`), as the server read it, so the page is drawn with its menu. */
+  initialVenue: Venue | null = null,
+  /** Whether the server expects a coordinate to be read (`readerHasTaste`). */
+  tasteExpected = false
 ) {
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
-  const taste = useTaste(register, member, drafts);
+  const taste = useTaste(register, member, drafts, tasteExpected);
   const { name, profile, history, ratings, terrainStart } = taste;
   const memory = useRemember(taste.remember, taste.side);
   const known = useKnownDrinks({ drafts, setDrafts, side: taste.side, loaded: taste.pours !== null || !!taste.accountIssue, save: taste.remember });
   const rate = useRateSheet();
   const search = useSearch(initialQuery, history, taste.scored, register);
-  const bar = useOpenBar(register, profile, ratings, terrainStart, taste.isMember);
+  const bar = useOpenBar(register, profile, ratings, terrainStart, taste.isMember, initialVenue);
   const { setQuery } = search;
 
   // ---- What the card is about ------------------------------------------------------------
@@ -62,10 +72,14 @@ export function useExplore(
   // Bumped when a pick is kept, so the waiting strip reads the device again.
   const [pickVersion, setPickVersion] = useState(0);
 
+  // A bar put away and still kept on the device: where to next offers the way back to it.
+  const [lastBar, setLastBar] = useState<{ name: string | null } | null>(null);
+
   const { open: openVenue } = bar;
   const openBar = useCallback(
     (next: Venue) => {
       openVenue(next);
+      setLastBar(null);
       setPoursOpen(false);
       setSelected(null);
       setQuery('');
@@ -80,9 +94,20 @@ export function useExplore(
     if (next) window.history.pushState({}, '', next);
   }, []);
 
+  /** The address stops naming a bar once it is put away, so a reload doesn't bring it back. */
+  const dropBarFromUrl = () => {
+    const next = withoutBar(window.location.href);
+    if (next) window.history.replaceState({}, '', next);
+  };
   const leaveBar = () => {
     bar.leave();
     setSelected(null);
+    dropBarFromUrl();
+  };
+  const reopenBar = () => {
+    const saved = loadOpenBar();
+    if (saved) openBar(venueFromSaved(saved, true));
+    setLastBar(null);
   };
   const chooseDrink = (drinkName: string) => {
     const next = selected === drinkName ? null : drinkName;
@@ -133,9 +158,13 @@ export function useExplore(
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Arrivals (`arrivalFor`): ?drink=<slug>, ?menu=1, ?venue=<handle>, or a fresh open bar.
+  // Arrivals (`arrivalFor`): ?drink=<slug>, ?menu=1, or a fresh open bar. The server opened ?venue=.
   useEffect(() => {
-    const { region: regionId, action } = arrivalFor(new URLSearchParams(window.location.search), loadOpenBar(), !!loadPick());
+    const { region: regionId, action } = arrivalFor(new URLSearchParams(window.location.search), {
+      saved: loadOpenBar(),
+      hasPick: !!loadPick(),
+      returning: cameBack(),
+    });
     if (regionId) setRegion(regionId);
     switch (action.kind) {
       case 'drink':
@@ -147,19 +176,9 @@ export function useExplore(
       case 'forget-bar':
         clearOpenBar();
         return;
-      case 'fetch-venue': {
-        let cancelled = false;
-        fetch(`/api/venue?handle=${encodeURIComponent(action.handle)}`)
-          .then((r) => (r.ok ? (r.json() as Promise<PublishedVenue>) : null))
-          .then((data) => {
-            const published = venueFromPublished(data);
-            if (!cancelled && published) openBar(published);
-          })
-          .catch(() => {});
-        return () => {
-          cancelled = true;
-        };
-      }
+      case 'offer-bar':
+        setLastBar({ name: action.bar });
+        return;
     }
   }, [openBar]);
 
@@ -174,7 +193,9 @@ export function useExplore(
   const pick = (drinkName: string) => {
     savePick(pickFor(drinkName, bar.venue, bar.barName));
     setPickVersion((v) => v + 1);
+    if (bar.venue) setLastBar({ name: bar.barName });
     bar.close();
+    dropBarFromUrl();
     setSelected(null);
     setUp(false);
   };
@@ -215,6 +236,8 @@ export function useExplore(
     openRegion,
     returnToBar,
     openBar,
+    lastBar,
+    reopenBar,
     leaveBar,
     pick,
     rateDrink,

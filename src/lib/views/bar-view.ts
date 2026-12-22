@@ -6,7 +6,8 @@ import type { PlacedDrink } from '@/lib/drinks/data';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } from '@/lib/palate/overlays';
-import { chart, compass, explore, mcp, overlays as overlayCopy } from '@/lib/copy';
+import type { Leaning } from '@/lib/palate/terrain';
+import { chart, compass, explore, mcp, overlays as overlayCopy, taste } from '@/lib/copy';
 
 /** One line of an open bar's menu, as the card draws it. */
 export interface MenuRow {
@@ -22,6 +23,8 @@ export interface MenuRow {
     drink: PlacedDrink;
     /** Its number, here and on its pin. */
     rank: number;
+    /** The best match, wherever the order puts it. */
+    lead: boolean;
     /** Said when it is open: why it stands here, and that its spot is a guess when it is one. */
     answer: string;
     /** It has a card of its own (a drink of the library's). */
@@ -29,6 +32,22 @@ export interface MenuRow {
   } | null;
   /** Whoever is reading typed it, so they can take it off; the bar's own lines stay. */
   removable: boolean;
+}
+
+/** How an open menu is ordered: by taste (as printed with none), or along one axis of the map. */
+export type MenuOrder = 'match' | 'x' | 'y';
+
+/** Which way an axis is read: from the end you lean to, or crisp first and savory first with no lean. */
+const AXES = {
+  x: { plus: 'crisp', minus: 'rich', first: 'crisp' },
+  y: { plus: 'sweet', minus: 'savory', first: 'savory' },
+} as const;
+
+/** The two ends of an axis in the order the menu runs, and the sign that sorts it so. */
+function alongAxis(axis: 'x' | 'y', lean: Leaning | null) {
+  const { plus, minus, first } = AXES[axis];
+  const from = lean?.[axis] ?? first;
+  return from === plus ? { from: plus, to: minus, sign: -1 } : { from: minus, to: plus, sign: 1 };
 }
 
 /** A menu's drink on the map. `lead` is the best match, in terracotta. */
@@ -45,6 +64,8 @@ export interface BarView {
   ranked: boolean;
   /** What the numbers mean, or why there are none; null with nothing on the menu. */
   lede: string | null;
+  /** The orders to choose from, in words, and the one in use; none with fewer than two drinks to order. */
+  orders: { id: MenuOrder; label: string; on: boolean }[];
   rows: MenuRow[];
   pins: MenuPin[];
   /** The drink whose row is open: the one chosen, or else the best match. */
@@ -67,7 +88,8 @@ function placedBy(drink: PlacedDrink, register: Register): string | null {
  * Pure view model for an open bar's menu: one list, which the card draws as
  * rows and the map as pins, so a number means the same in both. In order of
  * your taste, or the table's (`rankForTable`), or as printed with no taste to
- * read; narrowed by the drink-type chip; then the lines nothing could place.
+ * read, or along one axis when asked (`order`); narrowed by the drink-type
+ * chip; then the lines nothing could place.
  */
 export function buildBarView({
   venue,
@@ -81,6 +103,8 @@ export function buildBarView({
   reasonFor,
   register,
   line = null,
+  order = 'match',
+  lean = null,
 }: {
   venue: Venue;
   bar: string | null;
@@ -95,11 +119,17 @@ export function buildBarView({
   register: Register;
   /** The row last tapped, here or on the map; its name is null once shut. */
   line?: { name: string | null } | null;
+  order?: MenuOrder;
+  /** Which way your highest ground lies (`leanings`): said over the menu, and the end each axis starts from. */
+  lean?: Leaning | null;
 }): BarView {
   const group = tableMembers && tableMembers.length >= 2 ? [...tableMembers] : null;
   const ranked = tasted || !!group;
   const drinks = placed.map((p) => p.drink);
-  const shown = filterDrinksByType(group ? rankForTable(group, drinks) : drinks, drinkType ?? null);
+  const matched = filterDrinksByType(group ? rankForTable(group, drinks) : drinks, drinkType ?? null);
+  const best = ranked ? (matched[0]?.name ?? null) : null;
+  // Drinks level on the axis keep the order of the match.
+  const shown = order === 'match' ? matched : [...matched].sort((a, b) => (a[order] - b[order]) * alongAxis(order, lean).sign);
   const lineOf = new Map(placed.map((p) => [p.drink.name, p]));
   const removable = (item: MenuItem) => !isBarsLine(venue, item);
   const joined = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(' · ') || null;
@@ -127,6 +157,7 @@ export function buildBarView({
         place: {
           drink,
           rank: i + 1,
+          lead: drink.name === best,
           answer: [why, drink.estimate ? compass.atMenu.estimateNote(placedBy(drink, register) ?? '') : null]
             .filter((part) => part !== null)
             .map(sentence)
@@ -152,14 +183,21 @@ export function buildBarView({
     });
   }
 
-  const pins = rows.flatMap(({ place }) => (place ? [{ drink: place.drink, rank: place.rank, lead: ranked && place.rank === 1 }] : []));
+  const pins = rows.flatMap(({ place }) => (place ? [{ drink: place.drink, rank: place.rank, lead: place.lead }] : []));
   const onMenu = (name: string) => pins.some((pin) => pin.drink.name === name);
-  const best = ranked ? (pins[0]?.drink.name ?? null) : null;
 
   return {
     bar,
     ranked,
-    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked }),
+    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked, lean }),
+    orders:
+      pins.length < 2
+        ? []
+        : (['match', 'x', 'y'] as const).map((id) => ({
+            id,
+            on: id === order,
+            label: id === 'match' ? compass.atMenu.orders[group ? 'table' : ranked ? 'yours' : 'printed'] : compass.atMenu.orders.along(taste.axis[alongAxis(id, lean).from], taste.axis[alongAxis(id, lean).to]),
+          })),
     rows,
     pins,
     open: line ? (line.name === null || onMenu(line.name) ? line.name : best) : best,
@@ -168,12 +206,12 @@ export function buildBarView({
   };
 }
 
-function ledeOf({ items, placed, shown, group, ranked }: { items: number; placed: number; shown: number; group: number; ranked: boolean }): string | null {
+function ledeOf({ items, placed, shown, group, ranked, lean }: { items: number; placed: number; shown: number; group: number; ranked: boolean; lean: Leaning | null }): string | null {
   const copy = compass.atMenu;
   if (items === 0) return null;
   if (placed === 0) return copy.noMatches;
   if (shown === 0) return copy.noFilterMatches;
-  const order = group > 0 ? overlayCopy.groupMenuNote(group) : ranked ? copy.rankedNote : null;
+  const order = group > 0 ? overlayCopy.groupMenuNote(group) : ranked ? (lean ? `${taste.label} ${taste.phrase(lean.x, lean.y)}` : copy.rankedNote) : null;
   return order ? `${sentence(order)} ${copy.numbersNote}` : copy.numbersNote;
 }
 

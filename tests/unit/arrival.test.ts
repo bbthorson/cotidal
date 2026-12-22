@@ -6,7 +6,9 @@ import { arrivalFor, venueFromPublished } from '@/lib/map/arrival';
 const NOW = Date.parse('2026-12-01T22:00:00.000Z');
 const ago = (minutes: number) => new Date(NOW - minutes * 60 * 1000).toISOString();
 const SAVED: OpenBar = { name: 'The Rookery', osmId: 'node/1', lines: ['Negroni'], openedAt: ago(30) };
-const arrive = (query: string, saved: OpenBar | null = SAVED, hasPick = false) => arrivalFor(new URLSearchParams(query), saved, hasPick, NOW);
+/** A reload, unless `returning` is false: a visit by a link. */
+const arrive = (query: string, saved: OpenBar | null = SAVED, hasPick = false, returning = true) =>
+  arrivalFor(new URLSearchParams(query), { saved, hasPick, returning, now: NOW });
 
 describe('arriving on the map', () => {
   test('a drink in the address opens its card, before any bar', () => {
@@ -26,16 +28,17 @@ describe('arriving on the map', () => {
     expect(arrive('menu=1').action).toEqual({ kind: 'open', venue: { name: null } });
   });
 
-  test("a bar's handle fetches its published menu", () => {
-    expect(arrive('venue=%20rookery.example%20').action).toEqual({ kind: 'fetch-venue', handle: 'rookery.example' });
+  test('a bar in the address is already open, whatever was saved', () => {
+    expect(arrive('venue=%20rookery.example%20').action).toEqual({ kind: 'none' });
   });
 
-  test('a bar opened in the last few hours opens again, with its menu', () => {
+  test('a bar opened in the last few hours opens again on a reload, with its menu; a link to the map is the map, and offers it', () => {
     expect(arrive('').action).toEqual({ kind: 'open', venue: { name: 'The Rookery', osmId: 'node/1', initialLines: ['Negroni'] } });
+    expect(arrive('', SAVED, false, false).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
   });
 
-  test('a waiting pick leads the card, so the saved bar stays shut', () => {
-    expect(arrive('', SAVED, true).action).toEqual({ kind: 'none' });
+  test('a waiting pick leads the card, so the saved bar is only offered', () => {
+    expect(arrive('', SAVED, true).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
   });
 
   test('a stale bar is forgotten, pick or not', () => {

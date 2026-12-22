@@ -4,6 +4,7 @@ import type { Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { TerrainStart } from '@/lib/palate/terrain';
 import { clearOpenBar, loadOpenBar, saveOpenBar } from '@/lib/device-store';
+import type { MenuOrder } from '@/lib/views/bar-view';
 import { useMenuReadings } from '@/hooks/useMenuReadings';
 import { placedLines, rankMenu, type MenuItem, type PlacedLine, type TasteRecord } from '@/lib/drinks/menu-rank';
 import {
@@ -25,9 +26,9 @@ import {
  * pour there the menu comes back re-ranked, naming the drink that rose. The
  * rules are in `open-bar.ts`; this holds the state.
  */
-export function useOpenBar(register: Register, profile: UserProfile | null, ratings: readonly TasteRecord[], terrainStart: TerrainStart | null, isMember: boolean) {
-  const [venue, setVenue] = useState<Venue | null>(null);
-  const [lines, setItems] = useState<MenuItem[]>([]);
+export function useOpenBar(register: Register, profile: UserProfile | null, ratings: readonly TasteRecord[], terrainStart: TerrainStart | null, isMember: boolean, initialVenue: Venue | null) {
+  const [venue, setVenue] = useState<Venue | null>(initialVenue);
+  const [lines, setItems] = useState<MenuItem[]>(() => menuItemsFrom(initialVenue?.initialLines ?? [], register));
   const { items, readings, setReadings, reading } = useMenuReadings(lines, isMember);
   const [typedBar, setTypedBar] = useState('');
   const [barFeedback, setBarFeedback] = useState<{ risen: RisenDrink | null } | null>(null);
@@ -35,6 +36,9 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
   // The row last tapped, in the list or by its pin; a new object each time, so tapping it again brings it back into sight.
   const [line, setLine] = useState<{ name: string | null } | null>(null);
   const openLine = useCallback((name: string | null) => setLine({ name }), []);
+
+  // How the list is ordered, and the pins numbered.
+  const [order, setOrder] = useState<MenuOrder>('match');
 
   const barName = barNameOf(venue, typedBar);
   const placed = useMemo<PlacedLine[]>(
@@ -57,6 +61,7 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       setTypedBar('');
       setBarFeedback(null);
       setLine(null);
+      setOrder('match');
     },
     [register, setReadings]
   );
@@ -105,10 +110,11 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       const risen = before && before.length > 0 ? risenDrink(before, after, ratedDrink) : null;
       setBarFeedback({ risen });
       setLine(null);
+      setOrder('match');
       return true;
     },
     [venue, barName, items, register, profile, ratings, terrainStart, setReadings]
   );
 
-  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, barFeedback, barMenuFor, open, close, leave, restore };
+  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, order, setOrder, barFeedback, barMenuFor, open, close, leave, restore };
 }

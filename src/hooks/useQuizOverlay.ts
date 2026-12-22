@@ -8,10 +8,11 @@ import { takeParam } from '@/lib/utils';
 /**
  * The questions, as an overlay state of `/`'s card (`?quiz=1` or `?startover=1`):
  * holds the live shoal/ground as answers come in, the settled reveal point,
+ * drawn open by the server when it knows they will be (`initialOpen`),
  * and auto-closes if a stored coordinate arrives before the user answers.
  */
-export function useQuizOverlay(profile: UserProfile | null, forgetProfile: () => void) {
-  const [open, setOpen] = useState(false);
+export function useQuizOverlay(profile: UserProfile | null, forgetProfile: () => void, initialOpen = false) {
+  const [open, setOpen] = useState(initialOpen);
   const [shoal, setShoal] = useState<Record<'x' | 'y', AxisBelief> | null>(null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
   const [answered, setAnswered] = useState(false);

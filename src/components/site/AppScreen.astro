@@ -8,7 +8,10 @@ import { loadRegister } from '../../lib/drinks/register.server';
 import { signInEnabled } from '../../lib/atproto/auth';
 import type { Account } from '../../lib/atproto/session';
 import { mapHref } from '../../lib/site-nav';
-import { readMapView } from '../../lib/map/map-url';
+import { readMapView, venueParam } from '../../lib/map/map-url';
+import { venueFromPublished } from '../../lib/map/arrival';
+import { readPublicVenue } from '../../lib/atproto/venue-read';
+import { QUIZ_PARAM, START_OVER_PARAM } from '../../lib/atproto/paths';
 import { loadDrinkEntry } from '../../lib/drinks/drink-entry.server';
 import { publicFeedDrinkFor } from '../../lib/pours/public-feed.server';
 import { loadRegionEntry } from '../../lib/map/region-entry.server';
@@ -28,32 +31,40 @@ import { regionPath } from '../../lib/map/coordinates';
  */
 interface Props {
   account: Account;
+  /** Whether there is a coordinate for the browser to read (`readerHasTaste`). */
+  hasTaste: boolean;
 }
 
-const { account } = Astro.props;
-const view = readMapView(Astro.url.searchParams);
+const { account, hasTaste } = Astro.props;
+const params = Astro.url.searchParams;
+const view = readMapView(params);
 
 const register = await loadRegister();
 const authEnabled = await signInEnabled();
 const member = account.kind === 'member' ? { did: account.did, handle: account.handle } : null;
 const pilotDrink = member ? await publicFeedDrinkFor(member.did) : undefined;
 const publicFeedDrink = pilotDrink && Object.values(register).some((item) => item.slug === pilotDrink) ? pilotDrink : undefined;
-const initialQuery = Astro.url.searchParams.get('q') ?? '';
-// The drink the address opens, written up: drawn with the page, so its card is whole before the script arrives.
+const initialQuery = params.get('q') ?? '';
 // A region the address narrows the map to (`?region=`), written up, and shared as its own card.
 const initialRegion = view.region ? { id: view.region, entry: await loadRegionEntry(view.region) } : null;
 const region = view.region ? quadrants.find((q) => q.id === view.region)! : null;
+// A bar the address opens (`?venue=`): read here, so its menu is the first thing drawn and not the third.
+const bar = venueParam(params);
+const initialVenue = bar ? venueFromPublished(await readPublicVenue(bar)) : null;
+// The questions, when nothing on this device or account will answer them first.
+const initialQuiz = params.has(START_OVER_PARAM) || (params.has(QUIZ_PARAM) && !hasTaste);
+// The drink the address opens, written up: drawn with the page, so its card is whole before the script arrives.
 const initialEntry = view.drink && register[view.drink.name] ? await loadDrinkEntry(register[view.drink.name].slug) : null;
 
 ---
 
 <AppShell
-  title={region ? `${region.name} · ${site.name}` : `${site.name} — ${explore.title}`}
+  title={region || initialVenue?.name ? `${region?.name ?? initialVenue?.name} · ${site.name}` : `${site.name} — ${explore.title}`}
   description={region?.gloss}
   image={region ? { path: shareImagePath(region.id), alt: share.regionAlt(region.name) } : undefined}
   canonical={region ? regionPath(region.id) : undefined}
 >
-  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion}>
+  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion} initialVenue={initialVenue} initialQuiz={initialQuiz} tasteExpected={hasTaste}>
     <AppBar slot="bar" currentPath={mapHref} account={account} title={nav.map} separateAccount />
     <AccountMenu slot="barAccount" currentPath={mapHref} account={account} />
   </Explore>

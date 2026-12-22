@@ -35,7 +35,7 @@ export function MenuView({
   venue: Venue;
   view: BarView;
   register: Register;
-  e: Pick<Explore, 'profile' | 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'chooseDrink' | 'pick' | 'name'>;
+  e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'setOrder' | 'cold' | 'chooseDrink' | 'pick' | 'name'>;
   isMember: boolean;
   signInEnabled: boolean;
   onSignIn?: () => void;
@@ -44,7 +44,7 @@ export function MenuView({
   onQuiz: () => void;
 }) {
   const { items, setItems, barFeedback } = e;
-  const cold = !e.profile;
+  const { cold } = e;
   const empty = items.length === 0;
   const [editing, setEditing] = useState(empty);
 
@@ -104,7 +104,7 @@ export function MenuView({
       >
         {place && (
           <div className="pl-8.5" data-testid="menu-open-row">
-            {view.ranked && place.rank === 1 && <p className="label-caps text-primary">{compass.atMenu.bestMatch}</p>}
+            {place.lead && <p className="label-caps text-primary">{compass.atMenu.bestMatch}</p>}
             <p className="mt-1 text-ui">{place.answer}</p>
             {!cold && (
               <button type="button" onClick={() => e.pick(place.drink.name)} className="btn btn-primary mt-3 w-full">
@@ -131,7 +131,7 @@ export function MenuView({
       back={{ label: explore.backToStart, onBack }}
       title={view.bar ?? compass.atMenu.homeTitle}
       lede={empty ? compass.atMenu.body : (view.lede ?? undefined)}
-      className="pb-6 motion-safe:animate-in motion-safe:fade-in"
+      className="pb-6"
     >
       {barFeedback && (
         <div data-testid="bar-reranked" className="mb-4">
@@ -143,6 +143,15 @@ export function MenuView({
       {e.reading && <p className="mb-3 text-meta text-muted-foreground" role="status">{compass.atMenu.readingDrinks}</p>}
       {cold && !empty && <div className="mb-5">{toQuiz(compass.atMenu.findMine)}</div>}
 
+      {view.orders.length > 0 && (
+        <div role="group" aria-label={compass.atMenu.orderLabel} className="segmented mb-4 flex">
+          {view.orders.map(({ id, label, on }) => (
+            <button key={id} type="button" aria-pressed={on} onClick={() => e.setOrder(id)} className="segment flex-auto px-1">
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {view.rows.length > 0 && (
         <ol ref={list} className="border-t border-foreground" data-testid="menu-list">
           {view.rows.map(row)}

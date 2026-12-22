@@ -26,6 +26,8 @@ import { useAccountQuizSave } from './useAccountQuizSave';
  */
 export function useMemberData(did: string | null) {
   const [profile, setProfileState] = useState<UserProfile | null>(null);
+  /** Whether we know yet if there is a coordinate: the device has been read, and for a member with none there, the account. */
+  const [read, setRead] = useState(false);
   const [pours, setPours] = useState<PourRecord[] | null>(null);
   const [recollections, setRecollections] = useState<RecollectionRecord[]>([]);
   const [deviceQuiz, setDeviceQuiz] = useState<ElicitationRecord | null>(null);
@@ -43,7 +45,9 @@ export function useMemberData(did: string | null) {
   const quizSave = useAccountQuizSave(did, quizSaved);
 
   useLayoutEffect(() => {
-    setProfileState(loadProfile(did));
+    const kept = loadProfile(did);
+    setProfileState(kept);
+    setRead(!did || !!kept);
     syncCoordinateMark(did);
   }, [did]);
 
@@ -63,6 +67,7 @@ export function useMemberData(did: string | null) {
       if (cancelled) return;
       if (!('pours' in snapshot)) {
         setAccountIssue(snapshot.status);
+        setRead(true);
         return;
       }
       setAccountIssue(null);
@@ -82,6 +87,8 @@ export function useMemberData(did: string | null) {
           }
         }
       }
+      if (cancelled) return;
+      setRead(true);
 
       // The same for drinks rated from memory: one commit, so all of them come over or none do.
       const guestMemories = !recoveringQuiz && snapshot.recollections.length === 0 ? loadGuestRecollections() : [];
@@ -170,5 +177,5 @@ export function useMemberData(did: string | null) {
     return quiz ? quizStart(quiz) : null;
   }, [accountQuiz, deviceQuiz, quizSave.pending]);
 
-  return { profile: quizSave.pending?.profile ?? profile, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead };
+  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead };
 }

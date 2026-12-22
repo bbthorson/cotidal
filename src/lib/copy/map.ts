@@ -134,6 +134,16 @@ export const compass = {
     /** Under a menu's title: what its order is, and what its numbers are. */
     rankedNote: 'Ranked for your taste',
     numbersNote: 'The numbers match the map.',
+    /** What a menu is ordered by: the match, or one axis of the map from one end to the other. */
+    orderLabel: 'Order the menu',
+    orders: {
+      yours: 'Best match',
+      table: 'For the table',
+      printed: 'As printed',
+      along: (from: string, to: string) => `${from} to ${to}`,
+    },
+    /** On where to next, the way back to a bar put away a little while ago. */
+    backTo: (bar: string | null) => `Back to ${bar ?? 'your menu'}`,
     /** For a guest with no taste yet, over a menu and on the bar's own site. */
     findMine: 'Find my drink',
     /** An open row's way to the drink's own card. */

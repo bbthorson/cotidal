@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
-import { coldState, compass, footer, hero } from '../src/lib/copy';
+import { coldState, compass, footer, hero, taste } from '../src/lib/copy';
 import { frontDoorHref, questionsForVenue, questionsHref } from '../src/lib/site-nav';
 import { signedOutPath } from '../src/lib/atproto/paths';
 
@@ -78,16 +78,7 @@ test('Find yours: at the foot of a page for someone with no coordinate, and not 
 });
 
 test('Find yours: from a bar, the questions finish on its menu, ranked', async ({ page }) => {
-  // The app reads the bar's published menu from the browser (`/api/venue`), so it can be stood in for.
-  await page.route('**/api/venue?handle=*', (route) =>
-    route.fulfill({
-      json: {
-        status: 'ok',
-        venue: { name: 'The Tidewater', menu: { sections: [{ items: [{ name: 'Negroni', description: null }, { name: 'Daiquiri', description: null }] }] } },
-      },
-    })
-  );
-  await page.goto(questionsForVenue('tidewater.example'));
+  await page.goto(questionsForVenue('174rich.test'));
 
   const reveal = page.getByText('Your coordinate lands in');
   for (let i = 0; i < 10 && !(await reveal.isVisible()); i++) {
@@ -98,7 +89,7 @@ test('Find yours: from a bar, the questions finish on its menu, ranked', async (
   // The reveal should return to the named bar, not start a new menu or open the generic map.
   await page.getByRole('button', { name: compass.atMenu.resume, exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: 'The Tidewater', exact: true })).toBeVisible();
-  await expect(page.getByText(compass.atMenu.rankedNote, { exact: false })).toBeVisible();
-  await expect(page.getByText('Negroni').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '174 Rich', exact: true })).toBeVisible();
+  await expect(page.getByText(taste.label, { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Fire Escape').first()).toBeVisible();
 });

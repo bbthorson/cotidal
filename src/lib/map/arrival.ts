@@ -4,21 +4,22 @@ import type { MenuPrice } from '../drinks/menu-price';
 import { publishedMenuLines } from '../drinks/menu-rank';
 import { cleanBarAccount } from '../pours/pour-draft';
 import type { QuadrantId } from './coordinates';
-import { readMapView, readMenuHandoff } from './map-url';
+import { readMapView, readMenuHandoff, venueParam } from './map-url';
 
 /**
  * What the map does on arrival, after the server has drawn it: one thing, in
  * this order. A drink in the address (`?drink=`, not on a rating link) opens
- * its card; a menu handed over (`?menu=1`) or a bar's published menu
- * (`?venue=<handle>`) opens the bar; otherwise a bar opened in the last few
- * hours opens again, unless a waiting pick leads the card, and one that has
- * gone stale is forgotten. A region in the address narrows the map whatever
- * else happens.
+ * its card; a menu handed over (`?menu=1`) opens it; a bar in the address
+ * (`?venue=`) the server has already opened. Otherwise a bar opened in the
+ * last few hours is opened again when this page was (`returning`: a reload, or
+ * the browser's back), unless a waiting pick leads the card. Anyone who came
+ * to `/` by a link meant `/`, so there it is only offered. A stale one is
+ * forgotten. A region in the address narrows the map whatever else happens.
  */
 export type ArrivalAction =
   | { kind: 'drink'; drink: string }
   | { kind: 'open'; venue: Venue }
-  | { kind: 'fetch-venue'; handle: string }
+  | { kind: 'offer-bar'; bar: string | null }
   | { kind: 'forget-bar' }
   | { kind: 'none' };
 
@@ -27,26 +28,31 @@ export interface Arrival {
   action: ArrivalAction;
 }
 
-export function arrivalFor(params: URLSearchParams, saved: OpenBar | null, hasPick: boolean, now = Date.now()): Arrival {
-  const { drink, region } = readMapView(params);
-  return { region, action: actionFor(params, drink?.name ?? null, saved, hasPick, now) };
+export interface ArrivalContext {
+  saved: OpenBar | null;
+  hasPick: boolean;
+  returning: boolean;
+  now?: number;
 }
 
-function actionFor(params: URLSearchParams, drink: string | null, saved: OpenBar | null, hasPick: boolean, now: number): ArrivalAction {
+export function arrivalFor(params: URLSearchParams, context: ArrivalContext): Arrival {
+  const { drink, region } = readMapView(params);
+  return { region, action: actionFor(params, drink?.name ?? null, context) };
+}
+
+function actionFor(params: URLSearchParams, drink: string | null, { saved, hasPick, returning, now = Date.now() }: ArrivalContext): ArrivalAction {
   if (drink) return { kind: 'drink', drink };
   const handoff = readMenuHandoff(params);
   if (handoff) return { kind: 'open', venue: { name: handoff.bar, ...(handoff.items.length > 0 ? { initialLines: handoff.items } : {}) } };
-  const handle = params.get('venue')?.trim();
-  if (handle) return { kind: 'fetch-venue', handle };
-  if (!saved) return { kind: 'none' };
+  if (venueParam(params) || !saved) return { kind: 'none' };
   if (!isOpenBarFresh(saved.openedAt, now)) return { kind: 'forget-bar' };
-  return hasPick ? { kind: 'none' } : { kind: 'open', venue: venueFromSaved(saved, true) };
+  return returning && !hasPick ? { kind: 'open', venue: venueFromSaved(saved, true) } : { kind: 'offer-bar', bar: saved.name };
 }
 
-/** What `/api/venue` answers: a claimed bar's public venue record and menu. */
+/** What `readPublicVenue` answers: a claimed bar's public venue record and menu. */
 export interface PublishedVenue {
   status?: string;
-  actor?: { did?: string };
+  actor?: { did?: string } | null;
   venue?: {
     name: string;
     sharedPours?: boolean;

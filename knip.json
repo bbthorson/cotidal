@@ -10,6 +10,9 @@
     "tests/**/*.{ts,tsx}"
   ],
   "ignoreDependencies": [
+    "@fontsource/barlow-condensed",
+    "@fontsource/playfair-display",
+    "@fontsource/pt-sans",
     "astro-eslint-parser",
     "playwright"
   ],

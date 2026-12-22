@@ -82,7 +82,7 @@ Sizes are named for the role, not the number. Tailwind's own sizes (`text-sm`, `
 
 A new size is added as a `--text-<name>` in the `@theme` of `globals.css` **and** to `FONT_SIZES` in `src/lib/utils.ts` (`tests/unit/class-merge.test.ts` holds the two equal), so `cn()` does not read it as a colour.
 
-Fonts (`Base.astro`): Playfair Display 400, 400 italic and 700; PT Sans 400/700; Barlow Condensed 400/600/700. `font-mono` resolves to Barlow — monospace is not a brand face.
+Fonts (`fonts` in `astro.config.mjs`; `Base.astro` fetches the common cuts ahead, and a system face cut to the same widths stands in, so no line moves as they load): Playfair Display 400, 400 italic and 700; PT Sans 400/700; Barlow Condensed 400/600/700. `font-mono` resolves to Barlow — monospace is not a brand face.
 
 ### Elevation & Shadows
 | Token | Definition | Intent |
@@ -346,7 +346,7 @@ from `lg`); the axis words; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
 nothing supports it) with dashed contours; **fog** where that ground is a
 guess (`src/lib/palate/fog.ts`), in fine broken lines on your own map only,
-and not while a menu is open, two tastes are compared or the questions run. It
+under a bar's pins too, and not while two tastes are compared or the questions run. It
 is never a tint: the map is the same paper on every screen; the drinks the view draws as rings
 (the staples, or a filter's own; `docs/map-first.md`, What the map draws);
 your menu named; your pours
@@ -490,6 +490,10 @@ the map fades to a speck, and a name never covers another pin's number.
 - **Ranked for you** (`rankMenu`), with the best match in terracotta and its
   row open. **With no taste yet**, the menu as printed, every drink pinned and
   none called best, under one button: **Find my drink**.
+- **Three orders:** best match, or along either axis of the map from the end you
+  lean to ("crisp to rich", "savory to sweet"; `MenuOrder`). The pins renumber
+  with the list and the best match stays marked. Which way you lean is said
+  over the list here, not on the map.
 - **One row is open at a time:** why it stands there, **Pick this**, and the
   way to the drink's own card if it has one. A tap on the row, its pin or a
   search result opens it, and brings it into sight.
@@ -509,7 +513,13 @@ the button.
 
 **Pick this** keeps the pick on the device (`pick`, `device-store.ts`, with its
 timestamp). The open bar stays there too (`openBar`, `OPEN_BAR_TTL_HOURS`)
-until left or a few hours pass.
+until left or a few hours pass: a reload opens it again, but a link to `/` is
+where to next, which offers **Back to** it (`arrivalFor`).
+
+**Drawn once.** The server reads a bar in the address (`?venue=`) and draws its
+menu with the page. It knows whether there is a taste to read but not what it is
+(`tasteExpected`), so until the browser has read it the list waits
+(`waiting`) instead of asking for a coordinate or changing order.
 
 A bar picked from bars near you carries its point through the pick, the draft
 link (`lat`, `lon`) and the form, and the pour records it as `venue.address`

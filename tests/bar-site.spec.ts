@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { compass } from '../src/lib/copy';
+import { compass, explore } from '../src/lib/copy';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 
 /** `/bars/<handle>`, on the made-up bar (`sample-people.ts`): a bar's own site, for its guests. */
@@ -76,4 +76,46 @@ test('Find my drink: the map on top draws the bar\'s drinks before any questions
   await page.getByLabel(compass.atMenu.addLabel).press('Enter');
   await expect(list.getByRole('listitem')).toHaveCount(9);
   await expect(list.getByRole('button', { name: /^Remove / })).toHaveCount(1);
+});
+
+const crisp = { x: 4, y: -2, vibeTags: {}, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false };
+
+test('A bar\'s link is drawn once: no other screen first, and nothing moves as it loads', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.context().addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
+  await page.addInitScript((p) => {
+    localStorage.setItem('user_profile', JSON.stringify(p));
+    const seen = new Set<string>();
+    Object.assign(window, { seen, moved: 0 });
+    new MutationObserver(() => document.querySelectorAll('h1').forEach((h) => seen.add(h.textContent!))).observe(document, { childList: true, subtree: true });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) (window as unknown as { moved: number }).moved += (entry as unknown as { value: number }).value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  }, crisp);
+  await page.goto('/?venue=174rich.test');
+  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(8);
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual(['174 Rich']);
+  expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBeLessThan(0.01);
+});
+
+test('A menu can run along either axis, and the header goes home, which offers the way back', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), crisp);
+  await page.goto('/?venue=174rich.test');
+  const list = page.getByTestId('menu-list');
+  await expect(page.getByText('You lean crisp and savory', { exact: false })).toHaveCount(1);
+  await page.getByRole('button', { name: 'crisp to rich' }).click();
+  await expect(list.getByRole('button').first()).toContainText('Beaujolais');
+  await expect(page.getByText(compass.atMenu.bestMatch, { exact: true })).toHaveCount(2);
+
+  await page.locator('header a').first().click();
+  await expect(page.getByTestId('menu-list')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await page.getByRole('button', { name: compass.atMenu.backTo('174 Rich') }).click();
+  await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
+
+  // Put away, it is gone from the address, so a reload does not bring it back.
+  await page.goto('/?venue=174rich.test');
+  await page.getByRole('button', { name: explore.backToStart }).click();
+  await expect(page).toHaveURL(/\/$/);
 });

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appPath } from './app-path';
-import { chart, coldState, compass, explore, menu, moved, pour, ratePage, waitingPick } from '../src/lib/copy';
+import { chart, coldState, compass, explore, menu, moved, pour, ratePage, taste, waitingPick } from '../src/lib/copy';
 import { GEO_TYPE } from '../src/lib/atproto/location';
 
 /**
@@ -62,7 +62,7 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
 
   // The bar is named once, and the best match is open, saying why, never a distance.
   await expect(card(page).getByText('Attaboy', { exact: true })).toHaveCount(1);
-  await expect(card(page).getByText(compass.atMenu.rankedNote, { exact: false })).toBeVisible();
+  await expect(card(page).getByText(taste.label, { exact: false })).toBeVisible();
   const open = page.getByTestId('menu-open-row');
   await expect(open).toHaveCount(1);
   await expect(open).toContainText(compass.atMenu.bestMatch);

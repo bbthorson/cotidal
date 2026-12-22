@@ -74,9 +74,9 @@
   --text-region: 3.5rem;
   --text-region--line-height: 1;
 
-  --font-body: var(--font-pt-sans), sans-serif;
-  --font-serif: var(--font-playfair), serif;
-  --font-condensed: var(--font-barlow), sans-serif;
+  --font-body: var(--font-pt-sans);
+  --font-serif: var(--font-playfair);
+  --font-condensed: var(--font-barlow);
   --font-code: monospace;
 
   --color-background: hsl(var(--background));
@@ -183,13 +183,6 @@
 
 @layer base {
   :root {
-    /* Font stacks — these back the `font-*` utilities in the @theme above.
-       Without them every font-body / font-serif / font-condensed class
-       silently falls through to the browser default. */
-    --font-pt-sans: 'PT Sans';
-    --font-playfair: 'Playfair Display';
-    --font-barlow: 'Barlow Condensed';
-
     /* Paper. The ground is a warm off-white stock, not a dark bar — see
        docs/brand.md on why the obsidian-and-amber reading was abandoned. */
     --background: 47 39% 93%;
