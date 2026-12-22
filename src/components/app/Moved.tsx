@@ -1,75 +1,37 @@
 import { useEffect, useRef } from 'react';
 import { matchDrink } from '@/lib/drinks/search';
-import { describeMove, distanceBetween, quadrantFor } from '@/lib/map/coordinates';
-import { DISLIKED_AT, LIKED_AT } from '@/lib/palate/scoring';
 import { moved } from '@/lib/copy';
+import type { MovedView } from '@/lib/views/moved-view';
 
 interface MovedProps {
-  from: { x: number; y: number };
-  to: { x: number; y: number };
+  /** What the rating did to the map (`movedView`). */
+  view: MovedView;
   drinkName: string;
-  /** The 1–9 hedonic point tapped, used to report how the pour shaped the terrain. */
-  hedonic?: number;
   /** "7 of 9" */
   scoreLabel: string;
-  /**
-   * What the pour did to the go-to menu, where there is one (in the rating sheet): the
-   * logged drink's new rank, and a drink that was not on it before.
-   */
-  menuChange?: { rank: number | null; newcomer: string | null };
-  displayName?: (name: string) => string;
-  backLabel?: string;
+  /** What it did to your menu: the drink's rank on it now, and a drink that was not on it before. */
+  menuChange: { rank: number | null; newcomer: string | null };
+  displayName: (name: string) => string;
   onDone: () => void;
 }
 
 /**
  * After a pour, in the rating sheet. The payoff of logging, shown every time:
- * how far it moved you ("Moved 0.7", or "Held." for a rating in the middle),
- * which way, how it reshaped your ground, and what changed on the menu.
+ * how many other drinks rose or fell with it and which most of all, how much
+ * of the map it cleared, and what changed on the menu. The map behind draws
+ * the same drinks.
  */
-const same = (name: string) => name;
-
-export function Moved({
-  from,
-  to,
-  drinkName,
-  hedonic,
-  scoreLabel,
-  menuChange,
-  displayName = same,
-  backLabel = moved.back,
-  onDone,
-}: MovedProps) {
+export function Moved({ view, drinkName, scoreLabel, menuChange, displayName, onDone }: MovedProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
   }, []);
 
-  const before = quadrantFor(from.x, from.y);
-  const after = quadrantFor(to.x, to.y);
   const drink = matchDrink(drinkName);
-  // A drink the map has no point for moves nothing (unless a deviation did): say why, not "barely a step".
-  const stayed = !drink && from.x === to.x && from.y === to.y;
-  // How far, as the log says it. A drink on the map that moved you nowhere was rated in the middle.
-  const distance = distanceBetween(from, to);
-  const held = !stayed && distance === 0;
-  const drinkRegion = drink ? quadrantFor(drink.x, drink.y) : null;
-  const groundNote =
-    drinkRegion && hedonic !== undefined
-      ? hedonic >= LIKED_AT
-        ? moved.groundRaised(drinkRegion.name)
-        : hedonic <= DISLIKED_AT
-          ? moved.groundLowered(drinkRegion.name)
-          : null
-      : null;
-
   const rows: { name: string; note: string }[] = [];
-  // A drink with no point has no place on the menu to report.
-  if (menuChange && drink) {
-    rows.push({
-      name: displayName(drink?.name ?? drinkName),
-      note: menuChange.rank ? moved.rankOnMenu(menuChange.rank) : moved.offMenu,
-    });
+  // A drink with no place on the map has none on the menu to report.
+  if (drink) {
+    rows.push({ name: displayName(drink.name), note: menuChange.rank ? moved.rankOnMenu(menuChange.rank) : moved.offMenu });
     if (menuChange.newcomer) rows.push({ name: displayName(menuChange.newcomer), note: moved.newOnMenu });
   }
 
@@ -80,24 +42,10 @@ export function Moved({
           {moved.eyebrow} · {displayName(drink?.name ?? drinkName)} · {scoreLabel}
         </span>
         <h1 ref={heading} tabIndex={-1} className="font-serif text-hero font-normal italic outline-hidden">
-          {stayed ? moved.unlistedTitle : held ? moved.heldTitle : moved.title(distance)}
+          {view.title}
         </h1>
-        <p className="mt-1 font-serif text-prose">
-          {stayed ? (
-            <>
-              {moved.unlisted(drinkName)} {moved.stillIn} {after.name}.
-            </>
-          ) : held ? (
-            <>
-              {moved.held} {moved.stillIn} {after.name}.
-            </>
-          ) : (
-            <>
-              {describeMove(from, to)} {before.id === after.id ? moved.stillIn : moved.nowIn} {after.name}.
-            </>
-          )}
-        </p>
-        {groundNote && <p className="text-meta text-reveal-muted">{groundNote}</p>}
+        <p className="mt-1 font-serif text-prose">{view.body}</p>
+        {view.clear && <p className="text-meta text-reveal-muted">{view.clear}</p>}
       </div>
 
       {rows.length > 0 && (
@@ -113,12 +61,8 @@ export function Moved({
         </ul>
       )}
 
-      <button
-        type="button"
-        onClick={onDone}
-        className="btn btn-reveal btn-lg mt-8 w-full"
-      >
-        {backLabel}
+      <button type="button" onClick={onDone} className="btn btn-reveal btn-lg mt-8 w-full">
+        {moved.back}
       </button>
     </div>
   );

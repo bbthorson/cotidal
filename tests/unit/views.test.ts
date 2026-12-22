@@ -193,6 +193,15 @@ describe('resolveCardMode & resolveMapLayers', () => {
     expect(resolveMapLayers({ ...layerInput, askedNames: [negroni.name] }).named).toEqual([negroni.name]);
   });
 
+  it('shows what a rating moved in place of the staples, with the fog it cleared, and leaves the map alone when nothing did', () => {
+    const fog = { step: 10, rows: [[1]] };
+    const shown = resolveMapLayers({ ...layerInput, fog, moved: { drinkName: negroni.name, drinks: [manhattan] } });
+    expect(shown).toMatchObject({ fog, selected: negroni.name, named: [manhattan.name], focus: new Set([manhattan.name]) });
+    expect(resolveMapLayers({ ...layerInput, moved: { drinkName: negroni.name, drinks: [] } }).focus).toBeNull();
+    // At a bar, its pins stay.
+    expect(resolveMapLayers({ ...layerInput, venueOpen: true, moved: { drinkName: negroni.name, drinks: [manhattan] } }).focus).toBeNull();
+  });
+
   it('resolves pins and emptyBar when a venue is open', () => {
     const layers = resolveMapLayers({ ...layerInput, venueOpen: true, rankedDrinks: [manhattan, negroni] });
     expect(layers.pins).toEqual([

@@ -111,7 +111,7 @@ export function auditMenu(block: string, register: Register = {}): MenuAuditResu
 
 /**
  * Compact region footprint for an already-parsed `MenuItem[]` list (`MenuView`):
- * which regions the bar's placed drinks (catalog or directional) cover and
+ * which regions the bar's placed drinks (the library's or the bar's own) cover and
  * which are blind spots.
  */
 export function summarizeCoverage(items: readonly MenuItem[]): {
@@ -122,7 +122,7 @@ export function summarizeCoverage(items: readonly MenuItem[]): {
   const counts = new Map<Quadrant['id'], number>(quadrants.map((q) => [q.id, 0]));
   let placedCount = 0;
   for (const item of items) {
-    const point = item.drink ?? item.directional;
+    const point = item.drink ?? item.house;
     if (!point) continue;
     const region = quadrantFor(point.x, point.y);
     counts.set(region.id, (counts.get(region.id) ?? 0) + 1);

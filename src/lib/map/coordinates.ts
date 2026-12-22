@@ -73,21 +73,6 @@ export function toPercent(value: number): number {
   return Math.max(0, Math.min(100, ((value + 10) / 20) * 100));
 }
 
-/**
- * One plain sentence for a move after a pour: "A little crisper, a little
- * sweeter." Movements under a tenth of a point are not worth naming.
- */
-export function describeMove(from: { x: number; y: number }, to: { x: number; y: number }): string {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const parts: string[] = [];
-  if (Math.abs(dx) >= 0.1) parts.push(dx > 0 ? 'a little crisper' : 'a little richer');
-  if (Math.abs(dy) >= 0.1) parts.push(dy > 0 ? 'a little sweeter' : 'a little more savory');
-  if (parts.length === 0) return 'Barely a step.';
-  const sentence = parts.join(', ');
-  return `${sentence[0].toUpperCase()}${sentence.slice(1)}.`;
-}
-
 export function regionName(x: number, y: number): string {
   return quadrantFor(x, y).name;
 }

@@ -15,6 +15,8 @@ const seed = (p: typeof profile) => {
     sessionStorage.setItem('seeded', '1');
   }
 };
+/** The title after a pour, whatever it did. */
+const result = /^\d+ drinks? (rose|fell)$|^Held\.$/;
 const theMap = (page: import('@playwright/test').Page) => page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`);
 const card = (page: import('@playwright/test').Page) => page.getByRole('region', { name: explore.cardLabel });
 const rating = (page: import('@playwright/test').Page) => page.getByRole('region', { name: ratePage.title });
@@ -142,11 +144,12 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
   await rating(page).getByRole('group', { name: pour.whereLabel }).getByRole('button', { name: pour.atHome }).click();
   await page.getByRole('radio', { name: /^7:/ }).click();
   await page.getByRole('button', { name: pour.submit }).click();
-  // The move is drawn on the map itself, not a second chart: a trail to your point, the drink marked.
-  await expect(theMap(page).locator('[data-trail]')).toHaveCount(1);
-  await expect(theMap(page).getByRole('img', { name: /^Your coordinate, now in / })).toBeVisible();
+  // It says how many drinks went with it and how much fog cleared, and the map draws those drinks.
+  await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(/^\d+ drinks rose$/);
+  await expect(rating(page).getByText(/% of your map is clear, up from 0%/)).toBeVisible();
+  const most = (await rating(page).getByText(/^Most of all /).textContent())!.replace('Most of all ', '').split(',')[0];
+  await expect(theMap(page).getByRole('button', { name: most, exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: moved.back }).click();
-  await expect(theMap(page).locator('[data-trail]')).toHaveCount(0);
 
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(rating(page)).toHaveCount(0);
@@ -176,7 +179,7 @@ test('Map: your pours, your track, and what each pour did to it', async ({ page 
     await rating(page).getByRole('group', { name: pour.whereLabel }).getByRole('button', { name: pour.atHome }).click();
     await rating(page).getByRole('radio', { name: new RegExp(`^${score}:`) }).click();
     await rating(page).getByRole('button', { name: pour.submit }).click();
-    await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(score === 5 ? moved.heldTitle : /^Moved \d/);
+    await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(score === 5 ? result : /^\d+ drinks rose$/);
     await rating(page).getByRole('button', { name: moved.back }).click();
     await expect(rating(page)).toHaveCount(0);
   }
@@ -262,7 +265,7 @@ test('Map: where to next has one action, Pick from a menu, and a drink is rated 
   await expect(drinkRating(page)).toContainText(chart.hadItHome);
   await drinkRating(page).getByRole('radio', { name: /^8:/ }).click();
   // One tap logs it: the reveal shows what it moved, and the drink carries the pour.
-  await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(/^Moved \d|^Held/);
+  await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(result);
   await rating(page).getByRole('button', { name: moved.back }).click();
   await expect(card(page).getByText(chart.lastPour)).toBeVisible();
   await expect(theMap(page).getByRole('button', { name: explore.ratedMark('Negroni', 8) })).toHaveCount(1);
@@ -280,8 +283,9 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
   await expect(drinkRating(page).getByRole('button', { name: recollection.sources.memory })).toHaveAttribute('aria-pressed', 'true');
   await drinkRating(page).getByRole('radio', { name: /^9:/ }).click();
 
-  // No reveal: the drink stays open and says it is noted.
-  await expect(drinkRating(page).getByRole('status')).toHaveText(recollection.saved);
+  // No reveal: the drink stays open and says what it did.
+  await expect(drinkRating(page).getByRole('status')).toHaveText(/^Noted\. \d+ drinks rose\. .*% of your map is clear, up from 0%\./);
+  await expect(drinkRating(page).getByRole('status')).toContainText(recollection.again);
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(card(page).getByText(chart.lastPour)).toHaveCount(0);
   await expect(card(page).getByText(chart.reason([], { hedonic: 9, source: 'memory' })).first()).toBeVisible();

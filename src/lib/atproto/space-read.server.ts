@@ -7,6 +7,7 @@ import { POUR_COLLECTION } from './vocab';
 import { readPour, type PourRecord } from './records';
 import { barSpace } from './spaces';
 import { resolvePublicRepo } from './public-read';
+import { logError } from '../log';
 
 /**
  * Reading a bar's space as the bar, or as someone on its staff (docs/
@@ -185,7 +186,7 @@ export async function readBarPours(venueDid: string, deps: SpaceReadDeps): Promi
     return { status: 'ok', pours, writers: writers.length, unreadable };
   } catch (e) {
     if (e instanceof Refused) return e.result;
-    console.error('Could not read the bar space:', e);
+    logError('Could not read the bar space', e);
     return { status: 'unavailable' };
   }
 }

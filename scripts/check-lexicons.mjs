@@ -13,7 +13,8 @@
  *   4. every collection the app writes to has a lexicon on disk
  *   5. no lexicon uses `number`, which is not a Lexicon type: the AT Protocol
  *      data model has no floats
- *   6. every record lexicon has a Zod schema in `RECORD_SCHEMAS`, and the two
+ *   6. every record lexicon has a Zod schema in `RECORD_SCHEMAS` (an object
+ *      carried on another app's record, in `OBJECT_SCHEMAS`), and the two
  *      agree field by field: names, required, types, integer bounds, array
  *      lengths, string limits and formats, and closed sets against
  *      `knownValues`
@@ -108,7 +109,7 @@ for (const [id, doc] of docs) {
 }
 
 /** 6. Each record's Zod schema against its lexicon. */
-const { RECORD_SCHEMAS, STRING_LIMITS, isLexInteger } = await import('../src/lib/atproto/records.ts');
+const { OBJECT_SCHEMAS, RECORD_SCHEMAS, STRING_LIMITS, isLexInteger } = await import('../src/lib/atproto/records.ts');
 const VOCAB = await import('../src/lib/atproto/vocab.ts');
 
 /*
@@ -230,17 +231,18 @@ function compare(lex, zod, path, fromId) {
 }
 
 for (const [id, doc] of docs) {
-  if (doc.defs.main?.type !== 'record') continue;
-  const zod = RECORD_SCHEMAS[id];
+  const main = doc.defs.main;
+  if (main?.type !== 'record' && main?.type !== 'object') continue;
+  const [list, zod] = main.type === 'record' ? ['RECORD_SCHEMAS', RECORD_SCHEMAS[id]] : ['OBJECT_SCHEMAS', OBJECT_SCHEMAS[id]];
   if (!zod) {
-    errors.push(`${id}: a record lexicon with no Zod schema in RECORD_SCHEMAS (records.ts)`);
+    errors.push(`${id}: a lexicon with no Zod schema in ${list} (records.ts)`);
     continue;
   }
   const typeField = zod.shape?.$type;
   if (kind(typeField) !== 'literal' || !same(defOf(typeField).values, [id])) {
     errors.push(`${id}: Zod $type is not the literal "${id}"`);
   }
-  compare(doc.defs.main.record, zod, id, id);
+  compare(main.type === 'record' ? main.record : main, zod, id, id);
 }
 for (const id of Object.keys(RECORD_SCHEMAS)) {
   if (docs.get(id)?.defs.main?.type !== 'record') errors.push(`RECORD_SCHEMAS has "${id}", which is not a record lexicon`);

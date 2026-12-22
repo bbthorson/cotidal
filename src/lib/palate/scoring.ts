@@ -1,7 +1,7 @@
-import type { Drink, Tolerances } from '@/lib/drinks/data';
+import type { PlacedDrink, Tolerances } from '@/lib/drinks/data';
 import { complexityDemand } from '@/lib/palate/palate-state';
 import { settledOf, type DrinkRating, type RatingSource } from '@/lib/palate/ratings';
-import { drinkHeight, evidenceAt, kindOf, type Evidence, type Terrain } from '@/lib/palate/terrain';
+import { drinkHeight, evidenceAt, kindOf, trust, type Evidence, type Terrain } from '@/lib/palate/terrain';
 
 interface Point {
     x: number;
@@ -41,7 +41,7 @@ export const settledLog = (logs: readonly MinimalDrinkLog[], drinkName: string):
  * active once at least one pour has trained the filter (`eventCount > 0`), so
  * a fresh quiz coordinate ranks on its terrain and vibe tags alone.
  */
-function toleranceAdjustment(tolerances: Tolerances | null | undefined, drink: Drink): number {
+function toleranceAdjustment(tolerances: Tolerances | null | undefined, drink: PlacedDrink): number {
   if (!tolerances || tolerances.eventCount <= 0) return 0;
   let delta = 0;
   if (drink.isBitter) {
@@ -94,13 +94,13 @@ export interface Relevance {
  */
 export const relevanceOf = (
   user: { x: number; y: number; vibeTags?: Record<string, number> | null; tolerances?: Tolerances | null },
-  drink: Drink,
+  drink: PlacedDrink,
   historyLogs: MinimalDrinkLog[],
   selectedLocation: string | null | undefined,
   terrain: Terrain
 ): Relevance => {
   const distance = calculateDistance(user, drink);
-  const { rating } = drinkHeight(terrain, drink);
+  const ground = drinkHeight(terrain, drink).rating;
 
   // Vibe tags, 0–30: what your answers point to, as a share of your strongest three.
   let vibe = 0;
@@ -112,6 +112,8 @@ export const relevanceOf = (
   }
 
   const own = settledLog(historyLogs, drink.name);
+  // A bar's own drink has no place of its own to be rated at, so the terrain has not heard its rating: it is added here.
+  const rating = own && drink.estimate ? ground + trust(own.source ?? 'pour') * (own.hedonicScale - ground) : ground;
 
   // A good pour of it at this bar, 0–10.
   const venue =

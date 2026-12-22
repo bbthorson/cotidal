@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react';
 import { captureMenu } from '@/lib/api-client';
 import { compass } from '@/lib/copy';
-import { compressMenuPhoto, mergeCapturedItems } from '@/lib/drinks/menu-photo';
-import type { MenuItem } from '@/lib/drinks/menu-rank';
+import { compressMenuPhoto, type CompressedPhoto } from '@/lib/drinks/menu-photo';
+import { addMenuLines, type MenuItem } from '@/lib/drinks/menu-rank';
 import type { Register } from '@/lib/drinks/register';
 
 /**
@@ -13,6 +13,8 @@ import type { Register } from '@/lib/drinks/register';
 export function useMenuCapture(isMember: boolean, register: Register, setItems: Dispatch<SetStateAction<MenuItem[]>>) {
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** The last photo that was read, kept while the bar is open so it can be posted. */
+  const [photo, setPhoto] = useState<CompressedPhoto | null>(null);
   const [askSignIn, setAskSignIn] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -31,21 +33,23 @@ export function useMenuCapture(isMember: boolean, register: Register, setItems: 
     if (!file) return;
     setScanning(true);
     setMessage(null);
-    const photo = await compressMenuPhoto(file);
-    const res = photo ? await captureMenu({ image: photo.base64, mimeType: photo.mimeType }) : null;
+    setPhoto(null);
+    const taken = await compressMenuPhoto(file);
+    const res = taken ? await captureMenu({ image: taken.base64, mimeType: taken.mimeType }) : null;
     setScanning(false);
     if (res?.requiresSignIn) setAskSignIn(true);
     else if (res?.outcome === 'rate-limited') setMessage(compass.atMenu.photoRateLimited);
     else if (res?.ocr === 'timed-out') setMessage(compass.atMenu.photoTimedOut);
-    else if (res?.ocr === 'unavailable' || (photo && !res)) setMessage(compass.atMenu.photoUnavailable);
+    else if (res?.ocr === 'unavailable' || (taken && !res)) setMessage(compass.atMenu.photoUnavailable);
     else if (!res || res.lines.length === 0) setMessage(compass.atMenu.photoEmpty);
     else {
-      setItems((prev) => mergeCapturedItems(prev, res, register));
+      setPhoto(taken);
+      setItems((prev) => addMenuLines(prev, res.lines.join('\n'), register));
       if (res.ocr === 'partial') setMessage(compass.atMenu.photoPartial);
     }
   };
 
-  return { scanning, message, requiresSignIn: !isMember, askSignIn: askSignIn && !isMember, fileInput, start, onFile };
+  return { scanning, message, photo, requiresSignIn: !isMember, askSignIn: askSignIn && !isMember, fileInput, start, onFile };
 }
 
 export type MenuCapture = ReturnType<typeof useMenuCapture>;

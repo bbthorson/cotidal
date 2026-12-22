@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { drinkDatabase, type Drink } from '@/lib/drinks/data';
+import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore, quadrants } from '@/lib/copy';
 import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type LabelWant } from '@/lib/map/map-draw';
@@ -15,7 +15,7 @@ export type { Ground };
 
 /** A drink pinned on the map by a bar's menu, numbered as the card's list numbers it. */
 export interface Pin {
-  drink: Drink;
+  drink: PlacedDrink;
   rank: number;
 }
 
@@ -75,7 +75,6 @@ export function PalateMap({
   name = (n) => n,
   label = explore.mapLabel,
   shoal = null,
-  trail = null,
   points,
   against = null,
   caption,
@@ -128,11 +127,6 @@ export function PalateMap({
    * answers agree and stays wide when they do not.
    */
   shoal?: { x: number; y: number; rx: number; ry: number } | null;
-  /**
-   * How far a pour just moved you: a line from where you were (a ring) to
-   * where you are, drawn under the point (`points`) that marks the end.
-   */
-  trail?: { from: { x: number; y: number }; to: { x: number; y: number } } | null;
   /**
    * People as points: the one the questions placed, settling when they
    * finish; someone's public map, and yours beside it. Terracotta is yours,
@@ -273,21 +267,6 @@ export function PalateMap({
           />
         )}
 
-        {trail && (
-          <g data-trail="" className="stroke-primary" fill="none">
-            <line
-              x1={trail.from.x}
-              y1={-trail.from.y}
-              x2={trail.to.x}
-              y2={-trail.to.y}
-              strokeWidth={2}
-              strokeDasharray="5 4"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle cx={trail.from.x} cy={-trail.from.y} r={0.32} strokeWidth={2} className="fill-card" vectorEffect="non-scaling-stroke" />
-          </g>
-        )}
-
         {children}
 
         {/* Axes and the frame. */}
@@ -391,7 +370,7 @@ const regionNameY = (id: QuadrantId, captioned: boolean) => REGION_AT[id].y * (c
 const FRAME_SECONDS = 5;
 
 interface MapMark {
-  drink: Drink;
+  drink: PlacedDrink;
   x: number;
   y: number;
   rank: number | undefined;
@@ -399,11 +378,12 @@ interface MapMark {
   rated: DrinkRating | undefined;
 }
 
-/** Every drink where it is drawn: at its coordinate, or fanned out where a bar's pins share one. */
+/** Every drink where it is drawn, a bar's own pins with the library's: at its coordinate, or fanned out where a bar's pins share one. */
 function placeMarks(pins: Pin[] | null, ratings: ReadonlyMap<string, DrinkRating> | undefined, side: number): MapMark[] {
   const seen = new Map<string, number>();
   const pinned = new Map(pins?.map((p) => [p.drink.name, p.rank]) ?? []);
-  return drinkDatabase.map((d) => {
+  const own = pins?.flatMap((p) => (p.drink.estimate ? [p.drink] : [])) ?? [];
+  return [...drinkDatabase, ...own].map((d: PlacedDrink) => {
     const rank = pinned.get(d.name);
     // Pins sharing a coordinate fan out, so each number can be read: 13px, as a share of the plane.
     let { x, y } = d;
@@ -545,7 +525,8 @@ function Mark({
   return (
     <span
       style={at}
-      data-drink={m.drink.slug}
+      data-drink={'slug' in m.drink ? String(m.drink.slug) : undefined}
+      data-estimate={m.drink.estimate ? '' : undefined}
       role={listening ? 'button' : undefined}
       data-map-control={listening ? '' : undefined}
       tabIndex={listening ? (tabStop ? 0 : -1) : undefined}
@@ -562,9 +543,12 @@ function Mark({
       {m.rank !== undefined ? (
         <span
           className={cn(
-            'flex items-center justify-center rounded-full border-2 border-card font-condensed text-label font-bold text-card',
+            'flex items-center justify-center rounded-full border-2 font-condensed text-label font-bold',
             isSel || isHover ? 'h-6 w-6' : 'h-5 w-5',
-            m.rank === 1 ? 'bg-primary' : 'bg-foreground'
+            // A drink whose place is an estimate is an open ring, dashed: about here.
+            m.drink.estimate
+              ? cn('border-dashed bg-card', m.rank === 1 ? 'border-primary text-primary' : 'border-foreground text-foreground')
+              : cn('border-card text-card', m.rank === 1 ? 'bg-primary' : 'bg-foreground')
           )}
         >
           {m.rank}

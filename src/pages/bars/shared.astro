@@ -10,6 +10,7 @@ import { canReadBarSpace } from '../../lib/atproto/space-grants';
 import { readBarPours, spaceReadDeps, type BarPoursResult } from '../../lib/atproto/space-read.server';
 import { STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from '../../lib/atproto/spaces';
 import { barsHref, sharedPoursHref, signIn } from '../../lib/site-nav';
+import { logError } from '../../lib/log';
 
 /**
  * What patrons have shared with a bar, as the bar reads it or someone on its
@@ -74,7 +75,7 @@ if (account.kind === 'member') {
         for (const cookie of started.cookies) headers.append('Set-Cookie', cookie);
         return new Response(null, { status: 303, headers });
       }
-      if (started) console.error('Could not start the bar-read sign-in:', started.error, started.cause);
+      if (started) logError(`Could not start the bar-read sign-in (${started.error})`, started.cause);
       notice = copy.signInFailed;
     }
 

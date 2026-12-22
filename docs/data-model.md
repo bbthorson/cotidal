@@ -62,8 +62,9 @@ primitive is worth proposing upstream.
 - **Never edited, only re-published,** so history is free.
 - **Authority is the signing repo, not a field.** A menu in the venue's repo
   is its menu; in a patron's, a sighting. There is no `official` flag to
-  forge. The current app reads the claimed venue's menu. Consensus across
-  patron sightings is planned; [capture does not publish sightings today](map-first.md#where-a-bars-menu-comes-from).
+  forge. The current app reads the claimed venue's menu. A patron's photo is a
+  [post with a field on it](map-first.md#where-a-bars-menu-comes-from), not a
+  menu record; consensus across sightings is planned.
 - **Sightings are evidence:** `capture` says how one was obtained, and
   agreement across observers is the confidence signal.
 
@@ -158,8 +159,7 @@ means paying to boost posts.
    immutable `app.cotidal.menu` to the venue's repo; it can render on the
    bar's own domain and syndicates across the network. The app view places
    each drink on the map through `matchDrink`: the bar asserts no
-   coordinates. Patron sightings (`capture: patron`) cover a bar until it
-   signs its own (`capture: venue`).
+   coordinates. It can show patrons' photos of the menu beside it, credited.
 2. **Palate intelligence.** Aggregated, anonymous patron tastes: who the
    audience is ("52% of your logged patrons sit in The Deep; 15% of your list
    does"), unmet demand, and reorder rates (`wouldOrderAgain`) instead of

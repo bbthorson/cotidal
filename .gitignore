@@ -27,3 +27,6 @@ dist/
 
 # local secrets
 .dev.vars
+
+# Real people’s ratings, for scripts/eval-taste.ts
+ratings*.csv

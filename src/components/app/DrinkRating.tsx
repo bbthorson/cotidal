@@ -33,8 +33,8 @@ export function DrinkRating({
   isMember: boolean;
   submitting?: boolean;
   error?: string | null;
-  /** The drink was just rated from memory: said here, since nothing on the card moves. */
-  remembered: boolean;
+  /** The drink was just rated from memory: what that did (`rememberedLine`). */
+  remembered: string | null;
   onPour: (hedonic: number) => void;
   onMemory: (hedonic: number) => void;
   /** Open the full rating form: at the open bar, or (`elsewhere`) with no place said. */
@@ -71,7 +71,7 @@ export function DrinkRating({
       <RatingCells disabled={submitting} onRate={fresh ? onPour : onMemory} />
       {remembered && !fresh && !error && (
         <Notice tone="status" className="mt-2">
-          {recollection.saved}
+          {remembered}
         </Notice>
       )}
       {error && (

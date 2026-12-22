@@ -1,4 +1,5 @@
-import { drinkDatabase, type Drink, type User } from '@/lib/drinks/data';
+import { drinkDatabase, type Drink, type PlacedDrink, type User } from '@/lib/drinks/data';
+import { placeHouse } from '@/lib/drinks/house-drink';
 import { baseName, matchDrink } from '@/lib/drinks/search';
 import {
   extractMenuPrice,
@@ -41,6 +42,8 @@ export interface MenuItem {
   directional?: DirectionalPlacement | null;
   /** Closest structural classic when `drink` is null and ingredients give a clear signal. */
   relative?: Drink | null;
+  /** When `drink` is null, where this bar's own drink is estimated to sit (`placeHouse`); null with nothing to go on. */
+  house?: PlacedDrink | null;
 }
 
 /** The drink on the map a menu line names: by name or alias (`matchDrink`), or by register title. */
@@ -70,20 +73,18 @@ export function addMenuLine(
     !drink && !nonAlcoholic
       ? (directional?.closestClassic ?? suggestClosestDrink(text, undefined, { section, nonAlcoholic, name }))
       : null;
-  return [
-    ...items,
-    {
-      label: shown,
-      source: entry.trim(),
-      ...(description ? { description } : {}),
-      ...(section ? { section } : {}),
-      ...(price ? { price } : {}),
-      ...(nonAlcoholic ? { nonAlcoholic: true } : {}),
-      drink,
-      ...(directional ? { directional } : {}),
-      ...(relative ? { relative } : {}),
-    },
-  ];
+  const item: MenuItem = {
+    label: shown,
+    source: entry.trim(),
+    ...(description ? { description } : {}),
+    ...(section ? { section } : {}),
+    ...(price ? { price } : {}),
+    ...(nonAlcoholic ? { nonAlcoholic: true } : {}),
+    drink,
+    ...(directional ? { directional } : {}),
+    ...(relative ? { relative } : {}),
+  };
+  return [...items, drink ? item : { ...item, house: placeHouse(item) }];
 }
 
 /** Add a multi-line pasted menu block, one drink per line (tracking section headers). */
@@ -201,7 +202,8 @@ export function ratingLogs(ratings: readonly TasteRecord[]): MinimalDrinkLog[] {
 }
 
 export interface RankedDrink extends Relevance {
-  drink: Drink;
+  /** From the library, or this bar's own with an `estimate`. */
+  drink: PlacedDrink;
   item: MenuItem;
   cautions: (keyof Aversions)[];
 }
@@ -213,7 +215,13 @@ type MenuTaste = Parameters<typeof relevanceOf>[0] & {
   dislikesBitter?: boolean;
 };
 
-/** The browser and public tools sort catalog matches the same way. Estimates never get a rank. */
+/**
+ * A menu's drinks in order, the same in the browser and the public tools:
+ * every line with a place, the bar's own drinks by their estimates
+ * (`placeHouse`), which `drinkHeight` holds to less. What you avoid comes
+ * last, and a zero-proof drink after the rest: on a list of what to have, it
+ * is asked for, not assumed. A line with no place gets no rank.
+ */
 export function rankPlacedMenu(
   items: readonly MenuItem[],
   you: MenuTaste,
@@ -223,9 +231,13 @@ export function rankPlacedMenu(
   aversions: Aversions,
 ): RankedDrink[] {
   return items.flatMap((item) => {
-    if (!item.drink) return [];
-    return [{ item, drink: item.drink, cautions: menuCautions(item, aversions), ...relevanceOf(you, item.drink, logs, where, terrain) }];
-  }).sort((a, b) => Number(!!a.cautions.length) - Number(!!b.cautions.length) || byRelevance(a, b));
+    const drink = item.drink ?? item.house;
+    if (!drink) return [];
+    return [{ item, drink, cautions: menuCautions(item, aversions), ...relevanceOf(you, drink, logs, where, terrain) }];
+  }).sort((a, b) =>
+    Number(!!a.cautions.length) - Number(!!b.cautions.length)
+    || Number(!!a.item.nonAlcoholic) - Number(!!b.item.nonAlcoholic)
+    || byRelevance(a, b));
 }
 
 /** The website can use local details (including the venue of a past pour) when available. */

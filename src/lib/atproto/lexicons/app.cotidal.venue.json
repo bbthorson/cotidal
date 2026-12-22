@@ -58,6 +58,12 @@
             "type": "boolean",
             "description": "The venue has opened its `app.cotidal.bar` space (key `self`), so a patron may share a pour with it alone. Absent: it hasn't, and a pour at this venue is public or stays on the device."
           },
+          "menuPhotos": {
+            "type": "array",
+            "maxLength": 4,
+            "items": { "type": "ref", "ref": "com.atproto.repo.strongRef" },
+            "description": "Posts carrying an `app.cotidal.menuPhoto` that the venue has chosen to show, newest first. A pointer, never a copy: the photo stays its author's, and one whose post is deleted or changed is no longer shown."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

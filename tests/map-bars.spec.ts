@@ -159,7 +159,7 @@ test('A drink the map does not know can still be rated, and the pour says it mov
   await page.getByRole('radio', { name: /^7:/ }).click();
   await page.getByRole('button', { name: pour.submit }).click();
 
-  await expect(page.getByRole('heading', { name: moved.unlistedTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { name: moved.plainTitle })).toBeVisible();
   await expect(page.getByText(moved.unlisted('Retsina'), { exact: false })).toBeVisible();
   await expect(page.getByText(moved.offMenu)).toHaveCount(0);
 });
@@ -243,7 +243,7 @@ test('Bars near you, then a pick there, then a pour that says where the bar is',
   const strip = page.getByTestId('waiting-pick');
   await expect(strip).toBeVisible();
   await strip.getByRole('radio', { name: /^7:/ }).click();
-  await expect(page.getByRole('heading', { name: /^Moved \d/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^\d+ drinks? (rose|fell)$/ })).toBeVisible();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('guest_pours') ?? '[]'));
   expect(saved[0].venue).toEqual({

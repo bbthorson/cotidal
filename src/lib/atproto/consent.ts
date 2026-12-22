@@ -5,6 +5,10 @@ import { STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
 
 export const CORE_TASTE_SCOPE = 'atproto include:app.cotidal.authTaste';
 export const POST_SCOPE = 'repo:app.bsky.feed.post?action=create';
+/** A post's photo is uploaded on its own permission. */
+export const PHOTO_SCOPE = 'blob:image/*';
+/** Asked for together, so whoever may post may post a photo. */
+export const FEED_SCOPES = [POST_SCOPE, PHOTO_SCOPE];
 export const VENUE_PUBLISH_SCOPES = [
   'repo:app.cotidal.venue?action=create&action=update',
   'repo:app.cotidal.menu?action=create',
@@ -28,9 +32,17 @@ export async function readGrantedScope(session: Pick<OAuthSession, 'getTokenInfo
   }
 }
 
+/** Whether this member lets Cotidal post for them; with `photo`, whether the post may carry one. */
+export async function canPostToFeed(session: Pick<OAuthSession, 'getTokenInfo'>, { photo = false } = {}): Promise<boolean> {
+  if (!(await scopedConsentEnabled())) return true;
+  const granted = await readGrantedScope(session);
+  if (!canWriteRepo(granted, 'app.bsky.feed.post', 'create')) return false;
+  return !photo || granted.split(/\s+/).includes('transition:generic') || new ScopePermissions(granted).allowsBlob({ mime: 'image/jpeg' });
+}
+
 /** Carry only previously granted, app-declared extras into this authorization request. */
 export function stepUpScope(granted: string, requested: readonly string[]): string {
-  const allowed = [POST_SCOPE, ...VENUE_PUBLISH_SCOPES, VENUE_BAR_SCOPE, STAFF_BAR_SCOPE];
+  const allowed = [...FEED_SCOPES, ...VENUE_PUBLISH_SCOPES, VENUE_BAR_SCOPE, STAFF_BAR_SCOPE];
   const known = new Set(allowed);
   const existing = new Set(granted.split(/\s+/).filter((s) => known.has(s)));
   for (const scope of requested) if (known.has(scope)) existing.add(scope);

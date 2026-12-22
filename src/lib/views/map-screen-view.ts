@@ -1,7 +1,9 @@
 import { chart } from '@/lib/copy';
-import type { Drink } from '@/lib/drinks/data';
+import type { Drink, PlacedDrink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
+import { capMarks } from '@/lib/map/drawn';
 import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
+import { NAMED_MOVED } from '@/lib/views/moved-view';
 import type { RateRequest } from '@/lib/pours/pour-draft';
 import type { AxisBelief } from '@/lib/palate/belief-state';
 import type { SampledFog } from '@/lib/palate/fog';
@@ -12,9 +14,9 @@ export interface MapVenueSummary {
 }
 
 export interface PourMoveSummary {
-  from: { x: number; y: number };
-  to: { x: number; y: number };
   drinkName: string;
+  /** The other drinks that rose or fell with it, the most moved first. */
+  drinks: readonly Drink[];
 }
 
 export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
@@ -67,13 +69,12 @@ export interface MapPointSpec {
 
 export interface MapLayersView {
   ground: SampledGround | null;
-  /** Where your ground is a guess: over your own map alone, not while it asks, reveals, compares or ranks a menu. */
+  /** Where your ground is a guess: over your own map alone, not while it asks, compares or ranks a menu. */
   fog: SampledFog | null;
   against: SampledGround | null;
   shoal: { x: number; y: number; rx: number; ry: number } | null;
   points: MapPointSpec[] | undefined;
-  trail: PourMoveSummary | null;
-  pins: { drink: Drink; rank: number }[] | null;
+  pins: { drink: PlacedDrink; rank: number }[] | null;
   focus: ReadonlySet<string> | null;
   emptyBar: boolean;
   selected: string | null;
@@ -97,7 +98,7 @@ export function resolveMapLayers(input: {
   againstGround: SampledGround | null;
   companionPoints: MapPointSpec[] | undefined;
   venueOpen: boolean;
-  rankedDrinks: readonly Drink[];
+  rankedDrinks: readonly PlacedDrink[];
   searchFocus: ReadonlySet<string> | null;
   searchShown: readonly Drink[];
   overlayFocus: ReadonlySet<string> | null;
@@ -122,29 +123,33 @@ export function resolveMapLayers(input: {
 
   const points: MapPointSpec[] | undefined = input.quizPoint
     ? [{ ...input.quizPoint, label: chart.youIn(quadrantFor(input.quizPoint.x, input.quizPoint.y).name), tone: 'yours' }]
-    : input.moved
-      ? [{ ...input.moved.to, label: chart.youNowIn(quadrantFor(input.moved.to.x, input.moved.to.y).name), tone: 'yours' }]
+    : reveal
+      ? undefined
       : input.companionPoints;
 
   const pins = input.venueOpen ? input.rankedDrinks.map((drink, i) => ({ drink, rank: i + 1 })) : null;
-  const focus = !input.quizOpen && !reveal && !input.venueOpen ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
+  // The reveal shows what it moved, in place of the staples; with nothing moved, the map stays as it was.
+  const movedDrinks = input.moved && !input.quizOpen && !input.venueOpen ? input.moved.drinks : [];
+  const movedFocus = movedDrinks.length > 0 ? new Set(capMarks(movedDrinks).map((d) => d.name)) : null;
+  const focus = reveal ? movedFocus : !input.quizOpen && !input.venueOpen ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
   const selected = input.moved ? (matchDrink(input.moved.drinkName)?.name ?? null) : input.selected;
   const named =
-    input.quizOpen || reveal || input.venueOpen
+    input.quizOpen || input.venueOpen
       ? undefined
-      : input.searchFocus
-        ? input.searchShown.map((d) => d.name)
-        : input.askedNames
-          ? [...input.askedNames]
-          : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
+      : reveal
+        ? movedDrinks.slice(0, NAMED_MOVED).map((d) => d.name)
+        : input.searchFocus
+          ? input.searchShown.map((d) => d.name)
+          : input.askedNames
+            ? [...input.askedNames]
+            : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
 
   return {
     ground: input.quizOpen ? input.quizGround : input.ground,
-    fog: !input.quizOpen && !reveal && !input.venueOpen && !input.againstGround ? input.fog : null,
+    fog: !input.quizOpen && !input.venueOpen && (reveal || !input.againstGround) ? input.fog : null,
     against: !input.quizOpen && !reveal ? input.againstGround : null,
     shoal,
     points,
-    trail: input.moved,
     pins,
     focus,
     emptyBar: input.venueOpen && input.rankedDrinks.length === 0,

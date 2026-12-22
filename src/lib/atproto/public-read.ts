@@ -5,6 +5,7 @@ import { PALATE_COLLECTION, PALATE_RKEY, decodeCoordinates } from './records';
 import { lexInteger } from './lex-string';
 import { readPublicTaste, type PublicTaste, type TasteCache } from './public-taste';
 import { samplePerson, sampleRepository } from './sample-people';
+import { logError } from '../log';
 
 /**
  * Reading someone else's palate, with no session.
@@ -99,6 +100,8 @@ export interface ReadOptions {
   handleResolver?: string;
   /** Also read their taste (`public-taste.ts`): what the map draws as their terrain. */
   taste?: boolean;
+  /** Also read the menu photos a venue shows (`venue-photos.server.ts`), each from its author's repository. */
+  photos?: boolean;
   /** Where a taste is cached; the Workers cache by default (`defaultTasteCache`). */
   tasteCache?: TasteCache | null;
 }
@@ -267,7 +270,7 @@ export type PublicRepoResult =
       status: 'ok';
       actor: PublicActor;
       pds: URL;
-      getRecord(collection: string, rkey: string): Promise<{ status: number; value: unknown | null }>;
+      getRecord(collection: string, rkey: string): Promise<{ status: number; value: unknown | null; cid?: string }>;
       /** One page of a collection, newest first: the records' values, and where the next page starts. */
       listRecords(collection: string, page?: { limit?: number; cursor?: string }): Promise<{ values: unknown[]; cursor: string | null }>;
       /** A bounded newest-first page retaining record identities for moderation. */
@@ -341,7 +344,8 @@ export async function resolvePublicRepo(
       const { status, body } = await getJson(recordUrl, fetchImpl);
       if (status === 400 || status === 404) return { status, value: null };
       if (!body) throw new Unavailable(`getRecord ${status}`);
-      return { status, value: (body as { value?: unknown }).value ?? null };
+      const { value, cid } = body as { value?: unknown; cid?: unknown };
+      return { status, value: value ?? null, ...(typeof cid === 'string' ? { cid } : {}) };
     };
 
     const listRecordPage = async (collection: string, page: { limit?: number; cursor?: string } = {}) => {
@@ -387,7 +391,7 @@ export async function resolvePublicRepo(
     return { status: 'ok', actor, pds: doc.pds, getRecord, listRecords, listRecordEntries, isActive, latestRev };
   } catch (e) {
     if (e instanceof Unavailable) return { status: 'unavailable', actor };
-    console.error('resolvePublicRepo:', e);
+    logError('resolvePublicRepo', e);
     return { status: 'unavailable', actor };
   }
 }
@@ -414,7 +418,7 @@ export async function readPublicPalate(
     return { status: 'ok', actor: repo.actor, palate, taste };
   } catch (e) {
     if (e instanceof Unavailable) return { status: 'unavailable', actor: repo.actor };
-    console.error('readPublicPalate:', e);
+    logError('readPublicPalate', e);
     return { status: 'unavailable', actor: repo.actor };
   }
 }

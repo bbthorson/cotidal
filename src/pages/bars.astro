@@ -2,7 +2,7 @@
 import MapPage from '../layouts/MapPage.astro';
 import { Notice, ScreenHeader } from '../components/app/ui';
 import { DrinkRow } from '../components/app/DrinkRow';
-import { barPublish as copy, barSpace as spaceCopy, site, venuesCopy } from '../lib/copy';
+import { barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, site, venuePage, venuesCopy } from '../lib/copy';
 import { formatCoordinate } from '../lib/map/coordinates';
 import { exampleVenues } from '../lib/drinks/example-menus';
 import { accountFor } from '../lib/atproto/session';
@@ -27,13 +27,17 @@ import { barsHref, sharedPoursHref, signIn } from '../lib/site-nav';
  * Once it is open, the same section lists the bar's staff (members who may
  * read what patrons share) and adds or removes them by handle
  * (`intent=staff-add`, `intent=staff-remove`), behind the same grant.
+ *
+ * Between the two (`#photos`), a claimed bar chooses which patrons' menu
+ * photos its page shows, by the link to each post (`intent=photo-add`,
+ * `intent=photo-remove`), and is told where else to link that page.
  */
 export const prerender = false;
 
 const account = await accountFor(Astro.request, false);
 const page = await loadBarsPage(Astro.request, Astro.url, account);
 if (page instanceof Response) return page;
-const { error, values, canPublishVenue, spaceNotice, staffInput, spaceState, staffRows, staffLink, actorLabel } = page;
+const { error, values, canPublishVenue, spaceNotice, staffInput, spaceState, staffRows, staffLink, photos, photoNotice, photoInput, actorLabel } = page;
 
 Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60, s-maxage=300');
 // Who is reading (the session) and whether they have a taste (the presence cookie) change the page.
@@ -191,6 +195,74 @@ Astro.response.headers.set('Vary', 'Cookie');
         )
       }
     </section>
+
+    {photos && canPublishVenue && (
+      <section id="photos" class="scroll-mt-4 space-y-6" data-testid="bar-photos">
+        <h2 class="section-title">{photosCopy.title}</h2>
+        <p class="text-meta text-muted-foreground">{photosCopy.lede}</p>
+        {photoNotice && <Notice tone={photoNotice.tone}>{photoNotice.text}</Notice>}
+        {photos.shown.length > 0 && (
+          <ul class="border-t border-border">
+            {photos.shown.map((photo) => (
+              <li class="menu-row flex items-center justify-between gap-3 py-3">
+                <img src={photo.src} alt={photo.alt} loading="lazy" referrerpolicy="no-referrer" class="size-16 border border-border object-cover" />
+                <span class="flex-1 break-all text-ui text-foreground">
+                  {photo.credit ? (
+                    <a class="link-inline" rel="noopener noreferrer" href={photo.credit.href}>{photo.credit.handle ? `@${photo.credit.handle}` : venuePage.photoPost}</a>
+                  ) : (
+                    venuePage.photoByPatron
+                  )}
+                </span>
+                <form method="POST" action={`${barsHref}#photos`}>
+                  <input type="hidden" name="intent" value="photo-remove" />
+                  <input type="hidden" name="post" value={photo.ref.uri} />
+                  <button type="submit" class="btn btn-outline px-4">{photosCopy.remove}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {photos.unreadable.length > 0 && (
+          <div class="space-y-3">
+            <p class="text-meta text-muted-foreground">{photosCopy.unreadable}</p>
+            {photos.unreadable.map((uri) => (
+              <form method="POST" action={`${barsHref}#photos`} class="flex items-center justify-between gap-3">
+                <input type="hidden" name="intent" value="photo-remove" />
+                <input type="hidden" name="post" value={uri} />
+                <span class="break-all text-meta text-muted-foreground">{uri}</span>
+                <button type="submit" class="btn btn-outline px-4">{photosCopy.remove}</button>
+              </form>
+            ))}
+          </div>
+        )}
+        <form method="POST" action={`${barsHref}#photos`} class="space-y-3">
+          <input type="hidden" name="intent" value="photo-add" />
+          <label class="flex flex-col gap-1.5">
+            <span class="label-caps">{photosCopy.linkLabel}</span>
+            <input
+              name="post"
+              value={photoInput}
+              placeholder={photosCopy.linkPlaceholder}
+              required
+              maxlength={1000}
+              autocapitalize="none"
+              autocomplete="off"
+              class="field min-h-11"
+            />
+          </label>
+          <button type="submit" class="btn btn-outline w-full">{photosCopy.add}</button>
+        </form>
+        <div class="space-y-2 text-meta text-muted-foreground">
+          <h3 class="label-caps">{photosCopy.elsewhereTitle}</h3>
+          <p>{photosCopy.elsewhereLede} <a class="link-inline break-all" href={photos.pageUrl}>{photos.pageUrl}</a></p>
+          <p>{photosCopy.google}</p>
+          <p>
+            {photosCopy.osm}
+            {photos.osmEdit && <> <a class="link-inline" rel="noopener noreferrer" href={photos.osmEdit}>{photosCopy.osmEdit}</a></>}
+          </p>
+        </div>
+      </section>
+    )}
 
     {account.kind === 'member' && (
       <section id="space" class="scroll-mt-4 space-y-6" data-testid="bar-space">

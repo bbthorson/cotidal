@@ -138,6 +138,11 @@ export const venuesCopy = {
         'Each menu is published as a dated snapshot rather than overwritten, so a menu from March stays true about March. Cotidal renders your current menu with sensory coordinates.',
     },
     {
+      title: 'Photos of your menu, credited',
+      description:
+        'When someone posts a photo of your menu from Cotidal, you can show it on your page with their name beside it. The photo stays theirs.',
+    },
+    {
       title: 'Pours that name your bar',
       description:
         'Every pour a member logs records the bar by name. When you claim your domain, reconciling those pours to your bar happens without rewriting anyone’s record.',
@@ -232,6 +237,31 @@ export const barSpace = {
   staffInvalid: 'That’s your bar’s own account: it already reads everything shared with it.',
 } as const;
 
+/** `/bars#photos` — a claimed bar choosing which patrons' menu photos its page shows. */
+export const barPhotos = {
+  title: 'Menu photos from your patrons',
+  lede: 'When someone posts a photo of your menu from Cotidal, paste the link to their post to show it on your page, with their name. The photo stays theirs: if they delete the post, it leaves your page.',
+  linkLabel: 'Link to the post',
+  linkPlaceholder: 'https://bsky.app/profile/alice.bsky.social/post/…',
+  add: 'Show this photo',
+  remove: 'Remove',
+  noVenue: 'Claim your bar above first, then choose photos for its page.',
+  unreadable: 'Some photos can’t be shown right now: the post was deleted, or its server didn’t answer.',
+  added: 'That photo is on your page.',
+  removed: 'Removed from your page. The post is still theirs.',
+  badLink: 'That isn’t a link to a Bluesky post. Open the post, choose Copy link to post, and paste that.',
+  notFound: 'No menu photo there. It has to be posted from Cotidal, which is where the photographer agrees to your using it.',
+  notAllowed: 'That photo was posted for a different bar, so it can’t go on your page.',
+  full: 'Your page shows four photos at most. Remove one first.',
+  unavailable: 'Could not read that post right now. Try again in a moment.',
+  failed: 'Could not change your photos. Try again.',
+  elsewhereTitle: 'Send people to your menu',
+  elsewhereLede: 'Your Cotidal page keeps each photographer’s name beside their photo. Rather than upload their photo somewhere else, link to the page:',
+  google: 'Google: paste it as the menu link in your Business Profile.',
+  osm: 'OpenStreetMap: add it to your bar as website:menu, if you have no menu page of your own.',
+  osmEdit: 'Edit your bar on OpenStreetMap',
+} as const;
+
 /** `/bars/shared` — pours patrons shared with a bar, as the bar or its staff read them. */
 export const sharedPours = {
   eyebrow: 'For bars',
@@ -273,6 +303,12 @@ export const venuePage = {
   sharedPoursTag: 'Takes shared pours',
   placePageLabel: 'Place page',
   menuTitle: 'Current menu',
+  photosTitle: 'Menu photos',
+  photoBy: 'Photo by',
+  /** The photographer asked not to be named. */
+  photoByPatron: 'Photo by a patron',
+  /** They can be named, but their handle can't be confirmed just now. */
+  photoPost: 'See the post',
   noMenu: 'This venue has claimed its handle, but has not published a menu yet.',
   bespokeMenu:
     'Bespoke cocktail bar — drinks are made to order rather than from a printed menu. Tell the bartender your coordinate.',

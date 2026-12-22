@@ -24,7 +24,7 @@ host.
 |---|---|
 | `get_palate` | How someone leans, what they avoid, pours rated, the top of their menu with what put each drink there |
 | `recommend_drinks` | Their menu, optionally one type, minus avoided and low-rated; each with its reason and which way it lies (`wayTo`) |
-| `rank_menu` | A menu ordered by their taste; avoided flavours flagged and sunk; unknowns returned unplaced |
+| `rank_menu` | A menu ordered by their taste; house drinks by an estimate; avoided flavours flagged and sunk; what says too little returned unplaced |
 | `compare_palates` | Shared top ten, a drink each would reach for that the other wouldn't, one for both |
 | `recommend_for_group` | Drinks best for whoever they suit least; the two who part most |
 | `get_drink` | One drink's place, flags and build; with a handle, what put it there for them and what in it they avoid |
@@ -48,11 +48,12 @@ now answers for any drink.)
 `rank_menu` returns the menu as one list in the order of the person's ground,
 so an assistant never has to merge two. Each item says how it was placed
 (`placement`): `catalog` is `matchDrink` and nothing looser, because a wrong
-match would be ranked with unearned confidence; `ingredients` is an estimate
-from what the menu lists (`placeDirectional`, with `confidence` and
-`matchedIngredients`); `classic` stands where its closest classic does (named
-for it, as "Adventure Negroni", or built on its defining ingredients). Inside
-a band of `HEIGHT_BAND` a drink on the map goes before an estimate. Only an
+match would be ranked with unearned confidence; `estimate` is the bar's own
+drink, with `placedBy` saying by what (its ingredients, the drinks it tastes
+like, or its style). The assistant can say what a drink tastes like
+(`tastesLike`, up to three of our drinks): it reads a wine list as well as any
+model we would pay for, and the coordinate stays ours. How estimates are
+placed and held to less: `docs/generation.md`, Placing any drink. Only an
 item with nothing to place it by is `unplaced`. A `mapUrl`
 (`/?menu=1&bar=…&item=…`) opens the menu as pins. The description asks
 for one item per spirit choice ("tequila or mezcal"), so the tool ranks the

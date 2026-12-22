@@ -1,9 +1,12 @@
 import { z } from 'zod';
-import { MENU_COLLECTION, VENUE_COLLECTION } from './records';
+import { MENU_COLLECTION, StrongRefSchema, VENUE_COLLECTION } from './records';
+import type { ShownMenuPhoto } from './menu-photo.server';
+import { readVenuePhotos } from './venue-photos.server';
 import { resolvePublicRepo, type PublicActor, type ReadOptions, type PublicRepoResult } from './public-read';
 import { domainMatchesHandle } from './venue-verify';
 import { drinkOf } from '../drinks/search';
 import type { Drink } from '../drinks/data';
+import { logError } from '../log';
 
 /** `app.cotidal.venue` is always held at literal rkey `self` in the venue's repo. */
 const VENUE_RKEY = 'self';
@@ -30,6 +33,7 @@ const PublicVenueSchema = z.object({
     .optional(),
   currentMenu: z.object({ uri: z.string() }).optional(),
   sharedPours: z.boolean().optional(),
+  menuPhotos: z.array(StrongRefSchema).optional().catch(undefined),
   createdAt: z.string().optional(),
 });
 
@@ -90,6 +94,8 @@ export interface PublicVenue {
   /** Its bar space is open: a patron may share a pour with it alone. */
   sharedPours: boolean;
   menu: PublicMenu | null;
+  /** Patrons' photos of the menu that the bar chose to show, when asked for (`photos: true`). */
+  photos: ShownMenuPhoto[];
 }
 
 export type PublicVenueResult =
@@ -135,12 +141,13 @@ export async function readPublicVenue(
   options: ReadOptions = {}
 ): Promise<PublicVenueResult> {
   const repo = await resolvePublicRepo(input, options);
-  return repo.status === 'ok' ? readVenueRecords(repo) : repo;
+  return repo.status === 'ok' ? readVenueRecords(repo, options) : repo;
 }
 
 /** Project a venue and its own menu from any record reader, including an offline preview. */
 export async function readVenueRecords(
-  repo: Pick<Extract<PublicRepoResult, { status: 'ok' }>, 'actor' | 'getRecord'>
+  repo: Pick<Extract<PublicRepoResult, { status: 'ok' }>, 'actor' | 'getRecord'>,
+  options: ReadOptions = {}
 ): Promise<PublicVenueResult> {
   try {
     const { value } = await repo.getRecord(VENUE_COLLECTION, VENUE_RKEY);
@@ -176,6 +183,9 @@ export async function readVenueRecords(
       }
     }
 
+    const photos = options.photos
+      ? await readVenuePhotos(parsedVenue.data.menuPhotos ?? [], { did: repo.actor.did, name: parsedVenue.data.name }, options)
+      : [];
     const website = safeWebsite(parsedVenue.data.website);
     const reservationsUrl = safeWebsite(parsedVenue.data.reservationsUrl);
     const parsedAddress = PublicAddressSchema.safeParse(parsedVenue.data.location);
@@ -195,10 +205,11 @@ export async function readVenueRecords(
         domainVerified: domainMatchesHandle(website, repo.actor.handle),
         sharedPours: parsedVenue.data.sharedPours === true,
         menu,
+        photos,
       },
     };
   } catch (e) {
-    console.error('readPublicVenue:', e);
+    logError('readPublicVenue', e);
     return { status: 'unavailable', actor: repo.actor };
   }
 }

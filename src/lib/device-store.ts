@@ -1,6 +1,7 @@
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DynamicState, ElicitationRecord, PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { coordinateCookie } from '@/lib/device-presence';
+import type { MenuReadings } from '@/lib/drinks/house-drink';
 import type { BarAccount } from '@/lib/pours/pour-draft';
 
 /**
@@ -134,6 +135,8 @@ export interface OpenBar {
   account?: BarAccount;
   /** Raw menu lines entered for this bar, so reopening restores its ranked menu. */
   lines: string[];
+  /** What the lines our own code could not place were read as (`house-drink.ts`), so reopening does not ask again. */
+  readings?: MenuReadings;
   openedAt: string;
 }
 

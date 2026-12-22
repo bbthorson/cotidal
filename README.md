@@ -25,7 +25,7 @@ for what is saved and who can see it.
 | UI | [React 19](https://react.dev/), one island on `/` for the interactive map; the guest front door at the same address is script-free. [Tailwind 4](https://tailwindcss.com/). |
 | Identity | [AT Protocol](https://atproto.com/) OAuth (`@bbthorson/atproto-cf-auth`) |
 | Drink data | `src/lib/drinks/data.ts` (positions on the map), `src/content/drinks/` and `src/content/regions/` (prose) |
-| Model | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) + [AI Gateway](https://developers.cloudflare.com/ai-gateway/), at the edges only ([docs/generation.md](docs/generation.md)) |
+| Model | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) through [AI Gateway](https://developers.cloudflare.com/ai-gateway/), at the edges only ([docs/generation.md](docs/generation.md)) |
 
 Cloudflare Workers Builds releases the production Worker from `main`.
 [GitHub CI](.github/workflows/ci.yml) checks code and runs tests; it does not

@@ -45,11 +45,11 @@ export function useExplore(
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
   const taste = useTaste(register, member, drafts);
   const { name, profile, history, ratings, terrainStart } = taste;
-  const memory = useRemember(taste.remember);
+  const memory = useRemember(taste.remember, taste.side);
   const known = useKnownDrinks({ drafts, setDrafts, side: taste.side, loaded: taste.pours !== null || !!taste.accountIssue, save: taste.remember });
   const rate = useRateSheet();
   const search = useSearch(initialQuery, history, taste.scored, register);
-  const bar = useOpenBar(register, profile, ratings, terrainStart);
+  const bar = useOpenBar(register, profile, ratings, terrainStart, taste.isMember);
   const { setQuery } = search;
 
   // ---- What the card is about ------------------------------------------------------------
