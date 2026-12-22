@@ -318,3 +318,22 @@ export const venuePage = {
  * `/p/<handle>` — someone's coordinate at a public URL, and, for a signed-in
  * visitor, theirs beside it. Two dots and the distance between them.
  */
+
+/** One-page guest site, kept separate from the Cotidal map and claim page. */
+export const barSite = {
+  preview: 'Site preview',
+  fictional: 'Fictional venue. No real address or reservations.',
+  drinks: 'Drinks',
+  visit: 'Plan a visit',
+  hours: 'Hours',
+  address: 'Address',
+  reservations: 'Reservations',
+  reserve: 'Reserve a seat',
+  sampleReservations: 'In this example, seats at the bar are for walk-ins. Tables can be reserved on a live site.',
+  match: 'Find my drink',
+  matchHint: 'See which drinks on this menu fit your taste.',
+  menuEmpty: 'The bar has not published a menu yet.',
+  sampleName: (name: string) => `${name} (fictional)`,
+  title: (name: string) => `${name} | Cotidal site preview`,
+  builtWith: 'Built with Cotidal',
+};
