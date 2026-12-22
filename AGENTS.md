@@ -243,8 +243,9 @@ its DID).
   `paths.ts` because the island links to it and must not import the server
   package.
 - **`/mcp`** (`src/lib/mcp/`): the same reads as MCP tools, plain functions,
-  descriptions in `copy/`. Logging from chat is a draft link
-  (`src/lib/pours/pour-draft.ts`). Details: `docs/mcp.md`.
+  descriptions in `copy/`. Logging from chat is a draft link,
+  for a pour (`src/lib/pours/pour-draft.ts`) or for several drinks someone
+  knows (`known-draft.ts`); neither carries a rating. Details: `docs/mcp.md`.
 - **No floats in records.** Fractions are integer hundredths or tenths named
   for it (`xHundredths`, `dxTenths`); convert at the edge (`encodePalate`,
   `decodePalate`, `decodeCoordinates`). No lexicon may declare `number`.

@@ -38,7 +38,10 @@ export const QUIZ_PARAM = 'quiz';
 export const START_OVER_PARAM = 'startover';
 export const startOverPath = `/?${QUIZ_PARAM}=1&${START_OVER_PARAM}=1`;
 
-/** Rating several drinks you already know, from memory (`KnownDrinks`): `?known=1` on `/`, handled once on arrival. */
+/**
+ * Rating several drinks you already know, from memory (`KnownDrinks`): `?known=1` on `/`, or
+ * `?known=<slug>,<slug>` for the ones a chat listed. Read and written in `src/lib/pours/known-draft.ts`.
+ */
 export const KNOWN_PARAM = 'known';
 
 /**

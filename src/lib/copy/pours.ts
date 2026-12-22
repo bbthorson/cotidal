@@ -236,6 +236,11 @@ export const recollection = {
 export const known = {
   title: 'Drinks you already know',
   body: 'The fog on your map is where we’re guessing. Tap a drink you’ve had, say how you remember it, and some of it clears.',
+  /** In its place when a chat assistant's link listed them. */
+  fromChat: 'From your chat. Say how you remember each one, and some of the fog on your map clears. Nothing is kept until you tap Save.',
+  /** The same link, opened with no coordinate yet. */
+  placeFirst: (n: number) =>
+    `${n === 1 ? 'The drink from your chat is' : `The ${n} drinks from your chat are`} ready to rate. Answer a few quick questions first, so there’s a map to put ${n === 1 ? 'it' : 'them'} on.`,
   more: 'Show more drinks',
   another: 'Had something else? Search for it, or tap it on the map.',
   deviceAudience: 'Your ratings stay on this device while you’re signed out.',

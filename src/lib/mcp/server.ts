@@ -4,10 +4,12 @@ import { z } from 'zod';
 import { mcp, quadrants } from '../copy';
 import { CATA, DEVIATIONS } from '../atproto/vocab';
 import { DRAFT_LIMITS } from '../pours/pour-draft';
+import { MAX_KNOWN_DRAFT } from '../pours/known-draft';
 import { regionPath } from '../map/coordinates';
 import { DRINK_TYPES } from '../drinks/data';
 import {
   comparePalates,
+  draftKnownDrinks,
   draftPour,
   getBarMenu,
   getDrink,
@@ -185,6 +187,20 @@ export function createMcpServer(ctx: ToolContext): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (input) => answer(draftPour(input, ctx))
+  );
+
+  server.registerTool(
+    'draft_known_drinks',
+    {
+      title: t.draftKnownDrinks.title,
+      description: t.draftKnownDrinks.description,
+      inputSchema: {
+        drinks: z.array(z.string().trim().min(1).max(DRAFT_LIMITS.drink)).min(1).max(MAX_KNOWN_DRAFT).describe(t.draftKnownDrinks.drinks),
+      },
+      // As `draft_pour`: the link does nothing until the person saves.
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ drinks }) => answer(draftKnownDrinks(drinks, ctx))
   );
 
   server.registerTool(

@@ -11,6 +11,7 @@ import { ScreenHeader } from './ui';
  */
 export function ColdState({
   eyebrow,
+  body = coldState.body,
   onQuiz,
   onMenu,
   onSignIn,
@@ -18,6 +19,8 @@ export function ColdState({
 }: {
   /** What the sheet is, where no tab already says it (the rating sheet). */
   eyebrow?: string;
+  /** Why a coordinate comes first, where something is waiting on it (a chat's list of drinks). */
+  body?: string;
   /** Open the questions in place, on the map (`?quiz=1` is the same, as a link). */
   onQuiz?: () => void;
   onMenu?: () => void;
@@ -28,7 +31,7 @@ export function ColdState({
     'link-caps px-1 text-secondary hover:underline hover:underline-offset-4';
   return (
     <div className="pb-10 pt-4">
-      <ScreenHeader eyebrow={eyebrow} title={coldState.title} lede={coldState.body} />
+      <ScreenHeader eyebrow={eyebrow} title={coldState.title} lede={body} />
       <a
         href={questionsHref}
         onClick={(ev) => {

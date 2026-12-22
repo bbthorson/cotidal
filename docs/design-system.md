@@ -288,6 +288,8 @@ is left alone, which says nothing about it. The foot of the card stays in
 sight and says how much of the map is clear. Scores are drafts: the map
 answers each at once, any can be changed or cleared, and **Save** keeps them
 together as ratings from memory. Skipping is one tap and is not asked again.
+A chat's link (`/?known=<slug>,<slug>`; `docs/mcp.md`, Listing drinks someone
+knows) lists the drinks named there instead, the first ready to score.
 
 Sign-in is one sheet (`SignInSheet.tsx`, mounted once by `AtprotoProvider`,
 `createSignInController`: remembered accounts, handle typeahead, account

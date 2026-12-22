@@ -25,6 +25,8 @@ const havingItNow = (page: import('@playwright/test').Page) =>
   drinkRating(page).getByRole('button', { name: recollection.sources.pour }).click();
 /** The full form starts from a drink: found in the search, opened in the card, then What was off under its rating row. */
 const rateFromItsCard = async (page: import('@playwright/test').Page, drink: string) => {
+  // Typed before the island is up, the words are lost when it takes the box over.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await card(page).getByRole('searchbox', { name: compass.searchLabel }).fill(drink);
   await page.locator('[data-result]').first().click();
   await havingItNow(page);

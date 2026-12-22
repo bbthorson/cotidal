@@ -12,7 +12,8 @@ import { Loading, Notice, ScreenHeader } from './ui';
  * Drinks you already know, in the card: a few well-known drinks, chosen for
  * how much fog each would clear. Tap one you have had and score it from
  * memory; the map behind clears as you go, and the foot of the card says how
- * much, since on a phone the map has scrolled away. Save keeps them all.
+ * much, since on a phone the map has scrolled away. Save keeps them all. A
+ * chat's link lists the drinks someone named there instead.
  */
 export function KnownDrinks({
   state,
@@ -37,7 +38,7 @@ export function KnownDrinks({
   return (
     <div data-testid="known-drinks" className="pt-4">
       <div ref={heading} tabIndex={-1} className="outline-hidden">
-        <ScreenHeader title={copy.title} gloss={copy.body} />
+        <ScreenHeader title={copy.title} gloss={state.fromChat ? copy.fromChat : copy.body} />
       </div>
       {asked ? (
         <ul className="mt-4 border-t border-foreground">

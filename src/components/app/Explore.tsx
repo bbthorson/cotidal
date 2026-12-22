@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -139,7 +139,8 @@ function ExploreContent({
     homeMenuNames: home.menu.map((d) => d.name),
   });
 
-  const cardUp = !moved && (e.up || mode.kind === 'rate');
+  // A chat's list opens on its first drink's scores, which on a phone the map would push out of sight.
+  const cardUp = !moved && (e.up || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
   useCardScroll(mode.key, cardUp, card, body);
 
   const closeRate = () => {
@@ -315,12 +316,14 @@ function ExploreContent({
     case 'cold':
       content = (
         <ColdState
+          body={e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined}
           onQuiz={quiz.openQuiz}
           onMenu={startMenu}
           onSignIn={openSignIn}
           onGuest={() => {
             e.setProfile(neutralProfile);
-            e.rate.open();
+            // Drinks from a chat are already waiting to be rated.
+            if (!e.known.open) e.rate.open();
           }}
         />
       );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } 
 import { KNOWN_PARAM } from '@/lib/atproto/paths';
 import type { Side } from '@/lib/palate/compare';
 import { drinksToAsk } from '@/lib/palate/fog';
+import { parseKnown } from '@/lib/pours/known-draft';
 import type { Remembered } from '@/lib/pours/recollections';
 import { takeParam } from '@/lib/utils';
 import { useRemember } from './useRemember';
@@ -12,6 +13,10 @@ import { useRemember } from './useRemember';
  * the terrain is built with them and the fog clears as they are tapped;
  * nothing is kept until `finish`, which writes them together. So a slip can
  * be put right, and never becomes a record.
+ *
+ * A chat's link (`?known=negroni,paloma`, `known-draft.ts`) lists the drinks
+ * someone named instead. It stays in the address until they are saved or put
+ * away, so a reload, or the questions coming first, does not lose them.
  */
 export function useKnownDrinks({
   drafts,
@@ -33,21 +38,31 @@ export function useKnownDrinks({
   const [asked, setAsked] = useState<readonly string[] | null>(null);
   /** The one whose cells are out. */
   const [active, setActive] = useState<string | null>(null);
+  /** How many a chat listed: 0 when the card chose them. */
+  const [fromChat, setFromChat] = useState(0);
   const { saving, last, remember } = useRemember(save);
 
-  const start = useCallback(() => {
-    setAsked(null);
-    setActive(null);
-    setOpen(true);
-  }, []);
+  /** Open it, on what it already lists if it is waiting (someone with no coordinate answers the questions first). */
+  const start = useCallback(() => setOpen(true), []);
   /** Put it away, and the scores not kept with it. */
   const leave = useCallback(() => {
     setOpen(false);
+    setAsked(null);
+    setActive(null);
+    setFromChat(0);
     setDrafts([]);
+    takeParam(KNOWN_PARAM);
   }, [setDrafts]);
 
   useEffect(() => {
-    if (takeParam(KNOWN_PARAM)) start();
+    const listed = parseKnown(new URLSearchParams(window.location.search));
+    if (!listed) return;
+    if (listed.length > 0) {
+      setAsked(listed);
+      setActive(listed[0]);
+      setFromChat(listed.length);
+    } else takeParam(KNOWN_PARAM);
+    start();
   }, [start]);
 
   useEffect(() => {
@@ -78,7 +93,7 @@ export function useKnownDrinks({
     if (await remember(drafts)) leave();
   };
 
-  return { open, start, leave, asked, active, toggle, add, more, rate, clear, finish, saving, error: last?.error ?? null };
+  return { open, fromChat, start, leave, asked, active, toggle, add, more, rate, clear, finish, saving, error: last?.error ?? null };
 }
 
 export type KnownDrinksState = ReturnType<typeof useKnownDrinks>;

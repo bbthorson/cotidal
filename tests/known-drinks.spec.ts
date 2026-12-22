@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appPath } from './app-path';
-import { compass, explore, known, pour, reveal } from '../src/lib/copy';
+import { knownPath } from '../src/lib/pours/known-draft';
+import { coldState, compass, explore, known, pour, reveal } from '../src/lib/copy';
 
 /**
  * Drinks you already know (`/?known=1`, and after the questions): several
@@ -9,16 +10,28 @@ import { compass, explore, known, pour, reveal } from '../src/lib/copy';
  * so these take whatever is listed.
  */
 
-async function open(page: Page) {
+async function open(page: Page, path = '/?known=1') {
   await page.goto(appPath);
   await page.evaluate(
     (p) => localStorage.setItem('user_profile', JSON.stringify(p)),
     { x: 4, y: -2, vibeTags: {}, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false }
   );
-  await page.goto('/?known=1');
+  await page.goto(path);
   const card = page.getByTestId('known-drinks');
   await expect(card.getByRole('listitem').first()).toBeVisible();
   return card;
+}
+
+/** Answer until the reveal (the path is the selector's), then go on from it. */
+async function finishQuestions(page: Page) {
+  const plates = page.getByRole('group', { name: 'Answer options' });
+  const done = page.getByRole('button', { name: reveal.continue });
+  for (let i = 0; i < 10 && !(await done.isVisible()); i++) {
+    const heading = await page.getByRole('heading', { level: 1 }).textContent();
+    await plates.getByRole('button').first().click();
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(heading ?? '');
+  }
+  await done.click();
 }
 
 const fogOf = (page: Page) => page.getByRole('group', { name: explore.mapLabel }).locator('[data-fog] mask image').getAttribute('href');
@@ -80,14 +93,64 @@ test('A drink found in the search joins the list, ready to rate', async ({ page 
 
 test('The questions finish on the drink someone came from, not on more questions', async ({ page }) => {
   await page.goto('/?drink=negroni&quiz=1');
-  const plates = page.getByRole('group', { name: 'Answer options' });
-  const done = page.getByRole('button', { name: reveal.continue });
-  for (let i = 0; i < 10 && !(await done.isVisible()); i++) {
-    const heading = await page.getByRole('heading', { level: 1 }).textContent();
-    await plates.getByRole('button').first().click();
-    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(heading ?? '');
-  }
-  await done.click();
+  await finishQuestions(page);
   await expect(page.getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(page.getByTestId('known-drinks')).toHaveCount(0);
+});
+
+const fromChat = knownPath([{ slug: 'negroni' }, { slug: 'paloma' }]);
+
+test('A chat’s link lists the drinks named there, unscored, and lasts until they are saved', async ({ page }) => {
+  const card = await open(page, fromChat);
+  await expect(card.getByText(known.fromChat)).toBeVisible();
+  const rows = card.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  // The first is open to score; no score is chosen for them.
+  await expect(rows.first()).toContainText('Negroni');
+  await expect(rows.first().getByRole('radio')).toHaveCount(9);
+  await expect(rows.first().getByRole('radio', { checked: true })).toHaveCount(0);
+
+  await page.reload();
+  await expect(rows).toHaveCount(2);
+  await rows.first().getByRole('radio').nth(8).click();
+  await rows.nth(1).getByRole('button').first().click();
+  await rows.nth(1).getByRole('radio').nth(2).click();
+  await card.getByRole('button', { name: known.save(2) }).click();
+  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  expect((await stored(page)).map((r) => r.rating.hedonic).sort()).toEqual([3, 9]);
+  expect(new URL(page.url()).search).toBe('');
+  // Opened again, it chooses its own, none of them just rated.
+  await page.getByTestId('open-known').click();
+  await expect(card.getByText(known.body)).toBeVisible();
+  await expect(rows).toHaveCount(8);
+  await expect(card.getByRole('listitem').filter({ hasText: /^(Negroni|Paloma)/ })).toHaveCount(0);
+});
+
+test('A chat’s link opened with no coordinate waits for the questions, then lists the drinks', async ({ page }) => {
+  await page.goto(fromChat);
+  await expect(page.getByText(known.placeFirst(2))).toBeVisible();
+  await page.getByRole('link', { name: coldState.quizCta }).click();
+  await finishQuestions(page);
+  const rows = page.getByTestId('known-drinks').getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Negroni');
+});
+
+test('A chat’s link opened by a guest who skips the questions goes straight to the drinks', async ({ page }) => {
+  await page.goto(fromChat);
+  await page.getByRole('button', { name: coldState.guestCta }).click();
+  await expect(page.getByTestId('known-drinks').getByRole('listitem')).toHaveCount(2);
+});
+
+test('On a phone, a chat’s link opens with the first drink’s scores in reach, clear of the foot of the card', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = await open(page, fromChat);
+  const cells = card.getByRole('listitem').first().getByRole('radio');
+  await expect
+    .poll(async () => {
+      const cell = (await cells.last().boundingBox())!;
+      const foot = (await card.getByRole('status').boundingBox())!;
+      return cell.y > 0 && cell.y + cell.height < foot.y;
+    })
+    .toBe(true);
 });

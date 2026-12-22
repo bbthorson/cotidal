@@ -1,5 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import { assistants } from '../src/lib/copy';
+import { assistants, known } from '../src/lib/copy';
 
 /**
  * `/mcp` over the wire: a Streamable HTTP MCP server, stateless and
@@ -37,6 +37,7 @@ test('MCP endpoint: lists the read-only tools', async ({ request }) => {
   expect(tools.map((t) => t.name).sort()).toEqual(
     [
       'compare_palates',
+      'draft_known_drinks',
       'draft_pour',
       'get_bar_menu',
       'get_drink',
@@ -90,7 +91,7 @@ test('MCP endpoint: a client asking for an event stream is never sent the page',
     data: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
   });
   expect(post.status()).toBe(200);
-  expect((await post.json()).result.tools.length).toBe(9);
+  expect((await post.json()).result.tools.length).toBe(10);
 });
 
 test('MCP endpoint: the browser page is the one place for setup without a map, and /assistants is gone', async ({ request }) => {
@@ -116,6 +117,20 @@ test('MCP endpoint: drafting a pour returns a link and writes nothing', async ({
   expect(url.searchParams.get('draft')).toBe('1');
   expect(url.searchParams.get('drink')).toBe('Negroni');
   expect(url.searchParams.has('rating')).toBe(false);
+});
+
+test('MCP endpoint: drinks someone knows come back as one link that lists them, with no scores', async ({ page, request }) => {
+  const body = await rpc(request, 'tools/call', {
+    name: 'draft_known_drinks',
+    arguments: { drinks: ['negroni', 'Paloma', 'IPAs'], ratings: [9, 8, 2] },
+  });
+  expect(body.result?.isError).toBeFalsy();
+  const { url, notOnMap } = body.result!.structuredContent;
+  expect(new URL(url).search).toBe('?known=negroni,paloma');
+  expect(notOnMap[0].said).toBe('IPAs');
+  // The link works for someone with nothing on the map yet: it says what is waiting.
+  await page.goto(new URL(url).search.replace(/^/, '/'));
+  await expect(page.getByText(known.placeFirst(2))).toBeVisible();
 });
 
 test('MCP menu and browser handoff agree for the same fixture palate', async ({ page, request }) => {
