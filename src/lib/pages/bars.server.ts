@@ -237,7 +237,7 @@ export async function handleClaim(
           ? { ...(values.osmId ? { osm: values.osmId } : {}), ...(values.fsqId ? { fsq: values.fsqId } : {}) }
           : undefined,
       menuTitle: values.menuTitle || undefined,
-      menuLines: values.menuStyle === 'bespoke' ? undefined : values.menuLines || undefined,
+      menuLines: values.menuStyle === 'bespoke' ? null : values.menuLines || undefined,
     });
     return { response: seeOther(`/v/${encodeURIComponent(member.handle ?? member.did)}`) };
   } catch (e) {
