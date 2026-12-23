@@ -548,6 +548,8 @@ function ExploreContent({
     </>
   );
 
+  // Over a menu the card says it.
+  const saysTaste = !quiz.open && !e.venue && !e.waiting;
   return (
     <MapScreen
       bar={bar}
@@ -563,32 +565,26 @@ function ExploreContent({
       cardRef={card}
       bodyRef={body}
       map={
-        <PalateMap
-          ground={layers.ground}
-          against={layers.against}
-          area={areaShown ? overlays.area : null}
-          points={layers.points}
-          ratings={ratings}
-          pins={layers.pins}
-          focus={layers.focus}
-          emptyBar={layers.emptyBar}
-          selected={layers.selected}
-          named={layers.named}
-          hover={e.hover}
-          onSelect={chooseDrink}
-          name={e.name}
-          caption={
-            // Over a menu the card says it.
-            quiz.open || e.venue || e.waiting ? undefined : e.leanings.length > 0 ? (
-              <>
-                <span className="label-caps">{taste.said(e.leanings).label} </span>
-                <span className="font-serif text-ui italic text-primary">{taste.said(e.leanings).phrase}</span>
-              </>
-            ) : (
-              <span className="label-caps">{explore.noPosition}</span>
-            )
-          }
-        />
+        <>
+          {/* The ground shows which way you lean; this says it to someone who can't see it. */}
+          {saysTaste && e.leanings.length > 0 && <p className="sr-only">{taste.sentence(e.leanings)}</p>}
+          <PalateMap
+            ground={layers.ground}
+            against={layers.against}
+            area={areaShown ? overlays.area : null}
+            points={layers.points}
+            ratings={ratings}
+            pins={layers.pins}
+            focus={layers.focus}
+            emptyBar={layers.emptyBar}
+            selected={layers.selected}
+            named={layers.named}
+            hover={e.hover}
+            onSelect={chooseDrink}
+            name={e.name}
+            caption={saysTaste && e.leanings.length === 0 ? <span className="label-caps">{explore.noPosition}</span> : undefined}
+          />
+        </>
       }
     >
       {!placed && notices}

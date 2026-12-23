@@ -259,8 +259,9 @@ script, or `/`'s island. A new page says what the map draws and what the
 card holds; it does not lay itself out.
 
 - **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
-  name says what it draws. A line about what it shows (your leanings, "A
-  sample palate") is its `caption`, lower left.
+  name says what it draws. A line the drawing can't say itself ("A sample
+  palate", "No position yet") is its `caption`, lower left. Which way you lean
+  is the ground's to show, so it is in words only for a screen reader.
 - **The card** opens with the app bar, carrying the page's name; where that
   is the only title (Connections) it is the `h1` (`heading`). What follows has
   its places, below.
