@@ -523,10 +523,13 @@ the map fades to a speck, and a name never covers another pin's number.
 - **Ranked for you** (`rankMenu`), with the best match in terracotta and its
   row open. **With no taste yet**, the menu as printed, every drink pinned and
   none called best.
-- **Three orders:** best match, or along either axis of the map from the end you
-  lean to ("crisp to rich", "savory to sweet"; `MenuOrder`). The pins renumber
-  with the list and the best match stays marked. Which way you lean is said
-  over the list here, not on the map.
+- **Which way each drink lies from your taste**, and how much, in words on its
+  row: "right around your taste", "a little crisper", "much sweeter"
+  (`degreesTo`), from the nearest of your hills, so it means as much to someone
+  in the middle of the map as at its edge. Not on one you have rated, which
+  shows your rating. Never an axis to sort by: that puts the map's extremes
+  first, whoever is reading. Which way you lean is said over the list here,
+  not on the map; someone in the middle likes the middle of the map.
 - **One row is open at a time:** why it stands there and the
   way to the drink's own card if it has one; the card's button picks it. A tap on the row, its pin or a
   search result opens it, and brings it into sight.

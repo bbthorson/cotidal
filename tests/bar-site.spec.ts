@@ -99,14 +99,13 @@ test('A bar\'s link is drawn once: no other screen first, and nothing moves as i
   expect(await page.evaluate(() => (window as unknown as { moved: number }).moved)).toBeLessThan(0.01);
 });
 
-test('A menu can run along either axis, and the header goes home, which offers the way back', async ({ page }) => {
+test('A menu says how each drink lies from your taste, and the header goes home, which offers the way back', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), crisp);
   await page.goto('/?venue=174rich.test');
   const list = page.getByTestId('menu-list');
   await expect(page.getByText('You lean crisp and savory', { exact: false })).toHaveCount(1);
-  await page.getByRole('button', { name: 'crisp to rich' }).click();
-  await expect(list.getByRole('button').first()).toContainText('Beaujolais');
-  await expect(page.getByText(compass.atMenu.bestMatch, { exact: true })).toHaveCount(2);
+  await expect(list.getByRole('listitem').first()).toContainText('Right around your taste');
+  await expect(list.getByText(/^(much |a little )?(richer|crisper|sweeter|more savory)/i).first()).toBeVisible();
 
   await page.locator('header a').first().click();
   await expect(page.getByTestId('menu-list')).toHaveCount(0);

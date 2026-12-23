@@ -35,7 +35,7 @@ export function MenuView({
   venue: Venue;
   view: BarView;
   register: Register;
-  e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'setOrder' | 'cold' | 'chooseDrink' | 'pick' | 'name'>;
+  e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'cold' | 'chooseDrink' | 'pick' | 'name'>;
   isMember: boolean;
   signInEnabled: boolean;
   onSignIn?: () => void;
@@ -145,15 +145,6 @@ export function MenuView({
       )}
       {e.reading && <p className="mb-3 text-meta text-muted-foreground" role="status">{compass.atMenu.readingDrinks}</p>}
 
-      {view.orders.length > 0 && (
-        <div role="group" aria-label={compass.atMenu.orderLabel} className="segmented mb-4 flex">
-          {view.orders.map(({ id, label, on }) => (
-            <button key={id} type="button" aria-pressed={on} onClick={() => e.setOrder(id)} className="segment flex-auto px-1">
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       {view.rows.length > 0 && (
         <ol ref={list} className="border-t border-foreground" data-testid="menu-list">
           {view.rows.map(row)}

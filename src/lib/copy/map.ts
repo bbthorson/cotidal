@@ -134,14 +134,6 @@ export const compass = {
     /** Under a menu's title: what its order is, and what its numbers are. */
     rankedNote: 'Ranked for your taste',
     numbersNote: 'The numbers match the map.',
-    /** What a menu is ordered by: the match, or one axis of the map from one end to the other. */
-    orderLabel: 'Order the menu',
-    orders: {
-      yours: 'Best match',
-      table: 'For the table',
-      printed: 'As printed',
-      along: (from: string, to: string) => `${from} to ${to}`,
-    },
     /** The card's button at a bar: the drink whose row is open. */
     pick: (drink: string) => `Pick ${drink}`,
     /** For a guest with no taste yet, over a menu and on the bar's own site. */
@@ -325,6 +317,10 @@ export const chart = {
   /** Which way a drink lies from you, in the axes' own words (`wayTo`). */
   way: { richer: 'richer', crisper: 'crisper', sweeter: 'sweeter', savory: 'more savory', here: 'right here' },
   wayOf: (words: string[]) => words.join(', '),
+  /** Which way and how much, on a bar's menu (`degreesTo`): "a little crisper", "much sweeter and more savory". */
+  degree: { little: (words: string) => `a little ${words}`, some: (words: string) => words, much: (words: string) => `much ${words}` },
+  both: (words: string[]) => words.join(' and '),
+  aroundTaste: 'right around your taste',
   /** How far, read aloud beside the figure. */
   farOf: (n: number) => `${n} away`,
   /** The mark for you on a map, read aloud. */
@@ -369,6 +365,13 @@ export const taste = {
   /** Every hill's phrase, highest first. */
   phrases: (hills: readonly { x: 'rich' | 'crisp' | null; y: 'sweet' | 'savory' | null }[]) =>
     hills.map((h) => taste.phrase(h.x, h.y)).join(' · '),
+  /** The same, said to the person themselves. One hill in the middle leans no way, so it is not said to lean. */
+  said: (hills: readonly { x: 'rich' | 'crisp' | null; y: 'sweet' | 'savory' | null }[]) =>
+    hills.length === 1 && !hills[0].x && !hills[0].y ? { label: 'You like', phrase: 'the middle of the map' } : { label: taste.label, phrase: taste.phrases(hills) },
+  sentence: (hills: readonly { x: 'rich' | 'crisp' | null; y: 'sweet' | 'savory' | null }[]) => {
+    const { label, phrase } = taste.said(hills);
+    return `${label} ${phrase}`;
+  },
 } as const;
 
 /**

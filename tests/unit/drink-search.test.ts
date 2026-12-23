@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { calculateDistance } from '@/lib/palate/scoring';
-import { closestDrinks, drinksAtSameSpot, namesMatching, searchDrinks, searchLibrary, unlistedBar, wayTo } from '@/lib/drinks/search';
+import { closestDrinks, degreesTo, drinksAtSameSpot, namesMatching, searchDrinks, searchLibrary, unlistedBar, wayTo } from '@/lib/drinks/search';
 import type { Register } from '@/lib/drinks/register';
 
 /** Compass's search and the rating sheet's quick picks: what was typed in, what is found. */
@@ -81,4 +81,14 @@ test('Search: the whole library, what is ranked for you first', () => {
   // A name finds its drink with nothing ranked at all.
   expect(searchLibrary('negroni', [], {}).map((d) => d.name)).toContain('Negroni');
   expect(searchLibrary('', [], {})).toEqual([]);
+});
+
+test('degreesTo says which way and how much, in words, and nothing of what is within placement’s error', () => {
+  const from = { x: 0, y: 0 };
+  expect(degreesTo(from, { x: 1.9, y: -1.9 })).toBe('right around your taste');
+  expect(degreesTo(from, { x: 3, y: 0 })).toBe('a little crisper');
+  expect(degreesTo(from, { x: -6, y: 1 })).toBe('richer');
+  expect(degreesTo(from, { x: 3, y: -3 })).toBe('a little crisper and more savory');
+  expect(degreesTo(from, { x: -3, y: 9 })).toBe('much sweeter, a little richer');
+  expect(degreesTo(from, { x: 3, y: -6 })).toBe('more savory, a little crisper');
 });

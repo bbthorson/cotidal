@@ -474,11 +474,11 @@ function ExploreContent({
           onSelect={chooseDrink}
           name={e.name}
           caption={
-            // Over a menu the card says it, beside the orders it starts.
+            // Over a menu the card says it.
             quiz.open || e.venue || e.waiting ? undefined : e.leanings.length > 0 ? (
               <>
-                <span className="label-caps">{taste.label} </span>
-                <span className="font-serif text-ui italic text-primary">{taste.phrases(e.leanings)}</span>
+                <span className="label-caps">{taste.said(e.leanings).label} </span>
+                <span className="font-serif text-ui italic text-primary">{taste.said(e.leanings).phrase}</span>
               </>
             ) : (
               <span className="label-caps">{explore.noPosition}</span>

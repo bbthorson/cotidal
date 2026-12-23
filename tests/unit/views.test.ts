@@ -111,22 +111,20 @@ describe('buildBarView', () => {
     expect(view.lede).toBe(compass.atMenu.numbersNote);
   });
 
-  it('runs along an axis from the end you lean to, numbering the pins the same way, and keeps the best match marked', () => {
-    const xs = (view: BarView) => view.pins.map((p) => p.drink.x);
-    const best = buildBarView(ranked).open;
-    const crisp = buildBarView({ ...ranked, order: 'x' });
-    expect(xs(crisp)).toEqual([...xs(crisp)].sort((a, b) => b - a));
-    expect(numbered(crisp)).toEqual(crisp.pins.map((p) => [p.rank, p.drink.name]));
-    expect(crisp.pins.filter((p) => p.lead).map((p) => p.drink.name)).toEqual([best]);
-    expect(crisp.open).toBe(best);
-    expect(crisp.orders.map((o) => o.label)).toEqual(['Best match', 'crisp to rich', 'savory to sweet']);
-
-    const lean = { x: 'rich', y: 'sweet', rating: 8 } as const;
-    const rich = buildBarView({ ...ranked, order: 'x', lean });
-    expect(xs(rich)).toEqual([...xs(crisp)].sort((a, b) => a - b));
-    expect(rich.orders.map((o) => o.label)).toEqual(['Best match', 'rich to crisp', 'sweet to savory']);
-    expect(rich.lede).toBe('You lean rich and sweet. The numbers match the map.');
-    expect(buildBarView(printed).orders[0].label).toBe('As printed');
+  it('says how each drink lies from the nearest thing you like, in words, unless you have rated it', () => {
+    const at = (x: number, y: number) => ({ terrain: buildTerrain({ x, y }, []), point: { x, y }, aversions: { smoke: false, bitter: false, anise: false } });
+    const side = at(manhattan.x, manhattan.y);
+    const note = (view: BarView, name: string) => view.rows.find((r) => r.place?.drink.name === name)!.note;
+    const view = buildBarView({ ...ranked, side, lean: { x: 'rich', y: 'savory', rating: 8 } });
+    expect(note(view, manhattan.name)).toBe('Right around your taste');
+    expect(note(view, 'Daiquiri (Classic)')).toBe('Much crisper and sweeter');
+    expect(view.lede).toBe('You lean rich and savory. The numbers match the map.');
+    expect(note(buildBarView({ ...ranked, side, ratings: new Map([[manhattan.name, 2]]) }), manhattan.name)).toBeNull();
+    // Someone in the middle is told where they are, and which drinks are there too.
+    const middle = buildBarView({ ...ranked, side: at(0, 0), lean: { x: null, y: null, rating: 8 } });
+    expect(middle.lede).toBe('You like the middle of the map. The numbers match the map.');
+    // With no taste, or the table's, there is no one to measure from.
+    expect(note(buildBarView({ ...printed, side }), manhattan.name)).toBeNull();
   });
 
   it('says what is in a drink, its price and your rating, and why only when there is more than your answers', () => {

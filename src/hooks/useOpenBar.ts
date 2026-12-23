@@ -4,7 +4,6 @@ import type { Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { TerrainStart } from '@/lib/palate/terrain';
 import { clearOpenBar, loadOpenBar, saveOpenBar } from '@/lib/device-store';
-import type { MenuOrder } from '@/lib/views/bar-view';
 import { useMenuReadings } from '@/hooks/useMenuReadings';
 import { placedLines, rankMenu, type MenuItem, type PlacedLine, type TasteRecord } from '@/lib/drinks/menu-rank';
 import {
@@ -38,7 +37,6 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
   const openLine = useCallback((name: string | null) => setLine({ name }), []);
 
   // How the list is ordered, and the pins numbered.
-  const [order, setOrder] = useState<MenuOrder>('match');
 
   const barName = barNameOf(venue, typedBar);
   const placed = useMemo<PlacedLine[]>(
@@ -61,7 +59,6 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       setTypedBar('');
       setBarFeedback(null);
       setLine(null);
-      setOrder('match');
     },
     [register, setReadings]
   );
@@ -110,11 +107,10 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       const risen = before && before.length > 0 ? risenDrink(before, after, ratedDrink) : null;
       setBarFeedback({ risen });
       setLine(null);
-      setOrder('match');
       return true;
     },
     [venue, barName, items, register, profile, ratings, terrainStart, setReadings]
   );
 
-  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, order, setOrder, barFeedback, barMenuFor, open, close, leave, restore };
+  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, barFeedback, barMenuFor, open, close, leave, restore };
 }
