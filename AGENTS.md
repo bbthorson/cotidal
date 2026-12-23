@@ -160,7 +160,7 @@ It ranks menus (`scoreDrinks`, `rankMenu`): by height in bands of
 `tests/unit/relevance-score.test.ts`). A row says what put a drink there,
 never a predicted score. `leanings` describes a taste in the axes' words,
 never a region's name. Someone else's taste is read by `taste-reading.ts`;
-comparing with a drink or a person is one function (`compareWith`,
+comparing with a drink, a person or a region is one function (`compareWith`,
 `compare.ts`). Still on the point: the reveal after the questions and the
 region share cards.
 

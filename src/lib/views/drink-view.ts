@@ -1,6 +1,7 @@
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { pour } from '@/lib/copy';
 import { drinkDatabase, type Drink } from '@/lib/drinks/data';
+import { drinksAtSameSpot } from '@/lib/drinks/search';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { neighboursOf } from '@/lib/map/map-draw';
 import { compareWith, type Comparison, type Side } from '@/lib/palate/compare';
@@ -8,6 +9,7 @@ import { compareWith, type Comparison, type Side } from '@/lib/palate/compare';
 export interface DrinkView {
   region: ReturnType<typeof quadrantFor>;
   comparison: Comparison | null;
+  /** The nearest five, or every drink on the same spot when that is more. */
   neighbours: (Drink & { title: string })[];
   /** What it is, in one line: "Cocktail · Gin · Campari · Sweet vermouth", or its type alone with no build written up. */
   kind: string;
@@ -41,7 +43,7 @@ export function buildDrinkView({
 }): DrinkView {
   const region = quadrantFor(drink.x, drink.y);
   const comparison = side ? compareWith(side, { kind: 'drink', drink }) : null;
-  const neighbours = neighboursOf(drink, drinkDatabase, 5).map((n) => ({ ...n, title: name(n.name) }));
+  const neighbours = neighboursOf(drink, drinkDatabase, Math.max(5, drinksAtSameSpot(drink).length)).map((n) => ({ ...n, title: name(n.name) }));
   const kind = [drink.type, build].filter(Boolean).join(' · ');
   const said = (r: PourRecord | RecollectionRecord, where?: string) =>
     [pour.scoreOf(r.rating.hedonic), where, new Date(r.createdAt).toLocaleDateString(locale, { month: 'short', day: 'numeric' })]

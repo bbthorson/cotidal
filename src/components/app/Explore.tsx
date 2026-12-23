@@ -252,7 +252,6 @@ function ExploreContent({
           reason={e.reasonFor(mode.drink)}
           lastPour={e.lastPour.get(mode.drink.name)}
           recalled={e.recalled.get(mode.drink.name)}
-          sameSpot={e.sameSpot}
           venue={e.venue}
           back={back}
           onClose={e.closeDrink}
@@ -310,6 +309,9 @@ function ExploreContent({
           initialRegion={initialRegion}
           onOpenRegion={e.openRegion}
           onChooseDrink={e.chooseDrink}
+          cold={e.cold}
+          side={e.side}
+          onQuiz={quiz.openQuiz}
         />
       );
       break;

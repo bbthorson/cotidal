@@ -42,6 +42,31 @@ describe('Comparing a taste with a drink or a person: one comparison, a point or
     expect(c.behind.map((b) => b.name)).toEqual(['Daiquiri (Classic)']);
   });
 
+  test('a region is measured the same way: nowhere to go with a hill in it, else to its nearest edge, and what of yours is there', () => {
+    const here = compareWith(deep, { kind: 'region', id: 'deep' });
+    expect(here.distance).toBe(0);
+    expect(here.reach).toBe(true);
+    expect(here.inCommon).toBeGreaterThan(0);
+    expect(here.behind.map((b) => b.name)).toEqual(['Manhattan', 'Old Fashioned']);
+
+    const across = compareWith(deep, { kind: 'region', id: 'surf' });
+    expect(across.reach).toBe(false);
+    expect(across.at).toEqual({ x: 0, y: 0 });
+    expect(across.words).toBe('crisper, sweeter');
+    // Beside it, only the way that crosses the line counts.
+    const beside = compareWith(deep, { kind: 'region', id: 'salt-line' });
+    expect(beside.at).toEqual({ x: 0, y: beside.from.y });
+    expect(beside.words).toBe('crisper');
+    // Your top drinks are each in one region.
+    const all = (['deep', 'eddy', 'salt-line', 'surf'] as const).map((id) => compareWith(deep, { kind: 'region', id }).inCommon ?? 0);
+    expect(all.reduce((a, b) => a + b)).toBe(TOP);
+  });
+
+  test('a region, with no hill on the map, is measured from the point', () => {
+    const flat = side(3, 4, []);
+    expect(compareWith(flat, { kind: 'region', id: 'surf' }).distance).toBe(0);
+  });
+
   test('the same taste compared with itself: no distance, everything in common', () => {
     const c = compareWith(deep, { kind: 'person', side: deep });
     expect(c.distance).toBe(0);

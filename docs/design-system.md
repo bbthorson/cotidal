@@ -282,17 +282,36 @@ from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
    tapping it, and what went wrong after, is said there too (who sees a pour,
    how much of the map is clear).
 
+### One order
+
+Anything opened is read top to bottom in the same order, so the answer is in
+the same place whatever it is. A step with nothing to say is left out, never
+moved.
+
+| | A drink | A region | A bar | A person |
+|---|---|---|---|---|
+| **1. What it is** (the title's place) | Type and build; coordinate and region | Gloss; the four regions | Its line; site, address, hours | Leanings; coordinate and pours |
+| **2. On your map** | `Comparison`, what you said of it, its rating row | `Comparison`: how many of your top ten are here, your ratings here | The menu's order is this, said in the line under the title | `Comparison`, and where you part |
+| **3. Its list** | The build | The drinks | The menu | Their menu; on your own link, your pours first |
+| **4. More like it** | Near it on the map | What they share | Patrons' photos and pours | Someone to compare with |
+| **5. Background** | About, On the record, Sources | About, On the record, Sources | Report | Report |
+
+With no taste to compare, step 2 keeps its place and says what it will hold
+(`NoComparison`). A page with no script (`/drinks/<slug>`) can't know who is
+reading, so it always says that. A bar from OpenStreetMap has no list, only
+its details.
+
 | Screen | Its button |
 |---|---|
 | Where to next | Pick from a menu |
-| No coordinate yet (the cold state, a drink, the front door, someone's map) | Find your coordinate |
+| No coordinate yet (the cold state, a drink, a region, the front door, someone's map) | Find your coordinate |
 | A bar | Pick and the open row's drink, or the best match with none open; Find my drink with no taste yet |
 | A drink | Pick this |
 | Rating a pour | Log it |
 | Drinks you already know | Save 3 ratings, once there are any |
 | A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar |
 
-A region, Your pours and the questions have none, and no foot. A page gives
+A region once you have a coordinate, Your pours and the questions have none, and no foot. A page gives
 its button as `MapPage`'s `action` slot. A form among others on a page (For
 bars, Settings, signing in) keeps its own button beside its fields. The
 questions set their title a size smaller on a phone, so that every plate fits.
@@ -439,9 +458,9 @@ It holds one of:
   Settings); for a guest whose pours live only on the device, the **Your
   pours** link at the head of where to next opens it in the card, with what signing in keeps and Start over. Both draw
   the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
-- **A drink:** what it is in one line (its type and build), region and coordinate, what put it there
-  (nothing, when the reader has answered and rated nothing), your last pour
-  and what you said from memory, Also here, its rating row (**Had it? Rate it**), its entry; with no coordinate yet, **Rate this** opens the
+- **A drink** or **a region**, in [the one order](#one-order). A drink on the
+  same spot as another is first in **Near it on the map**. A drink's rating row
+  is **Had it? Rate it**; with no coordinate yet, **Rate this** opens the
   form, which starts with the questions or a guest. Ringed
   on the map.
 - **A bar's menu** and **rating a pour** (below).

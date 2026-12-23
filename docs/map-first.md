@@ -119,20 +119,23 @@ pours should fade.
 
 ## Comparing
 
-A drink is a point and a person a set of points, so comparing with either is
-one function (`compareWith`, `src/lib/palate/compare.ts`; `Comparison.tsx`),
+A drink is a point, a person a set of points and a region a quarter of the
+map, so comparing with any of them is one function (`compareWith`, `src/lib/palate/compare.ts`; `Comparison.tsx`),
 saying three things from the taste's nearest hill:
 
-- **Which way** to the drink, or to the person's highest hill (`wayTo`).
+- **Which way** to the drink, to the person's highest hill, or to the region's
+  nearest edge (`wayTo`).
 - **Whether it is reached for:** at `REACH_FOR` or higher and not avoided;
-  for a person, how many of their top ten are shared.
+  for a person, how many of their top ten are shared; for a region, how many
+  of your top ten are in it.
 - **What is behind it:** the taste's own ratings.
 
 A person adds where the two part (`compareTerrains`): what each would reach
 for that the other wouldn't (at least a point higher on their ground), and
 one for both. Two people who agree get no invented contrast. A height decides
 "reached for" and is never shown. `/p`, `/?palate=` and the chat tools'
-`compare_palates` all say the same.
+`compare_palates` all say the same. Signed in, someone else's map is read from
+yours (**On your map**); otherwise the second person is read from the first.
 
 ## Where a bar's menu comes from
 

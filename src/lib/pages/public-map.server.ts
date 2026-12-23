@@ -95,13 +95,18 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
       : '';
 
   const subjectSide = terrain && subject ? { terrain, aversions: subject.aversions, point: { x: subject.x, y: subject.y } } : null;
+  const otherSide =
+    otherTerrain && other ? { terrain: otherTerrain, aversions: other.palate.aversions, point: { x: other.palate.x, y: other.palate.y } } : null;
+  // With your own map to compare, theirs is read on yours, as a drink or a region is; otherwise the second is read on the first.
   const comparison =
-    subjectSide && otherTerrain && other
-      ? compareWith(subjectSide, {
-          kind: 'person',
-          side: { terrain: otherTerrain, aversions: other.palate.aversions, point: { x: other.palate.x, y: other.palate.y } },
-        })
+    subjectSide && otherSide
+      ? otherIsYou
+        ? compareWith(otherSide, { kind: 'person', side: subjectSide })
+        : compareWith(subjectSide, { kind: 'person', side: otherSide })
       : null;
+  const comparedAs = otherIsYou
+    ? { whose: compareCopy.yours, who: otherWho, other: subjectWho }
+    : { whose: subjectWhose, who: subjectWho, other: otherWho };
   const menu = terrain && subject && !comparison ? menuOf(terrain, subject.aversions, rated) : [];
   // Compared, the map draws the comparison's drinks in place of the staples, as `/` does with `with=`.
   const compared =
@@ -187,6 +192,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     reasonFor,
     subjectSide,
     comparison,
+    comparedAs,
     menu,
     compared,
     entryHref,

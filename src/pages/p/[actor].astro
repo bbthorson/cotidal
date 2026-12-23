@@ -10,7 +10,7 @@ import { formatCoordinate } from '../../lib/map/coordinates';
 import { accountHref, mapHref, questionsHref } from '../../lib/site-nav';
 import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
-import { Comparison } from '../../components/app/Comparison';
+import { Comparison, NoComparison } from '../../components/app/Comparison';
 import { viewHref } from '../../lib/map/map-url';
 import { publicReportLink } from '../../lib/pages/public-report.server';
 import { quadrantFor } from '../../lib/map/coordinates';
@@ -52,6 +52,7 @@ const {
   reasonFor,
   subjectSide,
   comparison,
+  comparedAs,
   menu,
   compared,
   entryHref,
@@ -119,9 +120,14 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
             {publicMap.sampleNote}
           </p>
         )}
+        <Readout
+          className="mt-3"
+          cells={[
+            { label: isSelf ? publicMap.you : publicMap.them, value: formatCoordinate(subject.x, subject.y), figure: true },
+            { label: publicMap.poursLabel, value: result.palate.pours ? String(result.palate.pours) : publicMap.quizOnly, figure: true },
+          ]}
+        />
       </ScreenHeader>
-      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
-
       {viewDrink && (
         <section class="border-y border-foreground py-4" data-testid="palate-drink">
           <p class="label-caps">{publicMap.drinkLabel}</p>
@@ -148,6 +154,20 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
         </section>
       )}
 
+      {comparison && (
+        <section data-testid="overlap">
+          <p class="text-meta text-muted-foreground">{publicMap.compareKey(otherWho, otherIsYou)}</p>
+          <Comparison
+            comparison={comparison}
+            {...comparedAs}
+            pair={(drink) => ({ title: titleFor(drink), href: entryHref(drink) ?? undefined })}
+            name={titleOfName}
+          />
+        </section>
+      )}
+
+      {readerHasNoMap && <NoComparison testId="public-map-cta">{session ? publicMap.memberNoPalateBody : publicMap.guestBody}</NoComparison>}
+
       {isSelf && (
         <section id="yours" class="scroll-mt-4" data-testid="self-pours">
           <SectionTitle>{explore.yoursTitle}</SectionTitle>
@@ -159,27 +179,6 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
             stats={selfStats}
             startLabel={mapPage.started}
             under
-          />
-        </section>
-      )}
-
-      <Readout
-        cells={[
-          { label: isSelf ? publicMap.you : publicMap.them, value: formatCoordinate(subject.x, subject.y), figure: true },
-          { label: publicMap.poursLabel, value: result.palate.pours ? String(result.palate.pours) : publicMap.quizOnly, figure: true },
-        ]}
-      />
-
-      {comparison && (
-        <section data-testid="overlap">
-          <p class="text-meta text-muted-foreground">{publicMap.compareKey(otherWho, otherIsYou)}</p>
-          <Comparison
-            comparison={comparison}
-            whose={subjectWhose}
-            who={subjectWho}
-            other={otherWho}
-            pair={(drink) => ({ title: titleFor(drink), href: entryHref(drink) ?? undefined })}
-            name={titleOfName}
           />
         </section>
       )}
@@ -274,14 +273,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
         </p>
       )}
 
-      {readerHasNoMap && (
-        <section class="space-y-3" data-testid="public-map-cta">
-          <h2 class="font-serif text-plate font-bold text-foreground">{publicMap.guestTitle}</h2>
-          <p class="text-ui text-muted-foreground">
-            {session ? publicMap.memberNoPalateBody : publicMap.guestBody}
-          </p>
-        </section>
-      )}
+      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
     </article>
   ) : (
     <article data-testid="public-map-empty">

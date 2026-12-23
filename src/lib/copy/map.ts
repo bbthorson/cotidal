@@ -337,9 +337,8 @@ export const chart = {
   hadItElsewhere: 'Somewhere else',
   pickThis: 'Pick this',
   readEntry: 'Read the entry',
-  coldDrinkPrompt: 'Find your coordinate to see how close this sits to your palate.',
+  coldDrinkPrompt: 'Find your coordinate to see how close this sits to your taste.',
   close: 'Close',
-  sameSpot: 'Also here',
   legendMenu: 'On your menu',
   legendElsewhere: 'Elsewhere',
   legendLiked: 'Liked (7+)',
@@ -391,6 +390,8 @@ export const drinks = {
   backLabel: 'On the map',
   coordinateLabel: 'Coordinate',
   buildLabel: 'The build',
+  /** Over the prose of a drink or a region. */
+  aboutLabel: (name: string) => `About ${name}`,
   documentedLabel: 'On the record',
   claimedLabel: 'Claimed, not established',
   sourcesLabel: 'Sources',
@@ -401,9 +402,7 @@ export const drinks = {
   emptyQuadrant: 'Nothing written up here yet.',
   /** The regions as a filter on the map (`RegionFilter`). */
   filterLabel: 'Filter by region',
-  /** Compare-to-palate band on `/drinks/<slug>` for readers arriving from search or assistants. */
-  compareLabel: 'Your palate',
-  compareTitle: (title: string) => `See how ${title} fits your palate`,
+  /** On your map, on `/drinks/<slug>`, which does not know who is reading. */
   compareBody:
     'Every drink on the chart has a coordinate. Your map opens on this one; with no coordinate yet, a few questions place you first.',
   compareCta: 'See where it sits for you',
@@ -420,12 +419,12 @@ export const drinks = {
 export const regionPage = {
   /** Over a region's title: where it sits in the site, then its axis in words ("Rich and savory"). */
   eyebrow: (axis: string) => `Drinks · ${axisWords(axis)}`,
-  /** Over the region's prose, under its drinks. */
-  aboutLabel: (name: string) => `About ${name}`,
+  /** Over the region's drinks. */
+  drinksLabel: 'The drinks',
   orderingLabel: 'What it says about you',
   /** `axis` is a quadrant's axis label, e.g. "Rich · Savory". */
   ordering: (name: string, axis: string) =>
-    `Your coordinate lands in ${name} when your answers lean ${axisWords(axis).toLowerCase()}. That is all it is: a position, worked out from the options you picked. The menu starts from that point, so the closer you sit to the drinks below, the sooner it reaches for them. Log what you drink and the menu learns from your ratings, here and in any other part of the map you like.`,
+    `Your coordinate lands in ${name} when your answers lean ${axisWords(axis).toLowerCase()}. That is all it is: a position, worked out from the options you picked. The menu starts from that point, so the closer you sit to the drinks here, the sooner it reaches for them. Log what you drink and the menu learns from your ratings, here and in any other part of the map you like.`,
   /** Under the list: how a drink came to be in it. */
   placedNote:
     'A drink is here because the chart places it here. Cocktails and spirits are placed by hand; wines, beers, ciders and seltzers are placed from their style profile, never from a recipe’s proportions.',
@@ -455,6 +454,10 @@ export const compare = {
     rated.length
       ? `${whose[0].toUpperCase()}${whose.slice(1)} ratings of their top drinks: ${rated.map((r) => `${r.name} (${ratingWords(r)})`).join(', ')}`
       : `No ratings of their top drinks on ${whose} map yet.`,
+  /** A region: how many of your top drinks are in it, and your ratings there. */
+  regionReach: (n: number, of: number) => `${n === 0 ? 'None' : n} of your top ${of} ${n === 1 ? 'is' : 'are'} here.`,
+  regionBehind: (rated: readonly (SaidRating & { name: string })[]) =>
+    rated.length ? `Your ratings here: ${rated.map((r) => `${r.name} (${ratingWords(r)})`).join(', ')}` : 'You haven’t rated anything here yet.',
   partLabel: 'Where you part',
 } as const;
 
@@ -495,7 +498,6 @@ export const publicMap = {
   linkLabel: 'Your link',
   permanentLink: 'Permanent link',
   permanentLinkNote: 'Use this link if you want it to keep working when your handle changes.',
-  guestTitle: 'Where do you land?',
   guestBody: 'Find your coordinate, then sign in and open this link again to see where your maps overlap.',
   guestCta: 'Find your coordinate',
   memberNoPalateBody: 'Finish the questions and your map will sit over theirs here.',

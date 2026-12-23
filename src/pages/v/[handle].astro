@@ -87,7 +87,6 @@ const formatDate = (iso: string) => {
         <div class="space-y-3">
           <ScreenHeader title={result.venue.name} line={result.venue.description ?? undefined} />
           {result.actor.sample && <p class="text-meta text-muted-foreground">{barSite.fictional}</p>}
-          {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a href={barSiteHref(result.actor)} class="link-go">
               {copy.siteLabel}
@@ -187,6 +186,7 @@ const formatDate = (iso: string) => {
           </section>
         )}
         {feedDrink && pours && <PublicPours rows={pours.rows} report={reportHref} drink={{ title: feedDrink.title, href: drinkPagePath(pours.drink) }} />}
+        {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
       </>
     ) : result.status === 'no-venue' ? (
       <ScreenHeader title={copy.noVenueTitle} line={copy.noVenueBody} />

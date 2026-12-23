@@ -1,31 +1,20 @@
-import { quadrants, regionPage as copy } from '@/lib/copy';
+import { drinks, quadrants, regionPage as copy } from '@/lib/copy';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { OnTheRecord } from './OnTheRecord';
 import { SectionTitle } from './ui';
 
 /**
- * A region's write-up, under its drinks in the map's card: its prose, what
- * a coordinate here says about you, what its drinks share, and what is on
- * the record.
+ * A region's write-up, under its drinks in the map's card: what they share,
+ * then its prose, what a coordinate here says about you, and what is on the
+ * record.
  */
 export function RegionEntry({ entry }: { entry: RegionEntryData }) {
   const region = quadrants.find((q) => q.id === entry.id)!;
   return (
-    <article data-testid="region-entry" className="card-section">
-      <SectionTitle>{copy.aboutLabel(region.name)}</SectionTitle>
-      {entry.html && (
-        // Written at build time from the region's own Markdown, never from a reader.
-        <div className="prose-entry" dangerouslySetInnerHTML={{ __html: entry.html }} />
-      )}
-
-      <section className="card-section">
-        <SectionTitle as="h3">{copy.orderingLabel}</SectionTitle>
-        <p className="font-serif text-ui leading-relaxed text-foreground">{copy.ordering(region.name, region.axis)}</p>
-      </section>
-
+    <div data-testid="region-entry">
       {entry.shared.length > 0 && (
         <section className="card-section">
-          <SectionTitle as="h3">{copy.sharedLabel}</SectionTitle>
+          <SectionTitle>{copy.sharedLabel}</SectionTitle>
           <ul className="border-b border-border">
             {entry.shared.map((ingredient) => (
               <li key={ingredient.name} className="menu-row dot-leader py-2.5 first:border-t-0">
@@ -41,7 +30,19 @@ export function RegionEntry({ entry }: { entry: RegionEntryData }) {
         </section>
       )}
 
+      <section className="card-section">
+        <SectionTitle>{drinks.aboutLabel(region.name)}</SectionTitle>
+        {entry.html && (
+          // Written at build time from the region's own Markdown, never from a reader.
+          <div className="prose-entry" dangerouslySetInnerHTML={{ __html: entry.html }} />
+        )}
+        <section className="card-section">
+          <SectionTitle as="h3">{copy.orderingLabel}</SectionTitle>
+          <p className="font-serif text-ui leading-relaxed text-foreground">{copy.ordering(region.name, region.axis)}</p>
+        </section>
+      </section>
+
       {entry.documented.length > 0 && <OnTheRecord documented={entry.documented} claimed={entry.claimed} sources={entry.sources} />}
-    </article>
+    </div>
   );
 }
