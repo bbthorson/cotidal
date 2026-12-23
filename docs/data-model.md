@@ -139,26 +139,38 @@ bar spaces never have to ask. Both use the same rating
 The 2 is a judgment, not a measurement. Drinks remembered and later poured
 are what will measure it.
 
-### Removing a pour
+### Removing ratings and resetting
 
-A member can delete one pour of theirs, from the log on their own link. It is
-the only record Cotidal deletes.
+A member can delete one pour, or one drink rated from memory, from the log on
+their own link, and more at once on `/reset`: their memories, their pours, or
+everything Cotidal keeps about their taste. Nothing else of theirs is deleted.
 
-- **The palate goes back with it.** The palate record holds what the pours
-  did, so the track is replayed without this one (`withoutPour`) and the
-  palate and the deletion are one commit. What it switched on in "what you
-  avoid" goes too, unless the questions or another pour said the same.
+- **The palate goes back with a pour.** The palate record holds what the pours
+  did, so the track is replayed without it (`withoutPours`) and the palate
+  and the deletion are one commit. What it switched on in "what you avoid"
+  goes too, unless the questions or another pour said the same.
 - **Never a guess.** A pour from before the latest questions moved nothing
   that is left, and a track that doesn't add up can't be replayed. The pour is
-  deleted, the coordinate stays, and the page says so.
+  deleted, the coordinate stays, and the page says so. With every pour gone
+  the answers alone say where someone is, so then it need not add up.
+- **A drink rated from memory goes with every older memory of it**, or one of
+  those would speak for the drink again. No coordinate moves.
+- **Changing what you avoid** edits the palate's `aversions` and nothing else.
+- **Clearing everything** deletes every pour, recollection, set of answers and
+  the palate. The bar records of someone who runs one are not about taste and
+  stay. A long log takes several commits (200 deletions each), the palate in
+  the last, so one that fails partway can be tried again.
+- **Nothing on the device brings it back.** Once an account has its own palate,
+  pours or memories, a guest's still waiting on the device are dropped
+  (`useMemberData`), and a palate gone from the account goes from the device.
 - **A pour shared with a bar** is deleted from that bar's space first. The bar
   may have read it already.
-- **A Bluesky post of it stays**: the pour has no reference to its post, and
+- **A Bluesky post of a pour stays**: the pour has no reference to its post, and
   the page says so before anything is deleted.
-- **It asks for delete on pours** (`app.cotidal.authTaste`); today's broad
-  sign-in already has it, and so does the bar-space scope.
+- **It asks for delete** on these four records (`app.cotidal.authTaste`);
+  today's broad sign-in already has it, and so does the bar-space scope.
 
-A guest's comes off the device by the same replay (`guestWithout`).
+A guest's is the same on the device (`guestWithout`, `resetGuest`).
 
 ## Venues
 

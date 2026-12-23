@@ -8,10 +8,10 @@ import { loadRegister } from '../../lib/drinks/register.server';
 import { signInEnabled } from '../../lib/atproto/auth';
 import type { Account } from '../../lib/atproto/session';
 import { mapHref } from '../../lib/site-nav';
-import { readMapView, venueParam } from '../../lib/map/map-url';
+import { readMapView, readPours, venueParam } from '../../lib/map/map-url';
 import { venueFromPublished } from '../../lib/map/arrival';
 import { readPublicVenue } from '../../lib/atproto/venue-read';
-import { POURS_PARAM, QUIZ_PARAM, START_OVER_PARAM } from '../../lib/atproto/paths';
+import { QUIZ_PARAM, START_OVER_PARAM } from '../../lib/atproto/paths';
 import { loadDrinkEntry } from '../../lib/drinks/drink-entry.server';
 import { publicFeedDrinkFor } from '../../lib/pours/public-feed.server';
 import { loadRegionEntry } from '../../lib/map/region-entry.server';
@@ -64,7 +64,7 @@ const initialEntry = view.drink && register[view.drink.name] ? await loadDrinkEn
   image={region ? { path: shareImagePath(region.id), alt: share.regionAlt(region.name) } : undefined}
   canonical={region ? regionPath(region.id) : undefined}
 >
-  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion} initialVenue={initialVenue} initialQuiz={initialQuiz} tasteExpected={hasTaste} initialPours={params.has(POURS_PARAM)}>
+  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion} initialVenue={initialVenue} initialQuiz={initialQuiz} tasteExpected={hasTaste} initialPours={readPours(params)}>
     <AppBar slot="bar" currentPath={mapHref} account={account} title={nav.map} separateAccount />
     <AccountMenu slot="barAccount" currentPath={mapHref} account={account} />
   </Explore>

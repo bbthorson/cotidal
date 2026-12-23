@@ -3,6 +3,7 @@ import type { Drink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { capMarks } from '@/lib/map/drawn';
 import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
+import type { PoursScreen } from '@/lib/map/map-url';
 import type { MenuPin } from '@/lib/views/bar-view';
 import { NAMED_MOVED } from '@/lib/views/moved-view';
 import type { RateRequest } from '@/lib/pours/pour-draft';
@@ -26,6 +27,7 @@ export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
   | { kind: 'region'; key: string; regionId: QuadrantId }
   | { kind: 'known'; key: 'known' }
   | { kind: 'pours'; key: 'pours' }
+  | { kind: 'reset'; key: 'reset' }
   | { kind: 'waiting'; key: 'home' }
   | { kind: 'cold'; key: 'home' }
   | { kind: 'home'; key: 'home' };
@@ -44,7 +46,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   venue: V | null;
   region: QuadrantId | null;
   knownOpen: boolean;
-  poursOpen: boolean;
+  poursOpen: PoursScreen | null;
   waiting: boolean;
   cold: boolean;
 }): CardMode<V> {
@@ -53,6 +55,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
     return { kind: 'rate', key: input.moved ? 'moved' : 'rate', request: input.rateRequest ?? {} };
   }
   if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
+  if (input.poursOpen === 'reset') return { kind: 'reset', key: 'reset' };
   if (input.poursOpen) return { kind: 'pours', key: 'pours' };
   if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
   if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };

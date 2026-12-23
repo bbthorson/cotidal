@@ -5,9 +5,8 @@ import type { Register } from '@/lib/drinks/register';
 import { pickFor, rateRequestFor, venueFromSaved, type Venue } from '@/lib/drinks/open-bar';
 import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
-import { POURS_PARAM } from '@/lib/atproto/paths';
 import { arrivalFor } from '@/lib/map/arrival';
-import { readMapView, withDrinkAndRegion, withoutBar, withPours } from '@/lib/map/map-url';
+import { readMapView, readPours, withDrinkAndRegion, withoutBar, withPours, type PoursScreen } from '@/lib/map/map-url';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { useOpenBar } from '@/hooks/useOpenBar';
@@ -51,8 +50,8 @@ export function useExplore(
   initialVenue: Venue | null = null,
   /** Whether the server expects a coordinate to be read (`readerHasTaste`). */
   tasteExpected = false,
-  /** The address opens on your pours (`?pours=1`). */
-  initialPours = false
+  /** The address opens on your pours (`?pours=`). */
+  initialPours: PoursScreen | null = null
 ) {
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
   const taste = useTaste(register, member, drafts, tasteExpected);
@@ -69,7 +68,7 @@ export function useExplore(
   // A region is a filter on the map (`?region=`): it washes the region and names its drinks; a drink opened from it comes back to it.
   const [region, setRegion] = useState<QuadrantId | null>(initialRegion);
   const [hover, setHover] = useState<string | null>(null);
-  const [poursOpen, setPoursOpen] = useState(initialPours);
+  const [poursOpen, setPoursOpen] = useState<PoursScreen | null>(initialPours);
   const [up, setUp] = useState(false);
   // Bumped when a pick is kept, so the waiting strip reads the device again.
   const [pickVersion, setPickVersion] = useState(0);
@@ -82,7 +81,7 @@ export function useExplore(
     (next: Venue) => {
       openVenue(next);
       setLastBar(null);
-      setPoursOpen(false);
+      setPoursOpen(null);
       setSelected(null);
       setQuery('');
       setUp(false);
@@ -114,7 +113,7 @@ export function useExplore(
   const chooseDrink = (drinkName: string) => {
     const next = selected === drinkName ? null : drinkName;
     setSelected(next);
-    setPoursOpen(false);
+    setPoursOpen(null);
     setQuery('');
     setUp(false);
     syncMapUrl(next, region);
@@ -125,20 +124,22 @@ export function useExplore(
   };
   const openRegion = (id: QuadrantId | null) => {
     setRegion(id);
-    setPoursOpen(false);
+    setPoursOpen(null);
     setSelected(null);
     setQuery('');
     syncMapUrl(null, id);
   };
-  const openPours = () => {
-    setPoursOpen(true);
+  const openPours = (screen: PoursScreen = 'log') => {
+    setPoursOpen(screen);
     setSelected(null);
     setUp(false);
-    window.history.pushState({}, '', withPours(window.location.href, true));
+    window.history.pushState({}, '', withPours(window.location.href, screen));
   };
+  /** Put them away; from resetting, back to the log. */
   const closePours = () => {
-    setPoursOpen(false);
-    window.history.replaceState({}, '', withPours(window.location.href, false));
+    const under = poursOpen === 'reset' ? 'log' : null;
+    setPoursOpen(under);
+    window.history.replaceState({}, '', withPours(window.location.href, under));
   };
 
   /** After rating a pour at a bar, return to that bar's re-ranked menu and name which drink rose. */
@@ -157,7 +158,7 @@ export function useExplore(
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
       const { drink, region: regionId } = readMapView(params);
-      setPoursOpen(params.has(POURS_PARAM));
+      setPoursOpen(readPours(params));
       setSelected(drink?.name ?? null);
       setRegion(regionId);
       setUp(false);

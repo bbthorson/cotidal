@@ -10,7 +10,7 @@ import {
   type PalateState,
 } from '@/lib/palate/palate-state';
 import { loadGuestPours, loadGuestState, loadLastQuiz, saveGuestState } from '@/lib/device-store';
-import { withoutPour } from '@/lib/palate/without-pour';
+import { withoutPours } from '@/lib/palate/without-pours';
 import type { Palate, PourRecord } from '@/lib/atproto/records';
 import { tolerancesFromDynamic, type UserProfile } from '@/lib/palate/profile';
 import type { PourEntry } from '@/lib/pours/pour-entry';
@@ -73,16 +73,14 @@ export function guestShift(profile: UserProfile | null, entry: PourEntry): UserP
 }
 
 /**
- * The same taste with one of this device's pours taken out of it, or null
- * when the coordinate stays where it is (`withoutPour`). The pour itself is
- * the caller's to remove.
+ * The same taste with one of this device's pours taken out of it, or all of
+ * them; null when the coordinate stays where it is (`withoutPours`). The
+ * pours themselves are the caller's to remove.
  */
-export function guestWithout(profile: UserProfile, removed: PourRecord): UserProfile | null {
+export function guestWithout(profile: UserProfile, removed: PourRecord | 'all'): UserProfile | null {
   const pours = loadGuestPours();
-  const pour = pours.find((p) => p.createdAt === removed.createdAt);
   const after =
-    pour &&
-    withoutPour(
+    withoutPours(
       {
         x: profile.x,
         y: profile.y,
@@ -91,7 +89,7 @@ export function guestWithout(profile: UserProfile, removed: PourRecord): UserPro
       },
       loadLastQuiz(),
       pours,
-      pour,
+      removed === 'all' ? pours : pours.filter((p) => p.createdAt === removed.createdAt),
       'device'
     );
   return after ? keepOnDevice(after.state, after.aversions, after.vibeTags) : null;

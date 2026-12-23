@@ -62,7 +62,7 @@ test('member-load errors retain the cached map and never start guest migration',
 
 for (const { name, already, moves } of [
   { name: 'come with a guest to an account that has none', already: [], moves: true },
-  { name: 'stay on the device when the account has its own', already: ['Mojito'], moves: false },
+  { name: 'are dropped when the account has its own, so clearing those cannot bring them back', already: ['Mojito'], moves: false },
 ]) {
   test(`ratings from memory ${name}`, async ({ page }) => {
     const record = (drink: string) => ({ $type: 'app.cotidal.recollection', drink: { name: drink }, rating: { hedonic: 8 }, createdAt: '2026-12-01T00:00:00.000Z' });
@@ -83,6 +83,6 @@ for (const { name, already, moves } of [
     const shown = moves ? 'Negroni' : 'Mojito';
     await expect(page.getByRole('button', { name: explore.ratedMarkLabel(shown, { hedonic: 8, source: 'memory' }) })).toHaveCount(1);
     expect(sent).toEqual(moves ? [{ ratings: [{ drinkName: 'Negroni', hedonic: 8 }] }] : []);
-    expect(await page.evaluate(() => localStorage.getItem('guest_recollections') === null)).toBe(moves);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('guest_recollections'))).toBeNull();
   });
 }

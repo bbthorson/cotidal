@@ -102,17 +102,17 @@ export const pour = {
     'Really liked it',
     'A favorite',
   ],
-  /** Taking one pour off your log (`RemovePour`). */
+  /** Taking one pour off your log. */
   remove: {
     label: (drink: string, when: string) => `Remove ${drink}, ${when}`,
     device: 'It comes off this device, and your map goes back to how it was without it. This can’t be undone.',
     account: 'It is deleted from your account, and your map goes back to how it was without it. This can’t be undone. If you posted it to Bluesky, that post stays.',
     cta: 'Remove this pour',
     done: 'Removed. Your map no longer counts it.',
-    /** Removed, but the coordinate could not be worked out again without it (`withoutPour`). */
+    /** Removed, but the coordinate could not be worked out again without it (`withoutPours`). */
     stayed: 'Removed. Your coordinate stays where it was.',
-    gone: 'That pour is already off your log.',
-    failed: 'That pour could not be removed. Try again.',
+    gone: 'That one is already off your log.',
+    failed: 'That could not be removed. Try again.',
   },
   scoreOf: (n: number) => `${n} of 9`,
   deviationsLabel: 'What was off',
@@ -246,6 +246,13 @@ export const recollection = {
   /** After one is saved, around what it did to the map (`rememberedLine`). There is no reveal: the drink stays open. */
   noted: 'Noted.',
   again: 'Rate it again next time you have one: that rating will count for more.',
+  /** Taking one off the list. */
+  remove: {
+    label: (drink: string) => `Remove ${drink}, rated from memory`,
+    device: 'It comes off this device, and your map no longer counts it. This can’t be undone.',
+    account: 'It is deleted from your account, and your map no longer counts it. This can’t be undone.',
+    cta: 'Remove this rating',
+  },
   listTitle: 'From memory',
   listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
 } as const;

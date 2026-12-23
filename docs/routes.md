@@ -45,8 +45,9 @@ one earns promotion.
 |---|---|---|
 | **The map** (`/`) | Everything: your terrain, every drink, and the card (search, your menu, a bar's menu, a drink, your pours) | Header, Menu, the front door |
 | **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
-| **The questions** (in the card, `/?quiz=1`) | Placing the coordinate | The front door, a drink's page, Start over |
+| **The questions** (in the card, `/?quiz=1`) | Placing the coordinate | The front door, a drink's page, Reset your taste |
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Menu (Your pours), the card, a link someone sent |
+| **Reset your taste** (`/reset`; a guest's in the card, `/?pours=reset`) | Changing or clearing what the map is drawn from ([design](design-system.md#reset-your-taste)) | The foot of Your pours |
 | **Connections** (`/connections`) | What can use the account: assistants, posting, Cotidal's own access | Menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
 | **For bars** (`/bars`, `/v/<handle>`) | What a bar gets, and claiming one; once claimed, its dashboard ([design](design-system.md#one-row-that-opens)); a claimed bar's menu as pins | Footer |

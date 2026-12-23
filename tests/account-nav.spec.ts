@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { appPath, poursPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, hero, mapPage, nav, taste } from '../src/lib/copy';
+import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
+import { guestResetHref } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
 /**
@@ -82,23 +83,80 @@ test('Sign out: the question before losing answers is only for someone signed in
   expect(res.headers()['location']).toBe('/');
 });
 
-test('Start over: two steps at the foot of the map\'s card, and Keep it changes nothing', async ({ page }) => {
+test('Reset your taste: from the foot of a guest\'s pours, to the questions', async ({ page }) => {
   await page.goto(appPath);
   await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
 
   await page.goto(poursPath);
-  await page.getByRole('button', { name: account.startOver }).click();
-  await expect(page.getByText(account.startOverBody)).toBeVisible();
-  await page.getByRole('button', { name: account.startOverCancel }).click();
-  await expect(page.getByText(taste.label)).toBeVisible();
+  await page.getByRole('button', { name: reset.title }).click();
+  await expect(page).toHaveURL(/pours=reset/);
+  // Its way out is the pours it came from, and nothing has changed.
+  await page.getByRole('button', { name: explore.yoursTitle }).click();
+  await expect(page).toHaveURL(/pours=1/);
   expect(await page.evaluate(() => localStorage.getItem('user_profile'))).not.toBeNull();
 
-  await page.getByRole('button', { name: account.startOver }).click();
-  await page.getByRole('button', { name: account.startOverCta }).click();
+  await page.getByRole('button', { name: reset.title }).click();
+  const retake = page.getByTestId('reset-retake');
+  await retake.locator('summary').click();
+  await expect(retake.getByText(account.startOverBody)).toBeVisible();
+  await retake.getByRole('link', { name: account.startOverGo }).click();
   await expect(page.getByText(questions.find((q) => q.id === 'triad_sugar_texture')!.text)).toBeVisible();
   // The questions are in the server's HTML too, before the island clears the device: wait for it.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
+});
+
+test('Reset your taste: a guest changes what they avoid, clears one kind of rating, then everything', async ({ page, request }) => {
+  // Theirs is on the device, so the page for an account sends them to the card.
+  const res = await request.get('/reset', { maxRedirects: 0 });
+  expect(res.headers()['location']).toBe(guestResetHref);
+
+  const rated = (type: string, name: string, at: string) => ({ $type: `app.cotidal.${type}`, drink: { name }, rating: { hedonic: 8 }, createdAt: at });
+  await page.goto(appPath);
+  await page.evaluate(
+    ([p, pours, memories]) => {
+      localStorage.setItem('user_profile', JSON.stringify(p));
+      localStorage.setItem('guest_pours', JSON.stringify(pours));
+      localStorage.setItem('guest_recollections', JSON.stringify(memories));
+    },
+    [profile, [rated('pour', 'Manhattan', '2026-11-02T00:00:00.000Z')], [rated('recollection', 'Negroni', '2026-11-01T00:00:00.000Z'), rated('recollection', 'Mojito', '2026-11-01T00:00:00.000Z')]] as const
+  );
+  const kept = (key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+
+  // One drink from memory comes off the list by itself.
+  await page.goto(poursPath, { waitUntil: 'networkidle' });
+  const row = page.getByTestId('recollections').getByRole('listitem').filter({ hasText: 'Mojito' });
+  await row.locator('summary').click();
+  await row.getByRole('button', { name: recollection.remove.cta }).click();
+  await expect(page.getByTestId('recollections')).not.toContainText('Mojito');
+  expect(await kept('guest_recollections')).toHaveLength(1);
+
+  await page.goto(guestResetHref, { waitUntil: 'networkidle' });
+  const avoid = page.getByTestId('reset-avoid');
+  await avoid.locator('summary').click();
+  await avoid.getByLabel(reset.avoid.labels.smoke).check();
+  await avoid.getByRole('button', { name: reset.avoid.cta }).click();
+  await expect(page.getByRole('status').filter({ hasText: reset.avoid.done })).toBeVisible();
+  await expect(avoid.locator('summary')).toContainText(reset.avoid.labels.smoke);
+  expect(await kept('user_profile')).toMatchObject({ dislikesSmoke: true });
+
+  await page.getByTestId('reset-memory').locator('summary').click();
+  await page.getByRole('button', { name: reset.memory.title }).click();
+  await expect(page.getByTestId('reset-memory')).toHaveCount(0);
+  expect(await kept('guest_recollections')).toEqual([]);
+  expect(await kept('guest_pours')).toHaveLength(1);
+
+  // Everything asks for a yes as well as the button.
+  const all = page.getByTestId('reset-everything');
+  await all.locator('summary').click();
+  await all.getByRole('button', { name: reset.everything.title }).click();
+  expect(await kept('user_profile')).not.toBeNull();
+  await all.getByLabel(reset.everything.confirm).check();
+  await all.getByRole('button', { name: reset.everything.title }).click();
+  // Nothing on the map, so a stranger's front door.
+  await page.waitForURL((url) => url.pathname === '/' && !url.search);
+  expect(await kept('user_profile')).toBeNull();
+  expect(await kept('guest_pours')).toBeNull();
 });
 
 test('Start over: the questions clear the old coordinate and take the marker off the address', async ({ page }) => {

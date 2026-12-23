@@ -37,6 +37,8 @@ import { WaitingPick } from './WaitingPick';
 import { entryFromDraft } from '@/lib/pours/pick-age';
 import { hedonicsOf } from '@/lib/palate/ratings';
 import { YourPours } from './YourPours';
+import { GuestReset } from './GuestReset';
+import type { PoursScreen } from '@/lib/map/map-url';
 import { Loading } from './ui';
 import type { Venue } from '@/lib/drinks/open-bar';
 
@@ -76,7 +78,7 @@ function ExploreContent({
   initialVenue: Venue | null;
   initialQuiz: boolean;
   tasteExpected: boolean;
-  initialPours: boolean;
+  initialPours: PoursScreen | null;
   bar?: ReactNode;
   barAccount?: ReactNode;
 }) {
@@ -144,7 +146,7 @@ function ExploreContent({
     e.barName
   );
   /** Your pours open over any of them but a drink. */
-  const under = screenName(resolveCardMode({ ...showing, poursOpen: false }), e.name, e.barName);
+  const under = screenName(resolveCardMode({ ...showing, poursOpen: null }), e.name, e.barName);
   /** Home is under nothing, but the bar last open is a tap away. */
   const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
 
@@ -347,7 +349,21 @@ function ExploreContent({
           track={e.track}
           startLabel={e.startLabel}
           stats={e.stats}
-          onRemove={e.removePour}
+          onRemovePour={e.removePour}
+          onForget={e.forgetDrink}
+          onReset={() => e.openPours('reset')}
+        />
+      );
+      break;
+    case 'reset':
+      content = (
+        <GuestReset
+          onClose={e.closePours}
+          profile={e.profile}
+          pours={e.history.length}
+          remembered={e.recalled.size}
+          onReset={e.resetGuest}
+          onQuiz={quiz.openQuiz}
         />
       );
       break;
@@ -532,6 +548,8 @@ function ExploreContent({
     </>
   );
 
+  // Over a menu the card says it.
+  const saysTaste = !quiz.open && !e.venue && !e.waiting;
   return (
     <MapScreen
       bar={bar}
@@ -547,32 +565,26 @@ function ExploreContent({
       cardRef={card}
       bodyRef={body}
       map={
-        <PalateMap
-          ground={layers.ground}
-          against={layers.against}
-          area={areaShown ? overlays.area : null}
-          points={layers.points}
-          ratings={ratings}
-          pins={layers.pins}
-          focus={layers.focus}
-          emptyBar={layers.emptyBar}
-          selected={layers.selected}
-          named={layers.named}
-          hover={e.hover}
-          onSelect={chooseDrink}
-          name={e.name}
-          caption={
-            // Over a menu the card says it.
-            quiz.open || e.venue || e.waiting ? undefined : e.leanings.length > 0 ? (
-              <>
-                <span className="label-caps">{taste.said(e.leanings).label} </span>
-                <span className="font-serif text-ui italic text-primary">{taste.said(e.leanings).phrase}</span>
-              </>
-            ) : (
-              <span className="label-caps">{explore.noPosition}</span>
-            )
-          }
-        />
+        <>
+          {/* The ground shows which way you lean; this says it to someone who can't see it. */}
+          {saysTaste && e.leanings.length > 0 && <p className="sr-only">{taste.sentence(e.leanings)}</p>}
+          <PalateMap
+            ground={layers.ground}
+            against={layers.against}
+            area={areaShown ? overlays.area : null}
+            points={layers.points}
+            ratings={ratings}
+            pins={layers.pins}
+            focus={layers.focus}
+            emptyBar={layers.emptyBar}
+            selected={layers.selected}
+            named={layers.named}
+            hover={e.hover}
+            onSelect={chooseDrink}
+            name={e.name}
+            caption={saysTaste && e.leanings.length === 0 ? <span className="label-caps">{explore.noPosition}</span> : undefined}
+          />
+        </>
       }
     >
       {!placed && notices}
@@ -593,7 +605,7 @@ export default function Explore({
   initialVenue = null,
   initialQuiz = false,
   tasteExpected = false,
-  initialPours = false,
+  initialPours = null,
   bar,
   barAccount,
 }: {
@@ -617,7 +629,7 @@ export default function Explore({
   /** The reader has a coordinate somewhere (`readerHasTaste`), which only the browser can read. */
   tasteExpected?: boolean;
   /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
-  initialPours?: boolean;
+  initialPours?: PoursScreen | null;
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
   barAccount?: ReactNode;

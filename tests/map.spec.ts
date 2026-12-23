@@ -99,7 +99,9 @@ test('Map: your menu says what put each drink there, and a drink opens in the ca
   // With nothing rated, it is where your answers put you; never a score, never a distance.
   expect(await card(page).getByText(chart.reason([]), { exact: true }).count()).toBeGreaterThan(1);
   await expect(page.getByLabel(/ away$/)).toHaveCount(0);
-  await expect(page.getByText(taste.label)).toBeVisible();
+  // Which way you lean is the ground's to show; the words are for a screen reader.
+  await expect(page.getByTestId('map-caption')).toHaveCount(0);
+  await expect(page.getByText(taste.label)).toHaveClass(/sr-only/);
 
   // A drink found in the header opens in the card, and is ringed on the map.
   await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
