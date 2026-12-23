@@ -207,7 +207,7 @@ export const pour = {
   submitting: 'Saving…',
   crosspostFailed: 'Your rating saved, but it did not post to Bluesky.',
   crosspostPermission: 'Your rating saved, but Cotidal cannot post to Bluesky yet.',
-  crosspostSettings: 'Allow posting in Settings',
+  crosspostSettings: 'Allow posting',
   needDrink: 'Name the drink first.',
   needBar: 'Name the bar, or choose “At home”.',
   needRating: 'Tap how much you liked it first.',

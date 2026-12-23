@@ -19,6 +19,8 @@ test('Menu-first: guest pastes before taking the quiz and returns to the same me
   const nearRequests: string[] = [];
   page.on('request', r => { if (/overpass|\/api\/nearby/i.test(r.url())) nearRequests.push(r.url()); });
   await page.goto('/?q=');
+  // Up, not just painted: the page shows before the island answers.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.getByRole('button', { name: compass.atMenu.homeTitle }).click();
   await page.getByLabel(compass.atMenu.barLabel).fill('Sample bar');
   await page.getByRole('button', { name: compass.atMenu.pasteToggle }).click();

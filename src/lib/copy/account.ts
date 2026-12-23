@@ -1,11 +1,10 @@
 import { compass } from './map';
 
-/** Account, settings, sign-in connect flow, and bar/venue publishing copy. */
+/** Connections, signing out, sign-in connect flow, and bar/venue publishing copy. */
 
 
 /**
- * Starting over, which a guest finds at the foot of Your map and a member on
- * Settings; and the header's word for an account it cannot name.
+ * Retaking the questions, at the foot of Your pours; and the header's word for an account it cannot name.
  */
 export const account = {
   title: 'Your account',
@@ -13,54 +12,40 @@ export const account = {
   neutral: 'Account',
   startOver: 'Start over',
   startOverBody:
-    'Retake the questions for a new coordinate. It replaces the one you have; the pours you have logged stay in your log.',
+    'Retake the questions for a new coordinate. It replaces the one you have. Your pours and ratings stay, and still shape your map.',
   startOverCta: 'Retake the questions',
   startOverCancel: 'Keep it',
+  /** A member's row says Retake the questions; this starts them. */
+  startOverGo: 'Start',
+} as const;
+
+/** A row that opens in place (`DisclosureRow`). */
+export const disclosure = { show: 'Show', hide: 'Hide', review: 'Review' } as const;
+
+/** Signing out: the menu's row, and the page that answers when a finished quiz has not reached the account (`/sign-out`). */
+export const signOut = {
+  action: 'Sign out',
+  unsavedTitle: 'Your answers haven’t saved.',
+  unsavedBody: 'Your latest answers are only on this device. Signing out now loses them.',
+  goBack: 'Go back and save them',
+  anyway: 'Sign out anyway',
 } as const;
 
 /**
- * `/settings` — a member's account, as one screen of rows: who they are
- * signed in as (and signing out), their link (`/p/<handle>`), the chat assistants they
- * have let act as them, and starting over.
+ * `/connections`: what may act for a member's account — the chat assistants
+ * they let in, posting to Bluesky, and Cotidal itself — and ending each.
  */
-export const settings = {
-  title: 'Settings',
+export const connections = {
+  title: 'Connections',
   signedInAs: 'Signed in as',
-  signOut: 'Sign out on this device',
-  signOutAction: 'Sign out',
-  accessTitle: 'Account access',
-  tasteTitle: 'Taste preferences',
-  retake: 'Retake the taste quiz',
-  review: 'Review',
-  show: 'Show',
-  hide: 'Hide',
-  codeTitle: 'Permanent link and QR code',
-  codeNote: 'Keep a link that survives a handle change, or print your coaster.',
-  publicAssistantTitle: 'Use your public map in chat',
-  signOutNote: 'Signing out clears your coordinate from this device. It stays in your account, and connected assistants keep working.',
-
-  revoke: 'Revoke Cotidal access',
-  revokeNote: 'Ends Cotidal access and disconnects your linked assistants. Your records stay in your account.',
-  revokeFailed: 'Cotidal could not finish revoking access. Try again.',
-  revokeConfirm: 'I want to end Cotidal access and disconnect my linked assistants.',
-  sharePermission: 'Allow Cotidal to post, then return here and choose Share again.',
-  connectPosting: 'Allow Bluesky posting',
-  mapTitle: 'Public map',
-  publicMap: 'Open public map',
-  publicMapBody: 'Your map as anyone who opens it sees it, and where you compare with people you follow.',
-  open: 'Open',
-  share: 'Share to Bluesky',
-  shareBody: 'A Bluesky post with your region, the drink nearest you, and the link.',
-  shareCta: 'Share',
-  shared: 'Posted to your feed.',
-  shareFailed: 'That did not go through. Try again.',
-  shareNoMap: 'There is no map on your account to share yet. Answer the questions first.',
+  lede: 'What can use your account, and how to stop it.',
 
   assistantsTitle: 'Chat assistants',
   assistantsLede:
-    'Assistants you have let use Cotidal as you. Disconnecting one revokes its access at once; to reconnect, you approve it again.',
+    'Assistants you have let use Cotidal as you. They keep working after you sign out here. Disconnecting one ends its access at once.',
   assistantsNone: 'No assistant is connected.',
   howToConnect: 'Connect one',
+  publicAssistantTitle: 'Use your public map in chat',
   /** When member connections are off here: what still works, and where to set it up. */
   assistantsOff: 'An assistant can read your map by your handle, with nothing to connect here.',
   howToSetUp: 'Set one up',
@@ -75,6 +60,31 @@ export const settings = {
   disconnected:
     'Disconnected. Remove Cotidal from that assistant’s settings too, or it will ask to connect again.',
   disconnectFailed: 'That did not go through. Try again.',
+
+  /** Shown while Cotidal has not been allowed to post for this member. */
+  postingTitle: 'Posting to Bluesky',
+  postingBody: 'Cotidal can’t post for you yet. Nothing posts unless you choose to share it.',
+  allowPosting: 'Allow',
+  postingAllowed: 'Cotidal can post for you now, when you choose to share something.',
+  postingFailed: 'That did not go through. Try again.',
+
+  accessTitle: 'Cotidal',
+  revoke: 'Revoke Cotidal’s access',
+  revokeNote: 'Signs you out, ends Cotidal’s access and disconnects your assistants. Your records stay in your account.',
+  revokeFailed: 'Cotidal could not finish revoking access. Try again.',
+  revokeConfirm: 'I want to end Cotidal’s access and disconnect my assistants.',
+} as const;
+
+/** Sharing your map, on your own link. */
+export const shareMap = {
+  title: 'Share your map',
+  post: 'Share to Bluesky',
+  body: 'A Bluesky post with your region, the drink nearest you, and the link.',
+  cta: 'Share',
+  shared: 'Posted to your feed.',
+  failed: 'That did not go through. Try again.',
+  /** Back from allowing posting: the share itself is still theirs to press. */
+  ready: 'Cotidal can post for you now. Choose Share again.',
 } as const;
 
 export const connect = {

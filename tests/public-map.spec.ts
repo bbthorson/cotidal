@@ -22,10 +22,10 @@ test('Compare form: a handle typed on your map opens theirs, with no script', as
   const res = await request.get('/p?handle=%40friend.bsky.social', { maxRedirects: 0 });
   expect(res.status()).toBe(303);
   expect(res.headers()['location']).toBe('/p/friend.bsky.social');
-  // Nothing typed goes back to where the map is reached from, not to an error.
+  // Nothing typed goes back to your own page, not to an error.
   const empty = await request.get('/p?handle=', { maxRedirects: 0 });
   expect(empty.status()).toBe(303);
-  expect(empty.headers()['location']).toBe('/settings#map');
+  expect(empty.headers()['location']).toBe('/?pours=1');
 });
 
 test('Public map route: ships no client JavaScript', async ({ page }) => {

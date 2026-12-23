@@ -1,18 +1,16 @@
 ---
-import { footer } from '../../lib/copy';
-import { destinations, isCurrent, isVisibleDestination, linkFrom, questionsHref } from '../../lib/site-nav';
-import type { Account } from '../../lib/atproto/session';
+import { footer, nav } from '../../lib/copy';
+import { barsHref, isCurrent, questionsHref } from '../../lib/site-nav';
 
 interface Props {
   currentPath?: string;
-  account?: Account;
   /** Ask a reader with no coordinate to find theirs, above the line (`MapPage` decides). */
   findYours?: boolean;
 }
 
-/** One line: what it is built on, a word on drinking, and For bars. Everything else is in the header (site-nav.ts). */
-const { currentPath = '/', account = { kind: 'unknown' }, findYours = false } = Astro.props;
-const links = destinations.filter((d) => d.footer && isVisibleDestination(d, account.kind));
+/** One line: what it is built on, a word on drinking, and For bars. Everything else is in the menu (`menuFor`, site-nav.ts). */
+const { currentPath = '/', findYours = false } = Astro.props;
+const current = isCurrent(currentPath, barsHref);
 ---
 
 <footer class="border-t border-foreground pt-3 text-center">
@@ -26,20 +24,13 @@ const links = destinations.filter((d) => d.footer && isVisibleDestination(d, acc
     <span>{footer.note}</span>
     <span aria-hidden="true">·</span>
     <span>{footer.drinkResponsibly}</span>
-    {links.map((d) => {
-      const current = isCurrent(currentPath, d.match);
-      return (
-        <>
-          <span aria-hidden="true">·</span>
-          <a
-            href={linkFrom(currentPath, d.href)}
-            aria-current={current ? 'page' : undefined}
-            class:list={['flex min-h-11 items-center', current ? 'font-bold text-foreground' : 'link-inline']}
-          >
-            {d.label}
-          </a>
-        </>
-      );
-    })}
+    <span aria-hidden="true">·</span>
+    <a
+      href={barsHref}
+      aria-current={current ? 'page' : undefined}
+      class:list={['flex min-h-11 items-center', current ? 'font-bold text-foreground' : 'link-inline']}
+    >
+      {nav.bars}
+    </a>
   </div>
 </footer>

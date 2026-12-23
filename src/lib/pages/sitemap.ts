@@ -7,7 +7,7 @@ export const DEFAULT_SITE_ORIGIN = 'https://cotidal.app';
 export const STATIC_SITEMAP_PATHS = ['/', barsHref, '/mcp'] as const;
 
 /** Paths disallowed for crawlers in `public/robots.txt`. */
-export const DISALLOWED_CRAWL_PATHS = ['/api/', '/oauth/', '/settings', '/share/'] as const;
+export const DISALLOWED_CRAWL_PATHS = ['/api/', '/oauth/', '/connections', '/sign-out', '/share/'] as const;
 
 function escapeXml(value: string): string {
   return value

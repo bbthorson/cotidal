@@ -1,0 +1,107 @@
+---
+import MapPage from '../../layouts/MapPage.astro';
+import DisclosureRow from './DisclosureRow.astro';
+import { Notice, ScreenHeader } from '../app/ui';
+import { connections as copy, publicSafety, site } from '../../lib/copy';
+import { connectionsHref } from '../../lib/site-nav';
+import type { Account } from '../../lib/atproto/session';
+import type { loadConnectionsPage } from '../../lib/pages/connections.server';
+
+interface Props {
+  account: Extract<Account, { kind: 'member' }>;
+  connections: Awaited<ReturnType<typeof loadConnectionsPage>>;
+}
+
+const { account, connections } = Astro.props;
+const { assistantsEnabled, assistants, listFailed, assistantNotice, asksToPost, postingNotice, revokeFailed } = connections;
+const date = (d: Date) => d.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' });
+const row = 'flex items-center justify-between gap-4 border-b border-border py-3';
+const rowTitle = 'font-bold text-ui text-foreground';
+const rowBody = 'mt-0.5 text-meta leading-snug text-muted-foreground';
+const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-meta';
+---
+
+<MapPage title={`${site.name} — ${copy.title}`} noindex currentPath={connectionsHref} label={copy.title} eyebrow={copy.title} account={account}>
+  <div class="card-stack">
+    <ScreenHeader title={copy.title} line={copy.lede}>
+      <p class="mt-2 text-meta text-muted-foreground" data-testid="connections-account">
+        {copy.signedInAs} <strong class="wrap-break-word text-foreground">{account.handle ? `@${account.handle}` : publicSafety.unidentified}</strong>
+      </p>
+    </ScreenHeader>
+
+    <section id="assistants" aria-labelledby="connections-assistants-title" class="scroll-mt-4" data-testid="connections-assistants">
+      <h2 id="connections-assistants-title" class="section-title">{copy.assistantsTitle}</h2>
+      {assistantNotice && <Notice tone="status" className="mt-3">{assistantNotice}</Notice>}
+      {!assistantsEnabled ? (
+        <div class={row}>
+          <div class="min-w-0">
+            <p class={rowTitle}>{copy.publicAssistantTitle}</p>
+            <p class={rowBody}>{copy.assistantsOff}</p>
+          </div>
+          <a href="/mcp" class={action}>{copy.howToSetUp}</a>
+        </div>
+      ) : listFailed ? (
+        <Notice tone="alert" className="mt-3">{copy.disconnectFailed}</Notice>
+      ) : (
+        <>
+          <p class:list={[rowBody, 'pt-2']}>{copy.assistantsLede}</p>
+          {assistants && assistants.length > 0 ? (
+            <ul>
+              {assistants.map((a) => (
+                <li class={row}>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class:list={[rowTitle, 'wrap-break-word']}>{a.name ?? copy.unnamed}</p>
+                    <p class:list={[rowBody, 'wrap-break-word']}>
+                      {a.domain ? copy.verified(a.domain) : copy.unverified}
+                      {a.redirectHost && <> · {copy.sendsTo(a.redirectHost)}</>}
+                    </p>
+                    <p class={rowBody}>{a.canLog ? copy.canLog : copy.canRead} · {copy.connectedOn(date(a.connectedAt))}</p>
+                  </div>
+                  <form method="POST" action={connectionsHref} class="shrink-0">
+                    <input type="hidden" name="intent" value="disconnect" />
+                    <input type="hidden" name="grant" value={a.grantId} />
+                    <button type="submit" class={action}>{copy.disconnect}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div class={row}>
+              <p class={rowBody}>{copy.assistantsNone}</p>
+              <a href="/mcp" class={action}>{copy.howToConnect}</a>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+
+    {(asksToPost || postingNotice) && (
+      <section id="posting" aria-labelledby="connections-posting-title" class="scroll-mt-4" data-testid="connections-posting">
+        <h2 id="connections-posting-title" class="section-title">{copy.postingTitle}</h2>
+        {postingNotice && <Notice tone={postingNotice.error ? 'alert' : 'status'} className="mt-3">{postingNotice.text}</Notice>}
+        {asksToPost && (
+          <form method="POST" action={connectionsHref} class={row}>
+            <input type="hidden" name="intent" value="posting" />
+            <p class={rowBody}>{copy.postingBody}</p>
+            <button type="submit" class={action}>{copy.allowPosting}</button>
+          </form>
+        )}
+      </section>
+    )}
+
+    <section id="access" aria-labelledby="connections-access-title" class="scroll-mt-4" data-testid="connections-access">
+      <h2 id="connections-access-title" class="section-title">{copy.accessTitle}</h2>
+      {revokeFailed && <Notice tone="alert" className="mt-3">{copy.revokeFailed}</Notice>}
+      <DisclosureRow title={copy.revoke} note={copy.revokeNote} open={revokeFailed} data-testid="connections-revoke">
+        <form method="POST" action={connectionsHref} class="pb-3">
+          <input type="hidden" name="intent" value="revoke" />
+          <label class="flex min-h-11 items-center gap-2 text-meta">
+            <input type="checkbox" name="confirmRevoke" value="yes" required />
+            {copy.revokeConfirm}
+          </label>
+          <button type="submit" class="btn btn-outline mt-2 text-destructive">{copy.revoke}</button>
+        </form>
+      </DisclosureRow>
+    </section>
+  </div>
+</MapPage>

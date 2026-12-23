@@ -39,6 +39,21 @@ const bar: store.OpenBar = { name: 'Attaboy', lines: ['Negroni $14'], readings: 
 const pick: store.DrinkPick = { drink: 'Negroni', bar: 'Attaboy', at: { lat: 40, lon: -74 }, pickedAt: createdAt };
 const state = { latentVector: [1, 2, 3, 4, 5], covarianceDiagonal: [1, 1, 1, 1, 1], eventCount: 3 };
 
+describe('Unsaved answers', () => {
+  it('are marked for the server until they are saved, and only if they were kept', () => {
+    const cookies: string[] = [];
+    vi.stubGlobal('document', { set cookie(c: string) { cookies.push(c.split(';')[0]); } });
+    const quiz = { id: 'a', profile, answers, palateSaved: false, answersSaved: false };
+    store.keepPendingAccountQuiz('did:plc:me', quiz);
+    expect(cookies).toEqual(['cotidal_unsaved=1']);
+    store.clearPendingAccountQuiz('did:plc:me', 'another');
+    expect(cookies).toHaveLength(1);
+    store.clearPendingAccountQuiz('did:plc:me', 'a');
+    expect(cookies.at(-1)).toBe('cotidal_unsaved=');
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('What the device keeps', () => {
   it('comes back as it was saved', () => {
     store.saveOpenBar(bar);

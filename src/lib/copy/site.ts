@@ -13,9 +13,6 @@ export const site = {
 export const nav = {
   skipToContent: 'Skip to content',
   signIn: 'Sign in',
-  menu: 'Menu',
-  /** Beside your handle in a phone's Menu: where it goes. */
-  settings: 'Settings',
   map: 'Map',
   bars: 'For bars',
   howItWorks: 'How it works',
@@ -27,6 +24,8 @@ export const hero = {
   body:
     'A few questions put a point on the chart. Show it a drink menu and it says what to have.',
   primaryCta: 'Find your coordinate',
+  /** For someone who would rather see it first: the map, with no questions. */
+  lookAround: 'Look around the map',
   /** Stated under the one primary action, so the cost is known up front. */
   cost: 'About two minutes · no account needed',
   /** A member at the front door already has a map: the one action opens it. */
@@ -184,8 +183,6 @@ export const feedPost = {
     `${drink}${where.atHome ? ', poured at home' : where.venue ? ` at ${where.venue}` : ''}: ${pour.hedonic[hedonic - 1]} (${pour.scoreOf(hedonic)}). Logged on Cotidal:`,
 } as const;
 
-/** Coasters: a member's code, and one per region (docs/coasters.md). */
-
 /**
  * The share cards: the image a link to `/`, a region, or someone's map
  * unfurls into (`src/pages/share/[card].astro`, `npm run images`). Alt text is
@@ -197,14 +194,6 @@ export const share = {
 } as const;
 
 export const coaster = {
-  memberTitle: 'Your code',
-  memberLede:
-    'Scan it and it opens your map. It points at your account rather than your handle, so it keeps working if your handle changes.',
-  memberLabel: (name: string) => `${name} on the map, with a code that opens their map`,
-  /** Printing the page prints the code alone, at a coaster's size. */
-  printNote: 'Print this page and the code prints on its own, the size of a coaster.',
-  /** On your public map: where your code is. */
-  findIt: 'Your code is in Settings.',
   prototype: {
     pageTitle: 'Personal coaster prototype | Cotidal',
     title: 'Personal coaster prototype',

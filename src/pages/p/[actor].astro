@@ -3,11 +3,12 @@ import MapPage from '../../layouts/MapPage.astro';
 import PublicMapLinks from '../../components/site/PublicMapLinks.astro';
 import { PalateMap } from '../../components/app/PalateMap';
 import { PourLog } from '../../components/app/PourLog';
-import { Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
+import DisclosureRow from '../../components/site/DisclosureRow.astro';
+import { Notice, Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
-import { site, publicMap, publicSafety, coaster, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
+import { account as accountCopy, nav, shareMap, site, publicMap, publicSafety, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
 import { formatCoordinate } from '../../lib/map/coordinates';
-import { accountHref, mapHref, questionsHref } from '../../lib/site-nav';
+import { howItWorksHref, mapHref, questionsHref, signIn } from '../../lib/site-nav';
 import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
 import { Comparison, NoComparison } from '../../components/app/Comparison';
@@ -16,6 +17,8 @@ import { publicReportLink } from '../../lib/pages/public-report.server';
 import { quadrantFor } from '../../lib/map/coordinates';
 import { shareImagePath } from '../../lib/share';
 import { share } from '../../lib/copy';
+import { startOverPath } from '../../lib/atproto/paths';
+import { handleSharePost } from '../../lib/pages/share-map.server';
 import { loadPublicMapPage } from '../../lib/pages/public-map.server';
 
 /**
@@ -24,6 +27,11 @@ import { loadPublicMapPage } from '../../lib/pages/public-map.server';
  * before anything could hydrate. Data loading lives in `public-map.server.ts`.
  */
 export const prerender = false;
+
+if (Astro.request.method === 'POST') {
+  const result = await handleSharePost(Astro.request, Astro.url);
+  return result instanceof Response ? result : Astro.redirect(result ?? signIn.href, 303);
+}
 
 const {
   result,
@@ -59,7 +67,7 @@ const {
   titleFor,
   titleOfName,
   name,
-  selfLinks,
+  selfShare,
   httpStatus,
   cacheControl,
   pageTitle,
@@ -193,18 +201,6 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
         </section>
       )}
 
-      {isSelf && selfLinks && (
-        <section class="space-y-2 border-t border-foreground pt-4">
-          <p class="font-serif text-ui italic text-foreground">{publicMap.selfNote}</p>
-          <PublicMapLinks {...selfLinks} />
-          <p class="pt-2 font-serif text-ui text-muted-foreground">
-            <a href={`${accountHref}#code`} class="link-inline" data-testid="make-code">
-              {coaster.findIt}
-            </a>
-          </p>
-        </section>
-      )}
-
       {isSelf && (
         <section id="compare" class="card-section scroll-mt-4 space-y-3" data-testid="compare">
           <h2 class="section-title">{publicMap.compareTitle}</h2>
@@ -260,6 +256,31 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
               </datalist>
             )}
           </form>
+        </section>
+      )}
+
+      {isSelf && selfShare && (
+        <section id="share" class="card-section scroll-mt-4 space-y-3" data-testid="share-map">
+          <SectionTitle>{shareMap.title}</SectionTitle>
+          <p class="text-meta text-muted-foreground">{publicMap.selfNote}</p>
+          {selfShare.notice && <Notice tone={selfShare.notice.error ? 'alert' : 'status'}>{selfShare.notice.text}</Notice>}
+          <PublicMapLinks readable={selfShare.readable} permanent={selfShare.permanent} />
+          <form method="POST" action={canonical} class="flex items-center justify-between gap-4 border-y border-border py-3">
+            <div class="min-w-0">
+              <p class="text-ui font-bold text-foreground">{shareMap.post}</p>
+              <p class="mt-0.5 text-meta leading-snug text-muted-foreground">{shareMap.body}</p>
+            </div>
+            <button type="submit" class="link-inline flex min-h-11 shrink-0 items-center text-meta font-bold">{shareMap.cta}</button>
+          </form>
+        </section>
+      )}
+
+      {isSelf && (
+        <section class="border-t border-border" data-testid="retake">
+          <DisclosureRow title={accountCopy.startOverCta} note={accountCopy.startOverBody}>
+            <a href={startOverPath} class="link-inline flex min-h-11 w-fit items-center pb-3 text-meta font-bold">{accountCopy.startOverGo}</a>
+          </DisclosureRow>
+          <a href={howItWorksHref} class="link-inline mt-2 inline-flex min-h-11 items-center text-meta">{nav.howItWorks}</a>
         </section>
       )}
 

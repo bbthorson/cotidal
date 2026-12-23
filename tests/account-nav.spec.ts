@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath, poursPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, mapPage, nav, taste } from '../src/lib/copy';
-import { destinations, frontDoorHref, linkFrom } from '../src/lib/site-nav';
+import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, hero, mapPage, nav, taste } from '../src/lib/copy';
 import { questions } from '../src/lib/palate/discovery-questions';
 
 /**
@@ -27,10 +26,9 @@ test('Header: every page gets brand left and an account icon menu right', async 
     await page.goto(path);
     await expect(page.locator('header summary'), path).toBeVisible();
   }
-  // Account menu holds the account control first, then the app and reading pages.
   await page.locator('header summary').click();
   const menuNav = page.getByRole('navigation', { name: a11y.mainNav });
-  await expect(menuNav.getByRole('link')).toHaveText([account.neutral, explore.yoursTitle, nav.map, nav.howItWorks]);
+  await expect(menuNav.getByRole('link')).toHaveText([explore.yoursTitle, nav.howItWorks, nav.signIn]);
 });
 
 test('Header: on an app page, Sign in opens the sheet there instead of leaving', async ({ request }) => {
@@ -44,11 +42,17 @@ test('Header: on an app page, Sign in opens the sheet there instead of leaving',
 });
 
 test('Header: a prerendered page cannot know who is reading, and says Account', async ({ request }) => {
-  const html = await (await request.get('/drinks/negroni')).text();
+  const html = await (await request.get('/nowhere-at-all')).text();
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  expect(header).toContain('href="/settings"');
+  expect(header).toContain('href="/connections"');
   expect(header).toContain(`>${account.neutral}<`);
   expect(header).not.toContain(nav.signIn);
+});
+
+test('A drink’s page: a guest’s copy may be kept, but only for the same cookies', async ({ request }) => {
+  const headers = (await request.get('/drinks/negroni')).headers();
+  expect(headers['cache-control']).toBe('public, max-age=300');
+  expect(headers['vary']).toContain('Cookie');
 });
 
 test('Sign out: the map it lands on forgets the coordinate on this device', async ({ page }) => {
@@ -70,6 +74,12 @@ test('Sign out: the map it lands on forgets the coordinate on this device', asyn
     .toEqual([null, null, null, null]);
   // A reload does not do it again.
   await expect.poll(() => new URL(page.url()).searchParams.has(SIGNED_OUT_PARAM)).toBe(false);
+});
+
+test('Sign out: the question before losing answers is only for someone signed in', async ({ request }) => {
+  const res = await request.get('/sign-out', { maxRedirects: 0 });
+  expect(res.status()).toBe(303);
+  expect(res.headers()['location']).toBe('/');
 });
 
 test('Start over: two steps at the foot of the map\'s card, and Keep it changes nothing', async ({ page }) => {
@@ -112,11 +122,8 @@ test('Navigation: the header is the drinker\'s app; For Bars is read from the fo
 test('Navigation: the footer lists For bars alone; the app and the account are in the header', async ({ request }) => {
   const html = await (await request.get('/')).text();
   const footer = html.slice(html.lastIndexOf('<footer'), html.lastIndexOf('</footer>'));
-  for (const d of destinations) {
-    expect(footer.includes(d.href === '/' ? `>${d.label}<` : `href="${linkFrom(frontDoorHref, d.href)}"`), d.href).toBe(d.footer && !d.memberOnly);
-    // Everything in the footer is a reading page.
-    if (d.footer) expect(d.app, d.href).toBe(false);
-  }
+  expect(footer.match(/<a /g)).toHaveLength(1);
+  expect(footer).toContain('href="/bars"');
   // A region is a filter on the drinks, not a destination of its own.
   expect(html).not.toContain('href="/#regions"');
   expect(footer).not.toContain(nav.signIn);
@@ -146,6 +153,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 
     await page.setViewportSize(viewport);
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
     await page.goto(appPath);
+    // Up, not just painted: the page shows before the island answers.
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
     const header = page.locator('header');
     const menu = header.locator('summary');
     await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
@@ -171,37 +180,37 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 
   });
 }
 
-test('Header: cold Map opens the app, How it works goes to the guide, and a drink back link opens that drink on the map', async ({ page, request }) => {
+test('Header: a stranger can look around the map with no questions, How it works goes to the guide, and a drink back link opens that drink on the map', async ({ page, request }) => {
   await page.goto('/');
   const header = page.locator('header');
   await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
   await expect(header.getByRole('link', { name: 'Cotidal' })).toHaveAttribute('href', '/');
   await header.locator('summary').click();
   await expect(header.getByRole('link', { name: nav.signIn })).toHaveAttribute('href', '/sign-in');
-  await header.getByRole('link', { name: nav.map, exact: true }).click();
+  await header.locator('summary').click();
+  await page.getByRole('link', { name: hero.lookAround }).click();
   await expect(page).toHaveURL(/\/\?q=$/);
   await expect(page.locator('#map-search')).toBeVisible();
   await header.locator('summary').click();
-  await expect(header.getByRole('link', { name: nav.map, exact: true })).toHaveAttribute('aria-current', 'page');
   await header.getByRole('link', { name: nav.howItWorks }).click();
   await expect(page).toHaveURL(/\/\?about=1#how-it-works$/);
   await expect(page.getByTestId('how-it-works')).toBeVisible();
   await page.goto('/drinks/negroni');
   await header.locator('summary').click();
-  await expect(header.getByRole('link', { name: account.neutral, exact: true })).toHaveAttribute('href', '/settings');
-  const guestSettings = await request.get('/settings', { maxRedirects: 0 });
-  expect(guestSettings.status()).toBe(303);
-  expect(guestSettings.headers()['location']).toBe('/sign-in');
+  await expect(header.getByRole('link', { name: nav.signIn, exact: true })).toHaveAttribute('href', '/sign-in');
+  const guestConnections = await request.get('/connections', { maxRedirects: 0 });
+  expect(guestConnections.status()).toBe(303);
+  expect(guestConnections.headers()['location']).toBe('/sign-in');
   await header.getByRole('link', { name: 'On the map' }).click();
   await expect(page).toHaveURL(/\/\?drink=negroni$/);
   await expect(page.getByRole('heading', { name: 'Negroni', exact: true })).toBeVisible();
 });
 
-test('Settings is still protected for guests on both its read and action paths', async ({ request }) => {
-  const read = await request.get('/settings', { maxRedirects: 0 });
+test('Connections is protected for guests on both its read and action paths', async ({ request }) => {
+  const read = await request.get('/connections', { maxRedirects: 0 });
   expect(read.status()).toBe(303);
   expect(read.headers()['location']).toBe('/sign-in');
-  const post = await request.post('/settings', {
+  const post = await request.post('/connections', {
     maxRedirects: 0,
     headers: { Origin: new URL(read.url()).origin },
     form: { intent: 'revoke', confirmRevoke: 'yes' },

@@ -17,8 +17,9 @@ import { drinkMapHref, drinkPagePath, questionsForDrink } from '../../lib/site-n
 import { SHARE_IMAGES, shareImagePath } from '../../lib/share';
 import { DEFAULT_SITE_ORIGIN } from '../../lib/pages/sitemap';
 import { RATE_PARAM } from '../../lib/atproto/paths';
+import type { Account } from '../../lib/atproto/session';
 import PublicPours from './PublicPours.astro';
-import { drinkPublicPours } from '../../lib/pours/public-feed.server';
+import type { drinkPublicPours } from '../../lib/pours/public-feed.server';
 import { publicReportLink } from '../../lib/pages/public-report.server';
 import { publicPours } from '../../lib/copy';
 
@@ -26,7 +27,7 @@ import { publicPours } from '../../lib/copy';
  * A drink is a place on the map: the page is the map with the drink marked,
  * its neighbours named,
  * and the entry in the card (docs/map-first.md, Decided). No
- * terrain is drawn: the page does not know who is reading, and a sample
+ * terrain is drawn: the page is the same for everyone but its menu, and a sample
  * palate behind a drink would read as a verdict on it.
  *
  * Server-rendered, with no client JavaScript. Editorial and recipe metadata
@@ -34,9 +35,11 @@ import { publicPours } from '../../lib/copy';
  */
 interface Props {
   entry: CollectionEntry<'drinks'>;
+  account: Account;
+  pours: Awaited<ReturnType<typeof drinkPublicPours>>;
 }
 
-const { entry } = Astro.props;
+const { entry, account, pours: { pilot, rows } } = Astro.props;
 const d = entry.data;
 
 /**
@@ -52,12 +55,8 @@ const cardImage = quadrant
 /** The drinks nearest it, named on the map and listed under the entry, linked where they have entries of their own. */
 const register = await loadRegister();
 const neighbours = drink ? neighboursOf(drink, drinkDatabase, 5) : [];
-const { pilot, rows } = await drinkPublicPours(entry.id);
 const feedReport = rows.length ? await publicReportLink(Astro.url.origin, drinkPagePath(entry.id)) : null;
 const rateHref = `/?${new URLSearchParams({ [RATE_PARAM]: d.name })}`;
-// Keep the public recipe identical for everyone. During the pilot a short-lived
-// same-isolate source cache, not an HTML cache, governs removing a feed row.
-Astro.response.headers.set('Cache-Control', pilot ? 'no-store' : 'public, max-age=300');
 
 /** Structured data for search and answer engines (SEO / AEO). */
 const recipeJsonLd = {
@@ -85,7 +84,7 @@ const recipeJsonLd = {
   currentPath={drinkPagePath(entry.id)}
   canonical={`${drinkPagePath(entry.id)}/`}
   useBuildMetadata
-  account={{ kind: 'unknown' }}
+  account={account}
   asksForCoordinate
   label={d.title}
   eyebrow={`${copy.eyebrow} · ${d.family}`}

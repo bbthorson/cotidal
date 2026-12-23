@@ -8,7 +8,7 @@ read_when: Changing an MCP tool, its description, the /mcp page, assistant sign-
 The live connector is **[https://cotidal.bbthorson.workers.dev/mcp](https://cotidal.bbthorson.workers.dev/mcp)**.
 Add that URL as a custom connector in a client that supports remote
 Streamable HTTP MCP. Opening it in a browser shows the current instructions
-and address; Settings links to those instructions. MCP clients get stateless
+and address; Connections links to those instructions. MCP clients get stateless
 JSON responses at the same address. Public tools need no sign-in and cannot
 write a pour, quiz answer or feed post.
 
@@ -153,9 +153,9 @@ origin-bound, and a preview grant is not a production grant. Releasing
 this capability requires a separate decision after consent, scopes and
 revocation have been verified end to end.
 
-**Disconnecting:** Settings lists connected assistants (their claimed name,
+**Disconnecting:** Connections lists connected assistants (their claimed name,
 where access goes, whether they may log, when). Disconnect revokes the grant
-and its tokens (`src/lib/settings/assistants.server.ts`, `revokeGrant` by
+and its tokens (`src/lib/connections/assistants.server.ts`, `revokeGrant` by
 `grantUserId`); the member comes from the session, never the form. Signing
 out doesn't disconnect assistants.
 

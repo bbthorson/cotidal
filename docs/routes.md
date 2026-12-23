@@ -46,8 +46,8 @@ one earns promotion.
 | **The map** (`/`) | Everything: your terrain, every drink, and the card (search, your menu, a bar's menu, a drink, your pours) | Header, Menu, the front door |
 | **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
 | **The questions** (in the card, `/?quiz=1`) | Placing the coordinate | The front door, a drink's page, Start over |
-| **Your link** (`/p/<handle>`) | What a friend sees; comparing | Settings, the card, a link someone sent |
-| **Settings** | The account: sign out, your link, assistants, start over | Settings below your identity in the Account menu |
+| **Your link** (`/p/<handle>`) | What a friend sees; comparing | Menu (Your pours), the card, a link someone sent |
+| **Connections** (`/connections`) | What can use the account: assistants, posting, Cotidal's own access | Menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
 | **For bars** (`/bars`, `/v/<handle>`) | What a bar gets, and claiming one; once claimed, its dashboard ([design](design-system.md#one-row-that-opens)); a claimed bar's menu as pins | Footer |
 | **A bar's site** (`/bars/<handle>`) | The same records as the bar's own page, for its guests ([design](design-system.md#the-bars-site)). `/bars/174rich.test` is a made-up one | The bar gives it out; `/v/<handle>`; the example from `/bars` |
@@ -139,8 +139,8 @@ person's terrain and menu, then a way to find their own. A signed-in visitor
 is compared with it (`compareTerrains`): shared top ten, where they part,
 one for both. On your own link, people you follow who have a map are listed
 to compare with. "Share to your feed" links by DID, since handles change and
-posts are never rewritten. Settings and the copy field on your own map
-prefer a currently verified handle. The permanent copy option, canonical
+posts are never rewritten. The copy field on your own map
+prefers a currently verified handle. The permanent copy option, canonical
 URL and printed codes still use the DID. DID URLs never redirect to a handle.
 
 ## The name

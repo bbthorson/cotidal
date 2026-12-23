@@ -1,5 +1,5 @@
 import type { Drink } from '../drinks/data';
-import { compare as compareCopy, publicMap, publicSafety, site, taste as taste_ } from '../copy';
+import { compare as compareCopy, publicMap, publicSafety, shareMap, site, taste as taste_ } from '../copy';
 import { readPublicPalate, type PublicPalateResult } from '../atproto/public-read';
 import { getLatestElicitation, getPours, getRecollections } from '../atproto/publish';
 import { publicMapLinks, publicMapPath } from '../atproto/paths';
@@ -137,10 +137,22 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
         ? (result.actor.handle ?? publicSafety.unidentified)
         : null;
 
-  const selfLinks = (() => {
+  /** Sharing your own map: its links, and how the last share went. */
+  const selfShare = (() => {
     if (!isSelf || result.status !== 'ok') return null;
     const { readable, permanent } = publicMapLinks(result.actor.did, result.actor);
-    return { readable: new URL(readable, url).href, permanent: new URL(permanent, url).href };
+    const has = (key: string) => url.searchParams.has(key);
+    return {
+      readable: new URL(readable, url).href,
+      permanent: new URL(permanent, url).href,
+      notice: has('shared')
+        ? { text: shareMap.shared, error: false }
+        : has('sharingready')
+          ? { text: shareMap.ready, error: false }
+          : has('sharefailed')
+            ? { text: shareMap.failed, error: true }
+            : null,
+    };
   })();
 
   const httpStatus =
@@ -199,7 +211,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     titleFor,
     titleOfName: (n: string) => titleOf(register, n),
     name,
-    selfLinks,
+    selfShare,
     httpStatus,
     cacheControl,
     pageTitle,

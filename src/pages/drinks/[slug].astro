@@ -2,12 +2,21 @@
 import { getEntry } from 'astro:content';
 import DrinkRecipe from '../../components/site/DrinkRecipe.astro';
 import NotFound from '../404.astro';
+import { accountFor } from '../../lib/atproto/session';
+import { drinkPublicPours } from '../../lib/pours/public-feed.server';
 
-// The recipe stays script-free; render it on request to include only current eligible pours.
+// The recipe stays script-free; render it on request to include only current eligible pours, and a menu that knows the reader.
 export const prerender = false;
 
 const entry = await getEntry('drinks', Astro.params.slug ?? '');
 if (!entry) Astro.response.status = 404;
+const account = await accountFor(Astro.request, false);
+const pours = entry ? await drinkPublicPours(entry.id) : null;
+// Set here: by the time a component runs, the headers have gone. Only the menu differs between readers, so a
+// member's copy is never kept, nor any during the pilot, when a short-lived same-isolate source cache, not an
+// HTML cache, governs removing a feed row.
+Astro.response.headers.set('Cache-Control', !entry || pours?.pilot || account.kind === 'member' ? 'private, no-store' : 'public, max-age=300');
+Astro.response.headers.append('Vary', 'Cookie');
 ---
 
-{entry ? <DrinkRecipe entry={entry} /> : <NotFound />}
+{entry && pours ? <DrinkRecipe entry={entry} account={account} pours={pours} /> : <NotFound />}

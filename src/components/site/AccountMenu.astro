@@ -1,6 +1,7 @@
 ---
-import { a11y, explore, nav } from '../../lib/copy';
-import { accountControl, destinations, isCurrent, isVisibleDestination, linkFrom, poursHref } from '../../lib/site-nav';
+import { a11y } from '../../lib/copy';
+import { menuFor } from '../../lib/site-nav';
+import { AUTH_BASE_PATH } from '../../lib/atproto/paths';
 import type { Account } from '../../lib/atproto/session';
 
 interface Props {
@@ -9,14 +10,9 @@ interface Props {
 }
 
 const { currentPath, account } = Astro.props;
-const control = accountControl(account, currentPath);
-const visible = destinations.filter((d) => isVisibleDestination(d, account.kind) && (d.header || d.menu));
-const items = [
-  { href: poursHref(account), label: explore.yoursTitle, active: false },
-  ...visible.map((d) => ({ href: linkFrom(currentPath, d.href), label: d.label, active: isCurrent(currentPath, d.match) })),
-  ...(control.opensSettings ? [{ href: control.href, label: nav.settings, active: control.current }] : []),
-];
+const row = 'flex min-h-11 w-full items-center px-3.5 text-left text-meta transition-colors hover:bg-background';
 const caps = 'font-condensed uppercase tracking-label';
+const quiet = 'text-muted-foreground hover:text-foreground';
 ---
 
 <details class="relative shrink-0" data-testid="account-menu">
@@ -30,35 +26,20 @@ const caps = 'font-condensed uppercase tracking-label';
   </summary>
   <nav
     aria-label={a11y.mainNav}
-    class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col border border-foreground bg-card shadow-mcm"
+    class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col divide-y divide-border border border-foreground bg-card shadow-mcm"
   >
-    {control.opensSettings ? (
-      <p data-testid="account-menu-identity" class:list={['truncate border-b border-foreground px-3.5 py-3 text-meta font-bold text-foreground', !control.isHandle && caps]}>
-        {control.label}
-      </p>
-    ) : (
-      <a
-        href={control.href}
-        aria-current={control.current ? 'page' : undefined}
-        class:list={['flex min-h-11 items-center border-b border-foreground px-3.5 text-meta text-foreground hover:bg-background', caps, control.current && 'font-bold']}
-      >
-        {control.label}
-      </a>
-    )}
     {
-      items.map(({ href, label, active }) => (
-        <a
-          href={href}
-          aria-current={active ? 'page' : undefined}
-          class:list={[
-            'flex min-h-11 items-center border-b border-border px-3.5 text-meta transition-colors last:border-b-0 hover:bg-background',
-            caps,
-            active ? 'font-bold text-foreground' : 'text-muted-foreground hover:text-foreground',
-          ]}
-        >
-          {label}
-        </a>
-      ))
+      menuFor(account, currentPath).map((item) =>
+        'signOut' in item ? (
+          <form method="POST" action={`${AUTH_BASE_PATH}/logout`}>
+            <button type="submit" class:list={[row, caps, quiet]}>{item.label}</button>
+          </form>
+        ) : (
+          <a href={item.href} aria-current={item.current ? 'page' : undefined} class:list={[row, caps, item.current ? 'font-bold text-foreground' : quiet]}>
+            {item.label}
+          </a>
+        )
+      )
     }
   </nav>
 </details>

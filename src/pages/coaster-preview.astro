@@ -3,7 +3,7 @@ import Base from '@/layouts/Base.astro';
 import { coaster } from '@/lib/copy';
 import { buildMosaicPreview } from '@/lib/map/coaster-mosaic';
 
-// Deliberately unavailable in production builds. Settings and public links are unchanged.
+// Deliberately unavailable in production builds. Public links are unchanged.
 export const prerender = false;
 if (!import.meta.env.DEV) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 Astro.response.headers.set('Cache-Control', 'no-store');

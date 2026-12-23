@@ -29,7 +29,7 @@ interface Props {
   eyebrow?: string;
   /** A way back, as an arrow before the name in the app bar. */
   back?: { href: string; label: string };
-  /** The name is the page's only title (Settings): the bar's name is its `h1`, and the card opens with no other. */
+  /** The name is the page's only title (Connections): the bar's name is its `h1`, and the card opens with no other. */
   heading?: boolean;
   /** How much of a phone's first screen the card takes (`MapScreen`'s `rest`). */
   rest?: 'standard' | 'tall';
@@ -70,7 +70,7 @@ const action = Astro.slots.has('action') ? (await Astro.slots.render('action')).
     {hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} />}
     <div class="pt-3"><slot /></div>
     <div class:list={['pt-12', action && 'pb-6']}>
-      <SiteFooter currentPath={currentPath} account={account} findYours={findYours} />
+      <SiteFooter currentPath={currentPath} findYours={findYours} />
     </div>
     {action && <CardFoot><Fragment set:html={action} /></CardFoot>}
   </MapScreen>

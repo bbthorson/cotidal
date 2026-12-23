@@ -1,5 +1,6 @@
 ---
-import { publicMapPath } from '../../lib/atproto/paths';
+import { POURS_PARAM, publicMapPath } from '../../lib/atproto/paths';
+import { mapHref } from '../../lib/site-nav';
 
 /**
  * Where the compare form at your link posts: `/p?handle=friend.bsky.social`
@@ -10,6 +11,6 @@ import { publicMapPath } from '../../lib/atproto/paths';
 export const prerender = false;
 
 const handle = (Astro.url.searchParams.get('handle') ?? '').normalize('NFKC').trim().replace(/^@/, '');
-if (!handle || /[\s/?#]/.test(handle)) return Astro.redirect('/settings#map', 303);
+if (!handle || /[\s/?#]/.test(handle)) return Astro.redirect(`${mapHref}?${POURS_PARAM}=1`, 303);
 return Astro.redirect(publicMapPath(handle), 303);
 ---

@@ -28,11 +28,14 @@ export function publicMapLinks(did: string, verifiedActor?: { did: string; handl
 export const SIGNED_OUT_PARAM = 'signed_out';
 export const signedOutPath = `/?${SIGNED_OUT_PARAM}=1`;
 
+/** Signing out over the question `/sign-out` asks. */
+export const SIGN_OUT_ANYWAY_PARAM = 'anyway';
+export const signOutAnywayPath = `${AUTH_BASE_PATH}/logout?${SIGN_OUT_ANYWAY_PARAM}=1`;
+
 /**
  * The questions are a state of the map's card, never a page: `?quiz=1` on
  * `/` opens them, handled once on arrival. `?startover=1` with it clears
- * this device's coordinate first (from Settings, or the foot of Your map for
- * a guest).
+ * this device's coordinate first (from the foot of Your pours).
  */
 export const QUIZ_PARAM = 'quiz';
 export const START_OVER_PARAM = 'startover';
