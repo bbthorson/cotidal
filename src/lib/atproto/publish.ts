@@ -1,4 +1,4 @@
-import { Agent, AppBskyFeedPost } from '@atproto/api';
+import { Agent, AppBskyFeedPost, AtUri } from '@atproto/api';
 import {
   ELICITATION_COLLECTION,
   ElicitationRecordSchema,
@@ -24,9 +24,10 @@ import type { UserProfile } from '@/lib/palate/profile';
 import { derivePalateRecord } from '../palate/sensory';
 import { feedPost } from '../copy';
 import { fitString, graphemeLength, utf8Length } from './lex-string';
-import { barSpace } from './spaces';
+import { barSpace, barSpaceVenue } from './spaces';
 import { preserveRecordFields, readRecordForUpdate } from './record-update';
 import { canPostToFeed } from './consent';
+import { logError } from '../log';
 import { BAR_SPACE_TYPE } from './vocab';
 
 /** `app.bsky.feed.post#text`: 300 graphemes, 3000 bytes. */
@@ -42,7 +43,7 @@ export async function publishPalateProfile(
   // Load the existing profile, if any, to preserve sensory updates.
   const current = await readRecordForUpdate(agent, session.did, PALATE_COLLECTION, PALATE_RKEY);
   const existing = decodePalate(current?.value);
-  const record = preserveRecordFields(current?.value, PalateRecordSchema.parse(encodePalate(derivePalateRecord(profile, existing))), Object.keys(PalateRecordSchema.shape));
+  const record = palateRecord(current?.value, derivePalateRecord(profile, existing));
 
   const response = await agent.com.atproto.repo.putRecord({
     repo: session.did,
@@ -123,6 +124,10 @@ export async function getPalateProfile(session: OAuthSession, strict = false): P
   }
 }
 
+/** `palate` as its record, keeping what a newer version of the record holds that this one doesn't know. */
+const palateRecord = (previous: unknown, palate: Palate) =>
+  preserveRecordFields(previous, PalateRecordSchema.parse(encodePalate(palate)), Object.keys(PalateRecordSchema.shape));
+
 export async function publishRawPalateRecord(
   session: OAuthSession,
   palate: Palate
@@ -130,7 +135,7 @@ export async function publishRawPalateRecord(
   const agent = new Agent(session);
 
   const current = await readRecordForUpdate(agent, session.did, PALATE_COLLECTION, PALATE_RKEY);
-  const record = preserveRecordFields(current?.value, PalateRecordSchema.parse(encodePalate(palate)), Object.keys(PalateRecordSchema.shape));
+  const record = palateRecord(current?.value, palate);
   const response = await agent.com.atproto.repo.putRecord({
     repo: session.did,
     collection: PALATE_COLLECTION,
@@ -197,11 +202,62 @@ const BAR_SPACES_READ = 20;
  * written. A PDS without spaces simply has none to add.
  */
 export async function getPours(session: OAuthSession, limit?: number, strict = false): Promise<PourRecord[]> {
-  const agent = new Agent(session);
   const max = limit || 50;
+  const entries = await readPourEntries(session, max, strict);
+  const pours = entries.map(({ value }) => readPour(value));
+  if (strict && pours.some((pour) => pour === null)) throw new Error('Unreadable pour record');
+  return pours
+    .filter((p): p is PourRecord => p !== null)
+    .sort(newestFirst)
+    .slice(0, max);
+}
+
+const newestFirst = (a: PourRecord, b: PourRecord) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+
+/** Where a pour is kept: its key, and the bar whose space holds it when it was shared with one alone. */
+export interface PourKey {
+  rkey: string;
+  venueDid?: string;
+}
+
+/** The most pours read to work out one removal. */
+const MAX_POURS_READ = 500;
+
+/**
+ * The user's pours, newest first, each with where it is kept. `strict` throws
+ * when a list can't be read, since a missing pour is not evidence there was
+ * none; a record no one can read as a pour is left out either way.
+ */
+export async function getKeptPours(session: OAuthSession, max = MAX_POURS_READ, strict = true): Promise<Map<PourRecord, PourKey>> {
+  const entries = await readPourEntries(session, max, strict);
+  return new Map(
+    entries
+      .flatMap(({ key, value }): [PourRecord, PourKey][] => {
+        const pour = readPour(value);
+        return pour ? [[pour, key]] : [];
+      })
+      .sort(([a], [b]) => newestFirst(a, b))
+      .slice(0, max)
+  );
+}
+
+async function readPourEntries(session: OAuthSession, max: number, strict: boolean): Promise<{ key: PourKey; value: unknown }[]> {
+  const agent = new Agent(session);
+  type Page = { key: PourKey; value: unknown }[];
+  /** Newest first by default: reversing would read the oldest page. */
+  async function pages(read: (limit: number, cursor?: string) => Promise<{ page: Page; cursor?: string }>): Promise<Page> {
+    const out: Page = [];
+    let cursor: string | undefined;
+    do {
+      const next = await read(Math.min(100, max - out.length), cursor);
+      out.push(...next.page);
+      cursor = next.page.length > 0 ? next.cursor : undefined;
+    } while (cursor && out.length < max);
+    return out;
+  }
   // Only a confirmed optional read grant makes Spaces part of a strict read.
   // A normal account on a server without Spaces must still load its ledger.
-  async function sharedPours(): Promise<unknown[]> {
+  async function sharedPours(): Promise<Page> {
     if (strict) {
       const scope = (await session.getTokenInfo(false)).scope;
       const granted = scope.split(/\s+/).some((entry) => {
@@ -211,36 +267,66 @@ export async function getPours(session: OAuthSession, limit?: number, strict = f
       if (!granted) return [];
     }
     const spaces = await barSpacesOf(agent, BAR_SPACES_READ);
-    const pages = await Promise.all(spaces.map(async (space) => {
+    const each = await Promise.all(spaces.map(async (space) => {
+      const venueDid = barSpaceVenue(space) ?? undefined;
       try {
-        const result = await agent.com.atproto.space.listRecords({ space, repo: session.did, collection: POUR_COLLECTION, limit: max });
-        return result.data.records.map((record) => record.value);
+        return await pages(async (limit, cursor) => {
+          const { data } = await agent.com.atproto.space.listRecords({ space, repo: session.did, collection: POUR_COLLECTION, limit, cursor });
+          return { page: data.records.map(({ rkey, value }) => ({ key: { rkey, venueDid }, value })), cursor: data.cursor };
+        });
       } catch (error) {
         if (strict) throw error;
         return [];
       }
     }));
-    return pages.flat();
+    return each.flat();
   }
-  const optional = (error: unknown): unknown[] => {
+  const optional = (error: unknown): Page => {
     if (strict) throw error;
     return [];
   };
   const [own, shared] = await Promise.all([
-    agent.com.atproto.repo.listRecords({
-      repo: session.did,
-      collection: POUR_COLLECTION,
-      // Newest first by default: reversing would read the oldest page.
-      limit: max,
-    }).then((r) => r.data.records.map((record) => record.value)).catch(optional),
+    pages(async (limit, cursor) => {
+      const { data } = await agent.com.atproto.repo.listRecords({ repo: session.did, collection: POUR_COLLECTION, limit, cursor });
+      return { page: data.records.map(({ uri, value }) => ({ key: { rkey: new AtUri(uri).rkey }, value })), cursor: data.cursor };
+    }).catch(optional),
     sharedPours().catch(optional),
   ]);
-  const pours = [...own, ...shared].map((value) => readPour(value));
-  if (strict && pours.some((pour) => pour === null)) throw new Error('Unreadable pour record');
-  return pours
-    .filter((p): p is PourRecord => p !== null)
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    .slice(0, max);
+  return [...own, ...shared];
+}
+
+/**
+ * Take one pour out of the member's repository, and put the palate where it
+ * stands without it (`null`: leave the palate be). In one commit, so neither
+ * happens alone. A pour shared with a bar is in another repository, so it
+ * goes first, as `logPour` writes it first: the bar's side is the likelier
+ * refusal, and a refusal must leave the map alone. Answers whether the palate
+ * was moved; throws when the pour is still there.
+ */
+export async function removePour(session: OAuthSession, { rkey, venueDid }: PourKey, palate: Palate | null): Promise<boolean> {
+  const agent = new Agent(session);
+  if (venueDid) {
+    await agent.com.atproto.space.deleteRecord({ space: barSpace(venueDid), repo: session.did, collection: POUR_COLLECTION, rkey });
+    if (!palate) return false;
+    try {
+      await publishRawPalateRecord(session, palate);
+      return true;
+    } catch (error) {
+      logError('Pour removed, but the palate could not be moved', error);
+      return false;
+    }
+  }
+  const current = palate && (await readRecordForUpdate(agent, session.did, PALATE_COLLECTION, PALATE_RKEY));
+  await agent.com.atproto.repo.applyWrites({
+    repo: session.did,
+    writes: [
+      ...(palate && current
+        ? [{ $type: 'com.atproto.repo.applyWrites#update' as const, collection: PALATE_COLLECTION, rkey: PALATE_RKEY, value: palateRecord(current.value, palate) }]
+        : []),
+      { $type: 'com.atproto.repo.applyWrites#delete' as const, collection: POUR_COLLECTION, rkey },
+    ],
+  });
+  return !!current;
 }
 
 /**

@@ -172,6 +172,7 @@ const GUEST_POUR_LIMIT = 50;
 
 export const loadGuestPours = () => readList<PourRecord>(KEYS.guestPours, KeptPour);
 export const addGuestPour = (p: PourRecord) => write(KEYS.guestPours, [p, ...loadGuestPours()].slice(0, GUEST_POUR_LIMIT));
+export const removeGuestPour = (p: PourRecord) => write(KEYS.guestPours, loadGuestPours().filter((k) => k.createdAt !== p.createdAt));
 export const clearGuestPours = () => remove(KEYS.guestPours);
 
 export const loadGuestRecollections = () => readList<RecollectionRecord>(KEYS.guestRecollections, KeptRecollection);

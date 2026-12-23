@@ -5,7 +5,7 @@
     "main": {
       "type": "permission-set",
       "title": "Save your Cotidal taste",
-      "detail": "Save your taste profile, drink ratings and quiz answers to your account. Does not let Cotidal post to Bluesky.",
+      "detail": "Save your taste profile, drink ratings and quiz answers to your account, and delete a pour when you remove it. Does not let Cotidal post to Bluesky.",
       "permissions": [
         {
           "type": "permission",
@@ -25,7 +25,8 @@
             "app.cotidal.pour"
           ],
           "action": [
-            "create"
+            "create",
+            "delete"
           ]
         },
         {

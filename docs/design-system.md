@@ -156,6 +156,8 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
   first on your menu), an optional figure on a dot leader, a `text-meta` note,
   anything else under that. The whole row is the target and carries its own
   hairline; a list is an `<ol>`/`<ul>` of rows under a `SectionTitle`.
+  A pour in your log ends in an × (`RemovePour`, the row's `foot`): it opens
+  what removing it does and the button that does it, and needs no script.
 - **Text field**: `.field`, 16px, hairline border, terracotta on focus.
 - **Shared** (`ui.tsx`, `ColdState.tsx`): `ScreenHeader` (how a card opens),
   `Empty` (one italic sentence, at most one action), `GuestPrompt`,
@@ -472,7 +474,7 @@ ratings from memory, each when the account has none of that kind.
 | **The map** | Before a position: every drink, search, **Find your coordinate**. After: everything | Everything |
 | **Rating** | Moves the coordinate here; pour kept on the device (`guestPours`) | Written to their repository, with detail fields and cross-posting |
 | **Rating from memory** | Kept on the device (`guestRecollections`) | Written to their repository |
-| **Your pours** | Track, pours, what signing in keeps, Start over | Track, pours, a link to compare |
+| **Your pours** | Track, pours (each can be removed), what signing in keeps, Start over | The same, on their own link, with the ways to compare and share |
 | **Your link** (`/p/<handle>`) | — | Your map as others see it, then only for you: your pours, Compare palates (people you follow, or a handle via `GET /p?handle=`), sharing, retaking the questions |
 | **Connections** | Sends to `/sign-in` | Chat assistants, posting to Bluesky, revoking Cotidal's access |
 

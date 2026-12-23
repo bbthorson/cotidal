@@ -518,6 +518,9 @@ export function applyPour(
   return next;
 }
 
+/** What a liked drink adds to each of its tags. */
+export const TAG_STEP = 0.25;
+
 /**
  * What a pour does to the vibe tags: a liked (7+) drink's tags each gain a
  * quarter, up to 5. The server and a guest's device both apply this.
@@ -529,7 +532,7 @@ export function vibeTagsAfterPour(
 ): Record<string, number> {
   const next = { ...tags };
   if (hedonic >= 7 && drink) {
-    for (const tag of drink.tags) next[tag] = Math.min(5.0, (next[tag] || 0) + 0.25);
+    for (const tag of drink.tags) next[tag] = Math.min(5.0, (next[tag] || 0) + TAG_STEP);
   }
   return next;
 }

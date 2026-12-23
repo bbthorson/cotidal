@@ -8,6 +8,7 @@ import { mapPage, pour } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { Empty, Loading } from './ui';
 import { DrinkRow } from './DrinkRow';
+import { RemovePour, type PourRemoval } from './RemovePour';
 
 interface PourLedgerProps {
   pours: PourRecord[];
@@ -22,6 +23,7 @@ interface PourLedgerProps {
   track?: readonly TrackPoint[] | null;
   /** What the track's start is: the questions, or the centre for a guest who tried a pour first. */
   startLabel?: string;
+  removal?: PourRemoval;
 }
 
 const dateOf = (iso: string) =>
@@ -33,7 +35,7 @@ const dateOf = (iso: string) =>
  * what was off and the note. A log, not a stack of cards. With a track, the
  * last entry is where it starts: the questions, and the coordinate they gave.
  */
-export function PourLedger({ pours, register = {}, empty, loading = false, track = null, startLabel = mapPage.started }: PourLedgerProps) {
+export function PourLedger({ pours, register = {}, empty, loading = false, track = null, startLabel = mapPage.started, removal }: PourLedgerProps) {
   if (loading) {
     return <Loading />;
   }
@@ -66,6 +68,7 @@ export function PourLedger({ pours, register = {}, empty, loading = false, track
             rank={pours.length - i}
             title={name}
             href={entry ? `/drinks/${entry.slug}` : undefined}
+            foot={removal && <RemovePour pour={p} name={name} when={when} removal={removal} />}
             figure={pour.scoreOf(p.rating.hedonic)}
             note={
               <span className="flex items-baseline justify-between gap-3">

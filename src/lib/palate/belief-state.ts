@@ -274,6 +274,11 @@ export function createInitialBelief(): BeliefState {
   };
 }
 
+/** The aversions choosing this option settles, one way or the other. */
+export function flagsOf(option: QuestionOption): Partial<Record<keyof FilterState, boolean>> {
+  return { ...(option.filterFlag ? { [option.filterFlag.key]: option.filterFlag.value } : {}), ...option.filterFlags };
+}
+
 /**
  * Answer a question: the chosen option's position evidence, aversions and
  * vibe tags. The option is matched by identity, then by text, so an equal
@@ -290,17 +295,7 @@ export function answerQuestion(state: BeliefState, question: Question, option: Q
     : { answers: state.answers, posterior: state.posterior, axes: state.axes };
 
   // Update filters
-  const newFilters = { ...state.filters };
-  if (option.filterFlag) {
-    newFilters[option.filterFlag.key] = option.filterFlag.value;
-  }
-  if (option.filterFlags) {
-    for (const [key, value] of Object.entries(option.filterFlags)) {
-      if (value !== undefined) {
-        newFilters[key as keyof FilterState] = value;
-      }
-    }
-  }
+  const newFilters = { ...state.filters, ...flagsOf(option) };
 
   // Update vibe tags
   const newVibeTags = { ...state.vibeTags };

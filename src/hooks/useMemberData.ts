@@ -3,7 +3,8 @@ import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
 import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate, saveRecollections, type AccountReadIssue } from '@/lib/api-client';
-import { clearGuestPours, clearGuestRecollections, clearProfile, loadGuestPours, loadGuestRecollections, loadLastQuiz, loadPendingAccountQuiz, loadProfile, saveGuestRecollections, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
+import { guestWithout } from '@/lib/palate/guest-palate';
+import { clearGuestPours, clearGuestRecollections, clearProfile, loadGuestPours, loadGuestRecollections, loadLastQuiz, loadPendingAccountQuiz, loadProfile, removeGuestPour, saveGuestRecollections, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
 import { pourRecordToLogOptions } from '@/lib/pours/pour-entry';
 import { recollectionRecord, rememberedFrom, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { quizStart, type TrackStart } from '@/lib/palate/track';
@@ -157,6 +158,15 @@ export function useMemberData(did: string | null) {
     else setAccountIssue(ledger.status);
   }, [did]);
 
+  /** Take a guest's pour off this device, and what it did to the taste with it. Answers whether the coordinate could be put back. */
+  const removePour = useCallback((pour: PourRecord): boolean => {
+    const next = profile && guestWithout(profile, pour);
+    if (next) setProfile(next);
+    removeGuestPour(pour);
+    setPours(loadGuestPours());
+    return !!next;
+  }, [profile, setProfile]);
+
   /** Keep drinks rated from memory, in the account or on the device; answers what went wrong, or null. */
   const remember = useCallback(async (ratings: readonly Remembered[]): Promise<string | null> => {
     if (did) {
@@ -177,5 +187,5 @@ export function useMemberData(did: string | null) {
     return quiz ? quizStart(quiz) : null;
   }, [accountQuiz, deviceQuiz, quizSave.pending]);
 
-  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead };
+  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, start, reload, quizSave, accountIssue, retryAccountRead };
 }

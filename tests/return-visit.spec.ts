@@ -58,4 +58,13 @@ test('Rate: a guest logs a pour, sees the coordinate move, then the ledger', asy
   // …and shown by its label again, never the id.
   await expect(ledger).toContainText(pour.cata['bright-citrus']);
   await expect(ledger).not.toContainText('bright-citrus');
+
+  // Logged by mistake: it comes off in two steps, and stays off.
+  await ledger.locator('summary').click();
+  await expect(page.getByText(pour.remove.device)).toBeVisible();
+  await page.getByRole('button', { name: pour.remove.cta }).click();
+  await expect(page.getByRole('status').filter({ hasText: pour.remove.done })).toBeVisible();
+  await expect(page.getByText(mapPage.ledgerEmpty)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(mapPage.ledgerEmpty)).toBeVisible();
 });

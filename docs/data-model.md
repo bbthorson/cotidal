@@ -139,6 +139,27 @@ bar spaces never have to ask. Both use the same rating
 The 2 is a judgment, not a measurement. Drinks remembered and later poured
 are what will measure it.
 
+### Removing a pour
+
+A member can delete one pour of theirs, from the log on their own link. It is
+the only record Cotidal deletes.
+
+- **The palate goes back with it.** The palate record holds what the pours
+  did, so the track is replayed without this one (`withoutPour`) and the
+  palate and the deletion are one commit. What it switched on in "what you
+  avoid" goes too, unless the questions or another pour said the same.
+- **Never a guess.** A pour from before the latest questions moved nothing
+  that is left, and a track that doesn't add up can't be replayed. The pour is
+  deleted, the coordinate stays, and the page says so.
+- **A pour shared with a bar** is deleted from that bar's space first. The bar
+  may have read it already.
+- **A Bluesky post of it stays**: the pour has no reference to its post, and
+  the page says so before anything is deleted.
+- **It asks for delete on pours** (`app.cotidal.authTaste`); today's broad
+  sign-in already has it, and so does the bar-space scope.
+
+A guest's comes off the device by the same replay (`guestWithout`).
+
 ## Venues
 
 The supply side: why a bar publishes to an open sensory protocol rather than

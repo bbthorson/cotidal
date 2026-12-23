@@ -3,6 +3,7 @@ import { mapPage } from '@/lib/copy';
 import type { Register } from '@/lib/drinks/register';
 import type { TrackPoint } from '@/lib/palate/track';
 import { PourLedger } from './PourLedger';
+import type { PourRemoval } from './RemovePour';
 import { Recollections } from './Recollections';
 import { TrackFigure } from './TrackFigure';
 import { Readout, SectionTitle } from './ui';
@@ -22,6 +23,7 @@ export function PourLog({
   startLabel,
   loading = false,
   under = false,
+  removal,
 }: {
   pours: PourRecord[];
   /** Each drink rated from memory, once. */
@@ -33,6 +35,7 @@ export function PourLog({
   loading?: boolean;
   /** It sits under a section title of its own, so its headings are a level down. */
   under?: boolean;
+  removal: PourRemoval;
 }) {
   const as = under ? 'h3' : 'h2';
   return (
@@ -46,7 +49,7 @@ export function PourLog({
       )}
       <section className={pours.length > 0 ? 'card-section' : undefined}>
         {pours.length > 0 && <SectionTitle as={as}>{mapPage.ledgerTitle}</SectionTitle>}
-        <PourLedger pours={pours} register={register} empty={mapPage.ledgerEmpty} loading={loading} track={track} startLabel={startLabel} />
+        <PourLedger pours={pours} register={register} empty={mapPage.ledgerEmpty} loading={loading} track={track} startLabel={startLabel} removal={removal} />
       </section>
       <Recollections as={as} recollections={recollections} register={register} />
     </>

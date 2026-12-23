@@ -95,6 +95,16 @@ export function replayTrack(
   now: { x: number; y: number },
   keeping: Keeping
 ): TrackPoint[] | null {
+  return replayPours(start, pours, now, keeping)?.points ?? null;
+}
+
+/** The replay itself: the track, and the state it ends in. With no `now` there is nowhere it has to arrive. */
+export function replayPours(
+  start: TrackStart,
+  pours: readonly PourRecord[],
+  now: { x: number; y: number } | null,
+  keeping: Keeping
+): { points: TrackPoint[]; state: PalateState } | null {
   const from = start.at === null ? -Infinity : Date.parse(start.at);
   const since = pours
     .filter((p) => Date.parse(p.createdAt) > from)
@@ -139,7 +149,7 @@ export function replayTrack(
   }
 
   const last = points[points.length - 1];
-  return Math.hypot(last.x - now.x, last.y - now.y) <= TRACK_TOLERANCE ? points : null;
+  return !now || Math.hypot(last.x - now.x, last.y - now.y) <= TRACK_TOLERANCE ? { points, state } : null;
 }
 
 /** How far the whole track has run, to a tenth. */

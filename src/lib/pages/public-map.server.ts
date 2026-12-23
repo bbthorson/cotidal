@@ -1,7 +1,7 @@
 import type { Drink } from '../drinks/data';
 import { compare as compareCopy, publicMap, publicSafety, shareMap, site, taste as taste_ } from '../copy';
 import { readPublicPalate, type PublicPalateResult } from '../atproto/public-read';
-import { getLatestElicitation, getPours, getRecollections } from '../atproto/publish';
+import { getKeptPours, getLatestElicitation, getRecollections } from '../atproto/publish';
 import { publicMapLinks, publicMapPath } from '../atproto/paths';
 import { oauthSession } from '../atproto/session';
 import { readFollowedHandles, readFollowedPalates, type FollowedHandle, type FollowedOverlap } from '../atproto/follows-overlap';
@@ -17,6 +17,7 @@ import { titleOf } from '../drinks/register';
 import { readMapView } from '../map/map-url';
 import { comparedDrinks } from '../map/drawn';
 import { rankForTable } from '../palate/overlays';
+import { removalNotice } from './remove-pour.server';
 
 /** How long the page waits for your follow list before drawing the compare field without suggestions. */
 const FOLLOWED_HANDLES_MS = 1500;
@@ -60,24 +61,25 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
 
   const terrain = groundOf(result);
   // The people you follow are suggested in the compare field as you type (no script: a `<datalist>`), read alongside the rest.
-  const [follows, selfPours, selfRecollections, selfQuiz, followedHandles] =
+  const [follows, keptPours, selfRecollections, selfQuiz, followedHandles] =
     isSelf && session && subject && terrain
       ? await Promise.all([
           url.searchParams.get('findFollows') === '1'
             ? readFollowedPalates(session.did, { terrain, aversions: subject.aversions }, { budgetMs: 2500 })
             : Promise.resolve([] as FollowedOverlap[]),
-          getPours(session, 50).catch(() => []),
+          getKeptPours(session, 50, false).catch(() => new Map()),
           getRecollections(session).then((r) => [...currentRecollections(r).values()]),
           getLatestElicitation(session).catch(() => null),
           readFollowedHandles(session.did, { timeoutMs: FOLLOWED_HANDLES_MS }),
         ])
-      : ([[], [], [], null, []] as [
+      : ([[], new Map(), [], null, []] as [
           FollowedOverlap[],
-          Awaited<ReturnType<typeof getPours>>,
+          Awaited<ReturnType<typeof getKeptPours>>,
           Awaited<ReturnType<typeof getRecollections>>,
           Awaited<ReturnType<typeof getLatestElicitation>>,
           FollowedHandle[],
         ]);
+  const selfPours = [...keptPours.keys()];
   const register = subject ? await loadRegister() : {};
 
   const taste = result.status === 'ok' ? (result.taste ?? null) : null;
@@ -155,6 +157,9 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     };
   })();
 
+  /** How taking a pour off your log went (`handleRemovePost`). */
+  const selfRemoved = isSelf ? removalNotice(url.searchParams) : null;
+
   const httpStatus =
     result.status === 'invalid' || result.status === 'not-found' || result.status === 'no-palate'
       ? 404
@@ -195,6 +200,8 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     lookedForFollows: isSelf && url.searchParams.get('findFollows') === '1',
     register,
     selfPours,
+    keptPours,
+    selfRemoved,
     selfRecollections,
     selfTrack,
     selfStats,
