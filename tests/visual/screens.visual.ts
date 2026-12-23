@@ -41,6 +41,7 @@ const shots: Shot[] = [
   // The app, as a stranger and with a coordinate on the device
   { name: 'quiz', path: '/?quiz=1' },
   { name: 'app-home', path: '/?q=', seeded: true },
+  { name: 'app-coordinates', path: '/?q=&near=-5,-4,4', seeded: true },
   { name: 'known-drinks', path: '/?known=1', seeded: true },
   { name: 'drink-card', path: '/?drink=negroni', seeded: true },
   { name: 'region', path: '/?region=surf', seeded: true },
@@ -58,6 +59,8 @@ for (const shot of shots) {
     if (shot.seeded) await page.addInitScript(seed, profile);
     await page.goto(shot.path);
     await settle(page);
+    // The card scrolls inside the screen on a phone: laid out whole, so a full page is all of it.
+    if (shot.fullPage) await page.addStyleTag({ content: '@media (width < 64rem) { .map-screen { animation: none !important; position: static !important; height: auto !important; overflow: visible !important } }' });
     await expect(page).toHaveScreenshot(`${shot.name}.png`, { fullPage: shot.fullPage ?? false });
   });
 }

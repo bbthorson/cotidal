@@ -190,9 +190,9 @@ native `<details>` account menu that works without JavaScript.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
 6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the
    bar and footer below `lg`, in CSS.
-7. **The search is the first thing in the map's card**, not the bar: it is
-   content. `SearchBox.tsx` is a plain GET form to `/?q=` until the island
-   is up. It steps aside while rating and on the reveal. The drink-type
+7. **The search is in the map's card**, under the title of any list, not in
+   the bar: it is content. `SearchBox.tsx` is a plain GET form to `/?q=` until the island
+   is up. The drink-type
    filter is the button beside it, its chips in a row under it.
 8. **One main button per screen**, at the foot of the card
    ([The card's places](#the-cards-places)). Rating has no button on where to
@@ -214,13 +214,10 @@ native `<details>` account menu that works without JavaScript.
     opened the page (For bars, Chat assistants, Public map),
     plus the kind of item after a middle dot (`Drinks · Aperitivo`). None on
     the landing page. Sentence case in `copy/`; caps are CSS.
-15. **A fixed frame.** The app bar, the map, the card and the search at the
-    card's head keep their places when the card changes what it holds: a
-    screen swaps what is inside a place, never whether the place is there.
-    A control that applies on a screen it cannot change there stays, rather
-    than going and moving what is under it. `tests/map.spec.ts` holds the
-    map, the search and the filter's row still while a drink opens with a
-    filter on.
+15. **A fixed frame.** The app bar, the map, the card and its first line and
+    title keep their places when the card changes what it holds. A control is
+    on a screen only where it changes something there. `tests/map.spec.ts`
+    holds the map still while a drink opens with a filter on.
 
 ## The one map
 
@@ -236,6 +233,8 @@ own page and in the app.
   taste is terracotta lines over it.
 - **And the drinks the view is about:** the staples, a filter's own, or a
   bar's numbered pins, with the open one ringed. An open region is its drinks.
+- **A circle, when someone chose one:** the part of the map the list is about
+  ([Coordinates](#coordinates)), one ink line with nothing in it.
 
 Nothing else: no washes, tints or textures for a page, a region or a state. A
 view with something new to show uses the taste or the drinks. Where we are
@@ -256,9 +255,14 @@ card holds; it does not lay itself out.
 - **One size of main button:** a full-width `btn btn-primary` at the foot
   (`btn-reveal` on the two reveals); anything second is a quiet link.
 - **Every page scrolls the same:** on a phone the map stays at the top and
-  the card scrolls up over it, its app bar sticking; from `lg` the card is a
+  the card scrolls up over it, under the app bar; from `lg` the card is a
   panel that scrolls on its own. On `/`, a tap on a place on the map
-  scrolls back to the top; rating scrolls the card up.
+  pushes the card back down; rating pulls it up.
+- **The browser's bar goes first.** On a phone the first swipe up puts the
+  browser's own bar away and the next moves the card; the bar returns only
+  once the card is all the way down. It is CSS (`.map-screen`), so pages with
+  no script do it too (`tests/card-scroll.spec.ts`). A browser without scroll
+  timelines scrolls the page as usual.
 - Forms and records (Settings, For bars, a claim form, Chat assistants, an
   assistant asking for access, not found) are cards like any other. Settings
   draws your point and your code over your map (`MapCode`), which prints as a
@@ -280,22 +284,41 @@ A screen fills the card's places and never lays them out, so nothing moves
 from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
 `tests/card-places.spec.ts` measures them). From the top:
 
-1. **The search**, on `/` alone. Gone during the questions, a reveal and
-   rating, which are one thing at a time.
-2. **The first line** (`CardLine`), on `/` alone. At the left the way out, an
+1. **The first line** (`CardLine`), on `/` alone. At the left the way out, an
    arrow and the name of the screen under this one (`screenName`: `← 174
    Rich`), never *Close* or *Back*. At the right one quiet thing: **Skip**,
    **Don't save**, **Your pours** on where to next, **Sign in** for a
    stranger. The line keeps its height when it is empty. In the questions the
    left is the question before, and the count sits between.
-3. **The title**, at one size, and at most **one line** under it, in plain
+2. **The title**, at one size, and at most **one line** under it, in plain
    body type (`line`). A drink's coordinate, or which way someone leans, sits
    under that as part of the title.
+3. **The search and the [coordinates](#coordinates)**, over a list, on `/`
+   alone (`CardFind`). One drink, one person, your pours, the questions,
+   rating and a reveal have neither: they are one thing, not a list.
 4. **What the screen is about.**
 5. **The foot** (`CardFoot`): the one main button, pinned to the bottom of a
    phone's screen and of the panel from `lg`. What must be read before
    tapping it, and what went wrong after, is said there too (who sees a pour,
    how much of the map is clear).
+
+### Coordinates
+
+A coordinate and a distance choose part of the map: it is circled, and the
+list is what is inside it, nearest first (`AreaControl.tsx`, `area.ts`,
+`near=` in the address). It says **Anywhere** until **Change** opens three
+sliders (rich to crisp, savory to sweet, near to far), which start on your
+highest ground.
+
+- **Where to next** becomes one list in place of its two lanes, and the map
+  draws those drinks. It works with no taste yet.
+- **A bar's menu** keeps its rows and pins together, as with a type filter.
+  The best match is still the best by taste, of what is inside.
+- **It joins the filter and the search:** a type narrows what is in the
+  circle; a search looks everywhere.
+- **What has its own coordinate shows it and can't change it:** a drink's or a
+  person's `Readout`, in the same place. A region has its own four to choose
+  from. The circle stays on the map under a drink opened from the list.
 
 ### One order
 
@@ -461,9 +484,8 @@ appear in this row when a group decision is active; starting one lives quietly
 at the foot of the card (**Deciding with someone?**). Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the **Filter**
 button beside the search, as a row of chips under it (an active chip stays
-visible when collapsed). The filter narrows what the map draws on every screen
-that shows the search (a drink and a region too), so the button and its chip
-stay wherever the search does. Controls cross: an open bar with a companion ranks that bar's menu
+visible when collapsed). The filter narrows what the map draws, and stays on
+under a drink opened from the list, whose card doesn't show it. Controls cross: an open bar with a companion ranks that bar's menu
 for both (`rankForTable` in `buildBarView`), and a drink-type chip narrows it too.
 It holds one of:
 

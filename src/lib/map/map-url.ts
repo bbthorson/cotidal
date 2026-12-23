@@ -1,6 +1,7 @@
 import { isValidDid, isValidHandle } from '@atproto/syntax';
 import type { Drink } from '../drinks/data';
 import { drinkOf } from '../drinks/search';
+import { areaParam, areaValue, type Area } from './area';
 import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
 
 /**
@@ -11,6 +12,8 @@ import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
  * - `drink=<slug>` — a drink marked on the map, its card open.
  * - `region=<id>` — a region washed on the map, its drinks named, and the
  *   region in the card (`regionPath`): a filter on the drinks, not a page.
+ * - `near=<x>,<y>,<distance>` — part of the map, circled, whose drinks the
+ *   list is, nearest first (`area.ts`).
  * - `palate=<handle or DID>` — whose taste the map draws and the card speaks
  *   for: someone else's, read from their public records, read-only. Without
  *   it, yours (your account, or this device).
@@ -32,6 +35,7 @@ import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
 export const VIEW_PARAMS = {
   drink: 'drink',
   region: 'region',
+  near: 'near',
   palate: 'palate',
   with: 'with',
   table: 'table',
@@ -54,6 +58,8 @@ export interface MapView {
   drink: Drink | null;
   /** The region the map is narrowed to, or null. */
   region: QuadrantId | null;
+  /** The part of the map the list is about, or null for all of it. */
+  near: Area | null;
   /** Whose palate the map draws: a handle (lower case, no `@`) or a DID, or null for yours. */
   palate: string | null;
   /** A second palate to compare with, the same way; null for none named. */
@@ -109,6 +115,7 @@ export function readMapView(params: URLSearchParams): MapView {
   return {
     drink: drinkValue ? drinkOf({ slug: drinkValue, name: drinkValue }) : null,
     region: regionParam(params.get(VIEW_PARAMS.region)),
+    near: areaParam(params.get(VIEW_PARAMS.near)),
     palate: actorParam(params.get(VIEW_PARAMS.palate)),
     with: actorParam(params.get(VIEW_PARAMS.with)),
     table: tableParam(params.get(VIEW_PARAMS.table)),
@@ -126,6 +133,7 @@ export function viewHref(
   view: {
     drink?: Pick<Drink, 'slug'> | string | null;
     region?: QuadrantId | null;
+    near?: Area | null;
     palate?: string | null;
     with?: string | null;
     table?: readonly string[] | null;
@@ -137,6 +145,7 @@ export function viewHref(
   if (slug) params.set(VIEW_PARAMS.drink, slug);
   const region = regionParam(view.region);
   if (region) params.set(VIEW_PARAMS.region, region);
+  if (view.near) params.set(VIEW_PARAMS.near, areaValue(view.near));
   const palate = actorParam(view.palate);
   if (palate) params.set(VIEW_PARAMS.palate, palate);
   const other = actorParam(view.with);

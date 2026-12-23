@@ -1,5 +1,7 @@
-import { compass, overlays as overlayCopy } from '@/lib/copy';
+import { area as areaCopy, compass, overlays as overlayCopy } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
+import { nearestIn, type Area } from '@/lib/map/area';
+import { MAX_MARKS } from '@/lib/map/drawn';
 import type { Side } from '@/lib/palate/compare';
 import { hedonicsOf, type DrinkRating } from '@/lib/palate/ratings';
 import { DRINK_TYPES, splitHomeLanes, type DrinkType, type TableMember } from '@/lib/palate/overlays';
@@ -31,6 +33,8 @@ export interface HomeListsView {
   lists: HomeList[];
   /** Drinks the map names when no search or comparison overlay overrides them. */
   menu: RankedEntry[];
+  /** With an area chosen, every drink listed from it, which is what the map draws; null without one. */
+  near: ReadonlySet<string> | null;
 }
 
 const WHEELHOUSE_LIMIT = 6;
@@ -42,7 +46,8 @@ const MENU_LIMIT = 8;
  * (when deciding with others), or two stacked solo lanes — Wheelhouse
  * (safe bets: proven favorites + high-confidence untried, `rating - 0.5 · sd`)
  * and Worth a shot (untried, high uncertainty + plausible upside,
- * `rating + 1.0 · sd`), narrowed to a drink type when one is chosen.
+ * `rating + 1.0 · sd`), narrowed to a drink type when one is chosen. With an
+ * area chosen it is one list instead, what is inside it, nearest first.
  */
 export function buildHomeLists({
   scored,
@@ -50,6 +55,7 @@ export function buildHomeLists({
   settled,
   lens,
   drinkType,
+  area,
   tableMembers,
   tablePicks,
   reasonFor,
@@ -60,6 +66,7 @@ export function buildHomeLists({
   settled: ReadonlyMap<string, DrinkRating>;
   lens: 'self' | 'with' | 'table';
   drinkType: DrinkType | null;
+  area: Area | null;
   tableMembers: readonly TableMember[];
   tablePicks: readonly Drink[];
   reasonFor: (drink: Drink) => string | null;
@@ -88,12 +95,13 @@ export function buildHomeLists({
     return {
       kind,
       menu,
+      near: null,
       lists: [
         {
           title: overlayCopy.tableTitle(tableMembers.length),
           aside: overlayCopy.tableNote,
           drinks: tablePicks.map(toEntry),
-          empty: overlayCopy.tableEmpty,
+          empty: area ? areaCopy.empty : overlayCopy.tableEmpty,
           lead: true,
         },
       ],
@@ -101,9 +109,21 @@ export function buildHomeLists({
   }
 
   const suffix = drinkType ? ` · ${overlayCopy.types[drinkType]}` : '';
+  if (area) {
+    const inside = nearestIn(pool, area);
+    const drinks = inside.slice(0, MAX_MARKS).map(toEntry);
+    return {
+      kind,
+      menu: drinks.slice(0, MENU_LIMIT),
+      near: new Set(drinks.map((d) => d.name)),
+      lists: [{ title: `${areaCopy.title}${suffix}`, aside: areaCopy.nearestFirst(drinks.length, inside.length), drinks, empty: areaCopy.empty, lead: false }],
+    };
+  }
+
   return {
     kind,
     menu,
+    near: null,
     lists: [
       {
         title: `${compass.wheelhouseTitle}${suffix}`,

@@ -6,11 +6,10 @@ import { cn } from '@/lib/utils';
  * else (docs/design-system.md, One kind of page). Its geometry is CSS
  * (`.map-screen` in globals.css), so the server lays the screen out whole.
  *
- * On a phone the map stays at the top while the page scrolls the card up
- * over it, and the card's app bar sticks to the top of the screen once it
- * gets there; from `lg` the card is a panel down the left that scrolls on its
- * own. The same on every page, the app screen (`/`, the questions too)
- * included: what a tap moves on `/` is the page's scroll, not the card.
+ * On a phone the map stays at the top while the card scrolls up over it,
+ * under the app bar, once the browser's own bar is out of the way; from `lg`
+ * the card is a panel down the left that scrolls on its own. The same on
+ * every page, the app screen (`/`, the questions too) included.
  *
  * The card comes before the map in the page, so a screen reader or a
  * keyboard meets the app bar and the card's contents first and the map, a

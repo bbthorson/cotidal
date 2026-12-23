@@ -6,8 +6,9 @@ import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
-import { resolveCardMode, resolveMapLayers, screenName } from '@/lib/views/map-screen-view';
+import { resolveCardMode, resolveMapLayers, screenName, type CardMode } from '@/lib/views/map-screen-view';
 import { rememberedLine } from '@/lib/views/moved-view';
+import { publicMapPath } from '@/lib/atproto/paths';
 import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
 import { useBarView } from '@/hooks/useBarView';
@@ -17,10 +18,11 @@ import { useQuizOverlay } from '@/hooks/useQuizOverlay';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useCardScroll } from '@/hooks/useCardScroll';
 import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
-import { CardScreen } from './CardScreen';
-import { ColdState } from './ColdState';
+import { AreaControl } from './AreaControl';
+import { CardFind, CardScreen } from './CardScreen';
+import { ColdState, coldPlaces } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
-import { HomePanel } from './HomePanel';
+import { HomePanel, HomeSection } from './HomePanel';
 import { KnownDrinks } from './KnownDrinks';
 import { MapScreen } from './MapScreen';
 import { MenuView } from './MenuView';
@@ -37,10 +39,14 @@ import { YourPours } from './YourPours';
 import { Loading } from './ui';
 import type { Venue } from '@/lib/drinks/open-bar';
 
+/** The screens that are a list to find something in, and those of them whose list an area narrows (a region has its own four). */
+const LISTS: ReadonlySet<CardMode['kind']> = new Set(['waiting', 'cold', 'home', 'venue', 'region', 'known']);
+const WITH_AREA: ReadonlySet<CardMode['kind']> = new Set(['waiting', 'cold', 'home', 'venue']);
+
 /**
- * The app, on one screen: your map fixed in place as the background, the
- * search and overlay strip at the top of the card, and one card for everything
- * else. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
+ * The app, on one screen: your map fixed in place as the background, and one
+ * card for everything else, with the search and the coordinates under the
+ * title of any list. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
  * `useRatePour`, `useCardScroll`); screen and map-layer resolution live in
  * `src/lib/views/map-screen-view.ts`.
  */
@@ -137,6 +143,9 @@ function ExploreContent({
   /** Home is under nothing, but the bar last open is a tap away. */
   const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
 
+  // The circle belongs to the lists it narrows, and stays under a drink opened from one.
+  const areaShown = !reveal && WITH_AREA.has((mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }) : mode).kind);
+
   const layers = resolveMapLayers({
     quizOpen: quiz.open,
     quizGround: quiz.ground,
@@ -151,7 +160,7 @@ function ExploreContent({
     menuEmpty: e.items.length === 0,
     searchFocus: e.searchFocus,
     searchShown: e.searchShown,
-    overlayFocus: overlays.focusDrinks,
+    overlayFocus: (areaShown ? home.near : null) ?? overlays.focusDrinks,
     comparedNames: overlays.comparedNames,
     region: e.region,
     regionFocus: e.regionFocus,
@@ -193,11 +202,6 @@ function ExploreContent({
   };
 
   const startMenu = () => e.openBar({ name: null });
-  const menuButton = (
-    <button type="button" onClick={startMenu} className="btn btn-primary w-full">
-      {compass.atMenu.homeTitle}
-    </button>
-  );
 
   // How the open drink's rating from memory went, when that was the last thing tapped.
   const memory = e.selectedDrink && e.memory.last?.ratings.some((r) => r.drinkName === e.selectedDrink?.name) ? e.memory.last : null;
@@ -334,63 +338,93 @@ function ExploreContent({
         />
       );
       break;
+    // One screen in three states, so the search keeps what is typed in it as a coordinate is read.
     case 'waiting':
+    case 'cold':
+    case 'home': {
+      const cold = mode.kind === 'cold';
+      const yourPours = {
+        label: explore.yoursTitle,
+        testId: 'open-your-pours',
+        ...(member ? { href: `${publicMapPath(member.handle ?? member.did)}#yours` } : { onSelect: e.openPours }),
+      };
       content = (
-        <CardScreen back={lastBar} title={explore.heading} action={menuButton}>
-          <Loading />
+        <CardScreen
+          back={lastBar}
+          {...(cold
+            ? coldPlaces({
+                body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
+                onQuiz: quiz.openQuiz,
+                onSignIn: openSignIn,
+                isMember: !!member,
+              })
+            : {
+                aside: mode.kind === 'home' ? yourPours : undefined,
+                title: explore.heading,
+                action: (
+                  <button type="button" onClick={startMenu} className="btn btn-primary w-full">
+                    {compass.atMenu.homeTitle}
+                  </button>
+                ),
+              })}
+        >
+          {mode.kind === 'waiting' && <Loading />}
+          {cold && (
+            <>
+              {overlays.area && (
+                <section className="card-section mb-4">
+                  <HomeSection list={home.lists[0]} e={e} />
+                </section>
+              )}
+              <ColdState
+                onMenu={startMenu}
+                isMember={!!member}
+                onRate={() => {
+                  e.setProfile(neutralProfile);
+                  // Drinks from a chat are already waiting to be rated.
+                  if (!e.known.open) e.rate.open();
+                }}
+              />
+            </>
+          )}
+          {mode.kind === 'home' && (
+            <HomePanel
+              e={e}
+              overlays={overlays}
+              home={home}
+              lead={
+                <>
+                  <WaitingPick
+                    displayName={e.name}
+                    isMember={e.isMember}
+                    version={e.pickVersion}
+                    submitting={ratePour.submitting}
+                    error={ratePour.error}
+                    onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
+                    onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
+                  />
+                  <OverlayBar overlays={overlays} e={e} />
+                </>
+              }
+            />
+          )}
         </CardScreen>
       );
       break;
-    case 'cold':
-      content = (
-        <ColdState
-          back={lastBar}
-          body={e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined}
-          onQuiz={quiz.openQuiz}
-          onMenu={startMenu}
-          onSignIn={openSignIn}
-          isMember={!!member}
-          onRate={() => {
-            e.setProfile(neutralProfile);
-            // Drinks from a chat are already waiting to be rated.
-            if (!e.known.open) e.rate.open();
-          }}
-        />
-      );
-      break;
-    case 'home':
-      content = (
-        <HomePanel
-          e={e}
-          overlays={overlays}
-          home={home}
-          member={member}
-          back={lastBar}
-          action={menuButton}
-          lead={
-            <>
-              <WaitingPick
-                displayName={e.name}
-                isMember={e.isMember}
-                version={e.pickVersion}
-                submitting={ratePour.submitting}
-                error={ratePour.error}
-                onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
-                onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
-              />
-              <OverlayBar overlays={overlays} e={e} />
-            </>
-          }
-        />
-      );
-      break;
+    }
   }
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  /** The search, and the filter beside it, sit at the top of the card, except during the questions, rating or a reveal. */
-  const searchShown = mode.kind !== 'quiz' && mode.kind !== 'rate' && !reveal;
+  const [areaOpen, setAreaOpen] = useState(false);
+  /** A list to find something in has the search; one drink, your pours, the questions, rating and a reveal don't. */
+  const searchShown = LISTS.has(mode.kind);
   /** The filter narrows what the map draws on every screen that shows the search, so its row stays wherever the search does. */
   const showFilterBar = searchShown && (filtersOpen || overlays.drinkType !== null);
+
+  const openArea = (open: boolean) => {
+    setAreaOpen(open);
+    if (open && !overlays.area) overlays.startArea();
+  };
 
   const filterTrigger = (
     <button
@@ -448,6 +482,47 @@ function ExploreContent({
     </div>
   ) : undefined;
 
+  /** Anything about the account that needs saying, whatever is open. */
+  const notices = (
+    <>
+      {member && e.accountIssue && (
+        <div className="pt-3 text-meta">
+          <p role="status">{e.accountIssue === 'signed-out' ? accountRead.signedOut : apiErrors.accountUnavailable}</p>
+          <button type="button" className="mt-1 min-h-11 underline" onClick={e.retryAccountRead}>{accountRead.retry}</button>
+        </div>
+      )}
+      {member && (e.quizSave.saving || e.quizSave.saved || e.quizSave.pending) && (
+        <div className="pt-3 text-meta">
+          <p role="status">
+            {e.quizSave.saving ? quizCopy.saving : e.quizSave.saved ? quizCopy.saved : e.quizSave.kept ? quizCopy.queued : quizCopy.notKept}
+          </p>
+          {e.quizSave.pending && !e.quizSave.saving && (
+            <button type="button" className="mt-1 min-h-11 underline" onClick={e.quizSave.retry}>{quizCopy.retry}</button>
+          )}
+        </div>
+      )}
+    </>
+  );
+  const noticed = member && (!!e.accountIssue || e.quizSave.saving || e.quizSave.saved || !!e.quizSave.pending);
+  /** The questions and the reveals lay themselves out, so there the notices go first; every other screen has them under its title. */
+  const placed = mode.kind !== 'quiz' && !reveal;
+  const find = placed && (searchShown || noticed) && (
+    <>
+      {searchShown && (
+        <div>
+          <div className="flex items-start gap-2">
+            <SearchBox e={{ ...e, chooseDrink }} />
+            {filterTrigger}
+          </div>
+          {filterBar}
+          {WITH_AREA.has(mode.kind) && <AreaControl area={overlays.area} open={areaOpen && !!overlays.area} onOpen={openArea} onChange={overlays.setArea} />}
+          {mode.kind === 'venue' && overlays.companions.length > 0 && <div className="mt-2.5"><OverlayBar overlays={overlays} e={e} /></div>}
+        </div>
+      )}
+      {notices}
+    </>
+  );
+
   return (
     <MapScreen
       bar={bar}
@@ -461,6 +536,7 @@ function ExploreContent({
         <PalateMap
           ground={layers.ground}
           against={layers.against}
+          area={areaShown ? overlays.area : null}
           points={layers.points}
           ratings={ratings}
           pins={layers.pins}
@@ -485,33 +561,8 @@ function ExploreContent({
         />
       }
     >
-      {searchShown && (
-        <div className="pt-2">
-          <div className="flex items-start gap-2">
-            <SearchBox e={{ ...e, chooseDrink }} />
-            {filterTrigger}
-          </div>
-          {filterBar}
-          {mode.kind === 'venue' && overlays.companions.length > 0 && <div className="mt-2.5"><OverlayBar overlays={overlays} e={e} /></div>}
-        </div>
-      )}
-      {member && e.accountIssue && (
-        <div className="pt-3 text-meta">
-          <p role="status">{e.accountIssue === 'signed-out' ? accountRead.signedOut : apiErrors.accountUnavailable}</p>
-          <button type="button" className="mt-1 min-h-11 underline" onClick={e.retryAccountRead}>{accountRead.retry}</button>
-        </div>
-      )}
-      {member && (e.quizSave.saving || e.quizSave.saved || e.quizSave.pending) && (
-        <div className="pt-3 text-meta">
-          <p role="status">
-            {e.quizSave.saving ? quizCopy.saving : e.quizSave.saved ? quizCopy.saved : e.quizSave.kept ? quizCopy.queued : quizCopy.notKept}
-          </p>
-          {e.quizSave.pending && !e.quizSave.saving && (
-            <button type="button" className="mt-1 min-h-11 underline" onClick={e.quizSave.retry}>{quizCopy.retry}</button>
-          )}
-        </div>
-      )}
-      {content}
+      {!placed && notices}
+      <CardFind.Provider value={find}>{content}</CardFind.Provider>
     </MapScreen>
   );
 }

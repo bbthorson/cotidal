@@ -584,17 +584,35 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   }
 }
 
+@keyframes card-locked {
+  0%,
+  98% {
+    overflow-y: hidden;
+  }
+  100% {
+    overflow-y: auto;
+  }
+}
+@keyframes card-unlocked {
+  0%,
+  100% {
+    overflow-y: auto;
+  }
+}
+
 /* The map screen (MapScreen.tsx): the map and one card, the same on every
    page — the app screens too. Its geometry is here rather than measured, so
    the server lays the screen out whole and nothing moves when a script
    arrives.
 
-   On a phone the map stays at the top of the screen as the page scrolls and
-   the card scrolls up over it: pulling the card up is scrolling the page,
-   and the card's app bar sticks to the top once it gets there. Something
-   about a place on the map (a drink tapped) scrolls back to the top, so the
-   map pushes the card down again (`Explore.tsx`). From `lg` the card is a
-   panel down the left that scrolls on its own, and the map fills the rest. */
+   On a phone the map stays at the top of the screen and the card scrolls up
+   over it, under the app bar, which sticks. Two things scroll, in this order:
+   the page, only as far as the browser's own bar is tall, which puts that bar
+   away; then `.map-screen`, which holds the map and the card. On the way back
+   the card comes down first, and only then does the browser's bar return.
+   Something about a place on the map (a drink tapped) scrolls the card back
+   down (`useCardScroll`). From `lg` the card is a panel down the left that
+   scrolls on its own, and the map fills the rest. */
 @layer components {
   .map-region {
     display: grid;
@@ -613,6 +631,29 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     --card-at-rest: 20rem;
     display: flex;
     flex-direction: column;
+  }
+  /* The page is `100lvh` (AppShell.astro) and this fills what shows of it, so
+     the page has something to scroll only while the browser's bar is out. Until
+     that is scrolled away this is locked, so a swipe goes to the page; with no
+     bar there is nothing to scroll and no lock. A card already up (rating) is
+     never locked, so it can always be pushed down. Without scroll timelines the
+     page scrolls the card, as any page would. Not in print, which would cut it. */
+  @media screen and (width < theme(--breakpoint-lg)) {
+    @supports (animation-timeline: scroll()) {
+      .map-screen {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        overflow: hidden auto;
+        animation:
+          card-locked linear both,
+          card-unlocked linear forwards;
+        animation-timeline: scroll(root), scroll(self);
+        animation-range:
+          0% 100%,
+          1px 100%;
+      }
+    }
   }
   .map-workspace {
     display: flex;
@@ -695,7 +736,8 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     margin: auto calc(-1 * var(--card-gutter)) 0;
     padding: calc(var(--spacing) * 3) var(--card-gutter) max(calc(var(--spacing) * 3), env(safe-area-inset-bottom));
   }
-  html:has(.card-foot) {
+  html:has(.card-foot),
+  .map-screen:has(.card-foot) {
     scroll-padding-bottom: var(--spacing-card-foot);
   }
   @media (width >= theme(--breakpoint-lg)) {

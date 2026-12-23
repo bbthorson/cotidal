@@ -7,7 +7,7 @@ import type { RateRequest } from '@/lib/pours/pour-draft';
 import { movedView } from '@/lib/views/moved-view';
 import type { RatePourState } from '@/hooks/useRatePour';
 import { useAtprotoContext } from './AtprotoProvider';
-import { ColdState } from './ColdState';
+import { ColdState, coldPlaces } from './ColdState';
 import { Moved } from './Moved';
 import { PourForm } from './PourForm';
 import { CardScreen } from './CardScreen';
@@ -46,7 +46,9 @@ export function RatePanel({
   if (r.cold) {
     return (
       <section aria-label={ratePage.title} className="flex grow flex-col">
-        <ColdState back={wayOut} isMember={isMember} onSignIn={openSignIn} onRate={() => setProfile(neutralProfile)} />
+        <CardScreen back={wayOut} {...coldPlaces({ isMember, onSignIn: openSignIn })}>
+          <ColdState isMember={isMember} onRate={() => setProfile(neutralProfile)} />
+        </CardScreen>
       </section>
     );
   }

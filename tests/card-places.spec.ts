@@ -55,7 +55,7 @@ test('every screen of the app keeps the way out, the title and the button in one
         await pinned(page);
         await page.mouse.wheel(0, 300);
         await pinned(page);
-        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.evaluate(() => document.querySelector('.map-screen')!.scrollTo(0, 0));
       }
       await expect(card.locator('.btn-primary')).toHaveCount(screen.action ? 1 : 0);
       seen.push(await places(page));

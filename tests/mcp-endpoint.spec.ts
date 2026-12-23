@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { assistants, known } from '../src/lib/copy';
+import { samplePerson, sampleRepository } from '../src/lib/atproto/sample-people';
 
 /**
  * `/mcp` over the wire: a Streamable HTTP MCP server, stateless and
@@ -134,7 +135,6 @@ test('MCP endpoint: drinks someone knows come back as one link that lists them, 
 });
 
 test('MCP menu and browser handoff agree for the same fixture palate', async ({ page, request }) => {
-  const { samplePerson, sampleRepository } = await import('../src/lib/atproto/sample-people');
   const sample = samplePerson('surf.test')!.person;
   if (!sample.point || !('aversions' in sample)) throw new Error('missing fixture profile');
   const { values } = await sampleRepository(sample).listRecords('app.cotidal.pour');
