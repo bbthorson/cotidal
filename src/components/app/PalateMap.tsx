@@ -1,11 +1,10 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
-import { axes, explore, quadrants } from '@/lib/copy';
-import { PLANE_EDGE, PLANE_VIEWBOX, nameBox, placeLabels, planePercent, REGION_AT, type Box, type LabelWant } from '@/lib/map/map-draw';
+import { axes, explore } from '@/lib/copy';
+import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
 import type { MenuPin } from '@/lib/views/bar-view';
 import type { DrinkRating } from '@/lib/palate/ratings';
-import type { QuadrantId } from '@/lib/map/coordinates';
 import { LIKED_AT } from '@/lib/palate/scoring';
 import { cn } from '@/lib/utils';
 import { useSide, useTextMeasure } from '@/hooks/useMapLayout';
@@ -24,8 +23,7 @@ const pct = (x: number, y: number) => {
 
 /**
  * The one map (docs/design-system.md, The one map). Its base is the same on
- * every screen: the paper, the axes and their words, and the four regions'
- * names, each always in its one place. Two things go on it:
+ * every screen: the paper, the axes and their words. Two things go on it:
  *
  * - **a taste**, if there is one: `ground` (or `frames`, one told in steps),
  *   and a second one over it as lines (`against`);
@@ -57,7 +55,6 @@ export function PalateMap({
   selected = null,
   hover = null,
   named,
-  region = null,
   onSelect,
   name = (n) => n,
   label = explore.mapLabel,
@@ -88,8 +85,6 @@ export function PalateMap({
   hover?: string | null;
   /** More drinks to draw and label, after the selected one: a drink page's neighbours, your menu. */
   named?: readonly string[];
-  /** The open region: its name is set bold, over its drinks (`focus`). */
-  region?: QuadrantId | null;
   /** Listen for taps. Without it the map is a picture. */
   onSelect?: (drinkName: string) => void;
   name?: (drinkName: string) => string;
@@ -189,7 +184,7 @@ export function PalateMap({
         event.preventDefault();
         controls[(at + delta + controls.length) % controls.length]?.focus();
       } : undefined}
-      className={cn('map-plane relative isolate select-none', onSelect && 'touch-manipulation')}
+      className={cn('map-plane relative select-none', onSelect && 'touch-manipulation')}
     >
       <svg viewBox={PLANE_VIEWBOX} aria-hidden="true" className="absolute inset-0 block h-full w-full overflow-visible">
         {/* The ground beyond the plane, ruled out past the screen's edges (the screen clips it). */}
@@ -227,23 +222,6 @@ export function PalateMap({
         </g>
       </svg>
 
-      {/* The regions, named like seas: names for parts of the map, not for you. */}
-      <div aria-hidden="true" data-region-names className="pointer-events-none font-serif italic text-muted-foreground">
-        {quadrants.map((q) => {
-          const at = REGION_AT[q.id];
-          const open = q.id === region;
-          return (
-            <span
-              key={q.id}
-              style={pct(at.x, at.y)}
-              data-open={open || undefined}
-              className={cn('map-region-name halo-card absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-subtitle', open && 'z-10 font-bold text-foreground')}
-            >
-              {q.name}
-            </span>
-          );
-        })}
-      </div>
       <div aria-hidden="true" className="pointer-events-none label-caps">
         <span style={pct(-PLANE_EDGE, 0)} className="halo-card absolute -translate-y-full pb-1 pl-1.5">{axes.rich}</span>
         <span style={pct(PLANE_EDGE, 0)} className="halo-card absolute -translate-x-full -translate-y-full pb-1 pr-1.5">{axes.crisp}</span>
@@ -375,7 +353,7 @@ type MapLabel = ReturnType<typeof placeMapLabels>[number];
 /**
  * Which drinks are named, by what matters: the open drink, a bar's pins, your
  * pours, then any drink named only to show what is near, which gives way to
- * the region names, the axis words and the other drinks' marks.
+ * the axis words and the other drinks' marks.
  */
 function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, named, name, measure, side }: LabelView) {
   const px = (v: number) => ((v + PLANE_EDGE) / (2 * PLANE_EDGE)) * side;
@@ -409,11 +387,10 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
       yields: priority < 100,
     });
   }
-  const names = quadrants.map((q) => nameBox(REGION_AT[q.id], q.name.length, side));
   const words = axisWordBoxes(side);
   const dots = dotsOf(marks, pins, side);
   // A menu's pins are read by their numbers, so no name covers one; the list has every name.
-  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...names, ...words, ...dots], names).map((p) => {
+  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...words, ...dots]).map((p) => {
     const m = marks.find((k) => k.drink.name === p.id)!;
     return {
       ...p,

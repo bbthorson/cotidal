@@ -1,4 +1,5 @@
-import { isValidHandle } from '@atproto/syntax';
+import { isValidDid, isValidHandle } from '@atproto/syntax';
+import { z } from 'zod';
 import { readPublicPalate, type PublicPalateResult, type ReadOptions } from './public-read';
 import { publicMapPath } from './paths';
 import { compareTerrains, type TerrainSide } from '../palate/overlap';
@@ -37,11 +38,16 @@ export interface FollowedOverlap {
   path: string;
 }
 
-interface BskyFollow {
-  did?: string;
-  handle?: string;
-  displayName?: string;
-}
+/** One account of a follow list, as we use it. A name that isn't text is left out; an account with no DID is not one. */
+const FollowSchema = z.object({
+  did: z.string().refine(isValidDid),
+  handle: z.string().optional().catch(undefined),
+  displayName: z.string().optional().catch(undefined),
+});
+type BskyFollow = z.infer<typeof FollowSchema>;
+
+/** Each entry is checked alone, so one bad account does not lose the list. */
+const FollowsSchema = z.object({ follows: z.array(z.unknown()) });
 
 async function fetchFollows(did: string, fetchImpl: typeof fetch, limit = MAX_FOLLOWS, timeoutMs = TIMEOUT_MS): Promise<BskyFollow[]> {
   const url = new URL('/xrpc/app.bsky.graph.getFollows', PUBLIC_BSKY_API);
@@ -53,8 +59,9 @@ async function fetchFollows(did: string, fetchImpl: typeof fetch, limit = MAX_FO
   try {
     const res = await fetchImpl(url.toString(), { signal: controller.signal });
     if (!res.ok) return [];
-    const data = (await res.json()) as { follows?: BskyFollow[] };
-    return Array.isArray(data.follows) ? data.follows.slice(0, limit) : [];
+    const body = FollowsSchema.safeParse(await res.json());
+    if (!body.success) return [];
+    return body.data.follows.slice(0, limit).flatMap((entry) => FollowSchema.safeParse(entry).data ?? []);
   } catch {
     return [];
   } finally {
@@ -98,9 +105,8 @@ export async function readFollowedPalates(
     const batch = follows.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
       batch.map(async (f) => {
-        const actor = f.did;
-        if (!actor || f.did === did) return null;
-        const res = await readPalate(actor).catch(() => ({ status: 'unavailable' as const, actor: null }));
+        if (f.did === did) return null;
+        const res = await readPalate(f.did).catch(() => ({ status: 'unavailable' as const, actor: null }));
         if (res.status !== 'ok' || res.actor.did !== f.did) return null;
         const terrain = terrainOf(res.taste?.start ?? null, res.palate, res.taste?.ratings ?? []);
         const overlap = compareTerrains({ terrain, aversions: res.palate.aversions }, viewer);

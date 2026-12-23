@@ -227,15 +227,15 @@ native `<details>` account menu that works without JavaScript.
 `PalateMap.tsx` is the same map everywhere, so a drink looks the same on its
 own page and in the app.
 
-- **The base never changes:** the paper, the axes and their words, and the
-  four region names, each in its one place (`REGION_AT`), clear of every
-  staple. Labels go round the names; the names never move.
+- **The base never changes:** the paper, and the axes with their words.
+  Regions are not named on it: "The Surf" says no more than crisp and sweet,
+  which the axes say already, and the names crowded the drinks. They are said
+  in words instead: the reveal, the region filter, a drink's place, share cards.
 - **A taste goes on it**, if there is one: shaded ground with contour lines,
   yours, someone's, the sample's, or what the questions make so far. A second
   taste is terracotta lines over it.
 - **And the drinks the view is about:** the staples, a filter's own, or a
-  bar's numbered pins, with the open one ringed. An open region is its drinks
-  and its name in bold.
+  bar's numbered pins, with the open one ringed. An open region is its drinks.
 
 Nothing else: no washes, tints or textures for a page, a region or a state. A
 view with something new to show uses the taste or the drinks. Where we are

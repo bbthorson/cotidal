@@ -1,5 +1,4 @@
 import { alphaPng } from '../png';
-import type { QuadrantId } from './coordinates';
 
 /**
  * Drawing the map, as plain functions: where a coordinate sits on the plane,
@@ -95,9 +94,8 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 &
  * Which labels to draw, and on which side: most important first, to the right
  * of the mark if it fits and to the left if not, never over another label or
  * anything in `keepClear`, and never past `bounds`. A label that `yields`
- * also stays off every box in `yieldTo` (the region names, the other drinks'
- * marks). Any label takes the side that is off `prefer` (the region names),
- * when one is. A label that
+ * also stays off every box in `yieldTo` (the axis words, the other drinks'
+ * marks). A label that
  * fits nowhere is left out; its drink is still in the card's lists. Drinks
  * can share a point: once one of them is labelled, the others there are not,
  * so a mark never carries two names, one on each side.
@@ -106,20 +104,16 @@ export function placeLabels(
   wants: readonly LabelWant[],
   bounds: Box,
   keepClear: readonly Box[] = [],
-  yieldTo: readonly Box[] = [],
-  prefer: readonly Box[] = []
+  yieldTo: readonly Box[] = []
 ): PlacedLabel[] {
   const taken: Box[] = [...keepClear];
   const placed: PlacedLabel[] = [];
   const labelled: { x: number; y: number }[] = [];
   for (const w of [...wants].sort((a, b) => b.priority - a.priority)) {
     if (labelled.some((p) => Math.abs(p.x - w.x) < SAME_POINT && Math.abs(p.y - w.y) < SAME_POINT)) continue;
-    const sides = (['right', 'left'] as const).map((side) => {
+    for (const side of ['right', 'left'] as const) {
       const x = side === 'right' ? w.x + w.offset : w.x - w.offset - w.width;
       const box = { x0: x - 2, y0: w.y - w.height / 2, x1: x + w.width + 2, y1: w.y + w.height / 2 };
-      return { side, x, box, over: prefer.some((t) => overlaps(t, box)) };
-    });
-    for (const { side, x, box } of sides.sort((a, b) => Number(a.over) - Number(b.over))) {
       if (box.x0 < bounds.x0 || box.x1 > bounds.x1 || box.y0 < bounds.y0 || box.y1 > bounds.y1) continue;
       if (taken.some((t) => overlaps(t, box))) continue;
       if (w.yields && yieldTo.some((t) => overlaps(t, box))) continue;
@@ -132,36 +126,11 @@ export function placeLabels(
   return placed;
 }
 
-/**
- * Where each region's name is written, on every screen: the names are part of
- * the map, so they never move for what is drawn. Clear of every staple's ring
- * from a phone's width up (`tests/unit/map-draw.test.ts`).
- */
-export const REGION_AT: Record<QuadrantId, { x: number; y: number }> = {
-  eddy: { x: -5.3, y: 8 },
-  surf: { x: 5.3, y: 8 },
-  deep: { x: -4.4, y: -7 },
-  'salt-line': { x: 4.4, y: -7 },
-};
-
-/** Narrower than this, in pixels, the names are set a size smaller (`.map-region-name`). */
-const NARROW = 500;
-
-/** A region's name as a box: centred on a map coordinate, `letters` long. */
-export function nameBox(at: { x: number; y: number }, letters: number, side: number): Box {
-  const p = planePercent(at.x, at.y);
-  const cx = (p.left / 100) * side;
-  const cy = (p.top / 100) * side;
-  const letter = side < NARROW ? 9.2 : 11;
-  const half = (letters * letter) / 2;
-  return { x0: cx - half, y0: cy - letter * 1.2, x1: cx + half, y1: cy + letter * 1.2 };
-}
-
 /*
  * The map drawn to scale with its box. The plane is one SVG whose viewBox is
  * the map itself (`PLANE_VIEWBOX`, y flipped so up is sweet), so the server
  * can draw it at any size, and what must stay one size on the screen —
- * marks, labels, region names — is laid over it in percentages
+ * marks and labels — is laid over it in percentages
  * (`planePercent`). Nothing here needs the box's size in pixels except which
  * labels fit (`placeLabels`), which the server answers for `NOMINAL_SIDE`.
  */

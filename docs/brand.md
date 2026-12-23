@@ -17,7 +17,7 @@ a menu, a specimen card, a wine list.
 - **Bold is one move per screen.** On a map page it is the map; on a reading
   page, the title plate.
 - **Mysterious is withholding** how, never what: the front door is the map,
-  regions and axes named, a sample palate gaining ratings on it.
+  its axes named, a sample palate gaining ratings on it.
 
 ## Vocabulary
 
@@ -34,7 +34,7 @@ named rather than explained (`quadrants` in `src/lib/copy/`):
 
 A gloss names only drinks the map places in that region. The names are one
 register (water and motion, as on a chart). They name parts of the map, never
-a person. The ids are URLs (`/?region=<id>`).
+a person, and are said in words, not written on the map. The ids are URLs (`/?region=<id>`).
 
 Chart words carry the brand (*the chart*, *drift*, *reckoned*), but links,
 buttons and navigation use plain words ("Map", "Sign in"), and a chart word

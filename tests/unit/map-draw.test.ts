@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { inflateSync } from 'node:zlib';
-import { contour, contourPath, groundShade, PLANE_EDGE, nameBox, placeLabels, planePercent, REGION_AT, type LabelWant } from '@/lib/map/map-draw';
-import { quadrants } from '@/lib/copy';
-import { staples } from '@/lib/map/drawn';
+import { contour, contourPath, groundShade, PLANE_EDGE, placeLabels, planePercent, type LabelWant } from '@/lib/map/map-draw';
 import { groundMasks } from '@/lib/map/map-draw';
 import { buildTerrain, sampleTerrain } from '@/lib/palate/terrain';
 
@@ -128,25 +126,5 @@ describe('labels that yield', () => {
 
   test('nothing is written over what is kept clear: a region\'s name', () => {
     expect(placeLabels([want('near', 60, 50, true)], bounds, [{ x0: 0, y0: 40, x1: 300, y1: 60 }])).toEqual([]);
-  });
-});
-
-describe('region names', () => {
-  test('sit clear of every staple, the axes and each other, from a phone’s width up', () => {
-    for (const side of [340, 390, 600, 800, 1000]) {
-      const names = quadrants.map((q) => ({ at: REGION_AT[q.id], box: nameBox(REGION_AT[q.id], q.name.length, side) }));
-      for (const { at, box } of names) {
-        const middle = side / 2;
-        expect(at.x < 0 ? box.x1 <= middle : box.x0 >= middle).toBe(true);
-        expect(at.y > 0 ? box.y1 <= middle : box.y0 >= middle).toBe(true);
-        expect(box.x0 >= 0 && box.x1 <= side && box.y0 >= 0 && box.y1 <= side).toBe(true);
-        const under = staples.filter((d) => {
-          const p = planePercent(d.x, d.y);
-          const [cx, cy] = [(p.left / 100) * side, (p.top / 100) * side];
-          return cx + 4 > box.x0 && cx - 4 < box.x1 && cy + 4 > box.y0 && cy - 4 < box.y1;
-        });
-        expect(under.map((d) => d.name)).toEqual([]);
-      }
-    }
   });
 });

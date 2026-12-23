@@ -1,8 +1,10 @@
+import type { z } from 'zod';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DynamicState, ElicitationRecord, PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { coordinateCookie } from '@/lib/device-presence';
 import type { MenuReadings } from '@/lib/drinks/house-drink';
 import type { BarAccount } from '@/lib/pours/pour-draft';
+import { KeptAccountQuiz, KeptAnswers, KeptOpenBar, KeptPick, KeptPour, KeptProfile, KeptRecollection, KeptState } from './device-schema';
 
 /**
  * Everything the app keeps on this device, and the one place that names it.
@@ -10,7 +12,8 @@ import type { BarAccount } from '@/lib/pours/pour-draft';
  *
  * Storage can be missing (server render) or refuse (private browsing, a full
  * quota), so every read answers null and every write is best effort: losing
- * the device copy must never break the page.
+ * the device copy must never break the page. Nor may a damaged one: what is
+ * read is checked (`device-schema.ts`), and what fails reads as not there.
  *
  * Whether a coordinate is here is also said to the server, in one cookie
  * (`device-presence.ts`), so `/` can open the app for someone who has one.
@@ -37,14 +40,26 @@ const KEYS = {
   lastQuiz: 'last_quiz',
 } as const;
 
-function read<T>(key: string): T | null {
+function readRaw(key: string): unknown {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
+}
+
+/** What was saved, as it was saved, if it is what `schema` says; else null. */
+function read<T>(key: string, schema: z.ZodType): T | null {
+  const value = readRaw(key);
+  return schema.safeParse(value).success ? (value as T) : null;
+}
+
+/** The entries of a saved list that are what `schema` says: one that is damaged does not lose the rest. */
+function readList<T>(key: string, schema: z.ZodType): T[] {
+  const value = readRaw(key);
+  return Array.isArray(value) ? (value as unknown[]).filter((entry): entry is T => schema.safeParse(entry).success) : [];
 }
 
 function write(key: string, value: unknown): void {
@@ -73,7 +88,7 @@ function markCoordinate(present: boolean): void {
 }
 
 const profileKey = (did: string | null = null) => did ? ACCOUNT_PROFILE_PREFIX + did : KEYS.profile;
-export const loadProfile = (did?: string | null) => read<UserProfile>(profileKey(did));
+export const loadProfile = (did?: string | null) => read<UserProfile>(profileKey(did), KeptProfile);
 export function saveProfile(profile: UserProfile, did?: string | null): void {
   write(profileKey(did), profile);
   markCoordinate(true);
@@ -85,7 +100,7 @@ export function clearProfile(did?: string | null): void {
 /** Make the cookie agree with what the device holds (a coordinate kept before the cookie existed, or storage cleared). */
 export const syncCoordinateMark = (did?: string | null) => markCoordinate(loadProfile(did) !== null);
 
-export const loadPendingAnswers = () => read<ElicitationRecord>(KEYS.pendingAnswers);
+export const loadPendingAnswers = () => read<ElicitationRecord>(KEYS.pendingAnswers, KeptAnswers);
 export const savePendingAnswers = (record: ElicitationRecord) => write(KEYS.pendingAnswers, record);
 export const clearPendingAnswers = () => remove(KEYS.pendingAnswers);
 
@@ -98,18 +113,18 @@ export interface PendingAccountQuiz {
   answersSaved: boolean;
 }
 
-export const loadPendingAccountQuiz = (did: string) => read<PendingAccountQuiz>(ACCOUNT_QUIZ_PREFIX + did);
+export const loadPendingAccountQuiz = (did: string) => read<PendingAccountQuiz>(ACCOUNT_QUIZ_PREFIX + did, KeptAccountQuiz);
 export function keepPendingAccountQuiz(did: string, quiz: PendingAccountQuiz): boolean {
   const key = ACCOUNT_QUIZ_PREFIX + did;
   write(key, quiz);
-  return JSON.stringify(read<PendingAccountQuiz>(key)) === JSON.stringify(quiz);
+  return JSON.stringify(readRaw(key)) === JSON.stringify(quiz);
 }
 export function clearPendingAccountQuiz(did: string, id: string): void {
   const key = ACCOUNT_QUIZ_PREFIX + did;
-  if (read<PendingAccountQuiz>(key)?.id === id) remove(key);
+  if (read<PendingAccountQuiz>(key, KeptAccountQuiz)?.id === id) remove(key);
 }
 
-export const loadLastQuiz = () => read<ElicitationRecord>(KEYS.lastQuiz);
+export const loadLastQuiz = () => read<ElicitationRecord>(KEYS.lastQuiz, KeptAnswers);
 export const saveLastQuiz = (record: ElicitationRecord) => write(KEYS.lastQuiz, record);
 
 export interface DrinkPick {
@@ -123,7 +138,7 @@ export interface DrinkPick {
   pickedAt: string;
 }
 
-export const loadPick = () => read<DrinkPick>(KEYS.pick);
+export const loadPick = () => read<DrinkPick>(KEYS.pick, KeptPick);
 export const savePick = (pick: DrinkPick) => write(KEYS.pick, pick);
 export const clearPick = () => remove(KEYS.pick);
 
@@ -142,22 +157,22 @@ export interface OpenBar {
   openedAt: string;
 }
 
-export const loadOpenBar = () => read<OpenBar>(KEYS.openBar);
+export const loadOpenBar = () => read<OpenBar>(KEYS.openBar, KeptOpenBar);
 export const saveOpenBar = (bar: OpenBar) => write(KEYS.openBar, bar);
 export const clearOpenBar = () => remove(KEYS.openBar);
 
 /** As many as a member's first page of pours (`getConnectedPours(50)`). */
 const GUEST_POUR_LIMIT = 50;
 
-export const loadGuestPours = () => read<PourRecord[]>(KEYS.guestPours) ?? [];
+export const loadGuestPours = () => readList<PourRecord>(KEYS.guestPours, KeptPour);
 export const addGuestPour = (p: PourRecord) => write(KEYS.guestPours, [p, ...loadGuestPours()].slice(0, GUEST_POUR_LIMIT));
 export const clearGuestPours = () => remove(KEYS.guestPours);
 
-export const loadGuestRecollections = () => read<RecollectionRecord[]>(KEYS.guestRecollections) ?? [];
+export const loadGuestRecollections = () => readList<RecollectionRecord>(KEYS.guestRecollections, KeptRecollection);
 export const saveGuestRecollections = (all: readonly RecollectionRecord[]) => write(KEYS.guestRecollections, all);
 export const clearGuestRecollections = () => remove(KEYS.guestRecollections);
 
-export const loadGuestState = () => read<DynamicState>(KEYS.guestState);
+export const loadGuestState = () => read<DynamicState>(KEYS.guestState, KeptState);
 export const saveGuestState = (state: DynamicState) => write(KEYS.guestState, state);
 
 /**

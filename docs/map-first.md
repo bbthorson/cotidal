@@ -73,7 +73,7 @@ change the drawing. Read and written only by `src/lib/map/map-url.ts`
 | `drink=<slug>` | That drink marked, its card open |
 | `palate=<handle or DID>` | Someone else's terrain, read-only |
 | `with=<handle or DID>` | A second taste as terracotta contours, to compare |
-| `region=<id>` | That region's drinks, its name in bold |
+| `region=<id>` | That region's drinks, named in the card |
 
 They combine (`/?palate=alice.bsky.social&drink=negroni`). A person's
 canonical path is `/p/<handle>` by verified handle, else `/p/<did>`; printed

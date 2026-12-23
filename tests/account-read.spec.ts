@@ -24,8 +24,14 @@ test('member-load errors retain the cached map and never start guest migration',
   await page.addInitScript(({ did, cached, guest }) => {
     localStorage.setItem(`cotidal:profile:${did}`, JSON.stringify(cached));
     localStorage.setItem('user_profile', JSON.stringify(guest));
-    localStorage.setItem('pending_elicitation', '{"fixture":true}');
-    localStorage.setItem('guest_recollections', '[{"drink":{"name":"Negroni"},"rating":{"hedonic":9}}]');
+    const createdAt = '2026-12-01T00:00:00.000Z';
+    localStorage.setItem('pending_elicitation', JSON.stringify({
+      $type: 'app.cotidal.elicitation', responseModel: 'fixture', createdAt,
+      answers: [{ questionId: 'fixture', options: [{ dxTenths: 10, dyTenths: 0 }], chosen: 0 }],
+    }));
+    localStorage.setItem('guest_recollections', JSON.stringify([
+      { $type: 'app.cotidal.recollection', drink: { name: 'Negroni' }, rating: { hedonic: 9 }, createdAt },
+    ]));
   }, { did, cached, guest });
   await page.route('**/api/me?*', (route) => {
     readCount++;

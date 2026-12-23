@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { QUADRANT_ORDER, quadrantIdFor, regionPath } from '../src/lib/map/coordinates';
 import { drinkDatabase } from '../src/lib/drinks/data';
-import { quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
+import { axes, quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
 import { SAMPLE_FRAMES, SAMPLE_POURS } from '../src/lib/palate/sample-palate';
 import { AUTH_ERROR_MESSAGES } from '@bbthorson/atproto-cf-auth/client';
 
@@ -49,8 +49,8 @@ test('Landing: the front door is server-rendered, and asks one thing', async ({ 
 
   expect(html).toContain(hero.headline);
   expect(html).not.toMatch(/triangulat/i);
-  // The front door is the map, drawn by the server: the regions are named on it as on every map.
-  for (const { name } of quadrants) expect(html).toContain(name);
+  // The front door is the map, drawn by the server: its axes are named on it as on every map.
+  for (const word of Object.values(axes)) expect(html).toContain(word);
 
   await page.goto('/');
   await expect(page.locator('main a.btn')).toHaveCount(1);

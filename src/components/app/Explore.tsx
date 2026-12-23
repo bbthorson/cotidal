@@ -466,7 +466,6 @@ function ExploreContent({
           focus={layers.focus}
           emptyBar={layers.emptyBar}
           selected={layers.selected}
-          region={e.region}
           named={layers.named}
           hover={e.hover}
           onSelect={chooseDrink}

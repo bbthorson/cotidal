@@ -139,3 +139,16 @@ describe('readFollowedHandles', () => {
     expect(await readFollowedHandles('did:plc:me', { fetch: throws })).toEqual([]);
   });
 });
+
+describe('A follow list that is not what we expect', () => {
+  const answering = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
+
+  it.each([null, [], { follows: 'none' }, { follows: { did: ALICE } }])('is an empty one: %o', async (body) => {
+    expect(await readFollowedHandles(ME, { fetch: answering(body) })).toEqual([]);
+  });
+
+  it('loses the bad entries and keeps the rest', async () => {
+    const follows = [null, 'alice', { handle: 'nobody.bsky.social' }, { did: 5, handle: 'five.bsky.social' }, { did: ALICE, handle: 'alice.bsky.social', displayName: 7 }, { did: BOB, handle: 9 }];
+    expect(await readFollowedHandles(ME, { fetch: answering({ follows }) })).toEqual([{ handle: 'alice.bsky.social', displayName: null }]);
+  });
+});

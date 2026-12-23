@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
-import { a11y, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
+import { a11y, axes, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
 
 /**
  * The app is one screen, the map: the search in the header, your map fixed
@@ -74,8 +74,8 @@ test('Map: the server draws the map whole, so it is there before any script runs
   const box = (await map.boundingBox())!;
   expect(box.width).toBeGreaterThan(200);
   expect(Math.abs(box.width - box.height)).toBeLessThan(2);
-  // Every drink is drawn, and the regions are named.
-  await expect(map.getByText(quadrants[0].name)).toBeVisible();
+  // Every drink is drawn, and the axes are named.
+  await expect(map.getByText(axes.rich, { exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -303,20 +303,18 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
   await expect(page.getByText(mapPage.ledgerEmpty)).toBeVisible();
 });
 
-test('One map: the four regions are named in the same places on every screen, and an open region’s name is set apart', async ({ page }) => {
+test('One map: the same base on every screen, and no region is named on it, not even an open one', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.setViewportSize({ width: 390, height: 844 });
-  const names = page.locator('[data-region-names] span');
-  const places = () => names.evaluateAll((all) => all.map((el) => `${el.textContent} ${el.getAttribute('style')}`));
-  let first: string[] | null = null;
   for (const path of [appPath, '/?quiz=1&startover=1', '/?drink=negroni', '/drinks/negroni', '/?region=surf', '/?palate=deep.test', '/?venue=174rich.test', '/v/174rich.test', '/bars', '/sign-in', '/?about=1']) {
     await page.goto(path);
-    await expect(names).toHaveCount(quadrants.length);
-    await expect(names.first()).toBeVisible();
-    first ??= await places();
-    expect(await places(), path).toEqual(first);
-    await expect(page.locator('[data-region-names] [data-open]')).toHaveCount(path === '/?region=surf' ? 1 : 0);
+    const map = page.locator('.map-plane').first();
+    for (const word of Object.values(axes)) await expect(map.getByText(word, { exact: true }), path).toHaveCount(1);
+    for (const q of quadrants) await expect(map.getByText(q.name), path).toHaveCount(0);
   }
+  // The card still says which one is open.
+  await page.goto('/?region=surf');
+  await expect(card(page).getByRole('heading', { level: 1 })).toHaveText(quadrants.find((q) => q.id === 'surf')!.name);
 });
 
 for (const width of [390, 1280]) {

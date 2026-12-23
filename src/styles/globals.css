@@ -819,22 +819,3 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     width: 90mm;
   }
 }
-
-/* A region's name steps down with the map's width, so it stays clear of the
-   drinks and its neighbours (`nameBox`, `REGION_AT` in map-draw.ts).
-   Unlayered, so it outranks the name's own size utility. */
-@container (max-width: 499px) {
-  .map-region-name {
-    font-size: var(--text-plate);
-  }
-}
-@container (max-width: 300px) {
-  .map-region-name {
-    font-size: var(--text-ui);
-  }
-}
-@container (max-height: 300px) {
-  .map-region-name {
-    font-size: var(--text-ui);
-  }
-}
