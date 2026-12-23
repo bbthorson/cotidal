@@ -434,6 +434,19 @@
     display: none;
   }
 
+  /* A sheet over the app (`Sheet.tsx`): on the foot of the screen, or of what a
+     keyboard leaves of it, and in the middle of that from `sm`. */
+  .sheet {
+    bottom: var(--keyboard, 0px);
+    max-height: var(--above-keyboard, 100dvh);
+  }
+  @media (width >= theme(--breakpoint-sm)) {
+    .sheet {
+      bottom: auto;
+      top: calc((100% - var(--keyboard, 0px)) / 2);
+    }
+  }
+
   /* A <summary> that reads as a plain control, not a disclosure triangle. */
   .summary-plain {
     list-style: none;

@@ -447,7 +447,9 @@ knows) lists the drinks named there instead, the first ready to score.
 Sign-in is one sheet (`SignInSheet.tsx`, mounted once by `AtprotoProvider`,
 `createSignInController`: remembered accounts, handle typeahead, account
 creation); `/sign-in` (`ConnectForm.astro`) mirrors it via `<bsky-sign-in>`
-over a plain form post. Both say above the button that what is saved is public
+over a plain form post. A sheet (`Sheet.tsx`, also who is on the map) opens on
+itself rather than its field on a touch screen, and sits above the keyboard once
+a field is tapped. Both forms say above the button that what is saved is public
 (`connect.publicNote`).
 
 ## Signed in, signed out
