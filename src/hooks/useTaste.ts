@@ -29,7 +29,7 @@ export function useTaste(
   expected: boolean
 ) {
   const isMember = !!member;
-  const { profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
+  const { profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
   const history = useMemo(() => pours ?? [], [pours]);
   // Everything you have rated, poured or remembered: what the terrain, the menus and the map read.
   // `history` is pours alone, for what is about occasions: the log, the track, your bars.
@@ -99,6 +99,8 @@ export function useTaste(
     ratings,
     remember,
     removePour,
+    forgetDrink,
+    resetGuest,
     start,
     terrainStart,
     reload,

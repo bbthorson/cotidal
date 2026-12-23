@@ -4,15 +4,17 @@ import { practiceRepository } from '../practice/repository';
 import { SAMPLE_PEOPLE } from '@/lib/atproto/sample-people';
 import { SIGN_IN_SCOPE } from '@/lib/atproto/auth';
 import { PATRON_BAR_SCOPE, barSpace } from '@/lib/atproto/spaces';
-import { getKeptPours, getPalateProfile, publishElicitation, publishPalateProfile } from '@/lib/atproto/publish';
-import { handleRemovePost, removalNotice } from '@/lib/pages/remove-pour.server';
+import { getKeptPours, getLatestElicitation, getPalateProfile, getRecollections, publishElicitation, publishPalateProfile, publishRecollections } from '@/lib/atproto/publish';
+import { handleRemovePost, removalNotice } from '@/lib/pages/remove-rating.server';
+import { handleResetPost, loadResetPage } from '@/lib/pages/reset.server';
 import { logPour, sessionStore } from '@/lib/pours/pours.server';
 import { answerQuestion, beliefToProfile, createInitialBelief } from '@/lib/palate/belief-state';
 import { questions } from '@/lib/palate/discovery-questions';
 import { toElicitationRecord } from '@/lib/palate/elicitation';
 import { quizStart, replayTrack } from '@/lib/palate/track';
-import { quizAversions } from '@/lib/palate/without-pour';
+import { quizAversions } from '@/lib/palate/without-pours';
 import { guestShift, guestWithout, neutralProfile } from '@/lib/palate/guest-palate';
+import { recollectionRecord } from '@/lib/pours/recollections';
 import { addGuestPour, loadGuestPours, removeGuestPour } from '@/lib/device-store';
 import { guestPourRecord, toLogOptions, type PourEntry } from '@/lib/pours/pour-entry';
 import type { Palate } from '@/lib/atproto/records';
@@ -168,6 +170,75 @@ describe('a member', () => {
     expect((await getKeptPours(session)).size).toBe(1);
   });
 
+  const remember = (session: OAuthSession, ...drinks: string[]) =>
+    publishRecollections(session, drinks.map((d, i) => recollectionRecord({ drinkName: d, hedonic: 7 }, new Date(Date.parse(quizAt) + i * 1000).toISOString())));
+  const reset = (session: unknown, fields: Record<string, string>, origin = page.origin) => {
+    current.session = session;
+    const url = new URL('/reset', page);
+    return handleResetPost(new Request(url, { method: 'POST', headers: { Origin: origin }, body: new URLSearchParams(fields) }), url);
+  };
+
+  it('a drink rated from memory goes with every older memory of it, and moves no coordinate', async () => {
+    const { session } = member();
+    await log(session, poured);
+    await remember(session, 'Mojito', 'Negroni', 'Mojito');
+    const before = placed(await getPalateProfile(session));
+    expect(await post(session, { memory: 'Mojito' })).toBe(`/p/${person.did}?removed=1#yours`);
+    expect((await getRecollections(session)).map((r) => r.drink.name)).toEqual(['Negroni']);
+    expect(await post(session, { memory: 'Mojito' })).toContain('removegone');
+    expect(placed(await getPalateProfile(session))).toEqual(before);
+  });
+
+  it('clearing pours goes back to where the questions put you, wherever you had got to', async () => {
+    const { session } = member();
+    await log(session, []);
+    const start = placed(await getPalateProfile(session));
+    await log(session, poured, false);
+    await remember(session, 'Mojito');
+    const palate = (await getPalateProfile(session))!;
+    // Even when the track no longer adds up: with no pours left, the answers alone say where.
+    await publishPalateProfile(session, { ...quizProfile, x: -9, y: 9, dislikesSmoke: palate.aversions.smoke, vibeTags: palate.vibeTags });
+    expect(await reset(session, { intent: 'pours' })).toBe('/reset?done=pours');
+    expect(placed(await getPalateProfile(session))).toEqual(start);
+    expect((await getKeptPours(session)).size).toBe(0);
+    expect(await getRecollections(session)).toHaveLength(1);
+  });
+
+  it('more records than one commit holds are all cleared', async () => {
+    const { session, calls } = member();
+    await log(session, []);
+    for (let i = 0; i < 3; i++) await remember(session, ...Array.from({ length: 150 }, () => 'Mojito'));
+    calls.length = 0;
+    expect(await reset(session, { intent: 'memory' })).toBe('/reset?done=memory');
+    expect(calls.filter((c) => c.endsWith('applyWrites'))).toHaveLength(3);
+    expect(await getRecollections(session)).toEqual([]);
+  });
+
+  it('changes what you avoid and nothing else', async () => {
+    const { session } = member();
+    await log(session, poured);
+    const { avoids: _, ...before } = placed(await getPalateProfile(session))!;
+    expect(await reset(session, { intent: 'avoid', anise: 'yes' })).toBe('/reset?done=avoid');
+    expect(placed(await getPalateProfile(session))).toEqual({ ...before, avoids: { smoke: false, bitter: false, anise: true } });
+  });
+
+  it('clears everything only when asked twice, by its owner, from here', async () => {
+    const { session } = member();
+    await log(session, poured);
+    await remember(session, 'Mojito');
+    expect(await reset(session, { intent: 'everything' })).toBe('/reset?failed=1');
+    expect(await reset(session, { intent: 'nonsense' })).toBe('/reset?failed=1');
+    expect(((await reset(session, { intent: 'everything', confirm: 'yes' }, 'https://outside.example')) as Response).status).toBe(403);
+    expect(await reset(null, { intent: 'everything', confirm: 'yes' })).toBeNull();
+    expect((await getKeptPours(session)).size).toBe(4);
+
+    expect(await reset(session, { intent: 'everything', confirm: 'yes' })).toBe('/reset?done=everything');
+    expect([await getPalateProfile(session, true), await getLatestElicitation(session, true), (await getKeptPours(session)).size, await getRecollections(session)]).toEqual([null, null, 0, []]);
+    current.session = session;
+    const url = new URL('/reset?done=everything', page);
+    expect(await loadResetPage(new Request(url), url)).toMatchObject({ notice: { error: false }, taste: { aversions: null, pours: 0, remembered: 0 } });
+  });
+
   it('says how it went', () => {
     expect(removalNotice(new URLSearchParams('removefailed=1'))?.error).toBe(true);
     expect(removalNotice(new URLSearchParams('removed=1'))?.error).toBe(false);
@@ -212,6 +283,11 @@ describe('a guest', () => {
     const never = run(poured.filter((e) => e.drinkName !== 'Penicillin'));
     expect(after).toEqual(never);
     expect(next).toEqual(guestShift(never, entry('Mojito', 9)));
+  });
+
+  it('with every pour gone is back where they started', () => {
+    const after = guestWithout(run(poured), 'all')!;
+    expect(after).toMatchObject({ x: 0, y: 0, dislikesSmoke: false, vibeTags: {} });
   });
 
   it('stays put when the pours don’t explain where they are', () => {

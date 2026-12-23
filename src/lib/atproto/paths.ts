@@ -35,7 +35,7 @@ export const signOutAnywayPath = `${AUTH_BASE_PATH}/logout?${SIGN_OUT_ANYWAY_PAR
 /**
  * The questions are a state of the map's card, never a page: `?quiz=1` on
  * `/` opens them, handled once on arrival. `?startover=1` with it clears
- * this device's coordinate first (from the foot of Your pours).
+ * this device's coordinate first (from Reset your taste).
  */
 export const QUIZ_PARAM = 'quiz';
 export const START_OVER_PARAM = 'startover';
@@ -49,6 +49,8 @@ export const KNOWN_PARAM = 'known';
 
 /** A guest's pours, a state of the card (`?pours=1`); a member's are on their own link (`poursHref`, `src/lib/site-nav.ts`). */
 export const POURS_PARAM = 'pours';
+/** With this value it opens on resetting a guest's taste; a member's is `/reset`. */
+export const POURS_RESET = 'reset';
 
 /**
  * Rating a pour is a sheet over an app page, not a page of its own. A URL asks

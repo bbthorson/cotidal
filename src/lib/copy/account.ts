@@ -4,19 +4,65 @@ import { compass } from './map';
 
 
 /**
- * Retaking the questions, at the foot of Your pours; and the header's word for an account it cannot name.
+ * Retaking the questions, from Reset your taste; and the header's word for an account it cannot name.
  */
 export const account = {
   title: 'Your account',
   /** The header's link where the page cannot know who is reading (prerendered). */
   neutral: 'Account',
-  startOver: 'Start over',
   startOverBody:
     'Retake the questions for a new coordinate. It replaces the one you have. Your pours and ratings stay, and still shape your map.',
   startOverCta: 'Retake the questions',
-  startOverCancel: 'Keep it',
-  /** A member's row says Retake the questions; this starts them. */
+  /** The row says Retake the questions; this starts them. */
   startOverGo: 'Start',
+} as const;
+
+const AVOID_LABELS = { smoke: 'Smoke', bitter: 'Bitter', anise: 'Anise (licorice)' } as const;
+const COUNT = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Changing or clearing your taste (`ResetTaste`), mildest first: a member's at `/reset`, a guest's in the card. */
+export const reset = {
+  title: 'Reset your taste',
+  lede: 'Change part of your taste, or clear it.',
+  changeTitle: 'Change',
+  clearTitle: 'Clear',
+  nothing: 'There is nothing here to reset yet.',
+  failed: 'That did not go through, or only part of it did. Try again.',
+  avoid: {
+    title: 'What you avoid',
+    note: (avoided: readonly (keyof typeof AVOID_LABELS)[]) => avoided.map((a) => AVOID_LABELS[a]).join(', ') || 'Nothing',
+    body: 'Drinks with these are left off your menu.',
+    labels: AVOID_LABELS,
+    cta: 'Save',
+    done: 'Saved. Your menu follows what you avoid now.',
+  },
+  retakeNote: 'A new coordinate. Your ratings stay.',
+  memory: {
+    title: 'Clear ratings from memory',
+    count: (n: number) => COUNT(n, 'drink', 'drinks'),
+    device: 'They come off this device, and your map no longer counts them. Your pours stay. This can’t be undone.',
+    account: 'They are deleted from your account, and your map no longer counts them. Your pours stay. This can’t be undone.',
+    done: 'Your ratings from memory are cleared.',
+  },
+  pours: {
+    title: 'Clear your pours',
+    count: (n: number) => COUNT(n, 'pour', 'pours'),
+    device: 'Every pour comes off this device, and your coordinate goes back to where it was before them. Ratings from memory stay. This can’t be undone.',
+    account:
+      'Every pour is deleted from your account, and your coordinate goes back to where it was before them. Ratings from memory stay. This can’t be undone. Anything you posted to Bluesky stays there.',
+    done: 'Your pours are cleared.',
+    /** With no answers on record to go back to (`withoutPours`). */
+    stayed: 'Your pours are cleared. Your coordinate stays where it was.',
+  },
+  everything: {
+    title: 'Clear everything',
+    note: 'Your coordinate, answers, pours and ratings',
+    device: 'Your coordinate, your answers, every pour and every rating come off this device. This can’t be undone.',
+    account:
+      'Your coordinate, your answers, every pour and every rating are deleted from your account. This can’t be undone. You stay signed in, and anything you posted to Bluesky stays there.',
+    confirm: 'Yes, clear all of it',
+    done: 'Everything is cleared. Find a new coordinate whenever you like.',
+  },
 } as const;
 
 /** A row that opens in place (`DisclosureRow`). */

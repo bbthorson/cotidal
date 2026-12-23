@@ -292,9 +292,10 @@ its DID when it has one (Level 1).
   (`readPour`), not cast (`tests/unit/log-pour.test.ts`). Written
   vocabularies (`DEVIATIONS`, `CATA`) are `knownValues` ids; their words are
   in `copy/`.
-- **One pour can be removed** (`handleRemovePost`, from your own link; a guest's
-  by `guestWithout`): deleted, and the palate put where `withoutPour` replays
-  it to be, in one commit. When the track doesn't add up, the coordinate stays.
+- **Deleting is `removeRecords`**, for one rating off the log (`handleRemovePost`)
+  or a reset (`/reset`, `handleResetPost`; a guest's is `/?pours=reset`,
+  `resetGuest`). A pour takes what it did to the palate with it (`withoutPours`);
+  when the track doesn't add up, the coordinate stays.
 - **Records are never rewritten.** Reconciling an unclaimed reference to a
   later account is the app view's job.
 - **Spaces** (`app.cotidal.bar`, `spaces.ts`): the beta is live (December 1,

@@ -1,0 +1,34 @@
+---
+import MapPage from '../layouts/MapPage.astro';
+import { Notice, ScreenHeader } from '../components/app/ui';
+import { ResetTaste } from '../components/app/ResetTaste';
+import { apiErrors, explore, publicMap, reset as copy, site } from '../lib/copy';
+import { accountFor } from '../lib/atproto/session';
+import { startOverPath } from '../lib/atproto/paths';
+import { guestResetHref, poursHref, resetHref, signIn } from '../lib/site-nav';
+import { handleResetPost, loadResetPage } from '../lib/pages/reset.server';
+
+/** Changing or clearing a member's taste. A guest's is on their device, so theirs is in the card (`?pours=reset`). */
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+if (Astro.request.method === 'POST') {
+  const result = await handleResetPost(Astro.request, Astro.url);
+  return result instanceof Response ? result : Astro.redirect(result ?? signIn.href, 303);
+}
+const account = await accountFor(Astro.request, false);
+if (account.kind !== 'member') return Astro.redirect(guestResetHref, 303);
+const { notice, taste } = await loadResetPage(Astro.request, Astro.url);
+---
+
+<MapPage title={`${site.name} — ${copy.title}`} noindex currentPath={resetHref} label={copy.title} eyebrow={copy.title} account={account}>
+  <Fragment slot="action">
+    {/* Starting over also clears this device's copy of the coordinate that is gone. */}
+    {taste && !taste.aversions && <a href={startOverPath} class="btn btn-primary w-full">{publicMap.guestCta}</a>}
+  </Fragment>
+  <ScreenHeader title={copy.title} line={copy.lede}>
+    <a href={poursHref(account)} class="link-inline mt-2 inline-flex min-h-11 items-center text-meta">{explore.yoursTitle}</a>
+  </ScreenHeader>
+  {notice && <Notice tone={notice.error ? 'alert' : 'status'} className="mb-4">{notice.text}</Notice>}
+  {taste ? <ResetTaste {...taste} how={{ from: 'account', action: resetHref }} /> : <Notice tone="alert">{apiErrors.accountUnavailable}</Notice>}
+</MapPage>

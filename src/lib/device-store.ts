@@ -131,6 +131,7 @@ export function clearPendingAccountQuiz(did: string, id: string): void {
 }
 
 export const loadLastQuiz = () => read<ElicitationRecord>(KEYS.lastQuiz, KeptAnswers);
+export const clearLastQuiz = () => remove(KEYS.lastQuiz);
 export const saveLastQuiz = (record: ElicitationRecord) => write(KEYS.lastQuiz, record);
 
 export interface DrinkPick {
@@ -185,7 +186,7 @@ export const saveGuestState = (state: DynamicState) => write(KEYS.guestState, st
 /**
  * Forget this device's copy of the palate, after a sign-out: on a shared
  * device the next person should not find someone else's coordinate. It is
- * still on their account.
+ * still on their account. For a guest, who has no other, this clears it all.
  */
 export function forgetDevice(): void {
   Object.values(KEYS).forEach(remove);

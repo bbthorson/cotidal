@@ -1,5 +1,5 @@
 import { account as accountCopy, connections, explore, nav, signOut } from './copy';
-import { POURS_PARAM, publicMapPath, QUIZ_PARAM } from './atproto/paths';
+import { POURS_PARAM, POURS_RESET, publicMapPath, QUIZ_PARAM } from './atproto/paths';
 import { viewHref } from './map/map-url';
 
 /**
@@ -78,6 +78,10 @@ export const questionsForVenue = (handle: string) => `${mapHref}?venue=${encodeU
  */
 export const poursHref = (account: { kind: 'member'; did: string; handle: string | null } | { kind: 'guest' | 'unknown' }) =>
   account.kind === 'member' ? `${publicMapPath(account.handle ?? account.did)}#yours` : `${mapHref}?${POURS_PARAM}=1`;
+
+/** Changing or clearing a member's taste, from the foot of Your pours; a guest's is in the card. */
+export const resetHref = '/reset';
+export const guestResetHref = `${mapHref}?${POURS_PARAM}=${POURS_RESET}`;
 
 /** What may act for a member, and ending it: chat assistants, posting, Cotidal's own access. */
 export const connectionsHref = '/connections';

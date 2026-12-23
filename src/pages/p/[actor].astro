@@ -3,12 +3,11 @@ import MapPage from '../../layouts/MapPage.astro';
 import PublicMapLinks from '../../components/site/PublicMapLinks.astro';
 import { PalateMap } from '../../components/app/PalateMap';
 import { PourLog } from '../../components/app/PourLog';
-import DisclosureRow from '../../components/site/DisclosureRow.astro';
 import { Notice, Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
-import { account as accountCopy, nav, shareMap, site, publicMap, publicSafety, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
+import { nav, reset, shareMap, site, publicMap, publicSafety, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
 import { formatCoordinate } from '../../lib/map/coordinates';
-import { howItWorksHref, mapHref, questionsHref, signIn } from '../../lib/site-nav';
+import { howItWorksHref, mapHref, questionsHref, resetHref, signIn } from '../../lib/site-nav';
 import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
 import { Comparison, NoComparison } from '../../components/app/Comparison';
@@ -17,9 +16,8 @@ import { publicReportLink } from '../../lib/pages/public-report.server';
 import { quadrantFor } from '../../lib/map/coordinates';
 import { shareImagePath } from '../../lib/share';
 import { share } from '../../lib/copy';
-import { startOverPath } from '../../lib/atproto/paths';
 import { handleSharePost } from '../../lib/pages/share-map.server';
-import { handleRemovePost } from '../../lib/pages/remove-pour.server';
+import { handleRemovePost } from '../../lib/pages/remove-rating.server';
 import { loadPublicMapPage } from '../../lib/pages/public-map.server';
 
 /**
@@ -30,9 +28,9 @@ import { loadPublicMapPage } from '../../lib/pages/public-map.server';
 export const prerender = false;
 
 if (Astro.request.method === 'POST') {
-  // Sharing sends no fields; removing a pour names it.
+  // Sharing sends no fields; removing a rating names it.
   const form = await Astro.request.formData().catch(() => null);
-  const result = form?.has('pour')
+  const result = form?.has('pour') || form?.has('memory')
     ? await handleRemovePost(Astro.request, Astro.url, form)
     : await handleSharePost(Astro.request, Astro.url);
   return result instanceof Response ? result : Astro.redirect(result ?? signIn.href, 303);
@@ -285,11 +283,9 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
       )}
 
       {isSelf && (
-        <section class="border-t border-border" data-testid="retake">
-          <DisclosureRow title={accountCopy.startOverCta} note={accountCopy.startOverBody}>
-            <a href={startOverPath} class="link-inline flex min-h-11 w-fit items-center pb-3 text-meta font-bold">{accountCopy.startOverGo}</a>
-          </DisclosureRow>
-          <a href={howItWorksHref} class="link-inline mt-2 inline-flex min-h-11 items-center text-meta">{nav.howItWorks}</a>
+        <section class="flex flex-wrap gap-x-6 border-t border-border pt-2" data-testid="self-foot">
+          <a href={resetHref} class="link-inline inline-flex min-h-11 items-center text-meta">{reset.title}</a>
+          <a href={howItWorksHref} class="link-inline inline-flex min-h-11 items-center text-meta">{nav.howItWorks}</a>
         </section>
       )}
 

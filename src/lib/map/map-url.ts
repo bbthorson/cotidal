@@ -1,6 +1,6 @@
 import { isValidDid, isValidHandle } from '@atproto/syntax';
 import type { Drink } from '../drinks/data';
-import { POURS_PARAM } from '../atproto/paths';
+import { POURS_PARAM, POURS_RESET } from '../atproto/paths';
 import { drinkOf } from '../drinks/search';
 import { areaParam, areaValue, type Area } from './area';
 import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
@@ -204,10 +204,17 @@ export function withoutBar(href: string): string | null {
   return url.search === before ? null : url.pathname + url.search + url.hash;
 }
 
+/** Your pours in the card: the log, or resetting your taste from its foot. */
+export type PoursScreen = 'log' | 'reset';
+
+/** Read `?pours=`. */
+export const readPours = (params: URLSearchParams): PoursScreen | null =>
+  params.has(POURS_PARAM) ? (params.get(POURS_PARAM) === POURS_RESET ? 'reset' : 'log') : null;
+
 /** The address with your pours open in the card, or put away. */
-export function withPours(href: string, open: boolean): string {
+export function withPours(href: string, open: PoursScreen | null): string {
   const url = new URL(href);
-  if (open) url.searchParams.set(POURS_PARAM, '1');
+  if (open) url.searchParams.set(POURS_PARAM, open === 'reset' ? POURS_RESET : '1');
   else url.searchParams.delete(POURS_PARAM);
   return url.pathname + url.search + url.hash;
 }

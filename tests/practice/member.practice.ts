@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountRead, barDashboard, barPublish, barSpace, account, coldState, connections, explore, nav, pour, shareMap, signOut } from '../../src/lib/copy';
+import { accountRead, barDashboard, barPublish, barSpace, account, coldState, connections, explore, nav, pour, recollection, reset, shareMap, signOut } from '../../src/lib/copy';
 import { UNSAVED_COOKIE } from '../../src/lib/device-presence';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
 
@@ -102,16 +102,64 @@ test('an account claims a bar, and gets its dashboard', async ({ page }) => {
   await expect(page.getByTestId('edit-menu')).toContainText(barDashboard.menuNote(1, false));
 });
 
-test('your own link holds sharing and retaking the questions; a friend sees none of it', async ({ page }) => {
+test('your own link holds sharing and the way to reset your taste; a friend sees none of it', async ({ page }) => {
   await signInAs(page, 'deep.test', '/p/deep.test');
   await expect(page.getByTestId('share-map').getByRole('button', { name: shareMap.cta, exact: true })).toBeVisible();
-  await page.getByTestId('retake').locator('summary').click();
+  await page.getByRole('link', { name: reset.title }).click();
+  await page.getByTestId('reset-retake').locator('summary').click();
   await page.getByRole('link', { name: account.startOverGo, exact: true }).click();
   await expect(page).toHaveURL(/\/(\?quiz=1.*)?$/);
 
   await page.goto('/p/surf.test');
   await expect(page.getByTestId('public-map')).toBeVisible();
-  for (const id of ['share-map', 'retake']) await expect(page.getByTestId(id)).toHaveCount(0);
+  for (const id of ['share-map', 'self-foot']) await expect(page.getByTestId(id)).toHaveCount(0);
+});
+
+test('a member resets part of their taste, then all of it, and nothing on the device brings it back', async ({ page }) => {
+  await signInAs(page, 'both.test', '/p/both.test');
+  const me = async () => (await page.request.get('/api/me')).json();
+
+  const memory = page.getByTestId('recollections').getByRole('listitem').filter({ hasText: 'Negroni' });
+  await memory.locator('summary').click();
+  await memory.getByRole('button', { name: recollection.remove.cta }).click();
+  await expect(page.getByTestId('self-pours').getByRole('status')).toHaveText(pour.remove.done);
+  expect((await me()).recollections).toEqual([]);
+
+  // Waiting on the device since before they signed in: the account has its own, so they never come over.
+  await page.evaluate(() => {
+    localStorage.setItem('guest_pours', JSON.stringify([{ $type: 'app.cotidal.pour', drink: { name: 'Martini' }, rating: { hedonic: 8 }, createdAt: '2026-10-01T00:00:00.000Z' }]));
+    localStorage.setItem('user_profile', JSON.stringify({ x: 9, y: 9, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} }));
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+
+  await page.goto('/?pours=reset');
+  await expect(page).toHaveURL(/\/reset$/);
+  await expect(page.locator('astro-island')).toHaveCount(0);
+  const avoid = page.getByTestId('reset-avoid');
+  await avoid.locator('summary').click();
+  await avoid.getByLabel(reset.avoid.labels.bitter).check();
+  await avoid.getByRole('button', { name: reset.avoid.cta }).click();
+  await expect(page.getByRole('status')).toHaveText(reset.avoid.done);
+  expect((await me()).profile).toMatchObject({ dislikesBitter: true, dislikesSmoke: false });
+
+  const pours = page.getByTestId('reset-pours');
+  await expect(pours.locator('summary')).toContainText(reset.pours.count(4));
+  await pours.locator('summary').click();
+  await pours.getByRole('button', { name: reset.pours.title }).click();
+  await expect(page.getByRole('status')).toContainText(reset.pours.done);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  expect((await me()).pours).toEqual([]);
+
+  await page.goto('/reset');
+  const all = page.getByTestId('reset-everything');
+  await all.locator('summary').click();
+  await all.getByLabel(reset.everything.confirm).check();
+  await all.getByRole('button', { name: reset.everything.title }).click();
+  await expect(page.getByRole('status')).toHaveText(reset.everything.done);
+  await expect(page.getByText(reset.nothing)).toBeVisible();
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: coldState.title })).toBeVisible();
+  expect(await me()).toMatchObject({ profile: null, pours: [], quiz: null });
 });
 
 test('a drink’s page knows a member, and is not kept', async ({ page }) => {

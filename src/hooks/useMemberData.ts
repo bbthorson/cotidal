@@ -4,7 +4,9 @@ import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
 import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate, saveRecollections, type AccountReadIssue } from '@/lib/api-client';
 import { guestWithout } from '@/lib/palate/guest-palate';
-import { clearGuestPours, clearGuestRecollections, clearProfile, loadGuestPours, loadGuestRecollections, loadLastQuiz, loadPendingAccountQuiz, loadProfile, removeGuestPour, saveGuestRecollections, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
+import { aversionsFrom, type ResetIntent } from '@/lib/palate/reset';
+import { ratedDrinkName } from '@/lib/palate/ratings';
+import { clearGuestPours, clearGuestRecollections, clearLastQuiz, clearProfile, forgetDevice, loadGuestPours, loadGuestRecollections, loadLastQuiz, loadPendingAccountQuiz, loadProfile, removeGuestPour, saveGuestRecollections, saveProfile, syncCoordinateMark, type PendingAccountQuiz } from '@/lib/device-store';
 import { pourRecordToLogOptions } from '@/lib/pours/pour-entry';
 import { recollectionRecord, rememberedFrom, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { quizStart, type TrackStart } from '@/lib/palate/track';
@@ -23,7 +25,8 @@ import { useAccountQuizSave } from './useAccountQuizSave';
  * pending quiz answers are flushed, a guest coordinate is written to the
  * account unless the account already has one (which wins), and any guest
  * pours, and drinks rated from memory, are imported when the account has none
- * of that kind yet.
+ * of that kind yet. What the account already has its own of is dropped here:
+ * left waiting, it would come back once the account's was cleared.
  */
 export function useMemberData(did: string | null) {
   const [profile, setProfileState] = useState<UserProfile | null>(null);
@@ -79,12 +82,23 @@ export function useMemberData(did: string | null) {
         setAccountQuiz(snapshot.quiz);
         if (snapshot.profile) {
           setProfileState(snapshot.profile);
+          clearProfile();
           saveProfile(snapshot.profile, did);
         } else if (!recoveringQuiz) {
           const guest = loadProfile();
           if (guest) {
-            await publishPalate(guest, did);
+            const { success } = await publishPalate(guest, did);
+            if (success === true) {
+              clearProfile();
+              saveProfile(guest, did);
+            }
             if (!cancelled && quizWrites.current === version) setProfileState(guest);
+          } else {
+            // The account's was cleared, here or elsewhere: this device's copy of it goes too.
+            clearProfile(did);
+            clearLastQuiz();
+            setProfileState(null);
+            setDeviceQuiz(null);
           }
         }
       }
@@ -98,7 +112,10 @@ export function useMemberData(did: string | null) {
         if ('recollections' in res) clearGuestRecollections();
         // Not saved: still shown, and tried again on the next visit.
         if (!cancelled) setRecollections('recollections' in res ? res.recollections : guestMemories);
-      } else setRecollections(snapshot.recollections);
+      } else {
+        if (snapshot.recollections.length > 0) clearGuestRecollections();
+        setRecollections(snapshot.recollections);
+      }
 
       // If the account has no pours yet, migrate any guest pours waiting on this device (oldest first).
       const guestPours = !recoveringQuiz && snapshot.pours.length === 0 ? loadGuestPours() : [];
@@ -126,6 +143,7 @@ export function useMemberData(did: string | null) {
         return;
       }
 
+      if (snapshot.pours.length > 0) clearGuestPours();
       setPours(snapshot.pours);
     });
 
@@ -167,6 +185,33 @@ export function useMemberData(did: string | null) {
     return !!next;
   }, [profile, setProfile]);
 
+  /** Take what a guest rated from memory off this device: one drink, by its name on the map, or all of them. */
+  const forgetDrink = useCallback((drink: string | null) => {
+    const left = drink === null ? [] : loadGuestRecollections().filter((r) => ratedDrinkName(r) !== drink);
+    saveGuestRecollections(left);
+    setRecollections(left);
+  }, []);
+
+  /** Change or clear a guest's taste, as `/reset` does an account's. Answers whether the coordinate went where it should. */
+  const resetGuest = useCallback((intent: ResetIntent, form: FormData): boolean => {
+    if (intent === 'everything') {
+      forgetDevice();
+      window.location.assign('/');
+      return true;
+    }
+    if (intent === 'memory') forgetDrink(null);
+    if (intent === 'avoid' && profile) {
+      const { smoke, bitter, anise } = aversionsFrom(form);
+      setProfile({ ...profile, dislikesSmoke: smoke, dislikesBitter: bitter, dislikesAnise: anise });
+    }
+    if (intent !== 'pours') return true;
+    const next = profile && guestWithout(profile, 'all');
+    if (next) setProfile(next);
+    clearGuestPours();
+    setPours([]);
+    return !!next;
+  }, [profile, setProfile, forgetDrink]);
+
   /** Keep drinks rated from memory, in the account or on the device; answers what went wrong, or null. */
   const remember = useCallback(async (ratings: readonly Remembered[]): Promise<string | null> => {
     if (did) {
@@ -187,5 +232,5 @@ export function useMemberData(did: string | null) {
     return quiz ? quizStart(quiz) : null;
   }, [accountQuiz, deviceQuiz, quizSave.pending]);
 
-  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, start, reload, quizSave, accountIssue, retryAccountRead };
+  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, start, reload, quizSave, accountIssue, retryAccountRead };
 }

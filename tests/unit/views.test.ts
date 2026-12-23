@@ -205,17 +205,18 @@ describe('resolveCardMode & resolveMapLayers', () => {
       venue: null,
       region: null,
       knownOpen: false,
-      poursOpen: false,
+      poursOpen: null,
       waiting: false,
       cold: false,
     };
     expect(resolveCardMode(base).kind).toBe('home');
-    expect(resolveCardMode({ ...base, poursOpen: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'log' }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'reset' }).kind).toBe('reset');
     // Your pours open over anything but a drink, and with no coordinate say how to start.
-    expect(resolveCardMode({ ...base, poursOpen: true, cold: true }).kind).toBe('pours');
-    expect(resolveCardMode({ ...base, poursOpen: true, waiting: true }).kind).toBe('pours');
-    expect(resolveCardMode({ ...base, poursOpen: true, venue: { name: 'Attaboy' } }).kind).toBe('pours');
-    expect(resolveCardMode({ ...base, poursOpen: true, selectedDrink: negroni }).kind).toBe('drink');
+    expect(resolveCardMode({ ...base, poursOpen: 'log', cold: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'log', waiting: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'log', venue: { name: 'Attaboy' } }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'log', selectedDrink: negroni }).kind).toBe('drink');
     // A coordinate still being read is not one that is missing.
     expect(resolveCardMode({ ...base, waiting: true, knownOpen: true }).kind).toBe('waiting');
     expect(resolveCardMode({ ...base, waiting: true, venue: { name: 'Attaboy' } }).kind).toBe('venue');

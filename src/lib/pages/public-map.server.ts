@@ -17,7 +17,7 @@ import { titleOf } from '../drinks/register';
 import { readMapView } from '../map/map-url';
 import { comparedDrinks } from '../map/drawn';
 import { rankForTable } from '../palate/overlays';
-import { removalNotice } from './remove-pour.server';
+import { removalNotice } from './remove-rating.server';
 
 /** How long the page waits for your follow list before drawing the compare field without suggestions. */
 const FOLLOWED_HANDLES_MS = 1500;

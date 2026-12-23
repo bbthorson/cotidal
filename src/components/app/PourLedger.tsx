@@ -8,7 +8,7 @@ import { mapPage, pour } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { Empty, Loading } from './ui';
 import { DrinkRow } from './DrinkRow';
-import { RemovePour, type PourRemoval } from './RemovePour';
+import { RemoveRow, type Removal } from './RemoveRow';
 
 interface PourLedgerProps {
   pours: PourRecord[];
@@ -23,11 +23,18 @@ interface PourLedgerProps {
   track?: readonly TrackPoint[] | null;
   /** What the track's start is: the questions, or the centre for a guest who tried a pour first. */
   startLabel?: string;
-  removal?: PourRemoval;
+  removal?: Removal;
 }
 
 const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+
+/** How this pour comes off: which record the form names, or what a guest's tap does. */
+function removePourBy(removal: Removal, p: PourRecord) {
+  if (removal.from === 'device') return { onRemove: () => removal.onRemovePour(p) };
+  const key = removal.keys.get(p);
+  return key && { action: removal.action, fields: { pour: key.rkey, ...(key.venueDid ? { bar: key.venueDid } : {}) } };
+}
 
 /**
  * What moved it: every pour as a numbered entry, newest first. Number ·
@@ -61,6 +68,7 @@ export function PourLedger({ pours, register = {}, empty, loading = false, track
         const name = entry?.title ?? p.drink.name;
         const where = p.isHomePour ? pour.home : p.venue?.entity?.name;
         const when = dateOf(p.createdAt);
+        const how = removal && removePourBy(removal, p);
         return (
           <Fragment key={`${p.createdAt}-${i}`}>
           {i === startAt && startRow}
@@ -68,7 +76,7 @@ export function PourLedger({ pours, register = {}, empty, loading = false, track
             rank={pours.length - i}
             title={name}
             href={entry ? `/drinks/${entry.slug}` : undefined}
-            foot={removal && <RemovePour pour={p} name={name} when={when} removal={removal} />}
+            foot={how && <RemoveRow label={pour.remove.label(name, when)} body={pour.remove[removal.from]} cta={pour.remove.cta} how={how} />}
             figure={pour.scoreOf(p.rating.hedonic)}
             note={
               <span className="flex items-baseline justify-between gap-3">

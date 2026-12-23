@@ -156,7 +156,7 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
   first on your menu), an optional figure on a dot leader, a `text-meta` note,
   anything else under that. The whole row is the target and carries its own
   hairline; a list is an `<ol>`/`<ul>` of rows under a `SectionTitle`.
-  A pour in your log ends in an × (`RemovePour`, the row's `foot`): it opens
+  A rating in your log ends in an × (`RemoveRow`, the row's `foot`): it opens
   what removing it does and the button that does it, and needs no script.
 - **Text field**: `.field`, 16px, hairline border, terracotta on focus.
 - **Shared** (`ui.tsx`, `ColdState.tsx`): `ScreenHeader` (how a card opens),
@@ -383,10 +383,11 @@ questions set their title a size smaller on a phone, so that every plate fits.
 ## One row that opens
 
 On a page of controls, anything not needed at once is a row that opens in
-place (`DisclosureRow.astro`): what it is, a line saying how it stands, and
+place (`DisclosureRow.tsx`): what it is, a line saying how it stands, and
 one word to open it (Show, Review, Change). It is a native `<details>`, so it
 needs no script, and the server sends it open when what is inside needs
-another look. Connections and a claimed bar's `/bars` are built from it.
+another look. Connections, Reset your taste and a claimed bar's `/bars` are
+built from it.
 
 `/bars` is one address with two pages, and the server decides:
 
@@ -474,8 +475,9 @@ ratings from memory, each when the account has none of that kind.
 | **The map** | Before a position: every drink, search, **Find your coordinate**. After: everything | Everything |
 | **Rating** | Moves the coordinate here; pour kept on the device (`guestPours`) | Written to their repository, with detail fields and cross-posting |
 | **Rating from memory** | Kept on the device (`guestRecollections`) | Written to their repository |
-| **Your pours** | Track, pours (each can be removed), what signing in keeps, Start over | The same, on their own link, with the ways to compare and share |
-| **Your link** (`/p/<handle>`) | — | Your map as others see it, then only for you: your pours, Compare palates (people you follow, or a handle via `GET /p?handle=`), sharing, retaking the questions |
+| **Your pours** | Track, pours and ratings from memory (each can be removed), what signing in keeps, Reset your taste | The same, on their own link, with the ways to compare and share |
+| **Your link** (`/p/<handle>`) | — | Your map as others see it, then only for you: your pours, Compare palates (people you follow, or a handle via `GET /p?handle=`), sharing, Reset your taste |
+| **Reset your taste** | In the card (`/?pours=reset`) | `/reset` |
 | **Connections** | Sends to `/sign-in` | Chat assistants, posting to Bluesky, revoking Cotidal's access |
 
 Signing out forgets the device's copy (`forgetDevice`) but keeps remembered
@@ -525,7 +527,7 @@ It holds one of:
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link
   (`/p/<handle>#yours`); a guest's live only on the device, so they open in
-  the card (`/?pours=1`), with what signing in keeps and Start over, or the
+  the card (`/?pours=1`), with what signing in keeps and Reset your taste, or the
   questions with no coordinate yet. Reached from the menu on every page, and
   from **See your pours** after a rating. Both draw
   the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
@@ -605,9 +607,26 @@ What can use your account, and how to stop it: the chat assistants you let in
 (and how to set one up), posting to Bluesky while it is not yet allowed, and
 revoking Cotidal's own access, last, behind a disclosure and an explicit
 checkbox. Everything about your map is on your own link instead
-(`/p/<handle>`): sharing it, its permanent link, and retaking the questions.
+(`/p/<handle>`): sharing it, its permanent link, and [resetting it](#reset-your-taste).
 Both are links, disclosures and form posts, with no
 client script.
+
+## Reset your taste
+
+From the foot of Your pours, one screen drawn twice from `ResetTaste`: a
+member's is a page of form posts with no script (`/reset`); a guest's is in the
+card (`/?pours=reset`, `GuestReset`), since only the device has their taste.
+
+- **Mildest first, in two groups.** Change: what you avoid, retake the
+  questions. Clear: ratings from memory, pours, everything. A row with nothing
+  to clear is not there.
+- **Nothing goes in one tap.** Each is a row that opens on what it does, what
+  stays, and that it can't be undone, with the button under that. Clearing
+  everything also needs its box ticked.
+- **It comes back here** and says what happened. A guest who clears everything
+  is a stranger again, so they land on the front door.
+
+What each deletes: [data-model.md](data-model.md#removing-ratings-and-resetting).
 
 ## A bar's menu (`MenuView.tsx`, `menu-rank.ts`)
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { actorParam, readMapView, viewHref, withDrinkAndRegion, withPours } from '@/lib/map/map-url';
+import { actorParam, readMapView, readPours, viewHref, withDrinkAndRegion, withPours } from '@/lib/map/map-url';
 
 /**
  * The map's address (`map-url.ts`): one vocabulary, `drink=` and `palate=`,
@@ -89,7 +89,10 @@ describe('a tap on a drink or a region', () => {
 });
 
 test('your pours open and close in the address, and a drink opened puts them away', () => {
-  expect(withPours('https://x.example/?q=', true)).toBe('/?q=&pours=1');
-  expect(withPours('https://x.example/?type=wine&pours=1', false)).toBe('/?type=wine');
+  expect(withPours('https://x.example/?q=', 'log')).toBe('/?q=&pours=1');
+  const resetting = withPours('https://x.example/', 'reset');
+  expect(readPours(new URL(resetting, 'https://x.example').searchParams)).toBe('reset');
+  expect(readPours(new URLSearchParams('pours=1'))).toBe('log');
+  expect(withPours('https://x.example/?type=wine&pours=1', null)).toBe('/?type=wine');
   expect(withDrinkAndRegion('https://x.example/?pours=1', negroni, null)).toBe('/?drink=negroni');
 });
