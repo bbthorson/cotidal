@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { nav } from '@/lib/copy';
+import { signIn } from '@/lib/site-nav';
 import { cn } from '@/lib/utils';
 
 /** A toggle in a wrapped row of choices: what was off, a recent bar. Pressed is forest. */
@@ -128,12 +128,10 @@ export function Field({
 export function GuestPrompt({
   title,
   body,
-  onSignIn,
   className,
 }: {
   title: string;
   body: string;
-  onSignIn: () => void;
   className?: string;
 }) {
   return (
@@ -142,9 +140,9 @@ export function GuestPrompt({
         <span className="font-serif text-prose font-bold">{title}</span>
         <span className="text-meta text-muted-foreground">{body}</span>
       </div>
-      <button type="button" onClick={onSignIn} className="btn btn-primary shrink-0 px-3.5">
-        {nav.signIn}
-      </button>
+      <a href={signIn.href} className="btn btn-primary shrink-0 px-3.5">
+        {signIn.label}
+      </a>
     </div>
   );
 }

@@ -135,31 +135,24 @@ export const shareMap = {
 
 export const connect = {
   title: 'Keep your map with you.',
-  /** Compact subtitle inside the in-app sheet so the form stays above the fold. */
-  sheetLede: 'Your coordinate, pours, and a link to your map — saved in your own Bluesky account.',
-  /** The sign-in page's lede: what differs, which also says that nothing else does. */
-  lede: 'As a guest, your coordinate and pours stay on this device. Sign in with Bluesky and they’re kept in your own account instead.',
+  /** Two lines on a phone, so the handle shows above the button. */
+  lede: 'Save your coordinate and pours to your own Bluesky account, not only this device.',
   continueAs: 'Continue on this device',
-  continueAsAccount: (name: string) => `Continue as ${name}`,
-  forgetAccount: (handle: string) => `Forget @${handle} on this device`,
   orAnother: 'Or sign in with another handle',
   label: 'Your handle',
   placeholder: 'you.bsky.social',
   handleHelp: 'You can enter your full handle even if it does not appear in the suggestions.',
   suggestionsLabel: 'Matching accounts',
   /** Beside the button, read before it is tapped: what signing in makes public. */
-  publicNote: 'Your map, answers and ratings are saved as public records in your Bluesky account. Nothing posts to your feed unless you share it.',
+  publicNote: 'Your map, answers and ratings are public records. Nothing posts to your feed unless you share it.',
   submit: 'Sign in',
   connecting: 'Opening your account…',
   noAccountPrompt: 'New to Bluesky?',
   createAccount: 'Create a Bluesky account',
-  creating: 'Opening Bluesky…',
   guest: 'Keep browsing as a guest',
   disabled: 'Signing in is switched off for now. Everything else works.',
   /**
-   * What signing in buys, in the order a guest will feel it. One list, used
-   * by the landing page's sign-in section and the in-app sheet alike, so the
-   * promise cannot drift between them. Only what a guest does not already
+   * What signing in buys, in the order a guest will feel it. Only what a guest does not already
    * have: rating, the menu and the map all work signed out, on the device.
    * "Following" says plainly it is later.
    */

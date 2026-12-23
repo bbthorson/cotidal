@@ -5,7 +5,8 @@ import { accountFor } from '../lib/atproto/session';
 import { readerHasTaste } from '../lib/device-presence';
 import { readMapView, readPours, viewHref } from '../lib/map/map-url';
 import { publicMapPath } from '../lib/atproto/paths';
-import { FRONT_DOOR_PARAM, poursHref, resetHref } from '../lib/site-nav';
+import { AUTH_ERROR_PARAM } from '@bbthorson/atproto-cf-auth/client';
+import { FRONT_DOOR_PARAM, poursHref, resetHref, signIn } from '../lib/site-nav';
 
 /**
  * The one address. `/` is the app (`AppScreen`, the one island), and the
@@ -21,6 +22,9 @@ import { FRONT_DOOR_PARAM, poursHref, resetHref } from '../lib/site-nav';
 export const prerender = false;
 
 const params = Astro.url.searchParams;
+// A sign-in that failed at Bluesky comes back here with the reason, which the sign-in page says.
+const authError = params.get(AUTH_ERROR_PARAM);
+if (authError) return Astro.redirect(`${signIn.href}?${AUTH_ERROR_PARAM}=${encodeURIComponent(authError)}`);
 // Someone else's palate (`?palate=`, map-url.ts) is their public map, read-only and drawn on the
 // server: the same page `/p/<handle>` is, at this address, with the drink it is about.
 const view = readMapView(params);

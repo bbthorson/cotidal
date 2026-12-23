@@ -7,5 +7,5 @@
  */
 export const appPath = '/?q=';
 
-/** A guest's pours, where the app bar's menu goes for one. */
+/** A guest's pours, a screen of the card. */
 export const poursPath = '/?pours=1';

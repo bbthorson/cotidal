@@ -24,7 +24,6 @@ export function MenuEditor({
   setTypedBar,
   isMember,
   signInEnabled,
-  onSignIn,
 }: {
   venue: Venue;
   bar: string | null;
@@ -36,7 +35,6 @@ export function MenuEditor({
   setTypedBar: (name: string) => void;
   isMember: boolean;
   signInEnabled: boolean;
-  onSignIn?: () => void;
 }) {
   const capture = useMenuCapture(isMember, register, setItems);
   return (
@@ -50,7 +48,6 @@ export function MenuEditor({
         register={register}
         capture={capture}
         signInEnabled={signInEnabled}
-        onSignIn={onSignIn}
         onAddLine={(line) => setItems((prev) => appendBarLine(prev, line, register))}
         onAddLines={(text) => setItems((prev) => appendBarLines(prev, text, register))}
       />

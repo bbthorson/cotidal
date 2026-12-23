@@ -49,6 +49,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   poursOpen: PoursScreen | null;
   waiting: boolean;
   cold: boolean;
+  hasRated: boolean;
 }): CardMode<V> {
   if (input.quizOpen) return { kind: 'quiz', key: 'quiz' };
   if (input.hasLastPour || input.rateRequest) {
@@ -56,7 +57,8 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   }
   if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
   if (input.poursOpen === 'reset') return { kind: 'reset', key: 'reset' };
-  if (input.poursOpen) return { kind: 'pours', key: 'pours' };
+  // With no coordinate and nothing rated there is no log to show: the cold state asks instead.
+  if (input.poursOpen && (!input.cold || input.hasRated)) return { kind: 'pours', key: 'pours' };
   if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
   if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };
   if (input.waiting) return { kind: 'waiting', key: 'home' };

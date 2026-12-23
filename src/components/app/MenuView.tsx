@@ -25,7 +25,6 @@ export function MenuView({
   e,
   isMember,
   signInEnabled,
-  onSignIn,
   onBack,
   onQuiz,
 }: {
@@ -35,7 +34,6 @@ export function MenuView({
   e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'cold' | 'chooseDrink' | 'pick' | 'name'>;
   isMember: boolean;
   signInEnabled: boolean;
-  onSignIn?: () => void;
   onBack: () => void;
   onQuiz: () => void;
 }) {
@@ -158,7 +156,6 @@ export function MenuView({
           setTypedBar={e.setTypedBar}
           isMember={isMember}
           signInEnabled={signInEnabled}
-          onSignIn={onSignIn}
         />
       )}
       {cold && empty && <Empty>{menu.coldBody}</Empty>}

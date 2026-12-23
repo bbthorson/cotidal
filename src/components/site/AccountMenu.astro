@@ -1,6 +1,6 @@
 ---
 import { a11y } from '../../lib/copy';
-import { menuFor } from '../../lib/site-nav';
+import { menuFor, signInLinkFor } from '../../lib/site-nav';
 import { AUTH_BASE_PATH } from '../../lib/atproto/paths';
 import type { Account } from '../../lib/atproto/session';
 
@@ -9,37 +9,50 @@ interface Props {
   account: Account;
 }
 
+/** The rightmost thing in the app bar: a member's menu, or for anyone else the one link they need. */
 const { currentPath, account } = Astro.props;
+const link = account.kind === 'member' ? null : signInLinkFor(account.kind, currentPath);
 const row = 'flex min-h-11 w-full items-center px-3.5 text-left text-meta transition-colors hover:bg-background';
 const caps = 'font-condensed uppercase tracking-label';
 const quiet = 'text-muted-foreground hover:text-foreground';
 ---
 
-<details class="relative shrink-0" data-testid="account-menu">
-  <summary
-    aria-label={a11y.accountMenu}
-    class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
-  >
-    <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  </summary>
-  <nav
-    aria-label={a11y.mainNav}
-    class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col divide-y divide-border border border-foreground bg-card shadow-mcm"
-  >
-    {
-      menuFor(account, currentPath).map((item) =>
-        'signOut' in item ? (
-          <form method="POST" action={`${AUTH_BASE_PATH}/logout`}>
-            <button type="submit" class:list={[row, caps, quiet]}>{item.label}</button>
-          </form>
-        ) : (
-          <a href={item.href} aria-current={item.current ? 'page' : undefined} class:list={[row, caps, item.current ? 'font-bold text-foreground' : quiet]}>
-            {item.label}
-          </a>
-        )
-      )
-    }
-  </nav>
-</details>
+{
+  account.kind === 'member' && (
+    <details class="relative shrink-0" data-testid="account-menu">
+      <summary
+        aria-label={a11y.accountMenu}
+        class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </summary>
+      <nav
+        aria-label={a11y.mainNav}
+        class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col divide-y divide-border border border-foreground bg-card shadow-mcm"
+      >
+        {
+          menuFor(account, currentPath).map((item) =>
+            'signOut' in item ? (
+              <form method="POST" action={`${AUTH_BASE_PATH}/logout`}>
+                <button type="submit" class:list={[row, caps, quiet]}>{item.label}</button>
+              </form>
+            ) : (
+              <a href={item.href} aria-current={item.current ? 'page' : undefined} class:list={[row, caps, item.current ? 'font-bold text-foreground' : quiet]}>
+                {item.label}
+              </a>
+            )
+          )
+        }
+      </nav>
+    </details>
+  )
+}
+{
+  link && (
+    <nav aria-label={a11y.mainNav} class="shrink-0">
+      <a href={link.href} class="link-go px-1">{link.label}</a>
+    </nav>
+  )
+}

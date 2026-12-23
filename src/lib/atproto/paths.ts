@@ -23,7 +23,7 @@ export function publicMapLinks(did: string, verifiedActor?: { did: string; handl
 
 /**
  * Where a form sign-out lands, and the marker every island looks for to
- * clear this device's copy of the coordinate (AtprotoProvider).
+ * clear this device's copy of the coordinate (`useAccountOnDevice`).
  */
 export const SIGNED_OUT_PARAM = 'signed_out';
 export const signedOutPath = `/?${SIGNED_OUT_PARAM}=1`;

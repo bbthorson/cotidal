@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { frontDoorHref, howItWorksHref, linkFrom, menuFor } from "../../src/lib/site-nav";
+import { menuFor, signInLinkFor } from "../../src/lib/site-nav";
 import { asksFirst, isFormSignOut, toSignedOut } from '../../src/lib/atproto/sign-out';
 import { account, connections, explore, nav, signOut } from '../../src/lib/copy';
 import { AUTH_BASE_PATH, signedOutPath, signOutAnywayPath } from '../../src/lib/atproto/paths';
@@ -48,15 +48,16 @@ test('Start over: a retake restarts the filter instead of keeping the old one', 
 });
 
 
-test('The menu: your pours, what fits the reader, and signing in or out last', () => {
-  const member = { kind: 'member' as const, did: 'did:plc:me', handle: 'example.test' };
+test('The menu is for a member; anyone else gets one link', () => {
+  const member = { did: 'did:plc:me', handle: 'example.test' };
   expect(menuFor(member, '/connections')).toEqual([
     { href: '/p/example.test#yours', label: explore.yoursTitle, current: false },
     { href: '/connections', label: connections.title, current: true },
     { signOut: true, label: signOut.action, current: false },
   ]);
-  expect(menuFor({ kind: 'guest' }, '/').at(-1)).toEqual({ href: '/?signin=1', label: nav.signIn, current: false });
-  expect(menuFor({ kind: 'unknown' }, '/404').at(-1)).toEqual({ href: '/connections', label: account.neutral, current: false });
+  for (const path of ['/', '/drinks/negroni']) expect(signInLinkFor('guest', path)).toEqual({ href: '/sign-in', label: nav.signIn });
+  expect(signInLinkFor('guest', '/sign-in')).toBeNull();
+  expect(signInLinkFor('unknown', '/404')).toEqual({ href: '/connections', label: account.neutral });
 });
 
 test('Sign out: asks first only while answers are unsaved, and not twice', () => {
@@ -65,11 +66,4 @@ test('Sign out: asks first only while answers are unsaved, and not twice', () =>
   expect(asksFirst(out(signOutAnywayPath))).toBe(false);
   expect(asksFirst(out(`${AUTH_BASE_PATH}/logout`, 'cotidal_coordinate=1'))).toBe(false);
   expect(asksFirst(out(`${AUTH_BASE_PATH}/login`))).toBe(false);
-});
-
-test('Front door: How it works is a jump down the page there', () => {
-  expect(linkFrom(frontDoorHref, howItWorksHref)).toBe('#how-it-works');
-  // Anywhere else it is the front door's section, loaded.
-  expect(linkFrom('/drinks/negroni', howItWorksHref)).toBe(howItWorksHref);
-  expect(linkFrom(frontDoorHref, '/bars')).toBe('/bars');
 });

@@ -16,8 +16,8 @@ import { useHomeLists } from '@/hooks/useHomeLists';
 import { useOverlays } from '@/hooks/useOverlays';
 import { useQuizOverlay } from '@/hooks/useQuizOverlay';
 import { useRatePour } from '@/hooks/useRatePour';
+import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useCardScroll } from '@/hooks/useCardScroll';
-import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
 import { AreaControl } from './AreaControl';
 import { BarPicker } from './BarPicker';
 import { CardFind, CardScreen } from './CardScreen';
@@ -55,6 +55,7 @@ const WITH_AREA: ReadonlySet<CardMode['kind']> = new Set(['waiting', 'cold', 'ho
  */
 function ExploreContent({
   register,
+  signInEnabled,
   member,
   publicFeedDrink,
   initialQuery,
@@ -69,6 +70,7 @@ function ExploreContent({
   barAccount,
 }: {
   register: Register;
+  signInEnabled: boolean;
   member: { did: string; handle: string | null } | null;
   publicFeedDrink?: string;
   initialQuery: string;
@@ -83,7 +85,6 @@ function ExploreContent({
   barAccount?: ReactNode;
 }) {
   const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null, initialVenue, tasteExpected, initialPours);
-  const { isEnabled, openSignIn } = useAtprotoContext();
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
 
@@ -137,6 +138,7 @@ function ExploreContent({
     poursOpen: e.poursOpen,
     waiting: e.waiting,
     cold: e.cold,
+    hasRated: e.settled.size > 0,
   };
   const mode = resolveCardMode(showing);
   /** The screen under the one that is open, by name: where its way out goes. */
@@ -234,6 +236,8 @@ function ExploreContent({
             if (!member) e.setProfile(finished);
             if (pickFromMenu && !e.venue) startMenu();
             quiz.closeQuiz();
+            // The questions may have been asked from an address that holds your pours: they are done with.
+            if (e.poursOpen) e.leavePours();
             // On to filling in the map, unless they came for a drink, a region or a menu: then that is next.
             if (!pickFromMenu && !e.venue && !e.selectedDrink && !e.region) e.known.start();
           }}
@@ -301,8 +305,7 @@ function ExploreContent({
           register={register}
           e={e}
           isMember={e.isMember}
-          signInEnabled={isEnabled}
-          onSignIn={openSignIn}
+          signInEnabled={signInEnabled}
           onQuiz={quiz.openQuiz}
           onBack={() => {
             e.leaveBar();
@@ -339,9 +342,8 @@ function ExploreContent({
         <YourPours
           onClose={e.closePours}
           back={under}
-          action={e.cold ? coldPlaces({ onQuiz: quiz.openQuiz, onSignIn: openSignIn, isMember: !!member }).action : undefined}
-          signInEnabled={isEnabled}
-          onSignIn={openSignIn}
+          action={e.cold ? coldPlaces({ onQuiz: quiz.openQuiz }).action : undefined}
+          signInEnabled={signInEnabled}
           register={e.register}
           pours={e.pours}
           history={e.history}
@@ -379,8 +381,6 @@ function ExploreContent({
             ? coldPlaces({
                 body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
                 onQuiz: quiz.openQuiz,
-                onSignIn: openSignIn,
-                isMember: !!member,
               })
             : {
                 title: explore.heading,
@@ -405,6 +405,7 @@ function ExploreContent({
               <ColdState
                 onMenu={startMenu}
                 isMember={!!member}
+                onPours={!member && e.settled.size > 0 ? showPours : undefined}
                 onRate={() => {
                   e.setProfile(neutralProfile);
                   // Drinks from a chat are already waiting to be rated.
@@ -418,6 +419,7 @@ function ExploreContent({
               e={e}
               overlays={overlays}
               home={home}
+              onPours={member ? undefined : showPours}
               lead={
                 <>
                   <WaitingPick
@@ -634,23 +636,23 @@ export default function Explore({
   bar?: ReactNode;
   barAccount?: ReactNode;
 }) {
+  useAccountOnDevice(signInEnabled, member);
   return (
-    <AtprotoProvider enabled={signInEnabled} member={member}>
-      <ExploreContent
-        register={register}
-        member={member}
-        publicFeedDrink={publicFeedDrink}
-        initialQuery={initialQuery}
-        initialEntry={initialEntry}
-        initialDrink={initialDrink}
-        initialRegion={initialRegion}
-        initialVenue={initialVenue}
-        initialQuiz={initialQuiz}
-        tasteExpected={tasteExpected}
-        initialPours={initialPours}
-        bar={bar}
-        barAccount={barAccount}
-      />
-    </AtprotoProvider>
+    <ExploreContent
+      signInEnabled={signInEnabled}
+      register={register}
+      member={member}
+      publicFeedDrink={publicFeedDrink}
+      initialQuery={initialQuery}
+      initialEntry={initialEntry}
+      initialDrink={initialDrink}
+      initialRegion={initialRegion}
+      initialVenue={initialVenue}
+      initialQuiz={initialQuiz}
+      tasteExpected={tasteExpected}
+      initialPours={initialPours}
+      bar={bar}
+      barAccount={barAccount}
+    />
   );
 }

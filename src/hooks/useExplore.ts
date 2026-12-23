@@ -135,12 +135,14 @@ export function useExplore(
     setUp(false);
     window.history.pushState({}, '', withPours(window.location.href, screen));
   };
-  /** Put them away; from resetting, back to the log. */
-  const closePours = () => {
-    const under = poursOpen === 'reset' ? 'log' : null;
-    setPoursOpen(under);
-    window.history.replaceState({}, '', withPours(window.location.href, under));
+  const showPours = (screen: PoursScreen | null) => {
+    setPoursOpen(screen);
+    window.history.replaceState({}, '', withPours(window.location.href, screen));
   };
+  /** Put them away; from resetting, back to the log. */
+  const closePours = () => showPours(poursOpen === 'reset' ? 'log' : null);
+  /** Put them away altogether, from either screen. */
+  const leavePours = () => showPours(null);
 
   /** After rating a pour at a bar, return to that bar's re-ranked menu and name which drink rose. */
   const { restore } = bar;
@@ -260,6 +262,7 @@ export function useExplore(
     poursOpen,
     openPours,
     closePours,
+    leavePours,
   };
 }
 

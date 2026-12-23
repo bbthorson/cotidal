@@ -168,13 +168,13 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 
 ## Navigation
 
-One function (`menuFor` in `src/lib/site-nav.ts`) says what the menu holds.
-It is the rightmost control, a native `<details>` that works without
-JavaScript.
+Signed in, the rightmost control is the menu, a native `<details>` that works
+without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
+`signInLinkFor` (`src/lib/site-nav.ts`) say what each holds.
 
 1. **The app bar** sits above the map and card: logo + brand name on the
    left (with an optional page name after a middle dot), then the menu (three
-   lines) at far right, with the [people button](#who-a-list-is-for) before it
+   lines), or Sign in, at far right, with the [people button](#who-a-list-is-for) before it
    on the app. Nothing sits between it and the map. The drink-type filter is
    the card's, beside the search (rule 7).
 2. **The logo is the way to the map**, so the menu has no row for it. For a
@@ -182,20 +182,14 @@ JavaScript.
    (`/?q=`) beside its one button. The footer is one line: Built on AT
    Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or
    Regions menu items, and the interactive map has no footer.
-3. **The menu** is three rows, by who the server says is reading
-   (`accountFor`), with signing in or out always last:
-
-   | Member | Guest | Prerendered (not found) |
-   |---|---|---|
-   | Your pours | Your pours | Your pours |
-   | Connections | How it works | How it works |
-   | Sign out | Sign in | Account |
-
-   **Your pours** (`poursHref`) is a member's own link, a guest's card
-   (`/?pours=1`). How it works links to `/?about=1#how-it-works`, and on the
-   front door itself to `#how-it-works` (`linkFrom`); a member finds it at the
-   foot of their own link. On the app, Sign in opens the sheet in place
-   (`?signin=1`); elsewhere it goes to `/sign-in`. **Sign out** is a plain
+3. **The menu** is a member's: **Your pours** (`poursHref`, their own link),
+   **Connections** and **Sign out**. A guest gets **Sign in** in its place, to
+   `/sign-in`, which leaves the link out itself; a menu of one row is a tap
+   for nothing. A prerendered page (not found) can't know who is reading and
+   says **Account**. A guest's pours are on this device, so the way to them is
+   at the foot of where to next (`/?pours=1`), and **How it works**
+   (`/?about=1#how-it-works`) is at the foot of Your pours for everyone; a
+   stranger has it on the front door. **Sign out** is a plain
    form post. If a finished quiz has not reached the account, it asks first
    (`/sign-out`): the device says only that there is one (`UNSAVED_COOKIE`).
 4. **Current page:** bold ink in the menu.
@@ -297,8 +291,8 @@ from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
 
 1. **The first line** (`CardLine`), on `/` alone. At the left the way out, an
    arrow and the name of the screen under this one (`screenName`: `← 174
-   Rich`), never *Close* or *Back*. At the right one quiet thing: **Skip**,
-   **Don't save**, **Sign in** for a stranger. The line keeps its height when it is empty. In the questions the
+   Rich`), never *Close* or *Back*. At the right one quiet thing: **Skip** or
+   **Don't save**. The line keeps its height when it is empty. In the questions the
    left is the question before, and the count sits between.
 2. **The title**, at one size, and at most **one line** under it, in plain
    body type (`line`). A drink's coordinate, or which way someone leans, sits
@@ -373,12 +367,13 @@ its details.
 | A bar | Pick and the open row's drink, or the best match with none open; Find my drink with no taste yet |
 | A drink | Pick this |
 | Rating a pour | Log it |
+| Signing in | Sign in, under the line saying what is saved is public |
 | Drinks you already know | Save 3 ratings, once there are any |
 | A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar (See your site, once claimed) |
 
 A region once you have a coordinate, Your pours (with one) and the questions have none, and no foot. A page gives
 its button as `MapPage`'s `action` slot. A form among others on a page (For
-bars, Connections, signing in) keeps its own button beside its fields. The
+bars, Connections) keeps its own button beside its fields. The
 questions set their title a size smaller on a phone, so that every plate fits.
 
 ## One row that opens
@@ -454,13 +449,16 @@ together as ratings from memory. Skipping is one tap and is not asked again.
 A chat's link (`/?known=<slug>,<slug>`; `docs/mcp.md`, Listing drinks someone
 knows) lists the drinks named there instead, the first ready to score.
 
-Sign-in is one sheet (`SignInSheet.tsx`, mounted once by `AtprotoProvider`,
-`createSignInController`: remembered accounts, handle typeahead, account
-creation); `/sign-in` (`ConnectForm.astro`) mirrors it via `<bsky-sign-in>`
-over a plain form post. A sheet (`Sheet.tsx`, also who is on the map) opens on
-itself rather than its field on a touch screen, and sits above the keyboard once
-a field is tapped. Both forms say above the button that what is saved is public
+Signing in is one screen, `/sign-in` (`ConnectForm.astro`), from everywhere:
+a plain form post, enhanced by `<bsky-sign-in>` (remembered accounts, handle
+suggestions), with its button at the card's foot. Going to Bluesky leaves the
+page whatever asked for it, so a sheet over the map would keep nothing. A
+sign-in that fails there comes back to `/?auth_error=`, which sends it to
+`/sign-in` to say why. Above the button it says that what is saved is public
 (`connect.publicNote`).
+
+A sheet (`Sheet.tsx`, who is on the map) opens on itself rather than its field
+on a touch screen, and sits above the keyboard once a field is tapped.
 
 ## Signed in, signed out
 
@@ -523,14 +521,15 @@ It holds one of:
   proven favorites and high-confidence matches via `rating - 0.5 · sd` — and
   **Worth a shot** — untried drinks with high uncertainty and plausible upside
   via `rating + 1.0 · sd` that sharpen your map; or one list for
-  everyone on the map), and a quiet **Rate drinks you know** link under them. In every ranked list (`RankedList`), a drink you have rated
+  everyone on the map), and a quiet **Rate drinks you know** link under them, with **Your pours** beside it for a guest. In every ranked list (`RankedList`), a drink you have rated
   shows your rating (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link
   (`/p/<handle>#yours`); a guest's live only on the device, so they open in
-  the card (`/?pours=1`), with what signing in keeps and Reset your taste, or the
-  questions with no coordinate yet. Reached from the menu on every page, and
-  from **See your pours** after a rating. Both draw
+  the card (`/?pours=1`), with what signing in keeps, Reset your taste and How it
+  works; with no coordinate and nothing rated, that address is the cold state.
+  Reached from a member's menu, the foot of a guest's where to next, and
+  **See your pours** after a rating. Both draw
   the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
 - **A drink** or **a region**, in [the one order](#one-order). A drink on the
   same spot as another is first in **Near it on the map**. A drink's rating row

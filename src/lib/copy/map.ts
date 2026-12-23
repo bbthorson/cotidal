@@ -226,10 +226,10 @@ export const mapPage = {
  * is, and the ways in.
  */
 export const coldState = {
-  title: 'Place your taste on the map',
+  /** One line on the smallest phones, so the search under it clears the button. */
+  title: 'Map your taste',
   body: 'Start with a few quick questions, or rate a drink you just had. Every pour sharpens the map.',
   quizCta: 'Find your coordinate',
-  signInCta: 'Sign in',
   guestCta: 'Rate one as a guest',
   /** To someone signed in, who is no guest. */
   memberCta: 'Rate a drink you had',

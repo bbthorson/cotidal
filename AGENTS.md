@@ -22,10 +22,10 @@ the server with no directive, so there is one copy of the map.
 - **No client JavaScript** on the front door, `/drinks/<slug>`,
   `/p/<handle>` and the other static pages. Never add an island to the
   front door: `tests/landing-static.spec.ts` fails.
-- `/sign-in` is a plain form post that works with JavaScript off, enhanced by
+- `/sign-in` is the one place to sign in: a plain form post that works with JavaScript off, enhanced by
   `<bsky-sign-in>` (no React). Sign-in (`@bbthorson/atproto-cf-auth`) is
-  content-negotiated at `/api/auth/atproto/login`: JSON in, JSON out for the
-  island; form-encoded in, 303 out for the plain form (including `signUp=1`).
+  content-negotiated at `/api/auth/atproto/login`: JSON in, JSON out for
+  `<bsky-sign-in>`; form-encoded in, 303 out for the plain form (including `signUp=1`).
   Don't break the second path.
 - The questions are a state of the map's card (`/?quiz=1`,
   `QuizCard.tsx`), never a page. Rating a pour is in the card too
@@ -34,14 +34,14 @@ the server with no directive, so there is one copy of the map.
   is `docs/design-system.md`, Rating a pour. Rating several drinks you already
   know, from memory, is the card's state after the reveal (`KnownDrinks.tsx`,
   `useKnownDrinks`, `?known=1`).
-- The menu (`menuFor`) is server truth (`accountFor`): Connections and Sign
-  out for a member, How it works and Sign in for a guest, Account on a
-  prerendered page. Sign out asks first when a quiz is unsaved (`/sign-out`)
+- The app bar's right end is server truth (`accountFor`): a member's menu
+  (`menuFor`), or one link (`signInLinkFor`), Sign in for a guest and Account
+  on a prerendered page. Sign out asks first when a quiz is unsaved (`/sign-out`)
   and lands on `/?signed_out=1`, where
-  `AtprotoProvider` clears the device's palate but keeps remembered accounts.
+  `useAccountOnDevice` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
   `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
-  `useRemember`, `useKnownDrinks`, `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
+  `useRemember`, `useKnownDrinks`, `usePourForm`, `useAccountOnDevice`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.

@@ -235,11 +235,6 @@ test.describe('on a phone', () => {
       window.visualViewport!.dispatchEvent(new Event('resize'));
     }, height);
 
-  test('Sheet: signing in opens on the sheet, so the keyboard waits for a tap', async ({ page }) => {
-    await page.goto('/?signin=1');
-    await expect(page.getByRole('dialog')).toBeFocused();
-  });
-
   test('Sheet: who’s on the map opens without the keyboard, and stays above it once the field is tapped', async ({ page }) => {
     await page.goto(appPath, { waitUntil: 'networkidle' });
     await page.getByTestId('people-button').tap();

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { compare as compareCopy, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
+import { compare as compareCopy, explore, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
 import { TOP } from '@/lib/palate/overlap';
 import type { Explore } from '@/hooks/useExplore';
 import type { HomeList, HomeLists } from '@/hooks/useHomeLists';
@@ -24,18 +24,21 @@ export function HomeSection({ list, e, children }: { list: HomeList; e: Lists; c
 /**
  * Where to next, under its title: stacked solo lanes (`Wheelhouse` and `Worth
  * a shot` from `useHomeLists`), what is inside the area chosen, or the table's
- * picks with others on the map, plus a quiet way to `Rate drinks you know` at
- * the bottom.
+ * picks with others on the map, plus quiet ways to `Rate drinks you know` and,
+ * for a guest, to their pours at the bottom.
  */
 export function HomePanel({
   e,
   overlays,
   home,
+  onPours,
   lead,
 }: {
   e: Lists & Pick<Explore, 'known'>;
   overlays: OverlaysState;
   home: HomeLists;
+  /** A guest's pours, which only this device has; a member's are in the menu. */
+  onPours?: () => void;
   /** Over the lists: a pick waiting to be rated, and the way to a bar's menu. */
   lead: ReactNode;
 }) {
@@ -91,6 +94,11 @@ export function HomePanel({
         >
           {known.link} &rarr;
         </button>
+        {onPours && (
+          <button type="button" onClick={onPours} data-testid="open-pours" className="link-go flex">
+            {explore.yoursTitle} &rarr;
+          </button>
+        )}
       </div>
     </>
   );

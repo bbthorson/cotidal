@@ -208,12 +208,14 @@ describe('resolveCardMode & resolveMapLayers', () => {
       poursOpen: null,
       waiting: false,
       cold: false,
+      hasRated: true,
     };
     expect(resolveCardMode(base).kind).toBe('home');
     expect(resolveCardMode({ ...base, poursOpen: 'log' }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: 'reset' }).kind).toBe('reset');
     // Your pours open over anything but a drink, and with no coordinate say how to start.
     expect(resolveCardMode({ ...base, poursOpen: 'log', cold: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'log', cold: true, hasRated: false }).kind).toBe('cold');
     expect(resolveCardMode({ ...base, poursOpen: 'log', waiting: true }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: 'log', venue: { name: 'Attaboy' } }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: 'log', selectedDrink: negroni }).kind).toBe('drink');

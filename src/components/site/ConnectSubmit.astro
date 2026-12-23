@@ -1,0 +1,17 @@
+---
+import { connect } from '../../lib/copy';
+import { signInFormId } from '../../lib/site-nav';
+
+/**
+ * The sign-in page's one main button, at the foot of the card, with what must
+ * be read before tapping it. It belongs to the form above it by `form`, so it
+ * works with no script; while `<bsky-sign-in>` is on its way to Bluesky, CSS
+ * swaps its words (`.sign-in-submit`, globals.css).
+ */
+---
+
+<p id="public-note" class="mb-2 text-meta text-muted-foreground">{connect.publicNote}</p>
+<button type="submit" form={signInFormId} aria-describedby="public-note" class="btn btn-primary sign-in-submit w-full">
+  <span>{connect.submit}</span>
+  <span>{connect.connecting}</span>
+</button>

@@ -42,16 +42,11 @@ test('Map: one screen, the search in its card, and one action of its own', async
   await expect(header.getByRole('searchbox')).toHaveCount(0);
   await expect(header.getByTestId('page-name')).toHaveText(nav.map);
   await expect(card(page).getByRole('searchbox', { name: compass.searchLabel })).toBeVisible();
-  await expect(header.locator('summary')).toBeVisible();
   await expect(page.locator('footer')).toHaveCount(0);
   await expect(theMap(page)).toBeVisible();
   // The card's one action is picking from a menu; rating is a drink's own (Rate this), from its card.
   await expect(card(page).getByRole('button', { name: compass.atMenu.homeTitle })).toHaveCount(1);
   await expect(card(page).getByRole('button', { name: chart.logThis })).toHaveCount(0);
-  // On a phone the visible reading pages are in Menu.
-  await header.locator('summary').click();
-  const menuNav = page.getByRole('navigation', { name: a11y.mainNav });
-  await expect(menuNav.getByRole('link', { name: nav.howItWorks })).toHaveAttribute('href', '/?about=1#how-it-works');
 });
 
 test('Map: the search works before the map does, as a plain form drawn by the server', async ({ request }) => {
@@ -208,10 +203,6 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
   const [c, m] = [(await card(page).boundingBox())!, (await theMap(page).boundingBox())!];
   expect(c.x + c.width).toBeLessThan(m.x);
-  // The reading pages live inside the top bar's account menu, since the map has no footer.
-  await page.locator('header summary').click();
-  await expect(page.locator('header a[href="/?about=1#how-it-works"]')).toBeVisible();
-  await page.locator('header summary').click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => {

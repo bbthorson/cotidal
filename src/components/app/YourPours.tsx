@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
-import { explore, mapPage, pour as pourCopy, reset } from '@/lib/copy';
+import { explore, mapPage, nav, pour as pourCopy, reset } from '@/lib/copy';
 import type { Register } from '@/lib/drinks/register';
 import type { TrackPoint } from '@/lib/palate/track';
+import { howItWorksHref } from '@/lib/site-nav';
 import { CardScreen } from './CardScreen';
 import { PourLog } from './PourLog';
 import { GuestPrompt, Notice } from './ui';
 
 /**
- * A guest's pours in the card (`?pours=1`): the log (`PourLog`), then what signing in keeps and the way to Reset your taste.
+ * A guest's pours in the card (`?pours=1`): the log (`PourLog`), then what signing in keeps, and the ways to Reset your taste and How it works.
  * A member's are on their own link (`poursHref`).
  * Reflection rather than finding (docs/design-system.md, The return).
  */
@@ -17,7 +18,6 @@ export function YourPours({
   back,
   action,
   signInEnabled,
-  onSignIn,
   register,
   pours,
   history,
@@ -35,7 +35,6 @@ export function YourPours({
   /** With no coordinate yet, the way to find one. */
   action?: ReactNode;
   signInEnabled: boolean;
-  onSignIn: () => void;
   register: Register;
   /** Null while they load. */
   pours: PourRecord[] | null;
@@ -86,13 +85,18 @@ export function YourPours({
           }}
         />
         {signInEnabled && hasRated && (
-          <GuestPrompt className="mt-8" title={mapPage.guestTitle} body={mapPage.guestBody} onSignIn={onSignIn} />
+          <GuestPrompt className="mt-8" title={mapPage.guestTitle} body={mapPage.guestBody} />
         )}
-        {(hasRated || !action) && (
-          <button type="button" onClick={onReset} className="link-quiet mt-3 self-start">
-            {reset.title}
-          </button>
-        )}
+        <div className="mt-3 flex flex-wrap gap-x-6">
+          {(hasRated || !action) && (
+            <button type="button" onClick={onReset} className="link-quiet">
+              {reset.title}
+            </button>
+          )}
+          <a href={howItWorksHref} className="link-quiet">
+            {nav.howItWorks}
+          </a>
+        </div>
       </CardScreen>
     </section>
   );

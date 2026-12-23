@@ -152,8 +152,12 @@ test('Sign in: works without JavaScript, from its own page', async ({ browser })
   const form = page.locator('form[action="/api/auth/atproto/login"]');
   const disabled = page.getByText('Signing in is switched off for now. Everything else works.');
   await expect(form.or(disabled).first()).toBeVisible();
-  if (await form.isVisible()) {
-    await expect(form.locator('button[name="signUp"][value="1"][formnovalidate]')).toBeVisible();
+  if ((await form.count()) > 0) {
+    // Its button is at the foot of the card, on the first screen; making an account is a form of its own, so Enter signs in.
+    const foot = page.getByTestId('card-foot').getByRole('button');
+    await expect(foot).toBeInViewport({ ratio: 1 });
+    expect(await foot.evaluate((b: HTMLButtonElement) => !!b.form?.querySelector('[name="handle"]'))).toBe(true);
+    expect(await page.locator('button[name="signUp"][value="1"]').evaluate((b: HTMLButtonElement) => !!b.form?.querySelector('[name="handle"]'))).toBe(false);
   }
 
   await page.goto('/');
@@ -221,19 +225,12 @@ test('Navigation: unified header navigation renders on landing, drinks and the m
 });
 
 
-test('Header: on a phone the destinations fold under "Menu", without JavaScript', async ({ browser }) => {
+test('Header: signed out on a phone, Sign in is in the bar, without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto('/');
-
-  const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(nav).toBeHidden();
-  // One control on a phone: Sign in is inside the Menu, not beside it.
-  await expect(page.locator('header').getByRole('link', { name: nav_.signIn, exact: true })).toBeHidden();
-  await page.locator('header summary').click();
-  await expect(nav).toBeVisible();
-  await expect(nav.getByRole('link', { name: explore.yoursTitle, exact: true })).toBeVisible();
-  await expect(nav.getByRole('link', { name: nav_.signIn, exact: true })).toHaveAttribute('href', '/sign-in');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: nav_.signIn, exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
   await context.close();
 });
 
