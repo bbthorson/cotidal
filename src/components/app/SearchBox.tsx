@@ -190,7 +190,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Result({ title, note, onPick, caps }: { title: string; note?: string; onPick: () => void; caps?: boolean }) {
+function Result({ title, note, onPick, caps }: { title: string; note?: string | null; onPick: () => void; caps?: boolean }) {
   return (
     <li className="border-b border-border last:border-b-0">
       <button

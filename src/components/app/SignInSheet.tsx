@@ -184,8 +184,11 @@ export function SignInSheet({ open, onOpenChange }: SignInSheetProps) {
                   )}
                 </div>
 
+                <p id={`${errorId}-public`} className="text-meta text-muted-foreground">{connect.publicNote}</p>
+
                 <button
                   type="submit"
+                  aria-describedby={`${errorId}-public`}
                   disabled={loading || !state.query.trim()}
                   className="btn btn-primary w-full disabled:cursor-not-allowed"
                 >

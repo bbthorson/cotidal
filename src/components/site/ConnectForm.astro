@@ -86,7 +86,9 @@ const { enabled, error } = Astro.props;
             </p>
           </div>
 
-          <button type="submit" class="btn btn-primary w-full">
+          <p id="public-note" class="text-meta text-muted-foreground">{connect.publicNote}</p>
+
+          <button type="submit" aria-describedby="public-note" class="btn btn-primary w-full">
             {connect.submit}
           </button>
 

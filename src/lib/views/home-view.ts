@@ -9,7 +9,7 @@ export { DRINK_TYPES };
 /** A drink in a ranked list: its name, what put it there, and your 1–9 rating when you have rated it. */
 export interface RankedEntry {
   name: string;
-  note: string;
+  note: string | null;
   rating?: number;
 }
 
@@ -62,7 +62,7 @@ export function buildHomeLists({
   drinkType: DrinkType | null;
   tableMembers: readonly TableMember[];
   tablePicks: readonly Drink[];
-  reasonFor: (drink: Drink) => string;
+  reasonFor: (drink: Drink) => string | null;
 }): HomeListsView {
   const pool = drinkType ? scored.filter((d) => d.type === drinkType) : scored;
   const toEntry = (d: Drink): RankedEntry => ({

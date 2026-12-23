@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore, quadrants } from '@/lib/copy';
-import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
+import { PLANE_EDGE, PLANE_VIEWBOX, NOMINAL_SIDE, nameBox, placeLabels, placeRegionName, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
 import type { SampledFog } from '@/lib/palate/fog';
 import type { MenuPin } from '@/lib/views/bar-view';
 import type { DrinkRating } from '@/lib/palate/ratings';
@@ -18,7 +18,7 @@ export type { Ground };
 const TICK = 2.5;
 const GRATICULE_REACH = 60;
 
-/** Where each region's name sits, and its quadrant's signs. */
+/** Each region's quadrant, by its signs. */
 const REGION_AT: Record<QuadrantId, { x: number; y: number }> = {
   eddy: { x: -1, y: 1 },
   surf: { x: 1, y: 1 },
@@ -162,11 +162,18 @@ export function PalateMap({
     ?? marks.find((mark) => mark.drink.name === selected)
     ?? marks.find((mark) => !pins || mark.rank !== undefined);
   const captioned = !!caption;
-  const view: LabelView = { pins, selected, hover, named, name, measure, side, captioned };
+  // Every frame's ratings, for the names to stand clear of all of them: they hold still as the frames turn.
+  const told = useMemo(() => frames?.map((f) => placeMarks(null, f.ratings, NOMINAL_SIDE).filter((m) => m.rated)), [frames]);
+  // Not `hover`: a name does not step aside for a pointer passing over a list.
+  const regionAt = useMemo(
+    () => placeRegionNames([marks, ...(told ?? [])], { pins, selected, hover: null, named, name, measure: roughly }, captioned),
+    [marks, told, pins, selected, named, name, captioned]
+  );
+  const view: LabelView = { pins, selected, hover, named, name, measure, side, regionAt };
   const labels = useMemo(
     () => placeMapLabels(marks, view),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
-    [marks, pins, selected, hover, named, name, measure, side, captioned]
+    [marks, pins, selected, hover, named, name, measure, side, regionAt]
   );
   const steps = useMemo(
     () =>
@@ -175,7 +182,7 @@ export function PalateMap({
         return { ground: f.ground, marks: rated.filter((m) => m.rated), labels: placeMapLabels(rated, view) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
-    [frames, side, name, measure, captioned]
+    [frames, side, name, measure, regionAt]
   );
 
   const tap = onSelect
@@ -288,9 +295,9 @@ export function PalateMap({
       {/* The regions, named like seas: names for parts of the map, not for you. */}
       <div aria-hidden="true" data-region-names className={cn('pointer-events-none font-serif italic text-muted-foreground', !regionNamesOnPhone && 'max-lg:hidden')}>
         {quadrants.map((q) => {
-          const s = REGION_AT[q.id];
+          const at = regionAt[q.id];
           return (
-            <span key={q.id} style={pct(s.x * 5.6, regionNameY(q.id, captioned))} className="map-region-name halo-card absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-subtitle">
+            <span key={q.id} style={pct(at.x, at.y)} className="map-region-name halo-card absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-subtitle">
               {q.name}
             </span>
           );
@@ -355,11 +362,58 @@ export function PalateMap({
   );
 }
 
+type RegionPlaces = Record<QuadrantId, { x: number; y: number }>;
+
+/** The planes a name's place is judged on: a phone's, and a desktop's. */
+const NAME_SIDES = [NOMINAL_SIDE, 800] as const;
+
+/** A label's width before it can be measured (`useTextMeasure`), so names are placed alike on the server and after. */
+const roughly = (text: string) => text.length * 7;
+
 /**
- * Where a region's name sits, up and down: near the plane's edge, except the
- * lower-left one when a caption takes that corner, which stands clear above it.
+ * Where the four names sit: clear of the drinks, their labels, the axis words
+ * and a caption in the lower-left corner (`placeRegionName`). `layers` are the marks
+ * drawn, and with `frames` each frame's too.
  */
-const regionNameY = (id: QuadrantId, captioned: boolean) => REGION_AT[id].y * (captioned && id === 'deep' ? 7.7 : 9.2);
+function placeRegionNames(layers: readonly (readonly MapMark[])[], view: Omit<LabelView, 'side' | 'regionAt'>, captioned: boolean): RegionPlaces {
+  const rooms = NAME_SIDES.map((side) => {
+    const ringed = layers.flat().filter((m) => m.drink.name === view.selected);
+    return {
+      side,
+      marks: layers.flatMap((marks) => dotsOf(marks, view.pins, side)),
+      words: [
+        ...axisWordBoxes(side),
+        ...ringed.map((m) => around(m, 14, side)),
+        ...(captioned ? [{ x0: 0, y0: side - 36, x1: side / 2, y1: side }] : []),
+        ...layers.flatMap((marks) =>
+          placeMapLabels(marks, { ...view, named: undefined, side, regionAt: null }).map((l) => ({ x0: l.x, y0: l.y - 8, x1: l.x + view.measure(l.text), y1: l.y + 8 }))
+        ),
+      ],
+    };
+  });
+  const at = (id: QuadrantId) => placeRegionName(REGION_AT[id], quadrants.find((q) => q.id === id)!.name.length, rooms);
+  return { eddy: at('eddy'), surf: at('surf'), deep: at('deep'), 'salt-line': at('salt-line') };
+}
+
+/** A square around a mark, `r` pixels each way. */
+const around = (m: MapMark, r: number, side: number): Box => {
+  const p = planePercent(m.x, m.y);
+  const cx = (p.left / 100) * side;
+  const cy = (p.top / 100) * side;
+  return { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
+};
+
+/** The marks a name should not cover: a bar's pins when one is open, else every ring. */
+const dotsOf = (marks: readonly MapMark[], pins: readonly MenuPin[] | null, side: number): Box[] =>
+  marks.filter((m) => !pins || m.rank !== undefined).map((m) => around(m, m.rank !== undefined ? 10 : 4, side));
+
+/** Where Rich, Crisp, Sweet and Savory are written. */
+const axisWordBoxes = (side: number): Box[] => [
+  { x0: 0, y0: side / 2 - 20, x1: 44, y1: side / 2 },
+  { x0: side - 50, y0: side / 2 - 20, x1: side, y1: side / 2 },
+  { x0: side / 2, y0: 0, x1: side / 2 + 56, y1: 20 },
+  { x0: side / 2, y0: side - 20, x1: side / 2 + 64, y1: side },
+];
 
 /** How long each of a told palate's frames holds (`.tide-frame` gives each a sixth of the cycle). */
 const FRAME_SECONDS = 5;
@@ -400,8 +454,8 @@ function placeMarks(pins: readonly MenuPin[] | null, ratings: ReadonlyMap<string
 
 interface LabelView {
   pins: readonly MenuPin[] | null;
-  /** A caption sits in the lower-left corner, and the region name there stands clear of it. */
-  captioned: boolean;
+  /** Where the regions' names sit; null while they are being placed. */
+  regionAt: RegionPlaces | null;
   selected: string | null;
   hover: string | null;
   named: readonly string[] | undefined;
@@ -417,7 +471,7 @@ type MapLabel = ReturnType<typeof placeMapLabels>[number];
  * pours, then any drink named only to show what is near, which gives way to
  * the region names, the axis words and the other drinks' marks.
  */
-function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, named, name, measure, side, captioned }: LabelView) {
+function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, named, name, measure, side, regionAt }: LabelView) {
   const px = (v: number) => ((v + PLANE_EDGE) / (2 * PLANE_EDGE)) * side;
   const py = (v: number) => ((PLANE_EDGE - v) / (2 * PLANE_EDGE)) * side;
   const extra = new Set(named ?? []);
@@ -449,25 +503,9 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
       yields: priority < 100,
     });
   }
-  const names = quadrants.map((q) => {
-    const s = REGION_AT[q.id];
-    const cx = px(s.x * 5.6);
-    const cy = py(regionNameY(q.id, captioned));
-    const half = (q.name.length * 11) / 2;
-    return { x0: cx - half, y0: cy - 15, x1: cx + half, y1: cy + 15 };
-  });
-  const words = [
-    { x0: 0, y0: side / 2 - 20, x1: 44, y1: side / 2 },
-    { x0: side - 50, y0: side / 2 - 20, x1: side, y1: side / 2 },
-    { x0: side / 2, y0: 0, x1: side / 2 + 56, y1: 20 },
-    { x0: side / 2, y0: side - 20, x1: side / 2 + 64, y1: side },
-  ];
-  const dots = marks
-    .filter((m) => !pins || m.rank !== undefined)
-    .map((m): Box => {
-      const r = m.rank !== undefined ? 10 : 4;
-      return { x0: px(m.x) - r, y0: py(m.y) - r, x1: px(m.x) + r, y1: py(m.y) + r };
-    });
+  const names = regionAt ? quadrants.map((q) => nameBox(regionAt[q.id], q.name.length, side)) : [];
+  const words = axisWordBoxes(side);
+  const dots = dotsOf(marks, pins, side);
   // A menu's pins are read by their numbers, so no name covers one; the list has every name.
   return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...names, ...words, ...dots]).map((p) => {
     const m = marks.find((k) => k.drink.name === p.id)!;

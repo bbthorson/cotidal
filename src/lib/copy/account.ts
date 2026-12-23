@@ -91,6 +91,8 @@ export const connect = {
   placeholder: 'you.bsky.social',
   handleHelp: 'You can enter your full handle even if it does not appear in the suggestions.',
   suggestionsLabel: 'Matching accounts',
+  /** Beside the button, read before it is tapped: what signing in makes public. */
+  publicNote: 'Your map, answers and ratings are saved as public records in your Bluesky account. Nothing posts to your feed unless you share it.',
   submit: 'Sign in',
   connecting: 'Opening your account…',
   noAccountPrompt: 'New to Bluesky?',
@@ -117,7 +119,7 @@ export const connect = {
     },
     {
       title: 'In your chat assistant',
-      body: 'Ask a chat assistant what to drink, with your coordinate in hand. Later: the pours of the people you follow.',
+      body: 'Connect Claude, or any assistant that supports MCP, and ask it what to drink. It reads your map. Later: the pours of the people you follow.',
     },
   ],
 } as const;
@@ -177,7 +179,10 @@ export const barPublish = {
   allowPublishingHint: 'Allow Cotidal to save public venue and menu records before filling out the form.',
   /** For anyone not signed in: claiming is done as the bar's own account. */
   signInToClaim: 'Sign in as your bar to claim it',
-  lede: 'Sign in with your bar’s Bluesky account and fill this in. It is saved, in public, to that account, and becomes your bar’s site.',
+  /** To anyone not signed in, who has no form to fill in yet. */
+  signedOutLede: 'Sign in with your bar’s Bluesky account to claim it. What you publish is saved, in public, to that account, and becomes your bar’s site.',
+  /** Over the form, to a signed-in account. */
+  lede: 'Fill this in as your bar. It is saved, in public, to that account, and becomes your bar’s site.',
   sampleSite: 'See an example site',
   publishingAs: 'Publishing as',
   nameLabel: 'Bar name',

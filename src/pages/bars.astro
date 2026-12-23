@@ -1,8 +1,9 @@
 ---
 import MapPage from '../layouts/MapPage.astro';
 import { Notice, ScreenHeader } from '../components/app/ui';
+import { PalateMap } from '../components/app/PalateMap';
 import { DrinkRow } from '../components/app/DrinkRow';
-import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, site, venuePage, venuesCopy } from '../lib/copy';
+import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, explore, site, venuePage, venuesCopy } from '../lib/copy';
 import { formatCoordinate } from '../lib/map/coordinates';
 import { exampleVenues } from '../lib/drinks/example-menus';
 import { accountFor } from '../lib/atproto/session';
@@ -50,12 +51,15 @@ Astro.response.headers.set('Vary', 'Cookie');
 
 <MapPage title={`${site.name} — ${venuesCopy.eyebrow}`} currentPath={barsHref} label={venuesCopy.eyebrow} eyebrow={venuesCopy.eyebrow} account={account}>
   <Fragment slot="action">{account.kind !== 'member' && <a href={signIn.href} class="btn btn-primary w-full">{copy.signInToClaim}</a>}</Fragment>
+  <PalateMap slot="map" label={explore.chartLabel} tide>
+    <span slot="caption" class="label-caps">{explore.ringsCaption}</span>
+  </PalateMap>
   <div class="space-y-12">
     <ScreenHeader title={venuesCopy.title} line={venuesCopy.subtitle} />
 
     <section id="claim" class="scroll-mt-4 space-y-6" data-testid="claim">
       <h2 class="section-title">{venuesCopy.publishCta}</h2>
-      <p class="text-meta text-muted-foreground">{copy.lede} <a class="link-inline" href={sampleBarHref}>{copy.sampleSite}</a></p>
+      <p class="text-meta text-muted-foreground">{account.kind === 'member' ? copy.lede : copy.signedOutLede} <a class="link-inline" href={sampleBarHref}>{copy.sampleSite}</a></p>
       {
         account.kind === 'member' ? (
           <>

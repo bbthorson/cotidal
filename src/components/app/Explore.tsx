@@ -399,7 +399,7 @@ function ExploreContent({
       aria-label={overlayCopy.typeLabel}
       data-testid="map-filter-toggle"
       className={cn(
-        'relative flex h-11 w-11 shrink-0 items-center justify-center border border-foreground bg-card transition-colors hover:text-secondary',
+        'link-caps relative shrink-0 justify-center gap-1.5 border border-foreground bg-card px-2.5 hover:text-secondary',
         filtersOpen || overlays.drinkType ? 'text-secondary' : 'text-foreground'
       )}
     >
@@ -408,8 +408,9 @@ function ExploreContent({
         <line x1="7" y1="12" x2="17" y2="12" />
         <line x1="10" y1="17" x2="14" y2="17" />
       </svg>
+      {overlayCopy.typeButton}
       {overlays.drinkType && (
-        <span aria-hidden="true" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
+        <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
       )}
     </button>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { inflateSync } from 'node:zlib';
-import { contour, contourPath, groundShade, PLANE_EDGE, placeLabels, planePercent, type LabelWant } from '@/lib/map/map-draw';
+import { contour, contourPath, groundShade, PLANE_EDGE, nameBox, placeLabels, placeRegionName, planePercent, type LabelWant } from '@/lib/map/map-draw';
 import { groundMasks } from '@/lib/map/map-draw';
 import { buildTerrain, sampleTerrain } from '@/lib/palate/terrain';
 
@@ -126,5 +126,38 @@ describe('labels that yield', () => {
 
   test('nothing is written over what is kept clear: a region\'s name', () => {
     expect(placeLabels([want('near', 60, 50, true)], bounds, [{ x0: 0, y0: 40, x1: 300, y1: 60 }])).toEqual([]);
+  });
+});
+
+describe('region names', () => {
+  const deep = { x: -1, y: -1 };
+  const box = (x: number, y: number, side: number, r = 4) => {
+    const p = planePercent(x, y);
+    const [cx, cy] = [(p.left / 100) * side, (p.top / 100) * side];
+    return { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
+  };
+  const covers = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+
+  test('sit near the edge with nothing in the way', () => {
+    expect(placeRegionName(deep, 8, [{ side: 360, marks: [], words: [] }])).toEqual({ x: -5.6, y: -9.2 });
+  });
+
+  test('step off a drink, at every size asked about, and stay in their quadrant', () => {
+    const sides = [360, 800];
+    const at = placeRegionName(deep, 8, sides.map((side) => ({ side, marks: [box(-6, -9, side)], words: [] })));
+    for (const side of sides) {
+      const name = nameBox(at, 8, side);
+      expect(covers(name, box(-6, -9, side))).toBe(false);
+      expect(name.x1).toBeLessThanOrEqual(side / 2);
+      expect(name.y0).toBeGreaterThanOrEqual(side / 2);
+    }
+  });
+
+  test('with no clear place, cover a drink before a word', () => {
+    const side = 360;
+    const half = { x0: 0, x1: side / 2 };
+    const marks = [{ ...half, y0: 270, y1: side }];
+    const words = [{ ...half, y0: side / 2, y1: 270 }];
+    expect(covers(nameBox(placeRegionName(deep, 8, [{ side, marks, words }]), 8, side), words[0])).toBe(false);
   });
 });

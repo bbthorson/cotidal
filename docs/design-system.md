@@ -347,7 +347,8 @@ knows) lists the drinks named there instead, the first ready to score.
 Sign-in is one sheet (`SignInSheet.tsx`, mounted once by `AtprotoProvider`,
 `createSignInController`: remembered accounts, handle typeahead, account
 creation); `/sign-in` (`ConnectForm.astro`) mirrors it via `<bsky-sign-in>`
-over a plain form post.
+over a plain form post. Both say above the button that what is saved is public
+(`connect.publicNote`).
 
 ## Signed in, signed out
 
@@ -377,7 +378,8 @@ ground running to the window's edges; the four regions in italic, as names
 for parts of the map, never for you (on a phone the map at rest leaves them
 out, since they sit over the dots and the drinks' own names say more; they
 stay where a region is the subject, in the questions and an open region, and
-from `lg`); the axis words; **your terrain** as a
+from `lg`; `placeRegionName` puts each where it covers no drink or label, or
+the fewest it can); the axis words; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
 nothing supports it) with dashed contours; **fog** where that ground is a
 guess (`src/lib/palate/fog.ts`), in fine broken lines on your own map only,
@@ -406,7 +408,7 @@ picker with your bars, bars near you, and **Have a menu?**; an open bar is the
 card's title, not a chip). Active companion chips (`@handle ×` and **Add to table**) only
 appear in this row when a group decision is active; starting one lives quietly
 at the foot of the card (**Deciding with someone?**). Drink-type filters
-(`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the filter
+(`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the **Filter**
 button beside the search, as a row of chips under it (an active chip stays
 visible when collapsed). The filter narrows what the map draws on every screen
 that shows the search (a drink and a region too), so the button and its chip
@@ -428,7 +430,8 @@ It holds one of:
   Settings); for a guest whose pours live only on the device, the **Your
   pours** link at the head of where to next opens it in the card (figures,
   `TrackFigure`, `PourLedger`, `Recollections`, what signing in keeps, and Start over).
-- **A drink:** region and coordinate, what put it there, your last pour
+- **A drink:** what it is in one line (its type and build), region and coordinate, what put it there
+  (nothing, when the reader has answered and rated nothing), your last pour
   and what you said from memory, Also here, its rating row (**Had it? Rate it**), its entry; with no coordinate yet, **Rate this** opens the
   form, which starts with the questions or a guest. Ringed
   on the map.

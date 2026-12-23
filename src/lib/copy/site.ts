@@ -27,7 +27,7 @@ export const hero = {
   headline: 'Every palate has',
   headlineAccent: 'a coordinate.',
   body:
-    'A few questions put a point on the chart. Show it a bar’s menu and it says what to have.',
+    'A few questions put a point on the chart. Show it a drink menu and it says what to have.',
   primaryCta: 'Find your coordinate',
   /** Stated under the one primary action, so the cost is known up front. */
   cost: 'About two minutes · no account needed',
@@ -46,7 +46,7 @@ export const hero = {
   /** The trust line under the steps: what moves your point, and what never does. Said in full in `howItWorks`, What it doesn’t use. */
   noModel: 'Only your answers and ratings move your point. No AI model places or moves it.',
   /** The fold over the whole account (`howItWorks`): open, it is every rule as the code keeps it. */
-  wholeAccount: 'Read the whole account',
+  wholeAccount: 'How your answers and ratings count',
   /** Then signing in, for someone who has a map on another device. */
   signInTitle: 'Already have a map?',
   signInBody: 'Sign in with Bluesky and it comes with you: your coordinate and your pours are kept in your own account.',

@@ -30,7 +30,7 @@ export function Comparison({
   /** A person's: who they are, as `who` is said ("@bob", or "you"). */
   other?: string;
   /** A drink's: what put it where it stands (`chart.reason` or `publicMap.reason`). */
-  reason?: string;
+  reason?: string | null;
   /** A person's: where the two part, as `DrinkRow` props for each drink (its title, and a link or a tap). */
   pair?: (drink: Drink) => { title: ReactNode; href?: string; onSelect?: () => void };
   /** A drink's printed name (`titleOf`). */
@@ -44,6 +44,7 @@ export function Comparison({
         { label: publicMap.bothLabel, drink: c.overlap.shared },
       ].flatMap(({ label, drink }) => (drink ? [{ label, drink }] : []))
     : [];
+  const behind = c.kind === 'drink' ? reason : copy.personBehind(whose, c.behind.map((b) => ({ ...b, name: name(b.name) })));
   return (
     <section data-testid="comparison" data-kind={c.kind} className="mt-6">
       <SectionTitle as="h2">{copy.title(whose)}</SectionTitle>
@@ -57,7 +58,7 @@ export function Comparison({
       <p className="mt-3 font-serif text-ui italic text-secondary">
         {c.kind === 'drink' ? copy.drinkReach(who, c.reach) : publicMap.inCommon(c.inCommon ?? 0, TOP)}
       </p>
-      <p className="mt-1 text-meta text-muted-foreground">{c.kind === 'drink' ? reason : copy.personBehind(whose, c.behind.map((b) => ({ ...b, name: name(b.name) })))}</p>
+      {behind && <p className="mt-1 text-meta text-muted-foreground">{behind}</p>}
       {parts.length > 0 && pair && (
         <ul className="mt-4 border-t border-border">
           {parts.map(({ label, drink }) => (

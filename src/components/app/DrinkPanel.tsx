@@ -22,7 +22,7 @@ export interface DrinkPanelProps {
   name: (drinkName: string) => string;
   cold: boolean;
   side: Side | null;
-  reason: string;
+  reason: string | null;
   lastPour: PourRecord | undefined;
   /** What you last said of it from memory. */
   recalled: RecollectionRecord | undefined;
@@ -81,7 +81,7 @@ export function DrinkPanel({
 }: DrinkPanelProps) {
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
-  const { region, comparison, neighbours, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name });
+  const { region, comparison, neighbours, kind, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name, build: register[drink.name]?.build });
 
   const said = [
     { label: chart.lastPour, line: lastLine },
@@ -92,7 +92,7 @@ export function DrinkPanel({
     <CardScreen
       back={{ label: back, onBack: onClose }}
       title={name(drink.name)}
-      line={cold || !side ? chart.coldDrinkPrompt : undefined}
+      line={kind}
       action={
         cold ? (
           <a
@@ -122,6 +122,8 @@ export function DrinkPanel({
         />
       }
     >
+
+      {(cold || !side) && <p className="mt-4 text-ui text-muted-foreground">{chart.coldDrinkPrompt}</p>}
 
       {comparison && (
         <Comparison
@@ -176,7 +178,12 @@ export function DrinkPanel({
         </div>
       )}
 
-      {entry?.name === drink.name && <DrinkEntry entry={entry} neighbours={neighbours} onSelect={onChooseDrink} />}
+      {entry?.name === drink.name && (
+        <>
+          <p className="mt-6 font-serif text-ui italic text-foreground">{entry.summary}</p>
+          <DrinkEntry entry={entry} neighbours={neighbours} onSelect={onChooseDrink} />
+        </>
+      )}
     </CardScreen>
   );
 }

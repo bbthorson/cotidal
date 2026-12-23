@@ -65,17 +65,27 @@ export function useTaste(
   const recalled = useMemo(() => currentRecollections(recollections), [recollections]);
   const settled = useMemo(() => settledRatings(ratings), [ratings]);
 
-  /** What put a drink where it stands: your ratings near it, or your answers (`chart.reason`). */
+  /**
+   * Whether any questions were answered. A guest who skipped them has a
+   * coordinate too, at the centre until a rating moves it; off the centre with
+   * nothing rated, only answers can have put it there.
+   */
+  const answered = !!start || !!profile?.variance || (!!profile && ratings.length === 0 && (profile.x !== 0 || profile.y !== 0));
+  /**
+   * What put a drink where it stands: your rating of it, your ratings near it,
+   * or your answers (`chart.reason`); null when you have given none of them.
+   */
   const reasonFor = useCallback(
-    (d: PlacedDrink) => {
+    (d: PlacedDrink): string | null => {
       const near = terrain
         ? evidenceAt(terrain, d.x, d.y, kindOf(d))
             .filter((e) => e.drink.name !== d.name)
             .map((e) => ({ name: name(e.drink.name), hedonic: e.hedonic, source: e.source }))
         : [];
-      return chart.reason(near, settled.get(d.name));
+      const rated = settled.get(d.name);
+      return near.length || rated || answered ? chart.reason(near, rated) : null;
     },
-    [terrain, settled, name]
+    [terrain, settled, answered, name]
   );
 
   return {

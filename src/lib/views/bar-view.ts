@@ -102,7 +102,7 @@ export function buildBarView({
   ratings?: ReadonlyMap<string, number>;
   drinkType?: DrinkType | null;
   tableMembers?: readonly TableMember[];
-  reasonFor: (drink: PlacedDrink) => string;
+  reasonFor: (drink: PlacedDrink) => string | null;
   register: Register;
   /** The row last tapped, here or on the map; its name is null once shut. */
   line?: { name: string | null } | null;

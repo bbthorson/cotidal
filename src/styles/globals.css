@@ -415,6 +415,10 @@
   .summary-plain::-webkit-details-marker {
     display: none;
   }
+  /* What says it opens, in the marker's place: points down shut, up open. */
+  details[open] > summary .summary-chevron {
+    transform: rotate(180deg);
+  }
 
   /* Body copy for a drink entry. Markdown output carries no classes of its
      own, so the typography is defined once here rather than re-typed as
@@ -671,6 +675,9 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   @media (width >= theme(--breakpoint-lg)) {
     .card-body {
       --card-gutter: calc(var(--spacing) * 5);
+      /* The panel scrolls inside its rule, so its bar is drawn as a rule too. */
+      scrollbar-width: thin;
+      scrollbar-color: hsl(var(--border)) transparent;
     }
   }
 

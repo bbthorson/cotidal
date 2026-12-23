@@ -126,6 +126,59 @@ export function placeLabels(
   return placed;
 }
 
+/** What a region's name should not cover, at one size of plane, in pixels: marks, their labels, the axis words. */
+export interface NameRoom {
+  side: number;
+  /** A drink's ring: worth missing. */
+  marks: readonly Box[];
+  /** The open drink, a label, an axis word, the caption: worth missing first. */
+  words: readonly Box[];
+}
+
+/** A region's name as a box: centred on a map coordinate, `letters` long. */
+export function nameBox(at: { x: number; y: number }, letters: number, side: number): Box {
+  const px = side / (2 * PLANE_EDGE);
+  const cx = (at.x + PLANE_EDGE) * px;
+  const cy = (PLANE_EDGE - at.y) * px;
+  const half = (letters * 11) / 2;
+  return { x0: cx - half, y0: cy - 15, x1: cx + half, y1: cy + 15 };
+}
+
+/** Where a region's name would rather sit: near the plane's edge, in the middle of its quadrant. */
+const NAME_AT = { x: 5.6, y: 9.2 } as const;
+/** How far it may go: clear of the axes and the frame. */
+const NAME_XS = [2.8, 3.5, 4.2, 4.9, 5.6, 6.3, 7, 7.7] as const;
+const NAME_YS = [1.8, 2.5, 3.2, 3.9, 4.6, 5.3, 6, 6.7, 7.4, 7.7, 8, 8.6, 9.2] as const;
+
+/**
+ * Where a region's name sits in its quadrant (`sign`): the nearest place to
+ * its usual one that covers nothing drawn, or failing that the one that covers
+ * least. Judged at every size in `rooms` at once rather than the screen's own,
+ * so the server and the browser put it in the same place.
+ */
+export function placeRegionName(sign: { x: number; y: number }, letters: number, rooms: readonly NameRoom[]): { x: number; y: number } {
+  let best = { x: sign.x * NAME_AT.x, y: sign.y * NAME_AT.y };
+  let least = Infinity;
+  for (const y of NAME_YS) {
+    for (const x of NAME_XS) {
+      const at = { x: sign.x * x, y: sign.y * y };
+      let cost = Math.hypot(x - NAME_AT.x, y - NAME_AT.y);
+      for (const { side, marks, words } of rooms) {
+        const box = nameBox(at, letters, side);
+        // Its own quadrant only: a name over an axis names two regions.
+        const middle = side / 2;
+        const strays = box.x0 < 0 || box.x1 > side || (sign.x < 0 ? box.x1 > middle : box.x0 < middle);
+        cost += (strays ? 1000 : 0) + 100 * marks.filter((m) => overlaps(m, box)).length + 500 * words.filter((w) => overlaps(w, box)).length;
+      }
+      if (cost < least) {
+        least = cost;
+        best = at;
+      }
+    }
+  }
+  return best;
+}
+
 /*
  * The map drawn to scale with its box. The plane is one SVG whose viewBox is
  * the map itself (`PLANE_VIEWBOX`, y flipped so up is sweet), so the server

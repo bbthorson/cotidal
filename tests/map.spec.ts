@@ -373,3 +373,20 @@ test('Map: a search is a filter — the map draws what it finds, and the staples
   await expect(map.getByRole('button', { name: 'Mojito', exact: true })).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
 });
+
+test('Map: a search says a drink is there from your answers only once there are answers', async ({ page }) => {
+  const search = () => page.getByRole('searchbox', { name: compass.searchLabel });
+  const result = () => page.locator('[data-result]').first();
+  await page.goto(appPath);
+  await search().fill('negroni');
+  await expect(result()).toHaveText('Negroni');
+  // A guest who skipped the questions has a coordinate, at the center, and still no answers.
+  await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), { ...profile, x: 0, y: 0 });
+  await page.goto(appPath);
+  await search().fill('negroni');
+  await expect(result()).toHaveText('Negroni');
+  await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), { ...profile, variance: { x: 4, y: 4 } });
+  await page.goto(appPath);
+  await search().fill('negroni');
+  await expect(result()).toContainText(chart.reason([]));
+});
