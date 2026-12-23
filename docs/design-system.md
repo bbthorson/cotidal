@@ -126,9 +126,12 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 - **Tab** ("you are here"): `.tab`, bold ink over a 3px `foreground` rule
   when `aria-current`.
 - **Three text actions, no others:** `.btn` (`btn-primary` for the card's one
-  action, `btn-outline` for a second); `.link-caps` for a link or text button
-  on its own (44px, condensed, `text-secondary`); `.link-inline` for a link
-  in a sentence.
+  action, `btn-outline` for a second); a caps link or text button
+  on its own (44px, condensed); `.link-inline` for a link in a sentence. A
+  caps link is `.link-go` (forest) when it leads on, to a page, a form or
+  more, and `.link-quiet` (grey-green) when it steps back or aside (Cancel,
+  Clear, Not now). `.link-caps` is the shape alone, for the reveal and a
+  bar's color, where neither ink reads.
 - **One readout** (`Readout`, `ui.tsx`): labelled figures side by side, ruled
   above and below, never boxed (a drink's coordinate and region, a person's
   pours).
@@ -142,6 +145,13 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
   `note` (quiet). A field's own error sits under the field, unruled.
 - **Section title**: `SectionTitle` or `.section-title`, a bold serif line
   over an ink rule, with an optional `aside`.
+- **One section** (`.card-section`): a section of a card, 32px
+  (`--spacing-section`) from the one before. Rows sit straight on the title's
+  rule; anything else stands 12px under it. A page that is a column of them is
+  a `.card-stack`, which puts nothing over the first. A section sets no
+  margin of its own. (The form sections of `/bars` still open at 24px.)
+- **One field** (`Field`, `ui.tsx`): the label over the control, a hint under
+  it; `invalid` reddens the label with the field's edge.
 - **One row** (`DrinkRow.tsx`): everything you can open from a list (a drink,
   a bar, a person, a pour) is one row: optional rank in the margin, the title
   in bold Playfair at `text-prose` (terracotta when it is the one shown or
@@ -427,8 +437,8 @@ It holds one of:
   leaves where to next. For a member it sits at the head of their own link
   (`/p/<handle>#yours`, reached from where to next or their handle via
   Settings); for a guest whose pours live only on the device, the **Your
-  pours** link at the head of where to next opens it in the card (figures,
-  `TrackFigure`, `PourLedger`, `Recollections`, what signing in keeps, and Start over).
+  pours** link at the head of where to next opens it in the card, with what signing in keeps and Start over. Both draw
+  the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
 - **A drink:** what it is in one line (its type and build), region and coordinate, what put it there
   (nothing, when the reader has answered and rated nothing), your last pour
   and what you said from memory, Also here, its rating row (**Had it? Rate it**), its entry; with no coordinate yet, **Rate this** opens the
@@ -634,9 +644,9 @@ and `src/components/`:
 - No Tailwind type sizes (`text-xs`…`text-2xl`) or `tracking-wide*`: use the
   named roles and `tracking-label` / `tracking-wordmark`.
 - No hand-built forms of a component: a spelled-out focus ring, primary or
-  outline button, condensed caps (`label-caps` / `link-caps`), inline link
-  (`link-inline`), section heading (`SectionTitle`) or ruled state line
-  (`Notice`).
+  outline button, condensed caps (`label-caps`, `link-go`, `link-quiet`), inline link
+  (`link-inline`), section heading (`SectionTitle`), labelled field (`Field`)
+  or ruled state line (`Notice`).
 - No words in markup: JSX text, or a literal `placeholder`, `aria-label`,
   `title` or `alt`; strings live in `src/lib/copy/`. Not covered: a sentence
   built in a variable, and the quiz questions and prose, which keep words

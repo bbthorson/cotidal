@@ -25,7 +25,6 @@ export function ColdState({
   onSignIn: () => void;
   onGuest: () => void;
 }) {
-  const quiet = 'link-caps flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4';
   return (
     <CardScreen
       back={back}
@@ -47,11 +46,11 @@ export function ColdState({
       }
     >
       {onMenu && (
-        <button type="button" onClick={onMenu} className={quiet}>
+        <button type="button" onClick={onMenu} className="link-go flex">
           {compass.atMenu.homeTitle} &rarr;
         </button>
       )}
-      <button type="button" onClick={onGuest} className={quiet}>
+      <button type="button" onClick={onGuest} className="link-go flex">
         {coldState.guestCta} &rarr;
       </button>
       <p className="text-meta text-muted-foreground">{coldState.guestNote}</p>

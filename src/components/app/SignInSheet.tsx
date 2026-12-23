@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useSignIn } from '@/hooks/use-sign-in';
 import { useAtprotoContext } from './AtprotoContext';
 import { Avatar, HandleSuggestions, suggestionId } from './HandleSuggestions';
-import { Notice } from './ui';
+import { Field, Notice } from './ui';
 
 interface SignInSheetProps {
   open: boolean;
@@ -125,16 +125,7 @@ export function SignInSheet({ open, onOpenChange }: SignInSheetProps) {
 
               <form onSubmit={onSubmit} className="flex flex-col gap-4">
                 <div className="relative flex flex-col gap-1.5">
-                  <label className="flex flex-col gap-1.5">
-                    <span
-                      className={
-                        errorMessage
-                          ? 'label-caps text-destructive'
-                          : 'label-caps'
-                      }
-                    >
-                      {connect.label}
-                    </span>
+                  <Field label={connect.label} invalid={!!errorMessage}>
                     <input
                       type="text"
                       name="handle"
@@ -164,7 +155,7 @@ export function SignInSheet({ open, onOpenChange }: SignInSheetProps) {
                       aria-describedby={errorMessage ? errorId : undefined}
                       className={cn('field', errorMessage && 'border-destructive')}
                     />
-                  </label>
+                  </Field>
 
                   {suggestionsOpen && (
                     <HandleSuggestions
@@ -212,7 +203,7 @@ export function SignInSheet({ open, onOpenChange }: SignInSheetProps) {
             <Notice>{connect.disabled}</Notice>
           )}
 
-          <Dialog.Close className="link-caps self-center px-2 text-muted-foreground transition-colors hover:text-foreground">
+          <Dialog.Close className="link-quiet self-center px-2">
             {connect.guest}
           </Dialog.Close>
         </Dialog.Content>

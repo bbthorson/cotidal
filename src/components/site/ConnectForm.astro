@@ -1,6 +1,6 @@
 ---
 import { connect } from '../../lib/copy';
-import { Notice } from '../app/ui';
+import { Field, Notice } from '../app/ui';
 import { AUTH_BASE_PATH } from '../../lib/atproto/paths';
 import { mapHref } from '../../lib/site-nav';
 
@@ -49,8 +49,7 @@ const { enabled, error } = Astro.props;
           </div>
 
           <div class="relative flex flex-col gap-1.5">
-            <label for="handle" class="flex flex-col gap-1.5">
-              <span class="label-caps">{connect.label}</span>
+            <Field label={connect.label}>
               <input
                 id="handle"
                 name="handle"
@@ -67,7 +66,7 @@ const { enabled, error } = Astro.props;
                 aria-describedby={error ? 'handle-help sign-in-error' : 'handle-help'}
                 class="field"
               />
-            </label>
+            </Field>
             <p id="handle-help" class="text-meta text-muted-foreground">{connect.handleHelp}</p>
             <ul
               data-bsky-suggestions

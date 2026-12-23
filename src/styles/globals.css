@@ -32,6 +32,8 @@
   --spacing-card-panel: 24rem;
   --spacing-card-inset: 1rem;
   --spacing-card-foot: 5rem;
+  /* Between two sections of a card. */
+  --spacing-section: 2rem;
 
   /* The pinned drink card scrolls past this */
   --max-height-card: 24rem;
@@ -288,9 +290,20 @@
     @apply border-reveal-foreground bg-reveal-foreground text-reveal hover:bg-reveal-muted focus-ring-reveal;
   }
 
-  /* A caps link or text button: 44px tall, condensed, wide-set. The colour is the caller's. */
-  .link-caps {
+  /* A caps link or text button: 44px tall, condensed, wide-set. `link-go` leads
+     on (to a page, a form, more) and is forest; `link-quiet` steps back or
+     aside (Cancel, Clear, Not now) and is grey-green. `link-caps` is the shape
+     alone, for the ground where neither ink reads (the reveal, a bar's colour). */
+  .link-caps,
+  .link-go,
+  .link-quiet {
     @apply inline-flex min-h-11 items-center font-condensed text-label uppercase tracking-label transition-colors;
+  }
+  .link-go {
+    @apply text-secondary hover:underline hover:underline-offset-4;
+  }
+  .link-quiet {
+    @apply text-muted-foreground hover:text-foreground;
   }
   /* A link inside a sentence: ink, underlined in grey-green, the underline inks on hover.
      It takes the sentence's face and size. A link standing on its own is `.link-caps`. */
@@ -313,10 +326,38 @@
     @apply border-b border-foreground pb-1.5 font-serif text-heading font-bold;
   }
 
+  /* A section of a card, and the one gap between two (docs/design-system.md,
+     The card's places). Rows sit straight on the title's rule; anything else
+     stands a little off it. `card-stack` is a column of them, with nothing
+     over the first. */
+  .card-section {
+    margin-top: var(--spacing-section);
+  }
+  .card-section > :is(.section-title, .section-head) + :not(ul, ol, dl) {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .card-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-section);
+  }
+  .card-stack > .card-section {
+    margin-top: 0;
+  }
+
   /* A text field. 16px (`text-field`) so iOS does not zoom when it takes focus.
      A caller that marks an error or a stronger edge overrides the border. */
   .field {
     @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-hidden;
+  }
+
+  /* A field with its label over it and its hint under (`Field`, ui.tsx). */
+  .form-field {
+    @apply flex flex-col gap-1.5;
+  }
+  /* Astro wraps the control a page puts in it. */
+  .form-field > astro-static-slot {
+    display: contents;
   }
 
   /* A segmented control: cells in an ink frame, one pressed. The layout (grid

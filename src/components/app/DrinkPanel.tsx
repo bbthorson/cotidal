@@ -158,7 +158,7 @@ export function DrinkPanel({
       )}
 
       {cold ? (
-        <button type="button" onClick={() => onRate(drink.name)} className="link-caps flex min-h-11 items-center self-start text-secondary hover:underline hover:underline-offset-4">
+        <button type="button" onClick={() => onRate(drink.name)} className="link-go flex self-start">
           {chart.logThis} &rarr;
         </button>
       ) : (

@@ -19,7 +19,7 @@ const links = destinations.filter((d) => d.footer && isVisibleDestination(d, acc
   {findYours && (
     <p class="mb-3 text-meta text-muted-foreground" data-testid="find-yours">
       {footer.findYoursLead}{' '}
-      <a href={questionsHref} class="link-caps whitespace-nowrap text-secondary hover:underline hover:underline-offset-4">{footer.findYoursCta} &rarr;</a>
+      <a href={questionsHref} class="link-go whitespace-nowrap">{footer.findYoursCta} &rarr;</a>
     </p>
   )}
   <div class="flex flex-wrap items-center justify-center gap-x-1.5 text-meta text-muted-foreground">

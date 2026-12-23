@@ -75,7 +75,7 @@ export function KnownDrinks({
               >
                 <RatingCells value={r.hedonic} disabled={saving} onRate={(n) => state.rate(r.name, n)} />
                 {r.hedonic && (
-                  <button type="button" disabled={saving} onClick={() => state.clear(r.name)} className="link-caps text-muted-foreground hover:text-foreground">
+                  <button type="button" disabled={saving} onClick={() => state.clear(r.name)} className="link-quiet">
                     {copy.clearRating}
                   </button>
                 )}
@@ -85,7 +85,7 @@ export function KnownDrinks({
         ) : (
           <Loading />
         )}
-        <button type="button" disabled={!asked || saving} onClick={state.more} className="link-caps self-start text-secondary hover:underline hover:underline-offset-4">
+        <button type="button" disabled={!asked || saving} onClick={state.more} className="link-go self-start">
           {copy.more}
         </button>
         <p className="text-meta text-muted-foreground">{copy.another}</p>

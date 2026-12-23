@@ -167,7 +167,7 @@ function Box({ e }: SearchBoxProps) {
                       e.rate.open({ drink: e.query.trim() });
                       done();
                     }}
-                    className="link-caps mt-1 flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4"
+                    className="link-go mt-1 flex"
                   >
                     {compass.rateUnlisted(e.query.trim())} &rarr;
                   </button>
@@ -199,7 +199,7 @@ function Result({ title, note, onPick, caps }: { title: string; note?: string | 
         onClick={onPick}
         className="flex min-h-11 w-full flex-col items-start px-3.5 py-2 text-left hover:bg-background focus-ring-inset"
       >
-        <span className={cn(caps ? 'link-caps text-secondary' : 'font-serif text-prose font-bold text-foreground')}>{title}</span>
+        <span className={cn(caps ? 'link-go' : 'font-serif text-prose font-bold text-foreground')}>{title}</span>
         {note && <span className="text-meta text-muted-foreground">{note}</span>}
       </button>
     </li>

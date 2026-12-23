@@ -61,7 +61,7 @@ const HAND_OUTLINE =
 
 /**
  * The one forms spelled out by hand (docs/design-system.md): condensed caps
- * are `.label-caps` (a label) or `.link-caps` (a text action); a link in a
+ * are `.label-caps` (a label), `.link-go` or `.link-quiet` (a text action); a link in a
  * sentence is `.link-inline`; a section heading is `SectionTitle` (or
  * `.section-title`), and a title inside a callout is `text-plate`; a ruled
  * state line is `Notice`.
@@ -70,9 +70,19 @@ const HAND_CAPS = /font-condensed text-(label|meta)( font-(semibold|bold))? uppe
 const HAND_INLINE_LINK = /underline decoration-muted-foreground/;
 const HAND_HEADING = /font-serif text-heading font-bold/;
 const HAND_NOTICE = /border-y border-(border|destructive) py-2\.5 text-meta/;
+/**
+ * A text action coloured by hand: `.link-go` and `.link-quiet` carry their ink.
+ * (`hover:` colours are fine: the shape alone still needs one.)
+ */
+const HAND_LINK =
+  /(^|\s)link-caps\b.*\s(text-secondary|text-muted-foreground)(\s|$)|(^|\s)(text-secondary|text-muted-foreground)\s(.*\s)?link-caps\b/;
+/** A field's label and control stacked by hand: `Field` (ui.tsx). A slider's reads across a dot leader and is its own. */
+const HAND_FIELD_MESSAGE =
+  'Use `Field` (src/components/app/ui.tsx) for a labelled control: label, control, hint (docs/design-system.md).';
+const HAND_FIELD = /(^|\s)flex flex-col gap-(1\.5|2)(\s|$)/;
 const FORMS_MESSAGE =
   'Use the one form, not its parts (docs/design-system.md): `label-caps` for a caps label, ' +
-  '`link-caps` for a text action, `link-inline` for a link in a sentence, `SectionTitle` ' +
+  '`link-go` or `link-quiet` for a text action, `link-inline` for a link in a sentence, `SectionTitle` ' +
   '(or `section-title`) for a section heading, `Notice` for a ruled line about the screen, ' +
   'and `DrinkRow` for anything in a list.';
 
@@ -142,10 +152,14 @@ const tokenRuleEntries = [
     { selector: `Literal[value=/${pattern.source}/]`, message: COMPONENT_MESSAGE },
     { selector: `TemplateElement[value.raw=/${pattern.source}/]`, message: COMPONENT_MESSAGE },
   ]),
-  ...[HAND_CAPS, HAND_INLINE_LINK, HAND_HEADING, HAND_NOTICE].flatMap((pattern) => [
+  ...[HAND_CAPS, HAND_LINK, HAND_INLINE_LINK, HAND_HEADING, HAND_NOTICE].flatMap((pattern) => [
     { selector: `Literal[value=/${pattern.source}/]`, message: FORMS_MESSAGE },
     { selector: `TemplateElement[value.raw=/${pattern.source}/]`, message: FORMS_MESSAGE },
   ]),
+  {
+    selector: `JSXOpeningElement[name.name="label"] > JSXAttribute > Literal[value=/${HAND_FIELD.source}/]`,
+    message: HAND_FIELD_MESSAGE,
+  },
 ];
 
 export default [

@@ -112,7 +112,7 @@ const visit = Boolean(venue.hours || venue.address.length || venue.reservationsU
         {!sample && <>{copy.publishedBy(publishedBy)} {!venue.domainVerified && copy.unverified}</>}
         {reportHref && <> <a class="link-inline" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a></>}
       </p>
-      <a class="link-caps text-secondary" href="/">{copy.builtWith}</a>
+      <a class="link-go" href="/">{copy.builtWith}</a>
     </footer>
   </div>
 </div>

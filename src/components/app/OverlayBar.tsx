@@ -112,7 +112,7 @@ function CompanionForm({
             onClose();
             overlays.clearError();
           }}
-          className="link-caps shrink-0 px-1 text-muted-foreground hover:text-foreground"
+          className="link-quiet shrink-0 px-1"
         >
           {copy.cancel}
         </button>
@@ -155,7 +155,7 @@ export function WithSomeoneFooter({ overlays }: { overlays: CompanionControls })
         }}
         aria-expanded={open}
         data-testid="overlay-with-btn"
-        className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+        className="link-quiet flex"
       >
         {copy.withButton}
       </button>
@@ -232,32 +232,34 @@ export function OverlayBar({
       {/* Inline bar picker: Your bars first, then Bars near you, then Have a menu? */}
       {pickingBar && !e.venue && (
         <div className="border-y border-border py-3" data-testid="where-picker">
-          {e.barHits.length > 0 && (
-            <section className="mb-4">
-              <SectionTitle>{compass.yourBars}</SectionTitle>
-              <ol>
-                {e.barHits.map((b) => (
-                  <DrinkRow
-                    key={b.name}
-                    title={b.name}
-                    figure={compass.barPours(b.pours)}
-                    onSelect={() => {
-                      e.openBar({ name: b.name });
-                      setPickingBar(false);
-                    }}
-                  />
-                ))}
-              </ol>
-            </section>
-          )}
+          <div className="card-stack">
+            {e.barHits.length > 0 && (
+              <section className="card-section">
+                <SectionTitle>{compass.yourBars}</SectionTitle>
+                <ol>
+                  {e.barHits.map((b) => (
+                    <DrinkRow
+                      key={b.name}
+                      title={b.name}
+                      figure={compass.barPours(b.pours)}
+                      onSelect={() => {
+                        e.openBar({ name: b.name });
+                        setPickingBar(false);
+                      }}
+                    />
+                  ))}
+                </ol>
+              </section>
+            )}
 
-          <NearList
-            nearby={e.nearby}
-            onOpen={(b) => {
-              e.openBar({ name: b.name, at: { lat: b.lat, lon: b.lon }, osmId: b.id });
-              setPickingBar(false);
-            }}
-          />
+            <NearList
+              nearby={e.nearby}
+              onOpen={(b) => {
+                e.openBar({ name: b.name, at: { lat: b.lat, lon: b.lon }, osmId: b.id });
+                setPickingBar(false);
+              }}
+            />
+          </div>
 
           <button
             type="button"
@@ -265,7 +267,7 @@ export function OverlayBar({
               e.openBar({ name: null });
               setPickingBar(false);
             }}
-            className="link-caps mt-3 flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4"
+            className="link-go mt-3 flex"
           >
             {compass.haveMenu} &rarr;
           </button>

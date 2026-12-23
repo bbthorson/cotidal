@@ -27,9 +27,9 @@ export function AssistantSteps({
   handle?: string | null;
 }) {
   return (
-    <div className="space-y-10">
+    <div className="card-stack">
       {memberAddress ? (
-        <section className="space-y-6">
+        <section className="card-section space-y-6">
           <Address label={copy.memberUrlLabel} note={copy.memberUrlNote} address={memberAddress} testId="mcp-me-address" />
           <Address label={copy.publicUrlLabel} note={copy.publicUrlNote} address={address} testId="mcp-address" />
         </section>
@@ -37,7 +37,7 @@ export function AssistantSteps({
         <Address label={copy.urlLabel} address={address} testId="mcp-address" />
       )}
 
-      <section className="space-y-3">
+      <section className="card-section space-y-3">
         <SectionTitle as="h3">{copy.stepsTitle}</SectionTitle>
         <ol className="list-decimal space-y-2 pl-6 text-ui text-foreground">
           {(memberAddress ? copy.memberSteps : copy.steps).map((step) => (
@@ -47,7 +47,7 @@ export function AssistantSteps({
         <p className="text-ui text-muted-foreground">{memberAddress ? copy.memberOtherClients : copy.otherClients}</p>
       </section>
 
-      <section className="space-y-3">
+      <section className="card-section space-y-3">
         <SectionTitle as="h3">{copy.canTitle}</SectionTitle>
         <ul className="list-disc space-y-2 pl-6 text-ui text-foreground">
           {(memberAddress ? copy.memberCan : copy.can).map((line) => (
@@ -59,7 +59,7 @@ export function AssistantSteps({
         </p>
       </section>
 
-      <section className="space-y-3">
+      <section className="card-section space-y-3">
         <SectionTitle as="h3">{memberAddress ? copy.memberLimitsTitle : copy.readOnlyTitle}</SectionTitle>
         <p className="text-ui text-muted-foreground">{memberAddress ? copy.memberLimits : copy.readOnly}</p>
       </section>

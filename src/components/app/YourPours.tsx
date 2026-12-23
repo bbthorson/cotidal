@@ -4,16 +4,12 @@ import { publicMapPath, startOverPath } from '@/lib/atproto/paths';
 import type { Register } from '@/lib/drinks/register';
 import type { TrackPoint } from '@/lib/palate/track';
 import { CardScreen } from './CardScreen';
-import { PourLedger } from './PourLedger';
-import { Recollections } from './Recollections';
+import { PourLog } from './PourLog';
 import { StartOver } from './StartOver';
-import { TrackFigure } from './TrackFigure';
-import { GuestPrompt, Readout, SectionTitle } from './ui';
+import { GuestPrompt } from './ui';
 
 /**
- * Your pours: the figures, your track up close, the ledger, what you rated
- * from memory, then a link to
- * compare (a member) or what signing in keeps and Start over (a guest).
+ * Your pours in the card: the log (`PourLog`), then a link to compare (a member) or what signing in keeps and Start over (a guest).
  * Reflection rather than finding (docs/design-system.md, The return).
  */
 export function YourPours({
@@ -49,25 +45,17 @@ export function YourPours({
   return (
     <section id="yours" className="flex grow flex-col">
       <CardScreen back={{ label: explore.backToStart, onBack: onClose }} title={explore.yoursTitle}>
-        {stats.length > 0 && <Readout cells={stats.map((st) => ({ ...st, figure: true }))} />}
-        {track && track.length > 1 && (
-          <div className="mt-4 flex flex-col gap-2">
-            <p className="label-caps">{mapPage.upClose}</p>
-            <TrackFigure track={track} />
-          </div>
-        )}
-        {history.length > 0 && <SectionTitle className="mt-6">{mapPage.ledgerTitle}</SectionTitle>}
-        <PourLedger
+        <PourLog
           pours={history}
+          recollections={recollections}
           register={register}
-          empty={mapPage.ledgerEmpty}
-          loading={pours === null}
           track={track}
+          stats={stats}
           startLabel={startLabel}
+          loading={pours === null}
         />
-        <Recollections recollections={recollections} register={register} />
         {member && (
-          <a href={`${publicMapPath(member.handle ?? member.did)}#compare`} className="link-caps mt-6 flex text-secondary hover:underline hover:underline-offset-4">
+          <a href={`${publicMapPath(member.handle ?? member.did)}#compare`} className="link-go mt-6 flex">
             {mapPage.compareLink} &rarr;
           </a>
         )}

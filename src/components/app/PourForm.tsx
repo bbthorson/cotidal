@@ -18,7 +18,7 @@ import { usePourForm } from '@/hooks/usePourForm';
 import type { Sharing } from '@/lib/pours/pour-sharing';
 import { cn } from '@/lib/utils';
 import { CardFoot } from './CardScreen';
-import { Chip } from './ui';
+import { Chip, Field } from './ui';
 
 interface PourFormProps {
   /** Quick picks shown under the drink field, e.g. the top of your menu. */
@@ -511,8 +511,7 @@ function SelectField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex flex-col gap-2">
-      <span className="label-caps">{label}</span>
+    <Field label={label}>
       <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
         <option value="">{pour.notSet}</option>
         {options.map((o) => (
@@ -521,6 +520,6 @@ function SelectField({
           </option>
         ))}
       </select>
-    </label>
+    </Field>
   );
 }

@@ -22,7 +22,6 @@ const row = 'flex items-center justify-between gap-4 border-b border-border py-3
 const rowTitle = 'font-bold text-ui text-foreground';
 const rowBody = 'mt-0.5 text-meta leading-snug text-muted-foreground';
 const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-meta';
-const groupTitle = 'section-title border-b border-foreground pb-2';
 ---
 
 <Base title={`${site.name} — ${copy.title}`} noindex>
@@ -31,7 +30,7 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
       <div class="border-b border-foreground px-4 sm:px-6">
         <AppBar currentPath={accountHref} account={account} title={copy.title} />
       </div>
-      <div class="space-y-7 px-4 py-5 sm:px-6 sm:py-7">
+      <div class="card-stack px-4 py-5 sm:px-6 sm:py-7">
         <div>
           <h1 class="font-serif text-title font-bold leading-tight">{copy.title}</h1>
           <p class="mt-1 text-meta text-muted-foreground" data-testid="settings-account">
@@ -40,7 +39,7 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
         </div>
 
         <section id="map" aria-labelledby="settings-map-title" class="scroll-mt-4" data-testid="settings-map">
-          <h2 id="settings-map-title" class={groupTitle}>{copy.mapTitle}</h2>
+          <h2 id="settings-map-title" class="section-title">{copy.mapTitle}</h2>
           {mapNotice && <Notice tone={mapNotice.error ? 'alert' : 'status'} className="mt-3">{mapNotice.text}</Notice>}
           <div class={row}>
             <div class="min-w-0">
@@ -82,7 +81,7 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
         </section>
 
         <section aria-labelledby="settings-taste-title" data-testid="settings-coordinate">
-          <h2 id="settings-taste-title" class={groupTitle}>{copy.tasteTitle}</h2>
+          <h2 id="settings-taste-title" class="section-title">{copy.tasteTitle}</h2>
           <details class="border-b border-border">
             <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
               <span class="min-w-0">
@@ -96,7 +95,7 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
         </section>
 
         <section id="assistants" aria-labelledby="settings-assistants-title" class="scroll-mt-4" data-testid="settings-assistants">
-          <h2 id="settings-assistants-title" class={groupTitle}>{copy.assistantsTitle}</h2>
+          <h2 id="settings-assistants-title" class="section-title">{copy.assistantsTitle}</h2>
           {assistantNotice && <Notice tone="status" className="mt-3">{assistantNotice}</Notice>}
           {!assistantsEnabled ? (
             <div class={row}>
@@ -142,7 +141,7 @@ const groupTitle = 'section-title border-b border-foreground pb-2';
         </section>
 
         <section id="access" aria-labelledby="settings-access-title" class="scroll-mt-4" data-testid="settings-access">
-          <h2 id="settings-access-title" class={groupTitle}>{copy.accessTitle}</h2>
+          <h2 id="settings-access-title" class="section-title">{copy.accessTitle}</h2>
           <form method="POST" action={`${AUTH_BASE_PATH}/logout`} class={row}>
             <div class="min-w-0">
               <p class={rowTitle}>{copy.signOut}</p>

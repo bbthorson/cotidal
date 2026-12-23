@@ -46,7 +46,7 @@ export function Comparison({
     : [];
   const behind = c.kind === 'drink' ? reason : copy.personBehind(whose, c.behind.map((b) => ({ ...b, name: name(b.name) })));
   return (
-    <section data-testid="comparison" data-kind={c.kind} className="mt-6">
+    <section data-testid="comparison" data-kind={c.kind} className="card-section">
       <SectionTitle as="h2">{copy.title(whose)}</SectionTitle>
       <Readout
         className="border-t-0"

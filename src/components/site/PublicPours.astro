@@ -16,9 +16,9 @@ const dateLabel = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'short
 ---
 
 {rows.length > 0 && (
-  <section id="public-pours" class="mt-10 scroll-mt-4 border-t border-foreground pt-5" aria-labelledby="public-pours-title">
+  <section id="public-pours" class="card-section scroll-mt-4" aria-labelledby="public-pours-title">
     <SectionTitle id="public-pours-title">{drink ? publicPours.venueTitle : publicPours.drinkTitle}</SectionTitle>
-    {drink && <a class="link-inline mt-2 inline-block text-ui" href={drink.href}>{drink.title}</a>}
+    {drink && <a class="link-inline inline-block text-ui" href={drink.href}>{drink.title}</a>}
     <p class="mt-2 text-meta leading-relaxed text-muted-foreground">{publicPours.lede}</p>
     <ul class="mt-3 divide-y divide-foreground">
       {rows.map((row) => (

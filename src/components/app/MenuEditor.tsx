@@ -7,6 +7,7 @@ import { appendBarLine, appendBarLines } from '@/lib/views/bar-view';
 import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { MenuEntry } from './MenuEntry';
 import { PostPhoto } from './PostPhoto';
+import { Field } from './ui';
 
 /**
  * Putting a menu in: the bar's name when it has none of its own, lines typed,
@@ -41,10 +42,9 @@ export function MenuEditor({
   return (
     <div className="mt-4" data-testid="menu-editor">
       {venue.name === null && (
-        <label className="mb-4 flex flex-col gap-1.5">
-          <span className="label-caps">{compass.atMenu.barLabel}</span>
+        <Field label={compass.atMenu.barLabel} className="mb-4">
           <input value={typedBar} onChange={(e) => setTypedBar(e.target.value)} maxLength={200} autoComplete="off" className="field min-h-11" />
-        </label>
+        </Field>
       )}
       <MenuEntry
         register={register}

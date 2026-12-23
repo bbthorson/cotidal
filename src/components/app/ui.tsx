@@ -76,12 +76,47 @@ export function SectionTitle({
     );
   }
   return (
-    <div className={cn('flex items-baseline justify-between gap-4 border-b border-foreground pb-1.5', className)}>
+    <div className={cn('section-head flex items-baseline justify-between gap-4 border-b border-foreground pb-1.5', className)}>
       <Tag id={id} className="section-title border-b-0 pb-0 text-foreground">
         {children}
       </Tag>
       <span className="shrink-0 text-meta text-muted-foreground">{aside}</span>
     </div>
+  );
+}
+
+/**
+ * A form's field (docs/design-system.md, One field): the label over the
+ * control, and a hint under it. The control is the caller's (`.field`), so it
+ * keeps its own attributes; with a `hint`, it points at `hintId` with
+ * `aria-describedby`. Rendered with no directive on static pages.
+ */
+export function Field({
+  label,
+  hint,
+  hintId,
+  invalid = false,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  hintId?: string;
+  /** What was typed was refused: the label says so with the field's edge. */
+  invalid?: boolean;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <label className={cn('form-field', className)}>
+      <span className={cn('label-caps', invalid && 'text-destructive')}>{label}</span>
+      {children}
+      {hint && (
+        <span id={hintId} className="text-meta text-muted-foreground">
+          {hint}
+        </span>
+      )}
+    </label>
   );
 }
 

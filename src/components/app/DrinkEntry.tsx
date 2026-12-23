@@ -33,9 +33,9 @@ export function DrinkEntry({
   return (
     <article data-testid="drink-entry">
       {/* Written at build time from the entry's own Markdown, never from a reader. */}
-      <div className="prose-entry py-8" dangerouslySetInnerHTML={{ __html: entry.html }} />
+      <div className="prose-entry pt-8" dangerouslySetInnerHTML={{ __html: entry.html }} />
 
-      <section className="pb-8">
+      <section className="card-section">
         <SectionTitle>{copy.buildLabel}</SectionTitle>
         {entry.ingredients.length > 0 && (
           <ul className="border-b border-border">
@@ -71,7 +71,7 @@ export function DrinkEntry({
       </section>
 
       {neighbours.length > 0 && (
-        <section className="pb-8">
+        <section className="card-section">
           <SectionTitle>{copy.nearLabel}</SectionTitle>
           <ul>
             {neighbours.map((n) => (

@@ -11,20 +11,20 @@ import { SectionTitle } from './ui';
 export function RegionEntry({ entry }: { entry: RegionEntryData }) {
   const region = quadrants.find((q) => q.id === entry.id)!;
   return (
-    <article data-testid="region-entry" className="mt-10">
+    <article data-testid="region-entry" className="card-section">
       <SectionTitle>{copy.aboutLabel(region.name)}</SectionTitle>
       {entry.html && (
         // Written at build time from the region's own Markdown, never from a reader.
-        <div className="prose-entry py-8" dangerouslySetInnerHTML={{ __html: entry.html }} />
+        <div className="prose-entry" dangerouslySetInnerHTML={{ __html: entry.html }} />
       )}
 
-      <section className="pb-10">
+      <section className="card-section">
         <SectionTitle as="h3">{copy.orderingLabel}</SectionTitle>
-        <p className="mt-4 font-serif text-ui leading-relaxed text-foreground">{copy.ordering(region.name, region.axis)}</p>
+        <p className="font-serif text-ui leading-relaxed text-foreground">{copy.ordering(region.name, region.axis)}</p>
       </section>
 
       {entry.shared.length > 0 && (
-        <section className="pb-10">
+        <section className="card-section">
           <SectionTitle as="h3">{copy.sharedLabel}</SectionTitle>
           <ul className="border-b border-border">
             {entry.shared.map((ingredient) => (

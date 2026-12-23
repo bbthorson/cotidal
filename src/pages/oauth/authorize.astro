@@ -1,7 +1,7 @@
 ---
 import { publicSafety } from '../../lib/copy';
 import MapPage from '../../layouts/MapPage.astro';
-import { Notice, ScreenHeader } from '../../components/app/ui';
+import { Field, Notice, ScreenHeader } from '../../components/app/ui';
 import { decide, showConsent, type AuthorizeView } from '@/lib/mcp/authorize.server';
 import { authorizeContext } from '@/lib/mcp/authorize-context.server';
 import { MEMBER_SCOPES, OAUTH_AUTHORIZE_PATH } from '@/lib/mcp/member-auth';
@@ -71,13 +71,13 @@ const label = 'label-caps';
           )}
         </section>
 
-        <form method="POST" action={OAUTH_AUTHORIZE_PATH} class="space-y-10">
+        <form method="POST" action={OAUTH_AUTHORIZE_PATH} class="card-stack">
           <input type="hidden" name="consent" value={view.consent} />
           <input type="hidden" name="decision" value="allow" />
 
-          <section>
-            <h2 class="section-title mb-4">{copy.canTitle}</h2>
-            <ul class="border-t border-foreground">
+          <section class="card-section">
+            <h2 class="section-title">{copy.canTitle}</h2>
+            <ul>
               <li class="border-b border-border py-3 text-meta text-foreground">{copy.scopes[MEMBER_SCOPES.read]}</li>
               <li class="border-b border-border py-3">
                 <label class="flex items-start gap-3 text-meta text-foreground">
@@ -113,8 +113,7 @@ const label = 'label-caps';
               </button>
             )}
 
-            <label for="handle" class="flex flex-col gap-1.5">
-              <span class={label}>{memberName ? copy.orSomeoneElse : connect.label}</span>
+            <Field label={memberName ? copy.orSomeoneElse : connect.label}>
               <input
                 id="handle"
                 name="handle"
@@ -127,7 +126,7 @@ const label = 'label-caps';
                 value={view.handle}
                 class="field"
               />
-            </label>
+            </Field>
             <button
               type="submit"
               name="as"

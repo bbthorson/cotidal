@@ -81,14 +81,14 @@ export function DrinkRating({
       )}
       {fresh && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-          <button type="button" disabled={submitting} onClick={() => onForm()} className="link-caps text-muted-foreground hover:text-foreground">
+          <button type="button" disabled={submitting} onClick={() => onForm()} className="link-quiet">
             {waitingPick.whatWasOff}
           </button>
           <button
             type="button"
             disabled={submitting}
             onClick={() => onForm({ openDetail: true })}
-            className="link-caps text-muted-foreground hover:text-foreground"
+            className="link-quiet"
           >
             {pour.moreDetail}
           </button>

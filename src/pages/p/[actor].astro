@@ -2,9 +2,7 @@
 import MapPage from '../../layouts/MapPage.astro';
 import PublicMapLinks from '../../components/site/PublicMapLinks.astro';
 import { PalateMap } from '../../components/app/PalateMap';
-import { Recollections } from '@/components/app/Recollections';
-import { PourLedger } from '../../components/app/PourLedger';
-import { TrackFigure } from '../../components/app/TrackFigure';
+import { PourLog } from '../../components/app/PourLog';
 import { Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
 import { site, publicMap, publicSafety, coaster, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
@@ -108,7 +106,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
     )}
   </Fragment>
   {result.status === 'ok' && subject && name ? (
-    <article class="space-y-10" data-testid="public-map">
+    <article class="card-stack" data-testid="public-map">
       <ScreenHeader title={publicMap.title(name)}>
         {lean.length > 0 && (
           <p class="mt-2" data-testid="leanings">
@@ -153,22 +151,15 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
       {isSelf && (
         <section id="yours" class="scroll-mt-4" data-testid="self-pours">
           <SectionTitle>{explore.yoursTitle}</SectionTitle>
-          {selfStats.length > 0 && <Readout className="border-t-0" cells={selfStats.map((st) => ({ ...st, figure: true }))} />}
-          {selfTrack && selfTrack.length > 1 && (
-            <div class="mt-4 flex flex-col gap-2">
-              <p class="label-caps">{mapPage.upClose}</p>
-              <TrackFigure track={selfTrack} />
-            </div>
-          )}
-          {selfPours.length > 0 && <SectionTitle as="h3" className="mt-6">{mapPage.ledgerTitle}</SectionTitle>}
-          <PourLedger
+          <PourLog
             pours={selfPours}
+            recollections={selfRecollections}
             register={register}
-            empty={mapPage.ledgerEmpty}
             track={selfTrack}
+            stats={selfStats}
             startLabel={mapPage.started}
+            under
           />
-          <Recollections recollections={selfRecollections} register={register} />
         </section>
       )}
 
@@ -194,7 +185,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
       )}
 
       {menu.length > 0 && (
-        <section class="space-y-3" data-testid="their-menu">
+        <section class="card-section" data-testid="their-menu">
           <h2 class="section-title">{publicMap.menuLabel(isSelf)}</h2>
           <ol>
             {menu.map((drink) => (
@@ -217,7 +208,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
       )}
 
       {isSelf && (
-        <section id="compare" class="scroll-mt-4 space-y-3" data-testid="compare">
+        <section id="compare" class="card-section scroll-mt-4 space-y-3" data-testid="compare">
           <h2 class="section-title">{publicMap.compareTitle}</h2>
           {!lookedForFollows && (
             <form action={canonical ?? '/p'} method="GET">
@@ -293,7 +284,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
       )}
     </article>
   ) : (
-    <article class="space-y-8" data-testid="public-map-empty">
+    <article data-testid="public-map-empty">
       <ScreenHeader
         title={
           result.status === 'no-palate'

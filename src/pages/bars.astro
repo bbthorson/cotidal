@@ -1,6 +1,6 @@
 ---
 import MapPage from '../layouts/MapPage.astro';
-import { Notice, ScreenHeader } from '../components/app/ui';
+import { Field, Notice, ScreenHeader } from '../components/app/ui';
 import { PalateMap } from '../components/app/PalateMap';
 import { DrinkRow } from '../components/app/DrinkRow';
 import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, explore, site, venuePage, venuesCopy } from '../lib/copy';
@@ -54,10 +54,10 @@ Astro.response.headers.set('Vary', 'Cookie');
   <PalateMap slot="map" label={explore.chartLabel} tide>
     <span slot="caption" class="label-caps">{explore.ringsCaption}</span>
   </PalateMap>
-  <div class="space-y-12">
+  <div class="card-stack">
     <ScreenHeader title={venuesCopy.title} line={venuesCopy.subtitle} />
 
-    <section id="claim" class="scroll-mt-4 space-y-6" data-testid="claim">
+    <section id="claim" class="card-section scroll-mt-4 space-y-6" data-testid="claim">
       <h2 class="section-title">{venuesCopy.publishCta}</h2>
       <p class="text-meta text-muted-foreground">{account.kind === 'member' ? copy.lede : copy.signedOutLede} <a class="link-inline" href={sampleBarHref}>{copy.sampleSite}</a></p>
       {
@@ -82,8 +82,7 @@ Astro.response.headers.set('Vary', 'Cookie');
       ) : (
       <form method="POST" action={`${barsHref}#claim`} class="space-y-5">
         <input type="hidden" name="revision" value={values.revision} />
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.nameLabel}</span>
+        <Field label={copy.nameLabel}>
           <input
             name="name"
             value={values.name}
@@ -92,10 +91,9 @@ Astro.response.headers.set('Vary', 'Cookie');
             maxlength={200}
             class="field min-h-11"
           />
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.descriptionLabel}</span>
+        <Field label={copy.descriptionLabel}>
           <textarea
             name="description"
             placeholder={copy.descriptionPlaceholder}
@@ -103,10 +101,9 @@ Astro.response.headers.set('Vary', 'Cookie');
             maxlength={2000}
             class="field py-2.5"
           >{values.description}</textarea>
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.socialLabel}</span>
+        <Field label={copy.socialLabel}>
           <input
             name="socialUrl"
             type="url"
@@ -115,7 +112,7 @@ Astro.response.headers.set('Vary', 'Cookie');
             maxlength={500}
             class="field min-h-11"
           />
-        </label>
+        </Field>
 
         <fieldset class="space-y-3">
           <legend class="label-caps mb-1.5">{copy.addressLabel}</legend>
@@ -128,8 +125,7 @@ Astro.response.headers.set('Vary', 'Cookie');
           </div>
         </fieldset>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.websiteLabel}</span>
+        <Field label={copy.websiteLabel}>
           <input
             name="website"
             type="url"
@@ -138,15 +134,13 @@ Astro.response.headers.set('Vary', 'Cookie');
             maxlength={500}
             class="field min-h-11"
           />
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.hoursLabel}</span>
+        <Field label={copy.hoursLabel}>
           <textarea name="hours" placeholder={copy.hoursPlaceholder} rows={3} maxlength={500} class="field py-2.5">{values.hours}</textarea>
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.reservationsLabel}</span>
+        <Field label={copy.reservationsLabel}>
           <input
             name="reservationsUrl"
             type="url"
@@ -155,18 +149,16 @@ Astro.response.headers.set('Vary', 'Cookie');
             maxlength={500}
             class="field min-h-11"
           />
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.menuStyleLabel}</span>
+        <Field label={copy.menuStyleLabel}>
           <select name="menuStyle" class="field min-h-11">
             <option value="written" selected={values.menuStyle === 'written'}>{copy.menuStyleWritten}</option>
             <option value="bespoke" selected={values.menuStyle === 'bespoke'}>{copy.menuStyleBespoke}</option>
           </select>
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.menuTitleLabel}</span>
+        <Field label={copy.menuTitleLabel}>
           <input
             name="menuTitle"
             value={values.menuTitle}
@@ -174,10 +166,9 @@ Astro.response.headers.set('Vary', 'Cookie');
             maxlength={200}
             class="field min-h-11"
           />
-        </label>
+        </Field>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.menuLinesLabel}</span>
+        <Field label={copy.menuLinesLabel} hint={copy.menuLinesHint} hintId="menu-hint">
           <textarea
             name="menuLines"
             placeholder={copy.menuLinesPlaceholder}
@@ -185,12 +176,10 @@ Astro.response.headers.set('Vary', 'Cookie');
             aria-describedby="menu-hint"
             class="field py-2.5"
           >{values.menuLines}</textarea>
-          <span id="menu-hint" class="text-meta text-muted-foreground">{copy.menuLinesHint}</span>
-        </label>
+        </Field>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="flex flex-col gap-1.5">
-            <span class="label-caps">{copy.osmIdLabel}</span>
+          <Field label={copy.osmIdLabel}>
             <input
               name="osmId"
               value={values.osmId}
@@ -198,10 +187,9 @@ Astro.response.headers.set('Vary', 'Cookie');
               maxlength={64}
               class="field min-h-11"
             />
-          </label>
+          </Field>
 
-          <label class="flex flex-col gap-1.5">
-            <span class="label-caps">{copy.fsqIdLabel}</span>
+          <Field label={copy.fsqIdLabel}>
             <input
               name="fsqId"
               value={values.fsqId}
@@ -209,7 +197,7 @@ Astro.response.headers.set('Vary', 'Cookie');
               maxlength={64}
               class="field min-h-11"
             />
-          </label>
+          </Field>
         </div>
 
         <button type="submit" class="btn btn-primary w-full">
@@ -225,7 +213,7 @@ Astro.response.headers.set('Vary', 'Cookie');
     </section>
 
     {barSite && (
-      <section id="site" class="scroll-mt-4 space-y-6" data-testid="bar-site">
+      <section id="site" class="card-section scroll-mt-4 space-y-6" data-testid="bar-site">
         <h2 class="section-title">{lookCopy.title}</h2>
         {siteNotice && <Notice tone={siteNotice.tone}>{siteNotice.text}</Notice>}
         <p class="text-ui text-foreground">
@@ -242,20 +230,15 @@ Astro.response.headers.set('Vary', 'Cookie');
                 </label>
               </div>
             )}
-            <label class="flex flex-col gap-1.5">
-              <span class="label-caps">{barSite.photo ? lookCopy.newPhotoLabel : lookCopy.photoLabel}</span>
+            <Field label={barSite.photo ? lookCopy.newPhotoLabel : lookCopy.photoLabel} hint={lookCopy.photoHint} hintId="photo-hint">
               <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint" class="field min-h-11 py-2.5" />
-              <span id="photo-hint" class="text-meta text-muted-foreground">{lookCopy.photoHint}</span>
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="label-caps">{lookCopy.altLabel}</span>
+            </Field>
+            <Field label={lookCopy.altLabel}>
               <input name="photoAlt" value={barSite.photo?.alt ?? ''} placeholder={lookCopy.altPlaceholder} maxlength={500} class="field min-h-11" />
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="label-caps">{lookCopy.colorLabel}</span>
+            </Field>
+            <Field label={lookCopy.colorLabel} hint={lookCopy.colorHint} hintId="color-hint">
               <input type="color" name="color" value={barSite.color} aria-describedby="color-hint" class="field min-h-11 p-1" />
-              <span id="color-hint" class="text-meta text-muted-foreground">{lookCopy.colorHint}</span>
-            </label>
+            </Field>
             <button type="submit" class="btn btn-primary w-full">{lookCopy.save}</button>
           </form>
         )}
@@ -271,7 +254,7 @@ Astro.response.headers.set('Vary', 'Cookie');
     )}
 
     {photos && canPublishVenue && (
-      <section id="photos" class="scroll-mt-4 space-y-6" data-testid="bar-photos">
+      <section id="photos" class="card-section scroll-mt-4 space-y-6" data-testid="bar-photos">
         <h2 class="section-title">{photosCopy.title}</h2>
         <p class="text-meta text-muted-foreground">{photosCopy.lede}</p>
         {photoNotice && <Notice tone={photoNotice.tone}>{photoNotice.text}</Notice>}
@@ -311,8 +294,7 @@ Astro.response.headers.set('Vary', 'Cookie');
         )}
         <form method="POST" action={`${barsHref}#photos`} class="space-y-3">
           <input type="hidden" name="intent" value="photo-add" />
-          <label class="flex flex-col gap-1.5">
-            <span class="label-caps">{photosCopy.linkLabel}</span>
+          <Field label={photosCopy.linkLabel}>
             <input
               name="post"
               value={photoInput}
@@ -323,14 +305,14 @@ Astro.response.headers.set('Vary', 'Cookie');
               autocomplete="off"
               class="field min-h-11"
             />
-          </label>
+          </Field>
           <button type="submit" class="btn btn-outline w-full">{photosCopy.add}</button>
         </form>
       </section>
     )}
 
     {account.kind === 'member' && (
-      <section id="space" class="scroll-mt-4 space-y-6" data-testid="bar-space">
+      <section id="space" class="card-section scroll-mt-4 space-y-6" data-testid="bar-space">
         <h2 class="section-title">{spaceCopy.title}</h2>
         <p class="text-meta text-muted-foreground">{spaceCopy.lede}</p>
         {spaceNotice && <Notice tone={spaceNotice.tone}>{spaceNotice.text}</Notice>}
@@ -367,8 +349,7 @@ Astro.response.headers.set('Vary', 'Cookie');
                 )}
                 <form method="POST" action={`${barsHref}#space`} class="space-y-3">
                   <input type="hidden" name="intent" value="staff-add" />
-                  <label class="flex flex-col gap-1.5">
-                    <span class="label-caps">{spaceCopy.staffLabel}</span>
+                  <Field label={spaceCopy.staffLabel}>
                     <input
                       name="staff"
                       value={staffInput}
@@ -379,7 +360,7 @@ Astro.response.headers.set('Vary', 'Cookie');
                       autocomplete="off"
                       class="field min-h-11"
                     />
-                  </label>
+                  </Field>
                   <button type="submit" class="btn btn-outline w-full">{spaceCopy.addStaff}</button>
                 </form>
               </>
@@ -402,7 +383,7 @@ Astro.response.headers.set('Vary', 'Cookie');
     )}
 
     {/* Ruled sections, not cards: a spec sheet reads down the page (docs/design-system.md, One sheet per screen). */}
-    <section>
+    <section class="card-section">
       <h2 class="section-title">{venuesCopy.todayTitle}</h2>
       <dl>
         {venuesCopy.today.map((item) => (
@@ -414,7 +395,7 @@ Astro.response.headers.set('Vary', 'Cookie');
       </dl>
     </section>
 
-    <section>
+    <section class="card-section">
       <h2 class="section-title">{venuesCopy.laterTitle}</h2>
       <ul>
         {venuesCopy.later.map((line) => (
@@ -423,9 +404,9 @@ Astro.response.headers.set('Vary', 'Cookie');
       </ul>
     </section>
 
-    <section>
+    <section class="card-section">
       <h2 class="section-title">{venuesCopy.examplesTitle}</h2>
-      <p class="mt-3 text-ui text-muted-foreground">{venuesCopy.examplesSubtitle}</p>
+      <p class="text-ui text-muted-foreground">{venuesCopy.examplesSubtitle}</p>
 
       <div class="mt-8 space-y-12">
         {exampleVenues.map((venue) => (
