@@ -4,9 +4,8 @@ import { viewHref } from './map/map-url';
 
 /**
  * The one list of destinations. The app bar renders the ones marked `header`
- * and `menu`; the footer renders the reading pages only (`app: false`),
- * because the app destinations and the account are always one tap away in
- * the app bar, and seven links wrapped into three ragged rows on a phone.
+ * and `menu`; the footer is one line, and lists For bars alone, because
+ * everything else is one tap away in the app bar.
  *
  * `match` is the path prefix that marks an item current.
  *
@@ -14,7 +13,7 @@ import { viewHref } from './map/map-url';
  * different product from the drinker's app: it is read from the footer and
  * the landing page, not offered in the header.
  *
- * `footer` marks the reading pages the footer lists; `menu` the ones the
+ * `footer` marks what the footer lists; `menu` the ones the
  * app bar lists beside the map (folded under Menu on a phone, as tabs from
  * `lg`), since the app screens have no footer.
  *
@@ -61,7 +60,7 @@ export const drinkPagePath = (slug: string) => `/drinks/${slug}`;
 export const destinations = [
   { href: mapMenuHref, label: nav.map, match: mapHref, app: true, header: true, menu: false, footer: false, memberOnly: false },
   // How it works is the front door's card, pulled up: an anchor there, never a page of its own, and never "current".
-  { href: howItWorksHref, label: nav.howItWorks, match: '#how-it-works', app: false, header: false, menu: true, footer: true, memberOnly: false },
+  { href: howItWorksHref, label: nav.howItWorks, match: '#how-it-works', app: false, header: false, menu: true, footer: false, memberOnly: false },
   { href: barsHref, label: nav.bars, match: barsHref, app: false, header: false, menu: false, footer: true, memberOnly: false },
 ] as const;
 
@@ -101,9 +100,6 @@ export const accountHref = '/settings';
  */
 export const linkFrom = (currentPath: string, href: string) =>
   currentPath === frontDoorHref && href.startsWith(`${frontDoorHref}#`) ? href.slice(frontDoorHref.length) : href;
-
-/** Home in the footer goes to `/`; on the front door that is the page itself, so it is not listed there. */
-export const footerListsHome = (currentPath: string) => currentPath !== frontDoorHref;
 
 /** `/` is current only on itself: every path starts with it. */
 export const isCurrent = (currentPath: string, match: string) =>

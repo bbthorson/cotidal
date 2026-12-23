@@ -12,12 +12,10 @@ export const site = {
 
 export const nav = {
   skipToContent: 'Skip to content',
-  home: 'Home',
   signIn: 'Sign in',
   menu: 'Menu',
   /** Beside your handle in a phone's Menu: where it goes. */
   settings: 'Settings',
-  footer: 'Site',
   map: 'Map',
   bars: 'For bars',
   howItWorks: 'How it works',
@@ -256,8 +254,8 @@ export const apiErrors = {
 } as const;
 
 export const footer = {
-  note: 'Built on the AT Protocol.',
-  drinkResponsibly: 'Please drink responsibly.',
+  note: 'Built on AT Protocol',
+  drinkResponsibly: 'Drink responsibly',
   /** At the foot of a page, for a reader with no coordinate yet (`MapPage`), on pages whose own action is something else. */
   findYoursLead: 'Your taste isn’t on the map yet.',
   findYoursCta: 'Find your coordinate',

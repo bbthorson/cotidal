@@ -70,7 +70,7 @@ const action = Astro.slots.has('action') ? (await Astro.slots.render('action')).
     {hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} tide />}
     <div class="pt-3"><slot /></div>
     <div class:list={['pt-12', action && 'pb-6']}>
-      <SiteFooter currentPath={currentPath} compact account={account} findYours={findYours} />
+      <SiteFooter currentPath={currentPath} account={account} findYours={findYours} />
     </div>
     {action && <CardFoot><Fragment set:html={action} /></CardFoot>}
   </MapScreen>

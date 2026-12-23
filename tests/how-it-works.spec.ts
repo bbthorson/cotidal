@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { hero, howItWorks, nav } from '../src/lib/copy';
+import { hero, howItWorks } from '../src/lib/copy';
 
 /**
  * How it works is the front door's card, pulled up (`/?about=1#how-it-works`): the
@@ -38,17 +38,14 @@ test('How it works: three steps on the front door, the whole account folded bene
   }
 });
 
-test('How it works: reached from the footer and the menu, by its anchor; there is no page of its own', async ({ request }) => {
+const headerOf = (html: string) => html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+
+test('How it works: reached from the menu, by its anchor; there is no page of its own', async ({ request }) => {
   const html = await (await request.get('/')).text();
-  const footer = html.slice(html.lastIndexOf('<footer'), html.lastIndexOf('</footer>'));
-  // On the front door it is a jump down the page, and Home, the page itself, is not listed.
-  expect(footer).toContain('href="#how-it-works"');
-  expect(footer).not.toContain(`>${nav.home}<`);
-  expect(html).toContain(`>${nav.howItWorks}<`);
-  // Anywhere else it is the front door's section, loaded, beside Home.
+  // On the front door it is a jump down the page.
+  expect(headerOf(html)).toContain('href="#how-it-works"');
+  // Anywhere else it is the front door's section, loaded.
   const drink = await (await request.get('/drinks/negroni')).text();
-  const drinkFooter = drink.slice(drink.lastIndexOf('<footer'), drink.lastIndexOf('</footer>'));
-  expect(drinkFooter).toContain('href="/?about=1#how-it-works"');
-  expect(drinkFooter).toContain(`>${nav.home}<`);
+  expect(headerOf(drink)).toContain('href="/?about=1#how-it-works"');
   expect((await request.get('/how-it-works')).status()).toBe(404);
 });

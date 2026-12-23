@@ -109,10 +109,9 @@ test('Navigation: the header is the drinker\'s app; For Bars is read from the fo
   expect(footer).toContain('href="/bars"');
 });
 
-test('Navigation: the footer lists the public reading pages; the app and the account are in the header', async ({ request }) => {
+test('Navigation: the footer lists For bars alone; the app and the account are in the header', async ({ request }) => {
   const html = await (await request.get('/')).text();
   const footer = html.slice(html.lastIndexOf('<footer'), html.lastIndexOf('</footer>'));
-  // The map is `/`, which the footer links as Home, so it is checked by label.
   for (const d of destinations) {
     expect(footer.includes(d.href === '/' ? `>${d.label}<` : `href="${linkFrom(frontDoorHref, d.href)}"`), d.href).toBe(d.footer && !d.memberOnly);
     // Everything in the footer is a reading page.

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { accountControl, footerListsHome, frontDoorHref, howItWorksHref, linkFrom } from "../../src/lib/site-nav";
+import { accountControl, frontDoorHref, howItWorksHref, linkFrom } from "../../src/lib/site-nav";
 import { isFormSignOut, toSignedOut } from '../../src/lib/atproto/sign-out';
 import { signedOutPath } from '../../src/lib/atproto/paths';
 import { derivePalateRecord } from '../../src/lib/palate/sensory';
@@ -53,11 +53,9 @@ test('The member account action lands in Settings and marks it current there', (
   expect(accountControl(member, '/settings').current).toBe(true);
 });
 
-test('Front door: How it works is a jump down the page there, and Home is not listed on the page it names', () => {
+test('Front door: How it works is a jump down the page there', () => {
   expect(linkFrom(frontDoorHref, howItWorksHref)).toBe('#how-it-works');
   // Anywhere else it is the front door's section, loaded.
   expect(linkFrom('/drinks/negroni', howItWorksHref)).toBe(howItWorksHref);
   expect(linkFrom(frontDoorHref, '/bars')).toBe('/bars');
-  expect(footerListsHome(frontDoorHref)).toBe(false);
-  expect(footerListsHome('/drinks/negroni')).toBe(true);
 });

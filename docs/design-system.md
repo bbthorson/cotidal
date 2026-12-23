@@ -169,9 +169,8 @@ native `<details>` account menu that works without JavaScript.
 2. **Destinations:** the brand points to `/`; the Map menu item opens the
    interactive map even for a first-time guest (`/?q=`). How it works links
    to `/?about=1#how-it-works`, and on the front door itself to
-   `#how-it-works`, a jump down the page (`linkFrom`); the footer lists Home
-   everywhere but the front door, the page it names (`footerListsHome`). For
-   bars (`/bars`) stays in the footer. There are no Drinks or Regions menu
+   `#how-it-works`, a jump down the page (`linkFrom`). The footer is one
+   line: Built on AT Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or Regions menu
    items, and the interactive map has no footer.
 3. **The account control** says what the server knows (`accountFor`):
    a member's `@handle` is a non-link identity row, with **Settings**
@@ -241,7 +240,7 @@ card holds; it does not lay itself out.
   coaster.
 - **Asking for a coordinate.** A reader with no taste (`readerHasTaste`:
   no session, no presence cookie) is asked to find theirs at the foot of the
-  card, a quiet line above the footer's links, never a second button. Not on
+  card, a quiet line above the footer's line, never a second button. Not on
   a page whose own action is the questions (the front door, someone's map),
   on `/sign-in`, or on a prerendered page, which cannot know (`MapPage`'s
   `asksForCoordinate`). A bar's page asks under its menu instead, and the
