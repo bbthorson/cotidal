@@ -39,15 +39,16 @@ the server with no directive, so there is one copy of the map.
   `/settings` alone and lands on `/?signed_out=1`, where
   `AtprotoProvider` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
-  `src/hooks/` (`useExplore`, `useMenuReadings`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
+  `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
   `useRemember`, `useKnownDrinks`, `usePourForm`, `useSignIn`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
   `useExplore` puts the map screen together from `useTaste`, `useSearch` and
   `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
-  A screen opened in the card (a bar, a drink, a region) is a `CardScreen`:
-  the way back, the title once, then its content.
+  Every screen in the card is a `CardScreen`, which has a place for the way
+  out, the title, its one line and the one main button; a page's button is
+  `MapPage`'s `action` slot (`docs/design-system.md`, The card's places).
   Rules are plain functions in `src/lib/<domain>/`, tested in `tests/unit/`.
   ESLint enforces the boundaries: `src/lib/` imports nothing from `hooks/` or
   `components/`, `src/lib/views/` stays pure (no React, no `device-store`, no

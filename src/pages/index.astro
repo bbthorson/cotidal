@@ -31,4 +31,4 @@ const hasTaste = readerHasTaste(account, Astro.request.headers.get('cookie'));
 const frontDoor = params.has(FRONT_DOOR_PARAM) || (!hasTaste && params.size === 0);
 ---
 
-{frontDoor ? <FrontDoor account={account} /> : <AppScreen account={account} />}
+{frontDoor ? <FrontDoor account={account} /> : <AppScreen account={account} hasTaste={!!hasTaste} />}

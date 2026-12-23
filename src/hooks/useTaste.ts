@@ -24,10 +24,12 @@ export function useTaste(
   register: Register,
   member: { did: string; handle: string | null } | null,
   /** Drinks scored from memory and not kept yet (`useKnownDrinks`): the ground is drawn with them. */
-  drafts: readonly Remembered[]
+  drafts: readonly Remembered[],
+  /** The server's word that there is a coordinate to read (`readerHasTaste`). */
+  expected: boolean
 ) {
   const isMember = !!member;
-  const { profile, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
+  const { profile, read, setProfile, forgetProfile, pours, recollections, remember, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
   const history = useMemo(() => pours ?? [], [pours]);
   // Everything you have rated, poured or remembered: what the terrain, the menus and the map read.
   // `history` is pours alone, for what is about occasions: the log, the track, your bars.
@@ -93,8 +95,10 @@ export function useTaste(
     reload,
     register,
     name,
-    /** No coordinate yet: the map shows the drinks and the card asks the questions. */
-    cold: !profile,
+    /** There should be a coordinate, and it is still being read: nothing is asked or ranked until it is. */
+    waiting: expected && !profile && !read,
+    /** No coordinate: the map shows the drinks and the card asks the questions. */
+    cold: !profile && (read || !expected),
 
     // The map
     ground,

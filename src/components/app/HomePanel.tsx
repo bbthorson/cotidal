@@ -5,6 +5,7 @@ import { TOP } from '@/lib/palate/overlap';
 import type { Explore } from '@/hooks/useExplore';
 import type { HomeList, HomeLists } from '@/hooks/useHomeLists';
 import type { OverlaysState } from '@/hooks/useOverlays';
+import { CardScreen, type WayOut } from './CardScreen';
 import { Comparison } from './Comparison';
 import { WithSomeoneFooter } from './OverlayBar';
 import { RankedList } from './RankedList';
@@ -13,19 +14,26 @@ import { Readout, SectionTitle } from './ui';
 /**
  * Where to next: stacked solo lanes (`Wheelhouse` and `Worth a shot` from
  * `useHomeLists`), or the table's picks when deciding with others, plus quiet
- * secondary actions (`Deciding with someone?`, `Rate drinks you know` and
- * `Your pours`) at the bottom.
+ * secondary actions (`Deciding with someone?`, `Rate drinks you know`) at the bottom.
  */
 export function HomePanel({
   e,
   overlays,
   home,
   member,
+  back,
+  lead,
+  action,
 }: {
   e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours' | 'known'>;
   overlays: OverlaysState;
   home: HomeLists;
   member: { did: string; handle: string | null } | null;
+  /** The bar last open, while it is still worth going back to. */
+  back?: WayOut;
+  /** Over the lists: a pick waiting to be rated, and who and where they are for. */
+  lead: ReactNode;
+  action: ReactNode;
 }) {
   const list = (l: HomeList, after?: ReactNode) => (
     <>
@@ -37,9 +45,17 @@ export function HomePanel({
   const contrast = overlays.tableContrast;
 
   return (
-    <div className="pt-3">
-      {/* The card's head says where you are and each section names itself, so the title is for a screen reader alone. */}
-      <h1 className="sr-only">{explore.heading}</h1>
+    <CardScreen
+      back={back}
+      aside={
+        member
+          ? { label: explore.yoursTitle, testId: 'open-your-pours', href: `${publicMapPath(member.handle ?? member.did)}#yours` }
+          : { label: explore.yoursTitle, testId: 'open-your-pours', onSelect: e.openPours }
+      }
+      title={explore.heading}
+      action={action}
+    >
+      {lead}
 
       {overlays.lens === 'with' && overlays.comparison && overlays.companions[0] && (
         <section className="mt-4" data-testid="overlay-with-comparison">
@@ -87,25 +103,7 @@ export function HomePanel({
         >
           {known.link} &rarr;
         </button>
-        {member ? (
-          <a
-            href={`${publicMapPath(member.handle ?? member.did)}#yours`}
-            data-testid="open-your-pours"
-            className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            {explore.yoursTitle} &rarr;
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={e.openPours}
-            data-testid="open-your-pours"
-            className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            {explore.yoursTitle} &rarr;
-          </button>
-        )}
       </div>
-    </div>
+    </CardScreen>
   );
 }

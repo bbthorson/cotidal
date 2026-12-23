@@ -31,7 +31,7 @@ const error = errorParam
 <MapPage title={`${site.name} — ${sections.connect}`} currentPath={signIn.href} label={sections.connect} eyebrow={sections.connect} asksForCoordinate>
   <PalateMap slot="map" label={explore.chartLabel} tide />
 
-  <ScreenHeader title={connect.title} gloss={connect.lede} />
+  <ScreenHeader title={connect.title} line={connect.lede} />
   <div class="space-y-12 pt-8">
     <section class="space-y-5">
       <ConnectForm enabled={enabled} error={error} />

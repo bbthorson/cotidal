@@ -37,7 +37,7 @@ export function RegionPanel({
   const region = quadrants.find((q) => q.id === regionId)!;
   const entry = usePrerendered(regionEntryPath(region.id), initialRegion && { path: regionEntryPath(initialRegion.id), data: initialRegion.entry });
   return (
-    <CardScreen back={{ label: explore.backToStart, onBack: () => onOpenRegion(null) }} title={region.name} gloss={region.gloss}>
+    <CardScreen back={{ label: explore.backToStart, onBack: () => onOpenRegion(null) }} title={region.name} line={region.gloss}>
       <RegionFilter current={region.id} onSelect={onOpenRegion} />
       <section data-testid="region-drinks">
         <ul>

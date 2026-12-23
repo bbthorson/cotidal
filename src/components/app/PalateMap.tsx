@@ -244,12 +244,12 @@ export function PalateMap({
           />
         )}
 
-        {ground && <GroundLayer ground={ground} id={maskId} faded={!!pins} />}
+        {ground && <GroundLayer ground={ground} id={maskId} />}
         {fog && <FogLayer fog={fog} id={maskId} />}
         {against && <Contours ground={against} tone="against" />}
         {steps?.map((f, i) => (
           <g key={i} className="tide-frame" data-last={lastFrame(i)} style={frameStyle(i)}>
-            <GroundLayer ground={f.ground} id={`${maskId}f${i}`} faded={false} />
+            <GroundLayer ground={f.ground} id={`${maskId}f${i}`} />
           </g>
         ))}
 

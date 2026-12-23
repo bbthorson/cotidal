@@ -111,6 +111,22 @@ describe('buildBarView', () => {
     expect(view.lede).toBe(compass.atMenu.numbersNote);
   });
 
+  it('says how each drink lies from the nearest thing you like, in words, unless you have rated it', () => {
+    const at = (x: number, y: number) => ({ terrain: buildTerrain({ x, y }, []), point: { x, y }, aversions: { smoke: false, bitter: false, anise: false } });
+    const side = at(manhattan.x, manhattan.y);
+    const note = (view: BarView, name: string) => view.rows.find((r) => r.place?.drink.name === name)!.note;
+    const view = buildBarView({ ...ranked, side, lean: { x: 'rich', y: 'savory', rating: 8 } });
+    expect(note(view, manhattan.name)).toBe('Right around your taste');
+    expect(note(view, 'Daiquiri (Classic)')).toBe('Much crisper and sweeter');
+    expect(view.lede).toBe('You lean rich and savory. The numbers match the map.');
+    expect(note(buildBarView({ ...ranked, side, ratings: new Map([[manhattan.name, 2]]) }), manhattan.name)).toBeNull();
+    // Someone in the middle is told where they are, and which drinks are there too.
+    const middle = buildBarView({ ...ranked, side: at(0, 0), lean: { x: null, y: null, rating: 8 } });
+    expect(middle.lede).toBe('You like the middle of the map. The numbers match the map.');
+    // With no taste, or the table's, there is no one to measure from.
+    expect(note(buildBarView({ ...printed, side }), manhattan.name)).toBeNull();
+  });
+
   it('says what is in a drink, its price and your rating, and why only when there is more than your answers', () => {
     const at = (view: BarView, label: string) => view.rows.find((r) => r.item.label === label)!;
     const view = buildBarView({ ...ranked, ratings: new Map([[manhattan.name, 9]]) });
@@ -178,12 +194,16 @@ describe('resolveCardMode & resolveMapLayers', () => {
       region: null,
       knownOpen: false,
       poursOpen: false,
+      waiting: false,
       cold: false,
     };
     expect(resolveCardMode(base).kind).toBe('home');
     expect(resolveCardMode({ ...base, poursOpen: true }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: true, cold: true }).kind).toBe('cold');
     expect(resolveCardMode({ ...base, knownOpen: true, poursOpen: true }).kind).toBe('known');
+    // A coordinate still being read is not one that is missing.
+    expect(resolveCardMode({ ...base, waiting: true, knownOpen: true }).kind).toBe('waiting');
+    expect(resolveCardMode({ ...base, waiting: true, venue: { name: 'Attaboy' } }).kind).toBe('venue');
     // With no coordinate there is no ground to clear fog from.
     expect(resolveCardMode({ ...base, knownOpen: true, cold: true }).kind).toBe('cold');
     expect(resolveCardMode({ ...base, knownOpen: true, selectedDrink: negroni }).kind).toBe('drink');
@@ -227,9 +247,9 @@ describe('resolveCardMode & resolveMapLayers', () => {
     const fog = { step: 10, rows: [[1]] };
     const ground = { step: 10, rows: [[{ rating: 5, sd: 1 }]] };
     expect(resolveMapLayers({ ...layerInput, fog }).fog).toBe(fog);
-    // Not while the questions run, over a menu's pins, or under someone else's contours.
+    // The same map under a bar's pins; not while the questions run, or under someone else's contours.
     expect(resolveMapLayers({ ...layerInput, fog, quizOpen: true }).fog).toBeNull();
-    expect(resolveMapLayers({ ...layerInput, fog, venueOpen: true }).fog).toBeNull();
+    expect(resolveMapLayers({ ...layerInput, fog, venueOpen: true }).fog).toBe(fog);
     expect(resolveMapLayers({ ...layerInput, fog, againstGround: ground }).fog).toBeNull();
     expect(resolveMapLayers({ ...layerInput, askedNames: [negroni.name] }).named).toEqual([negroni.name]);
   });

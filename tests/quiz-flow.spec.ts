@@ -101,7 +101,7 @@ test('Questionnaire: finishing the questions reveals a region before the menu', 
 
   // Then the drinks they already know, which can be skipped.
   await expect(page.getByRole('heading', { name: known.title })).toBeVisible();
-  await page.getByRole('button', { name: known.skip }).click();
+  await page.getByRole('button', { name: explore.backToStart }).click();
 
   // After that, the map: your terrain, your menu, and a search over drinks and bars in the header.
   await expect(page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`)).toBeVisible();

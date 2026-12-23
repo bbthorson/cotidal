@@ -1,15 +1,7 @@
 ---
-// The brand's three faces, served from this site rather than a font host: no
-// third-party request on any page, and the same files every time
-// (tests/visual/ compares pixels). The faces: docs/design-system.md, Typography Tokens.
-import '@fontsource/barlow-condensed/400.css';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/700.css';
-import '@fontsource/pt-sans/400.css';
-import '@fontsource/pt-sans/700.css';
-import '@fontsource/playfair-display/400.css';
-import '@fontsource/playfair-display/400-italic.css';
-import '@fontsource/playfair-display/700.css';
+// The brand's three faces (`fonts` in astro.config.mjs; docs/design-system.md, Typography Tokens),
+// served from this site. The cuts every page draws are fetched ahead of the text that needs them.
+import { Font } from 'astro:assets';
 import '../styles/globals.css';
 import { site, nav, share } from '../lib/copy';
 import { SHARE_IMAGES, SHARE_SIZE } from '../lib/share';
@@ -75,6 +67,9 @@ const pageUrl = useBuildMetadata ? null : new URL(canonicalPath, Astro.url).toSt
     <meta property="og:image:alt" content={image.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     {noindex && <meta name="robots" content="noindex" />}
+    <Font cssVariable="--font-pt-sans" preload={[{ subset: 'latin', weight: 400 }, { subset: 'latin', weight: 700 }]} />
+    <Font cssVariable="--font-playfair" preload={[{ subset: 'latin', weight: 700, style: 'normal' }, { subset: 'latin', weight: 400, style: 'italic' }]} />
+    <Font cssVariable="--font-barlow" preload={[{ subset: 'latin' }]} />
     <!-- Generated from src/lib/mark.ts by `npm run images`. -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />

@@ -1,4 +1,4 @@
-import { chart } from '@/lib/copy';
+import { chart, compass, explore, known, quadrants } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { capMarks } from '@/lib/map/drawn';
@@ -28,12 +28,14 @@ export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
   | { kind: 'region'; key: string; regionId: QuadrantId }
   | { kind: 'known'; key: 'known' }
   | { kind: 'pours'; key: 'pours' }
+  | { kind: 'waiting'; key: 'home' }
   | { kind: 'cold'; key: 'home' }
   | { kind: 'home'; key: 'home' };
 
 /**
  * Resolves which screen the map's card shows, in strict priority order:
- * quiz -> rating / moved reveal -> drink -> bar -> region -> drinks you know -> pours -> cold -> home.
+ * quiz -> rating / moved reveal -> drink -> bar -> region -> drinks you know -> pours -> waiting -> cold -> home.
+ * `waiting` is a coordinate still being read: neither asked for nor shown as missing.
  */
 export function resolveCardMode<V extends MapVenueSummary>(input: {
   quizOpen: boolean;
@@ -45,6 +47,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   region: QuadrantId | null;
   knownOpen: boolean;
   poursOpen: boolean;
+  waiting: boolean;
   cold: boolean;
 }): CardMode<V> {
   if (input.quizOpen) return { kind: 'quiz', key: 'quiz' };
@@ -54,10 +57,32 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
   if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
   if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };
+  if (input.waiting) return { kind: 'waiting', key: 'home' };
   if (input.knownOpen && !input.cold) return { kind: 'known', key: 'known' };
   if (input.poursOpen && !input.cold) return { kind: 'pours', key: 'pours' };
   if (input.cold) return { kind: 'cold', key: 'home' };
   return { kind: 'home', key: 'home' };
+}
+
+/**
+ * A screen by its own title, for the way out of whatever is open over it: a
+ * drink opened from a bar's menu goes back to that bar, by name.
+ */
+export function screenName(mode: CardMode, name: (drinkName: string) => string, bar: string | null): string {
+  switch (mode.kind) {
+    case 'drink':
+      return name(mode.drink.name);
+    case 'venue':
+      return bar ?? compass.atMenu.homeTitle;
+    case 'region':
+      return quadrants.find((q) => q.id === mode.regionId)?.name ?? explore.backToStart;
+    case 'known':
+      return known.title;
+    case 'pours':
+      return explore.yoursTitle;
+    default:
+      return explore.backToStart;
+  }
 }
 
 export interface MapPointSpec {
@@ -70,7 +95,7 @@ export interface MapPointSpec {
 
 export interface MapLayersView {
   ground: SampledGround | null;
-  /** Where your ground is a guess: over your own map alone, not while it asks, compares or ranks a menu. */
+  /** Where your ground is a guess: over your own map alone, not while it asks or compares. */
   fog: SampledFog | null;
   against: SampledGround | null;
   shoal: { x: number; y: number; rx: number; ry: number } | null;
@@ -149,7 +174,7 @@ export function resolveMapLayers(input: {
 
   return {
     ground: input.quizOpen ? input.quizGround : input.ground,
-    fog: !input.quizOpen && !input.venueOpen && (reveal || !input.againstGround) ? input.fog : null,
+    fog: !input.quizOpen && (reveal || !input.againstGround) ? input.fog : null,
     against: !input.quizOpen && !reveal ? input.againstGround : null,
     shoal,
     points,

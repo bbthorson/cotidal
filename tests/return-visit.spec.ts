@@ -45,7 +45,7 @@ test('Rate: a guest logs a pour, sees the coordinate move, then the ledger', asy
 
   // Back to where to next: your taste in words, then Your pours opens the ledger.
   await expect(page).toHaveURL(/\/(\?q=)?$/);
-  await expect(page.getByText(taste.label)).toBeVisible();
+  await expect(page.getByText(taste.said([{ x: null, y: null }]).phrase)).toBeVisible();
   await page.getByTestId('open-your-pours').click();
   await expect(page.getByRole('heading', { name: mapPage.ledgerTitle, exact: true })).toBeVisible();
   const ledger = page.locator('ol').filter({ hasText: 'Too sweet' });

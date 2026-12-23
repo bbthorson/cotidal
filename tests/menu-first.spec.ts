@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { a11y, chart, compass, reveal } from '../src/lib/copy';
+import { a11y, compass, reveal } from '../src/lib/copy';
 
 const viewport = { width: 390, height: 844 };
 const profile = { x:4, y:-2, dislikesSmoke:false, dislikesBitter:false, dislikesAnise:false, vibeTags:{} };
@@ -25,7 +25,7 @@ test('Menu-first: guest pastes before taking the quiz and returns to the same me
   await page.getByLabel(compass.atMenu.pasteLabel).fill('Last Word\nNegroni\nHouse Special');
   await page.getByRole('button', { name: compass.atMenu.pasteAdd }).click();
   await expect(page.getByRole('button', { name: compass.atMenu.photoNeedsAccount })).toBeVisible();
-  await expect(page.getByRole('button', { name: chart.pickThis })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Pick (?!from)/ })).toHaveCount(0);
   await page.getByRole('link', { name: compass.atMenu.findMine }).click();
   await finishQuiz(page);
   await page.getByRole('button', { name: compass.atMenu.resume }).click();
@@ -59,5 +59,5 @@ test('Menu-first: omit the pick when no menu item can be ranked', async ({ page 
   await page.goto('/?menu=1&item=House+Special');
   await expect(page.getByText(compass.atMenu.unplaced, { exact: true })).toBeVisible();
   await expect(page.getByText(compass.atMenu.noMatches)).toBeVisible();
-  await expect(page.getByRole('button', { name: chart.pickThis })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Pick (?!from)/ })).toHaveCount(0);
 });

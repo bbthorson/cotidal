@@ -182,7 +182,7 @@ export function OverlayBar({
   const [adding, setAdding] = useState(false);
 
   return (
-    <div aria-label={copy.barLabel} className="mt-2.5 flex flex-col gap-2" data-testid="overlay-bar">
+    <div aria-label={copy.barLabel} className="flex flex-col gap-2" data-testid="overlay-bar">
       <div className="flex flex-wrap items-center gap-1.5">
         {!e.venue && (
           <button

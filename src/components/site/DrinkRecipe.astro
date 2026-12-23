@@ -101,12 +101,16 @@ const recipeJsonLd = {
     tide
   />
 
+  <Fragment slot="action">
+    {drink && <a href={questionsForDrink(entry.id)} class="btn btn-primary w-full">{copy.compareCta}</a>}
+  </Fragment>
+
   <article>
-    <ScreenHeader title={d.title} gloss={d.summary}>
+    <ScreenHeader title={d.title} line={d.summary}>
       {
         drink && quadrant && (
           <Readout
-            className="mt-6"
+            className="mt-3"
             cells={[
               { label: copy.coordinateLabel, value: formatCoordinate(drink.x, drink.y), figure: true },
               { label: quadrant.axis, value: quadrant.name, href: regionPath(quadrant.id) },
@@ -119,13 +123,10 @@ const recipeJsonLd = {
     <!-- Compare to your palate: the card's one action, for a member and a stranger alike -->
     {
       drink && (
-        <section class="mt-6 border-y border-foreground py-5">
+        <section class="mt-2 border-y border-foreground py-5">
           <p class="label-caps text-secondary">{copy.compareLabel}</p>
           <h2 class="mt-1.5 font-serif text-plate font-bold text-foreground">{copy.compareTitle(d.title)}</h2>
           <p class="mt-2 text-meta leading-relaxed text-muted-foreground">{copy.compareBody}</p>
-          <a href={questionsForDrink(entry.id)} class="btn btn-primary mt-4 w-full">
-            {copy.compareCta}
-          </a>
         </section>
       )
     }

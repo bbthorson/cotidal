@@ -1,7 +1,7 @@
 import type { Drink } from '@/lib/drinks/data';
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
-import { chart, compare as compareCopy, compass, drinks, explore, quadrants, recollection } from '@/lib/copy';
-import { formatCoordinate, regionPath, type QuadrantId } from '@/lib/map/coordinates';
+import { chart, compare as compareCopy, drinks, recollection } from '@/lib/copy';
+import { formatCoordinate, regionPath } from '@/lib/map/coordinates';
 import { questionsHref } from '@/lib/site-nav';
 import type { Register } from '@/lib/drinks/register';
 import { usePrerendered } from '@/hooks/usePrerendered';
@@ -12,7 +12,7 @@ import type { Venue } from '@/lib/drinks/open-bar';
 import { Comparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
 import { DrinkRating } from './DrinkRating';
-import { Readout, } from './ui';
+import { Readout } from './ui';
 import { CardScreen } from './CardScreen';
 
 export interface DrinkPanelProps {
@@ -28,9 +28,8 @@ export interface DrinkPanelProps {
   recalled: RecollectionRecord | undefined;
   sameSpot: Drink[];
   venue: Venue | null;
-  /** The open bar's name, its own or typed. */
-  bar: string | null;
-  regionOpen: QuadrantId | null;
+  /** The screen under this one, by name: where the way out goes. */
+  back: string;
   onClose: () => void;
   onChooseDrink: (drinkName: string) => void;
   /** Open the full rating form: on this drink at the open bar, or (`elsewhere`) with no place said. */
@@ -66,8 +65,7 @@ export function DrinkPanel({
   recalled,
   sameSpot,
   venue,
-  bar,
-  regionOpen,
+  back,
   onClose,
   onChooseDrink,
   onRate,
@@ -83,7 +81,6 @@ export function DrinkPanel({
 }: DrinkPanelProps) {
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
-  const regionLabel = regionOpen ? quadrants.find((q) => q.id === regionOpen) : null;
   const { region, comparison, neighbours, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name });
 
   const said = [
@@ -93,12 +90,31 @@ export function DrinkPanel({
 
   return (
     <CardScreen
-      back={{ label: bar ?? (venue ? compass.atMenu.homeTitle : (regionLabel?.name ?? explore.backToStart)), onBack: onClose }}
+      back={{ label: back, onBack: onClose }}
       title={name(drink.name)}
-      gloss={cold || !side ? chart.coldDrinkPrompt : undefined}
+      line={cold || !side ? chart.coldDrinkPrompt : undefined}
+      action={
+        cold ? (
+          <a
+            href={questionsHref}
+            onClick={(ev) => {
+              // In place: the drink stays open, and is where the questions finish.
+              ev.preventDefault();
+              onQuiz();
+            }}
+            className="btn btn-primary w-full"
+          >
+            {chart.findYours}
+          </a>
+        ) : (
+          <button type="button" onClick={() => onPick(drink.name)} className="btn btn-primary w-full">
+            {chart.pickThis}
+          </button>
+        )
+      }
       header={
         <Readout
-          className="mt-4"
+          className="mt-3"
           cells={[
             { label: drinks.coordinateLabel, value: formatCoordinate(drink.x, drink.y), figure: true },
             { label: region.axis, value: region.name, href: regionPath(region.id) },
@@ -139,44 +155,26 @@ export function DrinkPanel({
         </div>
       )}
 
-      <div className="mt-4 flex flex-col gap-3">
-        {cold ? (
-          <>
-            <a
-              href={questionsHref}
-              onClick={(ev) => {
-                // In place: the drink stays open, and is where the questions finish.
-                ev.preventDefault();
-                onQuiz();
-              }}
-              className="btn btn-primary w-full"
-            >
-              {chart.findYours}
-            </a>
-            <button type="button" onClick={() => onRate(drink.name)} className="btn btn-outline w-full">
-              {chart.logThis}
-            </button>
-          </>
-        ) : (
-          <>
-            <DrinkRating
-              key={drink.name}
-              atBar={!!venue}
-              place={ratingPlace}
-              isMember={isMember}
-              submitting={submitting}
-              error={error}
-              remembered={remembered}
-              onPour={(n) => onQuickRate(drink.name, n)}
-              onMemory={(n) => onRemember(drink.name, n)}
-              onForm={(opts) => onRate(drink.name, opts)}
-            />
-            <button type="button" onClick={() => onPick(drink.name)} className="btn btn-outline w-full">
-              {chart.pickThis}
-            </button>
-          </>
-        )}
-      </div>
+      {cold ? (
+        <button type="button" onClick={() => onRate(drink.name)} className="link-caps flex min-h-11 items-center self-start text-secondary hover:underline hover:underline-offset-4">
+          {chart.logThis} &rarr;
+        </button>
+      ) : (
+        <div className="mt-4">
+          <DrinkRating
+            key={drink.name}
+            atBar={!!venue}
+            place={ratingPlace}
+            isMember={isMember}
+            submitting={submitting}
+            error={error}
+            remembered={remembered}
+            onPour={(n) => onQuickRate(drink.name, n)}
+            onMemory={(n) => onRemember(drink.name, n)}
+            onForm={(opts) => onRate(drink.name, opts)}
+          />
+        </div>
+      )}
 
       {entry?.name === drink.name && <DrinkEntry entry={entry} neighbours={neighbours} onSelect={onChooseDrink} />}
     </CardScreen>

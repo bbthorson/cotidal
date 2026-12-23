@@ -62,14 +62,14 @@ function padded<T>(rows: readonly T[][], by: number): T[][] {
 }
 
 /** Your terrain: the three washes through their masks, and the contour lines. */
-export function GroundLayer({ ground, id, faded }: { ground: Ground; id: string; faded: boolean }) {
+export function GroundLayer({ ground, id }: { ground: Ground; id: string }) {
   // Each sample is the middle of its pixel, so the image reaches half a step past the grid. The outermost samples are
   // repeated past that, so the ground runs to the frame instead of stopping short of it in a pale rim.
   const pad = Math.ceil((PLANE_EDGE - 10) / ground.step);
   const masks = useMemo(() => groundMasks(padded(ground.rows, pad)), [ground, pad]);
   const reach = 10 + ground.step * (pad + 0.5);
   return (
-    <g opacity={faded ? 0.4 : 1}>
+    <g>
       <Wash id={`${id}-rise`} reach={reach} mask={masks.rise} className="fill-accent" />
       <Wash id={`${id}-top`} reach={reach} mask={masks.top} className="fill-secondary" />
       <Wash id={`${id}-low`} reach={reach} mask={masks.low} className="fill-primary" />

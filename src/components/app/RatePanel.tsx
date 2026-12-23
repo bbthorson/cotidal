@@ -1,5 +1,5 @@
 import type { UserProfile } from '@/lib/palate/profile';
-import { coldState, pour, ratePage } from '@/lib/copy';
+import { pour, ratePage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { drinkPagePath } from '@/lib/site-nav';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -10,7 +10,7 @@ import { useAtprotoContext } from './AtprotoProvider';
 import { ColdState } from './ColdState';
 import { Moved } from './Moved';
 import { PourForm } from './PourForm';
-import { ScreenHeader } from './ui';
+import { CardScreen } from './CardScreen';
 
 /**
  * Rating one pour, in the map's card: the form, then the screen that shows
@@ -23,6 +23,7 @@ import { ScreenHeader } from './ui';
 export function RatePanel({
   request,
   ratePour: r,
+  back,
   onClose,
   register,
   isMember,
@@ -31,6 +32,8 @@ export function RatePanel({
 }: {
   request: RateRequest;
   ratePour: RatePourState;
+  /** The screen under this one, by name: where the way out goes. */
+  back: string;
   onClose: () => void;
   register: Register;
   isMember: boolean;
@@ -38,18 +41,19 @@ export function RatePanel({
   setProfile: (profile: UserProfile) => void;
 }) {
   const { openSignIn } = useAtprotoContext();
+  const wayOut = { label: back, onBack: onClose };
 
   if (r.cold) {
     return (
-      <section aria-label={ratePage.title}>
-        <ColdState eyebrow={ratePage.title} onSignIn={openSignIn} onGuest={() => setProfile(neutralProfile)} />
+      <section aria-label={ratePage.title} className="flex grow flex-col">
+        <ColdState back={wayOut} onSignIn={openSignIn} onGuest={() => setProfile(neutralProfile)} />
       </section>
     );
   }
   if (r.lastPour && r.menuChange) {
     const displayName = (name: string) => titleOf(register, name);
     return (
-      <section aria-label={ratePage.title}>
+      <section aria-label={ratePage.title} className="flex grow flex-col">
         {r.crosspost && (
           <p role="status" className="text-meta">
             {r.crosspost === 'failed' ? pour.crosspostFailed : pour.crosspostPermission}
@@ -74,30 +78,25 @@ export function RatePanel({
     );
   }
   return (
-    <section aria-label={ratePage.title} className="w-full pb-2">
-      <div className="flex items-baseline justify-between gap-4">
-        <ScreenHeader eyebrow={ratePage.title} title={ratePage.heading} />
-        <button type="button" onClick={onClose} className="link-caps shrink-0 text-muted-foreground hover:text-foreground">
-          {ratePage.close}
-        </button>
-      </div>
-      <PourForm
-        suggestions={r.nearest}
-        suggestionsLabel={pour.nearLabel}
-        labelFor={(name) => titleOf(register, name)}
-        initialDrink={request.drink ?? r.nearest[0]}
-        draft={request.draft ?? r.draft}
-        venue={r.venue}
-        onVenueChange={r.setVenue}
-        recentVenues={r.recentVenues}
-        isMember={isMember}
-        publicFeedDrink={publicFeedDrink}
-        openDetail={request.openDetail}
-        submitting={r.submitting}
-        error={r.error}
-        onSubmit={r.submit}
-      />
-      {!isMember && <p className="mt-3 text-meta text-muted-foreground">{coldState.guestNote}</p>}
+    <section aria-label={ratePage.title} className="flex grow flex-col">
+      <CardScreen back={wayOut} title={ratePage.heading}>
+        <PourForm
+          suggestions={r.nearest}
+          suggestionsLabel={pour.nearLabel}
+          labelFor={(name) => titleOf(register, name)}
+          initialDrink={request.drink ?? r.nearest[0]}
+          draft={request.draft ?? r.draft}
+          venue={r.venue}
+          onVenueChange={r.setVenue}
+          recentVenues={r.recentVenues}
+          isMember={isMember}
+          publicFeedDrink={publicFeedDrink}
+          openDetail={request.openDetail}
+          submitting={r.submitting}
+          error={r.error}
+          onSubmit={r.submit}
+        />
+      </CardScreen>
     </section>
   );
 }

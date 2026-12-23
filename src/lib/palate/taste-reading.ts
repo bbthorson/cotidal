@@ -66,9 +66,14 @@ export function evidenceFor(terrain: Terrain, d: PlacedDrink): NamedRating[] {
  * hilltop (flat ground), `fallback` — their point.
  */
 export function nearestHilltop(terrain: Terrain, d: { x: number; y: number }, fallback: { x: number; y: number }): { x: number; y: number } {
+  return nearestOf(peaks(terrain), d, fallback);
+}
+
+/** The same, for a list of drinks against hills already found (`peaks`). */
+export function nearestOf(hills: readonly { x: number; y: number }[], d: { x: number; y: number }, fallback: { x: number; y: number }): { x: number; y: number } {
   let best: { x: number; y: number } | null = null;
   let bestD = Infinity;
-  for (const p of peaks(terrain)) {
+  for (const p of hills) {
     const dist = Math.hypot(p.x - d.x, p.y - d.y);
     if (dist < bestD) {
       best = p;

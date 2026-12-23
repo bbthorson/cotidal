@@ -2,6 +2,7 @@
 import AppShell from './AppShell.astro';
 import SiteFooter from '../components/site/SiteFooter.astro';
 import AppBar from '../components/site/AppBar.astro';
+import { CardFoot } from '../components/app/CardScreen';
 import { MapScreen } from '../components/app/MapScreen';
 import { PalateMap } from '../components/app/PalateMap';
 import { accountFor, type Account } from '../lib/atproto/session';
@@ -48,7 +49,8 @@ interface Props {
  * draws, rendered on the server with no directive.
  *
  * Slots: `map` (a `PalateMap`; without one, the map with the tide turning
- * on it, which may carry a `caption` about what it shows), and the card's body. The
+ * on it, which may carry a `caption` about what it shows), the card's body, and
+ * `action`, its one main button, pinned to the foot (`CardFoot`). The
  * app bar (`AppBar`) is the card's top, carrying the page's name, and the
  * site footer its foot: the map has the top of the screen to itself. A
  * reader with no coordinate is asked to find theirs at the foot, decided on
@@ -58,15 +60,18 @@ const { title, description, image, canonical, useBuildMetadata, noindex, current
 const account = Astro.props.account ?? (await accountFor(Astro.request, Astro.isPrerendered));
 const findYours = !asksForCoordinate && readerHasTaste(account, Astro.isPrerendered ? null : Astro.request.headers.get('cookie')) === false;
 const hasMap = Astro.slots.has('map');
+// Rendered to see whether there is one: a page names the slot even when this reader gets no button.
+const action = Astro.slots.has('action') ? (await Astro.slots.render('action')).trim() : '';
 ---
 
 <AppShell title={title} description={description} image={image} canonical={canonical} useBuildMetadata={useBuildMetadata} noindex={noindex}>
   <MapScreen label={label} rest={rest}>
     <AppBar slot="bar" currentPath={currentPath} account={account} title={eyebrow} back={back} heading={heading} />
     {hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} tide />}
-    <div class="pt-4"><slot /></div>
-    <div class="pt-12">
+    <div class="pt-3"><slot /></div>
+    <div class:list={['pt-12', action && 'pb-6']}>
       <SiteFooter currentPath={currentPath} compact account={account} findYours={findYours} />
     </div>
+    {action && <CardFoot><Fragment set:html={action} /></CardFoot>}
   </MapScreen>
 </AppShell>

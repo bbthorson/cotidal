@@ -129,3 +129,33 @@ export function wayTo(from: { x: number; y: number }, to: { x: number; y: number
     distance: distanceBetween(from, to),
   };
 }
+
+/**
+ * How far apart on an axis, in map points, two places must be for a menu to
+ * say so, and where that grows from "a little" to a plain word to "much". The
+ * first is under placement's own error (2.9 points), so nothing small is
+ * made much of.
+ */
+const DEGREES = { little: 2, some: 4.5, much: 8 } as const;
+
+/**
+ * Which way a drink lies from a taste and how much, in words alone: "a little
+ * crisper", "much sweeter and more savory", or right around it. For a list,
+ * where `wayTo`'s figure on every row would read as a score.
+ */
+export function degreesTo(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  const along = (d: number, less: string, more: string) => {
+    const size = Math.abs(d);
+    if (size < DEGREES.little) return [];
+    const degree = size < DEGREES.some ? 'little' : size < DEGREES.much ? 'some' : 'much';
+    return [{ degree, word: d < 0 ? less : more } as const];
+  };
+  const ways = [...along(to.x - from.x, chart.way.richer, chart.way.crisper), ...along(to.y - from.y, chart.way.savory, chart.way.sweeter)];
+  if (ways.length === 0) return chart.aroundTaste;
+  // The same amount both ways is said once.
+  if (ways.every((w) => w.degree === ways[0].degree)) return chart.degree[ways[0].degree](chart.both(ways.map((w) => w.word)));
+  // The bare word first, so an amount before it is not read as covering both: "more savory, a little crisper".
+  const said = ['some', 'much', 'little'] as const;
+  ways.sort((a, b) => said.indexOf(a.degree) - said.indexOf(b.degree));
+  return chart.wayOf(ways.map((w) => chart.degree[w.degree](w.word)));
+}

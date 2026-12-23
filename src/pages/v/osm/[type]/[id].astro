@@ -58,11 +58,12 @@ Astro.response.headers.set('Vary', 'Cookie');
 >
   <PalateMap slot="map" label={explore.chartLabel} tide />
 
+  <Fragment slot="action">{bar && <a href={mapBarHref} class="btn btn-primary w-full">{copy.captureOnMap}</a>}</Fragment>
   <div class="space-y-10">
     {bar ? (
       <>
         <div class="space-y-4">
-          <ScreenHeader title={bar.name} gloss={bar.address?.formatted} />
+          <ScreenHeader title={bar.name} line={bar.address?.formatted} />
 
           <div class="flex flex-wrap items-center gap-2">
             <span class="tag">{copy.unclaimedTag}</span>
@@ -70,9 +71,6 @@ Astro.response.headers.set('Vary', 'Cookie');
           </div>
 
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <a href={mapBarHref} class="btn btn-primary w-full">
-              {copy.captureOnMap}
-            </a>
             {bar.website && (
               <a
                 href={bar.website}
@@ -146,9 +144,9 @@ Astro.response.headers.set('Vary', 'Cookie');
         </section>
       </>
     ) : result.status === 'unavailable' ? (
-      <ScreenHeader title={copy.osmUnavailableTitle} gloss={copy.unavailableBody} />
+      <ScreenHeader title={copy.osmUnavailableTitle} line={copy.unavailableBody} />
     ) : (
-      <ScreenHeader title={copy.osmNotFoundTitle} gloss={copy.osmNotFoundBody} />
+      <ScreenHeader title={copy.osmNotFoundTitle} line={copy.osmNotFoundBody} />
     )}
   </div>
 </MapPage>

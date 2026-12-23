@@ -78,7 +78,7 @@ test('Leaving without saving keeps nothing, and the foot of where to next leads 
   expect(await stored(page)).toEqual([]);
   await page.getByTestId('open-known').click();
   await expect(card.getByRole('status')).toHaveText(known.clearSoFar(0));
-  await card.getByRole('button', { name: known.skip }).click();
+  await card.getByRole('button', { name: explore.backToStart }).click();
   await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
 });
 
@@ -161,6 +161,6 @@ test('On a phone, the first screen has two whole drinks above the foot of the ca
   await page.setViewportSize({ width: 390, height: 844 });
   const card = await open(page);
   const second = (await card.getByRole('listitem').nth(1).boundingBox())!;
-  const foot = (await card.getByRole('button', { name: known.skip }).boundingBox())!;
+  const foot = (await page.getByTestId('card-foot').boundingBox())!;
   expect(second.y + second.height).toBeLessThanOrEqual(foot.y);
 });

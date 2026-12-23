@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { chart, compass, explore, menu, venuePage } from '@/lib/copy';
+import { compass, explore, menu, venuePage } from '@/lib/copy';
 import { sameLine } from '@/lib/drinks/house-drink';
 import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
@@ -35,7 +35,7 @@ export function MenuView({
   venue: Venue;
   view: BarView;
   register: Register;
-  e: Pick<Explore, 'profile' | 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'chooseDrink' | 'pick' | 'name'>;
+  e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'cold' | 'chooseDrink' | 'pick' | 'name'>;
   isMember: boolean;
   signInEnabled: boolean;
   onSignIn?: () => void;
@@ -44,7 +44,7 @@ export function MenuView({
   onQuiz: () => void;
 }) {
   const { items, setItems, barFeedback } = e;
-  const cold = !e.profile;
+  const { cold } = e;
   const empty = items.length === 0;
   const [editing, setEditing] = useState(empty);
 
@@ -64,7 +64,7 @@ export function MenuView({
         event.preventDefault();
         onQuiz();
       }}
-      className="btn btn-primary w-full px-6"
+      className="btn btn-primary w-full"
     >
       {label}
     </a>
@@ -104,13 +104,8 @@ export function MenuView({
       >
         {place && (
           <div className="pl-8.5" data-testid="menu-open-row">
-            {view.ranked && place.rank === 1 && <p className="label-caps text-primary">{compass.atMenu.bestMatch}</p>}
+            {place.lead && <p className="label-caps text-primary">{compass.atMenu.bestMatch}</p>}
             <p className="mt-1 text-ui">{place.answer}</p>
-            {!cold && (
-              <button type="button" onClick={() => e.pick(place.drink.name)} className="btn btn-primary mt-3 w-full">
-                {chart.pickThis}
-              </button>
-            )}
             {place.hasCard && (
               <button
                 type="button"
@@ -130,8 +125,16 @@ export function MenuView({
     <CardScreen
       back={{ label: explore.backToStart, onBack }}
       title={view.bar ?? compass.atMenu.homeTitle}
-      lede={empty ? compass.atMenu.body : (view.lede ?? undefined)}
-      className="pb-6 motion-safe:animate-in motion-safe:fade-in"
+      line={empty ? compass.atMenu.body : (view.lede ?? undefined)}
+      action={
+        cold ? (
+          toQuiz(empty ? compass.findYours : compass.atMenu.findMine)
+        ) : view.pick ? (
+          <button type="button" onClick={() => e.pick(view.pick!.name)} className="btn btn-primary w-full">
+            <span className="truncate">{compass.atMenu.pick(view.pick.title)}</span>
+          </button>
+        ) : undefined
+      }
     >
       {barFeedback && (
         <div data-testid="bar-reranked" className="mb-4">
@@ -141,7 +144,6 @@ export function MenuView({
         </div>
       )}
       {e.reading && <p className="mb-3 text-meta text-muted-foreground" role="status">{compass.atMenu.readingDrinks}</p>}
-      {cold && !empty && <div className="mb-5">{toQuiz(compass.atMenu.findMine)}</div>}
 
       {view.rows.length > 0 && (
         <ol ref={list} className="border-t border-foreground" data-testid="menu-list">
@@ -163,7 +165,7 @@ export function MenuView({
           onSignIn={onSignIn}
         />
       )}
-      {cold && empty && <Empty action={toQuiz(compass.findYours)}>{menu.coldBody}</Empty>}
+      {cold && empty && <Empty>{menu.coldBody}</Empty>}
 
       <div className="mt-4 border-t border-border pt-2">
         {!empty && (

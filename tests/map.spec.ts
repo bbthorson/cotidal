@@ -135,7 +135,7 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
   await expect(rating(page).getByRole('heading', { name: ratePage.heading })).toBeVisible();
   // No dialog: the card holds it, and Close takes it away.
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await rating(page).getByRole('button', { name: ratePage.close }).click();
+  await rating(page).getByRole('button', { name: /^← / }).click();
   await expect(rating(page)).toHaveCount(0);
 
   // A drink handed over in the address opens the form on it; the address is cleaned once rated.
@@ -253,8 +253,7 @@ test('Map: where to next has one action, Pick from a menu, and a drink is rated 
     await page.goto(appPath);
     await expect(card(page).getByRole('button', { name: compass.atMenu.homeTitle })).toBeVisible();
     await expect(page.getByRole('button', { name: chart.logThis })).toHaveCount(0);
-    // Where to next is a heading for a screen reader, not a title on the screen.
-    await expect(page.getByRole('heading', { name: explore.heading })).toHaveClass(/sr-only/);
+    await expect(card(page).getByRole('heading', { name: explore.heading, level: 1 })).toBeVisible();
   }
 
   await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');

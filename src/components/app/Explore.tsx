@@ -6,7 +6,7 @@ import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
-import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
+import { resolveCardMode, resolveMapLayers, screenName } from '@/lib/views/map-screen-view';
 import { rememberedLine } from '@/lib/views/moved-view';
 import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
@@ -17,7 +17,7 @@ import { useQuizOverlay } from '@/hooks/useQuizOverlay';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useCardScroll } from '@/hooks/useCardScroll';
 import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
-import { BackLink } from './CardScreen';
+import { CardScreen } from './CardScreen';
 import { ColdState } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
 import { HomePanel } from './HomePanel';
@@ -34,6 +34,8 @@ import { WaitingPick } from './WaitingPick';
 import { entryFromDraft } from '@/lib/pours/pick-age';
 import { hedonicsOf } from '@/lib/palate/ratings';
 import { YourPours } from './YourPours';
+import { Loading } from './ui';
+import type { Venue } from '@/lib/drinks/open-bar';
 
 /**
  * The app, on one screen: your map fixed in place as the background, the
@@ -50,6 +52,9 @@ function ExploreContent({
   initialEntry,
   initialDrink,
   initialRegion,
+  initialVenue,
+  initialQuiz,
+  tasteExpected,
   bar,
   barAccount,
 }: {
@@ -60,10 +65,13 @@ function ExploreContent({
   initialEntry: DrinkEntryData | null;
   initialDrink: string | null;
   initialRegion: { id: QuadrantId; entry: RegionEntryData } | null;
+  initialVenue: Venue | null;
+  initialQuiz: boolean;
+  tasteExpected: boolean;
   bar?: ReactNode;
   barAccount?: ReactNode;
 }) {
-  const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null);
+  const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null, initialVenue, tasteExpected);
   const { isEnabled, openSignIn } = useAtprotoContext();
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
@@ -88,7 +96,7 @@ function ExploreContent({
       : null;
   const reveal = !!moved;
 
-  const quiz = useQuizOverlay(e.profile, e.forgetProfile);
+  const quiz = useQuizOverlay(e.profile, e.forgetProfile, initialQuiz);
   const ratings = useMemo(() => {
     const visible = new Map(e.settled);
     if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, { hedonic: ratePour.pendingPour.rating, source: 'pour' });
@@ -106,7 +114,7 @@ function ExploreContent({
   const home = useHomeLists(e, overlays);
   const barView = useBarView(e, overlays, scores, register);
 
-  const mode = resolveCardMode({
+  const showing = {
     quizOpen: quiz.open,
     rateRequest: e.rate.request,
     hasLastPour: !!ratePour.lastPour,
@@ -116,8 +124,18 @@ function ExploreContent({
     region: e.region,
     knownOpen: e.known.open,
     poursOpen: e.poursOpen,
+    waiting: e.waiting,
     cold: e.cold,
-  });
+  };
+  const mode = resolveCardMode(showing);
+  /** The screen under the one that is open, by name: where its way out goes. */
+  const back = screenName(
+    resolveCardMode({ ...showing, rateRequest: null, hasLastPour: false, moved: false, selectedDrink: mode.kind === 'drink' ? null : e.selectedDrink }),
+    e.name,
+    e.barName
+  );
+  /** Home is under nothing, but the bar last open is a tap away. */
+  const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
 
   const layers = resolveMapLayers({
     quizOpen: quiz.open,
@@ -177,6 +195,11 @@ function ExploreContent({
   };
 
   const startMenu = () => e.openBar({ name: null });
+  const menuButton = (
+    <button type="button" onClick={startMenu} className="btn btn-primary w-full">
+      {compass.atMenu.homeTitle}
+    </button>
+  );
 
   // How the open drink's rating from memory went, when that was the last thing tapped.
   const memory = e.selectedDrink && e.memory.last?.ratings.some((r) => r.drinkName === e.selectedDrink?.name) ? e.memory.last : null;
@@ -209,6 +232,7 @@ function ExploreContent({
           request={mode.request}
           publicFeedDrink={publicFeedDrink}
           ratePour={ratePour}
+          back={back}
           onClose={closeRate}
           register={register}
           isMember={e.isMember}
@@ -230,8 +254,7 @@ function ExploreContent({
           recalled={e.recalled.get(mode.drink.name)}
           sameSpot={e.sameSpot}
           venue={e.venue}
-          bar={e.barName}
-          regionOpen={e.region}
+          back={back}
           onClose={e.closeDrink}
           onChooseDrink={e.chooseDrink}
           onRate={e.rateDrink}
@@ -254,7 +277,7 @@ function ExploreContent({
       );
       break;
     case 'venue':
-      content = barView && (
+      content = barView ? (
         <MenuView
           key={mode.venue.name ?? ''}
           venue={mode.venue}
@@ -271,6 +294,10 @@ function ExploreContent({
             e.setQuery('');
           }}
         />
+      ) : (
+        <CardScreen back={{ label: explore.backToStart, onBack: e.leaveBar }} title={e.barName ?? compass.atMenu.homeTitle}>
+          <Loading />
+        </CardScreen>
       );
       break;
     case 'region':
@@ -291,27 +318,33 @@ function ExploreContent({
       break;
     case 'pours':
       content = (
-        <div className="pb-6 pt-1">
-          <BackLink label={explore.backToStart} onBack={e.closePours} />
-          <YourPours
-            member={member}
-            isMember={e.isMember}
-            signInEnabled={isEnabled}
-            onSignIn={openSignIn}
-            register={e.register}
-            pours={e.pours}
-            history={e.history}
-            recollections={[...e.recalled.values()]}
-            track={e.track}
-            startLabel={e.startLabel}
-            stats={e.stats}
-          />
-        </div>
+        <YourPours
+          onClose={e.closePours}
+          member={member}
+          isMember={e.isMember}
+          signInEnabled={isEnabled}
+          onSignIn={openSignIn}
+          register={e.register}
+          pours={e.pours}
+          history={e.history}
+          recollections={[...e.recalled.values()]}
+          track={e.track}
+          startLabel={e.startLabel}
+          stats={e.stats}
+        />
+      );
+      break;
+    case 'waiting':
+      content = (
+        <CardScreen back={lastBar} title={explore.heading} action={menuButton}>
+          <Loading />
+        </CardScreen>
       );
       break;
     case 'cold':
       content = (
         <ColdState
+          back={lastBar}
           body={e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined}
           onQuiz={quiz.openQuiz}
           onMenu={startMenu}
@@ -325,7 +358,30 @@ function ExploreContent({
       );
       break;
     case 'home':
-      content = <HomePanel e={e} overlays={overlays} home={home} member={member} />;
+      content = (
+        <HomePanel
+          e={e}
+          overlays={overlays}
+          home={home}
+          member={member}
+          back={lastBar}
+          action={menuButton}
+          lead={
+            <>
+              <WaitingPick
+                displayName={e.name}
+                isMember={e.isMember}
+                version={e.pickVersion}
+                submitting={ratePour.submitting}
+                error={ratePour.error}
+                onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
+                onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
+              />
+              <OverlayBar overlays={overlays} e={e} />
+            </>
+          }
+        />
+      );
       break;
   }
 
@@ -418,10 +474,11 @@ function ExploreContent({
           onSelect={chooseDrink}
           name={e.name}
           caption={
-            quiz.open ? undefined : e.leanings.length > 0 ? (
+            // Over a menu the card says it.
+            quiz.open || e.venue || e.waiting ? undefined : e.leanings.length > 0 ? (
               <>
-                <span className="label-caps">{taste.label} </span>
-                <span className="font-serif text-ui italic text-primary">{taste.phrases(e.leanings)}</span>
+                <span className="label-caps">{taste.said(e.leanings).label} </span>
+                <span className="font-serif text-ui italic text-primary">{taste.said(e.leanings).phrase}</span>
               </>
             ) : (
               <span className="label-caps">{explore.noPosition}</span>
@@ -431,32 +488,13 @@ function ExploreContent({
       }
     >
       {searchShown && (
-        <div className="pt-3">
+        <div className="pt-2">
           <div className="flex items-start gap-2">
             <SearchBox e={{ ...e, chooseDrink }} />
             {filterTrigger}
           </div>
           {filterBar}
-          {/* The screen's one action comes under the search, so the card's head is the same on every screen. */}
-          {mode.kind === 'home' && (
-            <button type="button" onClick={startMenu} className="btn btn-primary mt-3 w-full">
-              {compass.atMenu.homeTitle}
-            </button>
-          )}
-          {mode.kind === 'home' && (
-            <>
-              <WaitingPick
-                displayName={e.name}
-                isMember={e.isMember}
-                version={e.pickVersion}
-                submitting={ratePour.submitting}
-                error={ratePour.error}
-                onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
-                onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
-              />
-            </>
-          )}
-          {(mode.kind === 'home' || (mode.kind === 'venue' && overlays.companions.length > 0)) && <OverlayBar overlays={overlays} e={e} />}
+          {mode.kind === 'venue' && overlays.companions.length > 0 && <div className="mt-2.5"><OverlayBar overlays={overlays} e={e} /></div>}
         </div>
       )}
       {member && e.accountIssue && (
@@ -489,6 +527,9 @@ export default function Explore({
   initialEntry = null,
   initialDrink = null,
   initialRegion = null,
+  initialVenue = null,
+  initialQuiz = false,
+  tasteExpected = false,
   bar,
   barAccount,
 }: {
@@ -505,6 +546,12 @@ export default function Explore({
   initialDrink?: string | null;
   /** The region the address narrows the map to (`?region=`), with its write-up, so the server draws its card. */
   initialRegion?: { id: QuadrantId; entry: RegionEntryData } | null;
+  /** The bar the address opens (`?venue=`), read by the server so its menu is drawn with the page. */
+  initialVenue?: Venue | null;
+  /** The questions are what this address opens on, so the server draws them. */
+  initialQuiz?: boolean;
+  /** The reader has a coordinate somewhere (`readerHasTaste`), which only the browser can read. */
+  tasteExpected?: boolean;
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
   barAccount?: ReactNode;
@@ -519,6 +566,9 @@ export default function Explore({
         initialEntry={initialEntry}
         initialDrink={initialDrink}
         initialRegion={initialRegion}
+        initialVenue={initialVenue}
+        initialQuiz={initialQuiz}
+        tasteExpected={tasteExpected}
         bar={bar}
         barAccount={barAccount}
       />

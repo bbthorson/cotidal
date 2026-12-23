@@ -17,6 +17,8 @@ import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
  * - `with=<handle or DID>` — a second taste over the first, to compare them.
  *   On someone's map a signed-in reader is compared with by default; `with=`
  *   names anyone, so a comparison of two other people is a link too.
+ * - `venue=<handle or DID>` — a bar's published menu, drawn as numbered pins
+ *   and open in the card (`venueParam`). The server reads it.
  *
  * They combine: `/?palate=alice.bsky.social&drink=negroni` is where a
  * Negroni sits for Alice. Rating links (`?rate=`, `?draft=1&…`,
@@ -179,6 +181,17 @@ export function menuHandoffHref(
     if (url.searchParams.getAll('item').length >= MAX_HANDOFF_ITEMS) break;
   }
   return url.toString();
+}
+
+/** The bar an address opens (`?venue=`), or null. */
+export const venueParam = (params: URLSearchParams): string | null => actorParam(params.get('venue'));
+
+/** The address once the bar it opened is put away: without its parameters, or null when it has none. */
+export function withoutBar(href: string): string | null {
+  const url = new URL(href);
+  const before = url.search;
+  for (const key of ['venue', 'menu', 'bar', 'item']) url.searchParams.delete(key);
+  return url.search === before ? null : url.pathname + url.search + url.hash;
 }
 
 /** Read `?menu=1` (and optional `&bar=...&item=...`) from the map's address. */
