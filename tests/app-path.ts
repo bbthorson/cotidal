@@ -6,3 +6,6 @@
  * cookie `saveProfile` would write (tests/front-door.spec.ts covers that).
  */
 export const appPath = '/?q=';
+
+/** A guest's pours, where the app bar's menu goes for one. */
+export const poursPath = '/?pours=1';

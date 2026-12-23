@@ -5,6 +5,7 @@ import { MAX_MARKS } from '@/lib/map/drawn';
 import type { Side } from '@/lib/palate/compare';
 import { hedonicsOf, type DrinkRating } from '@/lib/palate/ratings';
 import { DRINK_TYPES, splitHomeLanes, type DrinkType, type TableMember } from '@/lib/palate/overlays';
+import { rankedForLine } from './group-view';
 
 export { DRINK_TYPES };
 
@@ -31,6 +32,8 @@ export type HomeListsKind = 'table' | 'menu';
 export interface HomeListsView {
   kind: HomeListsKind;
   lists: HomeList[];
+  /** Whose tastes put them in order, under the title: null when only yours do. */
+  line: string | null;
   /** Drinks the map names when no search or comparison overlay overrides them. */
   menu: RankedEntry[];
   /** With an area chosen, every drink listed from it, which is what the map draws; null without one. */
@@ -97,9 +100,10 @@ export function buildHomeLists({
       kind,
       menu,
       near: null,
+      line: rankedForLine(tableMembers),
       lists: [
         {
-          title: overlayCopy.tableTitle(tableMembers.length),
+          title: overlayCopy.tableTitle,
           aside: overlayCopy.tableNote,
           drinks: tablePicks.map(toEntry),
           empty: area ? areaCopy.empty : overlayCopy.tableEmpty,
@@ -115,6 +119,7 @@ export function buildHomeLists({
     const drinks = inside.slice(0, MAX_MARKS).map(toEntry);
     return {
       kind,
+      line: null,
       menu: drinks.slice(0, MENU_LIMIT),
       near: new Set(drinks.map((d) => d.name)),
       lists: [{ title: `${areaCopy.title}${suffix}`, aside: areaCopy.order(!!side, drinks.length, inside.length), drinks, empty: areaCopy.empty, lead: !!side }],
@@ -124,6 +129,7 @@ export function buildHomeLists({
   return {
     kind,
     menu,
+    line: null,
     near: null,
     lists: [
       {

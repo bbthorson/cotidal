@@ -5,12 +5,10 @@ import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
 import type { BarView, MenuRow } from '@/lib/views/bar-view';
 import type { Explore } from '@/hooks/useExplore';
-import type { OverlaysState } from '@/hooks/useOverlays';
 import { questionsHref } from '@/lib/site-nav';
 import { CardScreen } from './CardScreen';
 import { DrinkRow } from './DrinkRow';
 import { MenuEditor } from './MenuEditor';
-import { WithSomeoneFooter } from './OverlayBar';
 import { Empty, Notice } from './ui';
 
 /**
@@ -28,7 +26,6 @@ export function MenuView({
   isMember,
   signInEnabled,
   onSignIn,
-  overlays,
   onBack,
   onQuiz,
 }: {
@@ -39,7 +36,6 @@ export function MenuView({
   isMember: boolean;
   signInEnabled: boolean;
   onSignIn?: () => void;
-  overlays: Pick<OverlaysState, 'companions' | 'addCompanion' | 'loading' | 'error' | 'clearError'>;
   onBack: () => void;
   onQuiz: () => void;
 }) {
@@ -183,7 +179,6 @@ export function MenuView({
             {venuePage.placePageLabel} &rarr;
           </a>
         )}
-        <WithSomeoneFooter overlays={overlays} />
       </div>
     </CardScreen>
   );

@@ -167,13 +167,14 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 ## Navigation
 
 One list (`destinations` in `src/lib/site-nav.ts`) and one account control
-(`accountControl`) serve the bar and footer. The rightmost control is a
-native `<details>` account menu that works without JavaScript.
+(`accountControl`) serve the bar and footer. The rightmost control is the
+menu, a native `<details>` that works without JavaScript.
 
 1. **The app bar** sits above the map and card: logo + brand name on the
-   left (with an optional page name after a middle dot), then the account
-   menu at far right. Nothing sits between it and the map. The drink-type
-   filter is the card's, beside the search (rule 7).
+   left (with an optional page name after a middle dot), then the menu (three
+   lines) at far right, with the [people button](#who-a-list-is-for) before it
+   on the app. Nothing sits between it and the map. The drink-type filter is
+   the card's, beside the search (rule 7).
 2. **Destinations:** the brand points to `/`; the Map menu item opens the
    interactive map even for a first-time guest (`/?q=`). How it works links
    to `/?about=1#how-it-works`, and on the front door itself to
@@ -181,12 +182,13 @@ native `<details>` account menu that works without JavaScript.
    line: Built on AT Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or Regions menu
    items, and the interactive map has no footer.
 3. **The account control** says what the server knows (`accountFor`):
-   a member's `@handle` is a non-link identity row, with **Settings**
-   directly below it. A guest sees **Sign in**, and a page that does not
-   resolve the reader's account says **Account**. On the app, Sign in opens
+   a member's `@handle` is a non-link identity row, and **Settings** is the
+   menu's last item. A guest sees **Sign in** first, and a page that does not
+   resolve the reader's account says **Account**. **Your pours** comes next on
+   every page (`poursHref`): a member's own link, a guest's card (`/?pours=1`). On the app, Sign in opens
    the sheet in place (`?signin=1`); elsewhere it goes to `/sign-in`.
    Sign out is on `/settings` only, a plain form post.
-4. **Current page:** bold ink in the Account menu.
+4. **Current page:** bold ink in the menu.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
 6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the
    bar and footer below `lg`, in CSS.
@@ -287,8 +289,7 @@ from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
 1. **The first line** (`CardLine`), on `/` alone. At the left the way out, an
    arrow and the name of the screen under this one (`screenName`: `← 174
    Rich`), never *Close* or *Back*. At the right one quiet thing: **Skip**,
-   **Don't save**, **Your pours** on where to next, **Sign in** for a
-   stranger. The line keeps its height when it is empty. In the questions the
+   **Don't save**, **Sign in** for a stranger. The line keeps its height when it is empty. In the questions the
    left is the question before, and the count sits between.
 2. **The title**, at one size, and at most **one line** under it, in plain
    body type (`line`). A drink's coordinate, or which way someone leans, sits
@@ -301,6 +302,22 @@ from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
    phone's screen and of the panel from `lg`. What must be read before
    tapping it, and what went wrong after, is said there too (who sees a pour,
    how much of the map is clear).
+
+### Who a list is for
+
+Every list is a taste ranking a set of drinks. The two are set in different
+places, so neither is mistaken for the other.
+
+- **The taste** is yours, or yours and whoever is on the map with you. The
+  people button (`People.tsx`), in the app bar beside the menu, opens a sheet
+  that lists them, with a field to add one by handle. It is out of the card
+  because most people look alone, and it is the one way in. Alone it is only an icon and the card says
+  nothing; with people it has a count, their taste is on the map, and the line
+  under the title says **Ranked for you and @sam** (`rankedForLine`). Only the
+  app has it. With no taste of your own, the list is theirs.
+- **The drinks** are everything or one bar's menu (**At a bar**, then the
+  card's title), of every type or one (**Filter**, which holds types and
+  nothing else).
 
 ### Coordinates
 
@@ -350,7 +367,7 @@ its details.
 | Drinks you already know | Save 3 ratings, once there are any |
 | A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar (See your site, once claimed) |
 
-A region once you have a coordinate, Your pours and the questions have none, and no foot. A page gives
+A region once you have a coordinate, Your pours (with one) and the questions have none, and no foot. A page gives
 its button as `MapPage`'s `action` slot. A form among others on a page (For
 bars, Settings, signing in) keeps its own button beside its fields. The
 questions set their title a size smaller on a phone, so that every plate fits.
@@ -478,31 +495,29 @@ measured. Screen geometry is CSS (`.map-screen-*`), so nothing moves when the
 script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 
 **The card** opens as every card does ([The card's places](#the-cards-places)). Where to next then has a waiting pick (when one is
-pending) and the scope row (`OverlayBar.tsx`: **At a bar** — opening an inline
-picker with your bars, bars near you, and **Have a menu?**; an open bar is the
-card's title, not a chip). Active companion chips (`@handle ×` and **Add to table**) only
-appear in this row when a group decision is active; starting one lives quietly
-at the foot of the card (**Deciding with someone?**). Drink-type filters
+pending) and **At a bar** (`BarPicker.tsx`), which opens your bars, bars near
+you and **Have a menu?** in place; an open bar is the card's title, not a
+chip. Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the **Filter**
 button beside the search, as a row of chips under it (an active chip stays
 visible when collapsed). The filter narrows what the map draws, and stays on
-under a drink opened from the list, whose card doesn't show it. Controls cross: an open bar with a companion ranks that bar's menu
-for both (`rankForTable` in `buildBarView`), and a drink-type chip narrows it too.
+under a drink opened from the list, whose card doesn't show it. An open bar's
+menu takes the same type, and the same people.
 It holds one of:
 
 - **Where to next:** two stacked solo lanes from
   `useHomeLists` / `splitHomeLanes` (**Wheelhouse** — safe bets combining
   proven favorites and high-confidence matches via `rating - 0.5 · sd` — and
   **Worth a shot** — untried drinks with high uncertainty and plausible upside
-  via `rating + 1.0 · sd` that sharpen your map; or the table's picks when
-  deciding with others), and quiet **Deciding with someone?** and **Rate drinks you
-  know** links under them. In every ranked list (`RankedList`), a drink you have rated
+  via `rating + 1.0 · sd` that sharpen your map; or one list for
+  everyone on the map), and a quiet **Rate drinks you know** link under them. In every ranked list (`RankedList`), a drink you have rated
   shows your rating (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link
-  (`/p/<handle>#yours`, reached from where to next or their handle via
-  Settings); for a guest whose pours live only on the device, the **Your
-  pours** link at the head of where to next opens it in the card, with what signing in keeps and Start over. Both draw
+  (`/p/<handle>#yours`); a guest's live only on the device, so they open in
+  the card (`/?pours=1`), with what signing in keeps and Start over, or the
+  questions with no coordinate yet. Reached from the menu on every page, and
+  from **See your pours** after a rating. Both draw
   the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
 - **A drink** or **a region**, in [the one order](#one-order). A drink on the
   same spot as another is first in **Near it on the map**. A drink's rating row
@@ -521,11 +536,11 @@ any name typed), the whole library: what is ranked for you first, then
 drinks your menu leaves out (one you avoid, or rated low), which a search
 still finds (`searchLibrary`). While it finds drinks the map draws them,
 named, in place of the staples; finding none leaves the map as it was. With a
-bar open the box searches its menu (the bar's chip sits in `OverlayBar`).
+bar open the box searches its menu.
 
 **Bars near you** come from OpenStreetMap's Overpass API
 (`src/lib/drinks/osm.ts`): bars, pubs, beer gardens and clubs within about
-1.2 km, listed inside the **At a bar** picker in `OverlayBar`. Nothing is
+1.2 km, listed inside the **At a bar** picker. Nothing is
 asked until **Show bars near me** (unless the browser already allows it). The
 point leaves rounded to about 100 m, only to OpenStreetMap, and Cotidal keeps
 none; the list says so.

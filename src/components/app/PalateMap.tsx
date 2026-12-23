@@ -284,7 +284,8 @@ export function PalateMap({
           {p.caption && (
             <span
               aria-hidden="true"
-              className="halo-card absolute left-full top-1/2 ml-1.5 -translate-y-1/2 whitespace-nowrap label-caps font-bold text-foreground"
+              // Toward the middle of the map, so the frame never cuts a name.
+              className={cn('halo-card absolute top-1/2 -translate-y-1/2 whitespace-nowrap label-caps font-bold text-foreground', p.x > 0 ? 'right-full mr-1.5' : 'left-full ml-1.5')}
             >
               {p.caption}
             </span>

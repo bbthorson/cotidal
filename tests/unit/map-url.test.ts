@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { actorParam, readMapView, viewHref, withDrinkAndRegion } from '@/lib/map/map-url';
+import { actorParam, readMapView, viewHref, withDrinkAndRegion, withPours } from '@/lib/map/map-url';
 
 /**
  * The map's address (`map-url.ts`): one vocabulary, `drink=` and `palate=`,
@@ -86,4 +86,10 @@ describe('a tap on a drink or a region', () => {
     expect(view.region).toBe('surf');
     expect(view.palate).toBe('alice.bsky.social');
   });
+});
+
+test('your pours open and close in the address, and a drink opened puts them away', () => {
+  expect(withPours('https://x.example/?q=', true)).toBe('/?q=&pours=1');
+  expect(withPours('https://x.example/?type=wine&pours=1', false)).toBe('/?type=wine');
+  expect(withDrinkAndRegion('https://x.example/?pours=1', negroni, null)).toBe('/?drink=negroni');
 });

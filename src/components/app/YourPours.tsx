@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { explore, mapPage } from '@/lib/copy';
-import { publicMapPath, startOverPath } from '@/lib/atproto/paths';
+import { startOverPath } from '@/lib/atproto/paths';
 import type { Register } from '@/lib/drinks/register';
 import type { TrackPoint } from '@/lib/palate/track';
 import { CardScreen } from './CardScreen';
@@ -9,13 +10,14 @@ import { StartOver } from './StartOver';
 import { GuestPrompt } from './ui';
 
 /**
- * Your pours in the card: the log (`PourLog`), then a link to compare (a member) or what signing in keeps and Start over (a guest).
+ * A guest's pours in the card (`?pours=1`): the log (`PourLog`), then what signing in keeps and Start over.
+ * A member's are on their own link (`poursHref`).
  * Reflection rather than finding (docs/design-system.md, The return).
  */
 export function YourPours({
   onClose,
-  member,
-  isMember,
+  back,
+  action,
   signInEnabled,
   onSignIn,
   register,
@@ -27,8 +29,10 @@ export function YourPours({
   stats,
 }: {
   onClose: () => void;
-  member: { did: string; handle: string | null } | null;
-  isMember: boolean;
+  /** The screen under this one, by name: where the way out goes. */
+  back: string;
+  /** With no coordinate yet, the way to find one. */
+  action?: ReactNode;
   signInEnabled: boolean;
   onSignIn: () => void;
   register: Register;
@@ -44,7 +48,7 @@ export function YourPours({
   const hasRated = history.length > 0 || recollections.length > 0;
   return (
     <section id="yours" className="flex grow flex-col">
-      <CardScreen back={{ label: explore.backToStart, onBack: onClose }} title={explore.yoursTitle}>
+      <CardScreen back={{ label: back, onBack: onClose }} title={explore.yoursTitle} action={action}>
         <PourLog
           pours={history}
           recollections={recollections}
@@ -54,15 +58,10 @@ export function YourPours({
           startLabel={startLabel}
           loading={pours === null}
         />
-        {member && (
-          <a href={`${publicMapPath(member.handle ?? member.did)}#compare`} className="link-go mt-6 flex">
-            {mapPage.compareLink} &rarr;
-          </a>
-        )}
-        {!isMember && signInEnabled && hasRated && (
+        {signInEnabled && hasRated && (
           <GuestPrompt className="mt-8" title={mapPage.guestTitle} body={mapPage.guestBody} onSignIn={onSignIn} />
         )}
-        {!isMember && <StartOver onConfirm={() => window.location.assign(startOverPath)} flush={signInEnabled && hasRated} />}
+        {!action && <StartOver onConfirm={() => window.location.assign(startOverPath)} flush={signInEnabled && hasRated} />}
       </CardScreen>
     </section>
   );

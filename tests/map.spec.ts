@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, poursPath } from './app-path';
 import { a11y, axes, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
 
 /**
@@ -158,10 +158,10 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
   await expect(card(page).getByText(explore.ratedMark('Negroni', 7))).toBeVisible();
   await expect(theMap(page).getByRole('button', { name: explore.ratedMark('Negroni', 7) })).toHaveCount(1);
   // Opening Your pours shows the ledger, and it persists across reloads.
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   await expect(page.locator('ol').filter({ hasText: '7 of 9' })).toContainText('Negroni');
   await page.reload();
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   await expect(page.locator('ol').filter({ hasText: '7 of 9' })).toContainText('Negroni');
 });
 
@@ -187,7 +187,7 @@ test('Map: your pours, your track, and what each pour did to it', async ({ page 
   await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
 
   await expect(page.getByText(taste.label)).toBeVisible();
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   await expect(page.getByRole('figure', { name: mapPage.trackLabel(2) })).toBeVisible();
   const log = page.locator('ol').filter({ hasText: mapPage.startedCentre });
   await expect(log.getByRole('listitem').first()).toContainText(mapPage.held);
@@ -197,9 +197,6 @@ test('Map: your pours, your track, and what each pour did to it', async ({ page 
   // A pour on the map is a mark to tap: it opens the drink, with your last pour of it.
   await theMap(page).getByRole('button', { name: explore.ratedMark('Negroni', 9) }).click();
   await expect(card(page).getByText(chart.lastPour)).toBeVisible();
-
-  // Comparing is on a member's public map; a guest, who has none, is not offered it.
-  await expect(page.getByRole('link', { name: new RegExp(mapPage.compareLink) })).toHaveCount(0);
 });
 
 test('Map: the card sits beside the map on a wide screen, under it on a phone', async ({ page }) => {
@@ -299,7 +296,7 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
 
   // After a reload it is still there, listed apart from the log.
   await page.goto(appPath);
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   await expect(page.getByTestId('recollections').getByRole('listitem')).toHaveCount(1);
   await expect(page.getByText(mapPage.ledgerEmpty)).toBeVisible();
 });

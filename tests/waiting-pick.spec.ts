@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, poursPath } from './app-path';
 import { explore, moved, waitingPick } from '../src/lib/copy';
 
 const profile = { x: -4, y: -3, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
@@ -38,7 +38,7 @@ test('Waiting pick: one tap logs the pour, shows Moved with the map in view on a
   // Back on where to next: the pick is gone, Negroni · 8 is in Again, and Your pours holds the pour.
   await expect(page.getByTestId('waiting-pick')).toHaveCount(0);
   await expect(page.getByRole('region', { name: explore.cardLabel }).getByText(explore.ratedMark('Negroni', 8))).toBeVisible();
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   const yours = page.locator('#yours');
   await expect(yours).toContainText('Negroni');
   await expect(yours).toContainText('Attaboy');

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -8,7 +8,7 @@ import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
 import { resolveCardMode, resolveMapLayers, screenName, type CardMode } from '@/lib/views/map-screen-view';
 import { rememberedLine } from '@/lib/views/moved-view';
-import { publicMapPath } from '@/lib/atproto/paths';
+import { poursHref } from '@/lib/site-nav';
 import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
 import { useBarView } from '@/hooks/useBarView';
@@ -19,6 +19,7 @@ import { useRatePour } from '@/hooks/useRatePour';
 import { useCardScroll } from '@/hooks/useCardScroll';
 import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
 import { AreaControl } from './AreaControl';
+import { BarPicker } from './BarPicker';
 import { CardFind, CardScreen } from './CardScreen';
 import { ColdState, coldPlaces } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
@@ -26,8 +27,8 @@ import { HomePanel, HomeSection } from './HomePanel';
 import { KnownDrinks } from './KnownDrinks';
 import { MapScreen } from './MapScreen';
 import { MenuView } from './MenuView';
-import { OverlayBar } from './OverlayBar';
 import { PalateMap } from './PalateMap';
+import { People } from './People';
 import { QuizCard } from './QuizCard';
 import { RatePanel } from './RatePanel';
 import { RegionPanel } from './RegionPanel';
@@ -61,6 +62,7 @@ function ExploreContent({
   initialVenue,
   initialQuiz,
   tasteExpected,
+  initialPours,
   bar,
   barAccount,
 }: {
@@ -74,10 +76,11 @@ function ExploreContent({
   initialVenue: Venue | null;
   initialQuiz: boolean;
   tasteExpected: boolean;
+  initialPours: boolean;
   bar?: ReactNode;
   barAccount?: ReactNode;
 }) {
-  const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null, initialVenue, tasteExpected);
+  const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null, initialVenue, tasteExpected, initialPours);
   const { isEnabled, openSignIn } = useAtprotoContext();
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
@@ -140,6 +143,8 @@ function ExploreContent({
     e.name,
     e.barName
   );
+  /** Your pours open over any of them but a drink. */
+  const under = screenName(resolveCardMode({ ...showing, poursOpen: false }), e.name, e.barName);
   /** Home is under nothing, but the bar last open is a tap away. */
   const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
 
@@ -201,6 +206,12 @@ function ExploreContent({
     e.chooseDrink(drinkName);
   };
 
+  /** Your pours, for a guest: over whatever the rating was opened from. */
+  const showPours = () => {
+    closeRate();
+    e.openPours();
+  };
+
   const startMenu = () => e.openBar({ name: null });
 
   // How the open drink's rating from memory went, when that was the last thing tapped.
@@ -236,6 +247,8 @@ function ExploreContent({
           ratePour={ratePour}
           back={back}
           onClose={closeRate}
+          poursHref={poursHref(member ? { kind: 'member', ...member } : { kind: 'guest' })}
+          onPours={member ? undefined : showPours}
           register={register}
           isMember={e.isMember}
           setProfile={e.setProfile}
@@ -288,7 +301,6 @@ function ExploreContent({
           isMember={e.isMember}
           signInEnabled={isEnabled}
           onSignIn={openSignIn}
-          overlays={overlays}
           onQuiz={quiz.openQuiz}
           onBack={() => {
             e.leaveBar();
@@ -324,8 +336,8 @@ function ExploreContent({
       content = (
         <YourPours
           onClose={e.closePours}
-          member={member}
-          isMember={e.isMember}
+          back={under}
+          action={e.cold ? coldPlaces({ onQuiz: quiz.openQuiz, onSignIn: openSignIn, isMember: !!member }).action : undefined}
           signInEnabled={isEnabled}
           onSignIn={openSignIn}
           register={e.register}
@@ -343,11 +355,6 @@ function ExploreContent({
     case 'cold':
     case 'home': {
       const cold = mode.kind === 'cold';
-      const yourPours = {
-        label: explore.yoursTitle,
-        testId: 'open-your-pours',
-        ...(member ? { href: `${publicMapPath(member.handle ?? member.did)}#yours` } : { onSelect: e.openPours }),
-      };
       content = (
         <CardScreen
           back={lastBar}
@@ -359,8 +366,8 @@ function ExploreContent({
                 isMember: !!member,
               })
             : {
-                aside: mode.kind === 'home' ? yourPours : undefined,
                 title: explore.heading,
+                line: home.line ?? undefined,
                 action: (
                   <button type="button" onClick={startMenu} className="btn btn-primary w-full">
                     {compass.atMenu.homeTitle}
@@ -371,9 +378,11 @@ function ExploreContent({
           {mode.kind === 'waiting' && <Loading />}
           {cold && (
             <>
-              {overlays.area && (
+              {(overlays.area || home.line) && (
                 <section className="card-section mb-4">
-                  <HomeSection list={home.lists[0]} e={e} />
+                  <HomeSection list={home.lists[0]} e={e}>
+                    {home.line && <p className="text-meta text-muted-foreground">{home.line}</p>}
+                  </HomeSection>
                 </section>
               )}
               <ColdState
@@ -403,7 +412,7 @@ function ExploreContent({
                     onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
                     onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
                   />
-                  <OverlayBar overlays={overlays} e={e} />
+                  <BarPicker e={e} />
                 </>
               }
             />
@@ -516,7 +525,6 @@ function ExploreContent({
           </div>
           {filterBar}
           {WITH_AREA.has(mode.kind) && <AreaControl area={overlays.area} open={areaOpen && !!overlays.area} onOpen={openArea} onChange={overlays.setArea} />}
-          {mode.kind === 'venue' && overlays.companions.length > 0 && <div className="mt-2.5"><OverlayBar overlays={overlays} e={e} /></div>}
         </div>
       )}
       {notices}
@@ -526,7 +534,12 @@ function ExploreContent({
   return (
     <MapScreen
       bar={bar}
-      barAccount={barAccount}
+      barAccount={
+        <div className="flex items-center">
+          <People overlays={overlays} self={e.side ? publicMap.you : null} />
+          {barAccount}
+        </div>
+      }
       label={explore.cardLabel}
       tone={reveal || quiz.point ? 'reveal' : 'card'}
       rest={quiz.open ? 'quiz' : 'standard'}
@@ -579,6 +592,7 @@ export default function Explore({
   initialVenue = null,
   initialQuiz = false,
   tasteExpected = false,
+  initialPours = false,
   bar,
   barAccount,
 }: {
@@ -601,6 +615,8 @@ export default function Explore({
   initialQuiz?: boolean;
   /** The reader has a coordinate somewhere (`readerHasTaste`), which only the browser can read. */
   tasteExpected?: boolean;
+  /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
+  initialPours?: boolean;
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
   barAccount?: ReactNode;
@@ -618,6 +634,7 @@ export default function Explore({
         initialVenue={initialVenue}
         initialQuiz={initialQuiz}
         tasteExpected={tasteExpected}
+        initialPours={initialPours}
         bar={bar}
         barAccount={barAccount}
       />

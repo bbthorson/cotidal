@@ -51,6 +51,10 @@ describe('arriving on the map', () => {
     expect(arrive('', null)).toEqual({ region: null, action: { kind: 'none' } });
   });
 
+  test('your pours asked for stay open: a bar kept from before is offered, not opened over them', () => {
+    expect(arrive('pours=1').action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
+  });
+
   test('a region narrows the map whatever else happens', () => {
     expect(arrive('region=surf&drink=negroni').region).toBe('surf');
     expect(arrive('region=surf').region).toBe('surf');

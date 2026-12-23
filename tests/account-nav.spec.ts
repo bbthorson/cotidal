@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, poursPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { barPublish, venuesCopy, a11y, account, coldState, compass, nav, taste } from '../src/lib/copy';
+import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, mapPage, nav, taste } from '../src/lib/copy';
 import { destinations, frontDoorHref, linkFrom } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
@@ -30,7 +30,7 @@ test('Header: every page gets brand left and an account icon menu right', async 
   // Account menu holds the account control first, then the app and reading pages.
   await page.locator('header summary').click();
   const menuNav = page.getByRole('navigation', { name: a11y.mainNav });
-  await expect(menuNav.getByRole('link')).toHaveText([account.neutral, nav.map, nav.howItWorks]);
+  await expect(menuNav.getByRole('link')).toHaveText([account.neutral, explore.yoursTitle, nav.map, nav.howItWorks]);
 });
 
 test('Header: on an app page, Sign in opens the sheet there instead of leaving', async ({ request }) => {
@@ -77,7 +77,7 @@ test('Start over: two steps at the foot of the map\'s card, and Keep it changes 
   await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
 
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   await page.getByRole('button', { name: account.startOver }).click();
   await expect(page.getByText(account.startOverBody)).toBeVisible();
   await page.getByRole('button', { name: account.startOverCancel }).click();
@@ -142,7 +142,7 @@ test('Shared with your bar: a guest is asked to sign in, sees no pours and no fo
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
-  test(`Header: the account menu is the bar's only control, and the filter sits beside the search in the card at ${viewport.width}px`, async ({ page }) => {
+  test(`Header: the bar has the people button and the menu, and the filter sits beside the search in the card at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
     await page.goto(appPath);
@@ -150,7 +150,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 
     const menu = header.locator('summary');
     await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
     await expect(menu).toHaveAccessibleName(a11y.accountMenu);
-    const m = (await menu.boundingBox())!;
+    const [m, p] = [(await menu.boundingBox())!, (await header.getByTestId('people-button').boundingBox())!];
+    expect(p.x + p.width).toBeLessThanOrEqual(m.x);
     expect(viewport.width - (m.x + m.width)).toBeLessThanOrEqual(20);
 
     const search = page.getByRole('searchbox', { name: compass.searchLabel });
@@ -207,4 +208,23 @@ test('Settings is still protected for guests on both its read and action paths',
   });
   expect(post.status()).toBe(303);
   expect(post.headers()['location']).toBe('/sign-in');
+});
+
+test('Your pours: in every page’s menu, and with nothing rated the page says how to start', async ({ page }) => {
+  for (const path of ['/', appPath, '/drinks/negroni']) {
+    await page.goto(path);
+    await page.locator('header summary').click();
+    await expect(page.locator('header').getByRole('link', { name: explore.yoursTitle }), path).toHaveAttribute('href', poursPath);
+  }
+  await page.locator('header').getByRole('link', { name: explore.yoursTitle }).click();
+  const card = page.getByRole('region', { name: explore.cardLabel });
+  await expect(card.getByRole('heading', { name: explore.yoursTitle, level: 1 })).toBeVisible();
+  await expect(card.getByText(mapPage.ledgerEmpty)).toBeVisible();
+  await expect(card.getByRole('link', { name: coldState.quizCta })).toBeVisible();
+
+  // The way out goes to the map, and the address with it.
+  await page.waitForLoadState('networkidle');
+  await card.locator('[data-way-out]').click();
+  await expect(card.getByRole('heading', { name: coldState.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });

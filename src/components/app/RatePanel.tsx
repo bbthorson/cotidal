@@ -25,6 +25,8 @@ export function RatePanel({
   ratePour: r,
   back,
   onClose,
+  poursHref,
+  onPours,
   register,
   isMember,
   publicFeedDrink,
@@ -35,6 +37,9 @@ export function RatePanel({
   /** The screen under this one, by name: where the way out goes. */
   back: string;
   onClose: () => void;
+  /** Your pours, from the screen after (`Moved`). */
+  poursHref: string;
+  onPours?: () => void;
   register: Register;
   isMember: boolean;
   publicFeedDrink?: string;
@@ -75,6 +80,8 @@ export function RatePanel({
           menuChange={r.menuChange}
           displayName={displayName}
           onDone={onClose}
+          poursHref={poursHref}
+          onPours={onPours}
         />
       </section>
     );

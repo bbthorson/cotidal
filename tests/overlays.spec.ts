@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
-import { explore, overlays as copy } from '../src/lib/copy';
+import { compare, explore, overlays as copy } from '../src/lib/copy';
 
 const profile = {
   x: -5,
@@ -21,26 +21,36 @@ test('Overlays: With someone draws comparison & against contours, and adding a s
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
 
-  const bar = page.getByTestId('overlay-bar');
-  await expect(bar).toBeVisible();
+  // Alone, the button is only a button, and the card doesn't say whose taste it is.
+  const people = page.getByTestId('people-button');
+  await expect(people).toHaveAccessibleName(copy.peopleButton(0));
+  await expect(page.getByTestId('people-count')).toHaveCount(0);
+  await expect(page.getByText('Ranked for')).toHaveCount(0);
 
   // Add 1 companion (surf.test) → With mode
-  await page.getByTestId('overlay-with-btn').click();
+  await page.getByTestId('people-button').click();
   await page.getByRole('button', { name: copy.sampleSurf }).click();
 
-  await expect(page.getByTestId('companion-chip-surf.test')).toBeVisible();
+  await expect(page.getByTestId('people-list').getByText('@surf.test')).toBeVisible();
   await expect(page).toHaveURL(/with=surf\.test/);
   await expect(page.getByTestId('overlay-with-comparison')).toBeVisible();
   await expect(page.getByTestId('overlay-table-picks')).toBeVisible();
   await expect(page.locator('[data-against]')).toHaveCount(1);
 
+  // The list says whose tastes put it in order; the sheet stays open for the next person.
+  await expect(page.getByText(copy.rankedFor([compare.you, '@surf.test']))).toBeVisible();
   // Add a second companion (deep.test) → Table mode
-  await page.getByTestId('overlay-with-btn').click();
   await page.getByRole('button', { name: copy.sampleDeep }).click();
 
-  await expect(page.getByTestId('companion-chip-deep.test')).toBeVisible();
+  await expect(page.getByTestId('people-list').getByText('@deep.test')).toBeVisible();
   await expect(page).toHaveURL(/table=surf\.test(%2C|,)deep\.test/);
-  await expect(page.getByTestId('overlay-table-picks')).toContainText(copy.tableTitle(3));
+  await expect(page.getByTestId('overlay-table-picks')).toContainText(copy.tableTitle);
+  await expect(page.getByText(copy.rankedFor([compare.you, '@surf.test', '@deep.test']))).toBeVisible();
+
+  await page.getByRole('button', { name: copy.peopleDone }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(people).toHaveAccessibleName(copy.peopleButton(2));
+  await expect(page.getByTestId('people-count')).toHaveText('2');
 });
 
 test('Overlays: comparing with someone draws the comparison\'s drinks and the table\'s picks, not the staples', async ({ page }) => {
@@ -62,7 +72,9 @@ test('Overlays: comparing with someone draws the comparison\'s drinks and the ta
   expect(marks).toBeLessThanOrEqual(10);
 
   // Leaving the comparison brings them back.
-  await page.getByTestId('companion-chip-surf.test').click();
+  await page.getByTestId('people-button').click();
+  await page.getByRole('button', { name: copy.remove('@surf.test') }).click();
+  await page.getByRole('button', { name: copy.peopleDone }).click();
   await expect(drawn('Mojito')).toHaveCount(1);
 });
 
@@ -106,7 +118,7 @@ test('Overlays: a type filter narrows a bar\'s list and its pins together, with 
   }
 });
 
-test('Overlays: Where and With chips cross on an open bar, and rated drinks show in Again and in the bar menu', async ({ page }) => {
+test('Overlays: people on the map rank an open bar’s menu, and rated drinks show in Again and in the bar menu', async ({ page }) => {
   const pour = {
     $type: 'app.cotidal.pour',
     drink: { name: 'Manhattan', slug: 'manhattan' },
@@ -146,12 +158,13 @@ test('Overlays: Where and With chips cross on an open bar, and rated drinks show
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('button', { name: /Manhattan · 9/ }).first()).toBeVisible();
 
-  // Add a companion in the same chip row: chips cross and rank Attaboy's menu for both.
-  await page.getByTestId('overlay-with-btn').click();
+  // Someone on the map with you ranks Attaboy's menu for both.
+  await page.getByTestId('people-button').click();
   await page.getByRole('button', { name: copy.sampleSurf }).click();
+  await expect(page.getByTestId('people-list').getByText('@surf.test')).toBeVisible();
+  await expect(page.getByText(copy.rankedFor([compare.you, '@surf.test']), { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: copy.peopleDone }).click();
   await expect(title).toBeVisible();
-  await expect(page.getByTestId('companion-chip-surf.test')).toBeVisible();
-  await expect(page.getByText(copy.groupMenuNote(2), { exact: false })).toBeVisible();
 });
 
 test('Overlays: a handle suggests matching accounts as it is typed, and choosing one compares with it', async ({ page }) => {
@@ -171,8 +184,8 @@ test('Overlays: a handle suggests matching accounts as it is typed, and choosing
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
 
-  await page.getByTestId('overlay-with-btn').click();
-  const field = page.getByRole('combobox', { name: copy.handleLabel });
+  await page.getByTestId('people-button').click();
+  const field = page.getByRole('dialog').getByRole('combobox', { name: copy.handleLabel });
   await field.pressSequentially('su');
   const list = page.getByRole('listbox', { name: copy.suggestionsLabel });
   await expect(list.getByRole('option')).toHaveCount(2);
@@ -183,7 +196,7 @@ test('Overlays: a handle suggests matching accounts as it is typed, and choosing
   await expect(list.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
   await field.press('Enter');
 
-  await expect(page.getByTestId('companion-chip-surf.test')).toBeVisible();
+  await expect(page.getByTestId('people-list').getByText('@surf.test')).toBeVisible();
   await expect(page).toHaveURL(/with=surf\.test/);
   await expect(list).toBeHidden();
   expect(searched).toContain('su');
@@ -196,11 +209,18 @@ test('Overlays: Escape closes the suggestions and leaves the handle as typed', a
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
 
-  await page.getByTestId('overlay-with-btn').click();
-  const field = page.getByRole('combobox', { name: copy.handleLabel });
+  await page.getByTestId('people-button').click();
+  const field = page.getByRole('dialog').getByRole('combobox', { name: copy.handleLabel });
   await field.pressSequentially('de');
   await expect(page.getByRole('option')).toHaveCount(1);
   await field.press('Escape');
   await expect(page.getByRole('option')).toHaveCount(0);
   await expect(field).toHaveValue('de');
+});
+
+test('Overlays: with no taste of your own, the list is ranked for whoever is on the map', async ({ page }) => {
+  await page.goto('/?with=surf.test');
+  await expect(page.getByTestId('people-count')).toHaveText('1');
+  await expect(page.getByRole('heading', { name: copy.tableTitle })).toBeVisible();
+  await expect(page.getByText(copy.rankedFor(['@surf.test']))).toBeVisible();
 });

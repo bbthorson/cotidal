@@ -14,6 +14,9 @@ interface MovedProps {
   menuChange: { rank: number | null; newcomer: string | null };
   displayName: (name: string) => string;
   onDone: () => void;
+  /** Where the pour went: a member's own link, or for a guest the card, opened in place. */
+  poursHref: string;
+  onPours?: () => void;
 }
 
 /**
@@ -22,7 +25,7 @@ interface MovedProps {
  * of the map it cleared, and what changed on the menu. The map behind draws
  * the same drinks.
  */
-export function Moved({ view, drinkName, scoreLabel, menuChange, displayName, onDone }: MovedProps) {
+export function Moved({ view, drinkName, scoreLabel, menuChange, displayName, onDone, poursHref, onPours }: MovedProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -62,7 +65,17 @@ export function Moved({ view, drinkName, scoreLabel, menuChange, displayName, on
             ))}
           </ul>
         )}
-
+        <a
+          href={poursHref}
+          onClick={(ev) => {
+            if (!onPours) return;
+            ev.preventDefault();
+            onPours();
+          }}
+          className="link-caps mt-3 text-reveal-foreground focus-ring-reveal"
+        >
+          {moved.yours} &rarr;
+        </a>
       </div>
       <CardFoot tone="reveal">
         <button type="button" onClick={onDone} className="btn btn-reveal w-full">

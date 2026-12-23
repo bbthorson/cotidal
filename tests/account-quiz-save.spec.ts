@@ -41,6 +41,8 @@ async function fixture(page: Page) {
 
 async function completeQuiz(page: Page) {
   await page.goto('/?startover=1');
+  // The server draws the questions before the script that answers them is there: a tap until then is lost.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   const result = page.getByText(reveal.eyebrow);
   for (let i = 0; i < 10 && !(await result.isVisible()); i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent();

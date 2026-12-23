@@ -1,10 +1,10 @@
 import { useId, type KeyboardEvent, type SubmitEvent } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
 import { connect, nav } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { useSignIn } from '@/hooks/use-sign-in';
 import { useAtprotoContext } from './AtprotoContext';
 import { Avatar, HandleSuggestions, suggestionId } from './HandleSuggestions';
+import { Sheet } from './Sheet';
 import { Field, Notice } from './ui';
 
 interface SignInSheetProps {
@@ -49,165 +49,151 @@ export function SignInSheet({ open, onOpenChange }: SignInSheetProps) {
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim data-open:animate-in data-open:fade-in-0" />
-        <Dialog.Content
-          onEscapeKeyDown={(e) => {
-            if (suggestionsOpen) {
-              e.preventDefault();
-              closeSuggestions();
-            }
-          }}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col gap-5 overflow-y-auto border-t border-foreground bg-background px-6 pb-8 pt-3 text-foreground focus:outline-hidden data-open:animate-in data-open:fade-in-0 max-sm:data-open:slide-in-from-bottom sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:pt-6 sm:shadow-mcm"
-        >
-          <div aria-hidden="true" className="h-0.75 w-10 self-center bg-border sm:hidden" />
-
-          <div className="flex flex-col gap-1.5">
-            <span className="label-caps text-secondary">
-              {nav.signIn}
-            </span>
-            <Dialog.Title className="font-serif text-title font-bold">{connect.title}</Dialog.Title>
-            <Dialog.Description className="text-ui text-muted-foreground">{connect.sheetLede}</Dialog.Description>
-          </div>
-
-          {isEnabled ? (
-            <div className="flex flex-col gap-4">
-              {state.accounts.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <span className="label-caps">{connect.continueAs}</span>
-                  <ul className="border-t border-foreground">
-                    {state.accounts.map((acct) => {
-                      const label = acct.displayName ? `${acct.displayName} (@${acct.handle})` : `@${acct.handle}`;
-                      const isPending = loading && state.pending === acct.handle;
-                      return (
-                        <li key={acct.did} className="flex items-stretch border-b border-border bg-card">
-                          <button
-                            type="button"
-                            disabled={loading}
-                            onClick={() => void choose(acct)}
-                            aria-label={connect.continueAsAccount(label)}
-                            className="focus-ring-inset flex min-h-13 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed"
-                          >
-                            <Avatar name={acct.displayName || acct.handle} avatar={acct.avatar} />
-                            <span className="flex min-w-0 flex-1 flex-col">
-                              {acct.displayName && (
-                                <span className="truncate font-serif text-ui font-bold text-foreground">
-                                  {acct.displayName}
-                                </span>
-                              )}
-                              <span className="truncate text-meta text-muted-foreground">@{acct.handle}</span>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      eyebrow={nav.signIn}
+      title={connect.title}
+      line={connect.sheetLede}
+      close={connect.guest}
+      onEscapeKeyDown={(e) => {
+        if (suggestionsOpen) {
+          e.preventDefault();
+          closeSuggestions();
+        }
+      }}
+    >
+      {isEnabled ? (
+        <div className="flex flex-col gap-4">
+          {state.accounts.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <span className="label-caps">{connect.continueAs}</span>
+              <ul className="border-t border-foreground">
+                {state.accounts.map((acct) => {
+                  const label = acct.displayName ? `${acct.displayName} (@${acct.handle})` : `@${acct.handle}`;
+                  const isPending = loading && state.pending === acct.handle;
+                  return (
+                    <li key={acct.did} className="flex items-stretch border-b border-border bg-card">
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void choose(acct)}
+                        aria-label={connect.continueAsAccount(label)}
+                        className="focus-ring-inset flex min-h-13 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed"
+                      >
+                        <Avatar name={acct.displayName || acct.handle} avatar={acct.avatar} />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {acct.displayName && (
+                            <span className="truncate font-serif text-ui font-bold text-foreground">
+                              {acct.displayName}
                             </span>
-                            <span className="shrink-0 label-caps font-bold text-secondary">
-                              {isPending ? connect.connecting : '\u2192'}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={loading}
-                            onClick={() => void forget(acct.did)}
-                            aria-label={connect.forgetAccount(acct.handle)}
-                            className="focus-ring-inset flex min-h-11 w-11 shrink-0 items-center justify-center border-l border-border font-condensed text-heading text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed"
-                          >
-                            &times;
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <div className="flex items-center gap-3 pt-1">
-                    <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                    <span className="label-caps">{connect.orAnother}</span>
-                    <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={onSubmit} className="flex flex-col gap-4">
-                <div className="relative flex flex-col gap-1.5">
-                  <Field label={connect.label} invalid={!!errorMessage}>
-                    <input
-                      type="text"
-                      name="handle"
-                      value={state.query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      onKeyDown={onKeyDown}
-                      onBlur={closeSuggestions}
-                      placeholder={connect.placeholder}
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      inputMode="url"
-                      enterKeyHint="go"
-                      disabled={loading}
-                      role="combobox"
-                      aria-autocomplete="list"
-                      aria-description={connect.handleHelp}
-                      aria-expanded={suggestionsOpen}
-                      aria-controls={listboxId}
-                      aria-activedescendant={
-                        suggestionsOpen && state.activeIndex >= 0
-                          ? suggestionId(listboxId, state.activeIndex)
-                          : undefined
-                      }
-                      aria-invalid={!!errorMessage}
-                      aria-describedby={errorMessage ? errorId : undefined}
-                      className={cn('field', errorMessage && 'border-destructive')}
-                    />
-                  </Field>
-
-                  {suggestionsOpen && (
-                    <HandleSuggestions
-                      id={listboxId}
-                      label={connect.suggestionsLabel}
-                      suggestions={state.suggestions}
-                      activeIndex={state.activeIndex}
-                      onActive={setActive}
-                      onChoose={(suggestion) => void choose(suggestion)}
-                    />
-                  )}
-
-                  {errorMessage && (
-                    <span id={errorId} role="alert" className="text-meta text-destructive">
-                      {errorMessage}
-                    </span>
-                  )}
-                </div>
-
-                <p id={`${errorId}-public`} className="text-meta text-muted-foreground">{connect.publicNote}</p>
-
-                <button
-                  type="submit"
-                  aria-describedby={`${errorId}-public`}
-                  disabled={loading || !state.query.trim()}
-                  className="btn btn-primary w-full disabled:cursor-not-allowed"
-                >
-                  {loading && state.action === 'sign-in' ? connect.connecting : connect.submit}
-                </button>
-              </form>
-
-              <p className="flex items-center justify-center gap-1.5 border-t border-border pt-3 text-meta text-muted-foreground">
-                <span>{connect.noAccountPrompt}</span>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => void signUp()}
-                  className="link-inline disabled:cursor-not-allowed"
-                >
-                  {loading && state.action === 'sign-up' ? connect.creating : connect.createAccount}
-                </button>
-              </p>
+                          )}
+                          <span className="truncate text-meta text-muted-foreground">@{acct.handle}</span>
+                        </span>
+                        <span className="shrink-0 label-caps font-bold text-secondary">
+                          {isPending ? connect.connecting : '\u2192'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void forget(acct.did)}
+                        aria-label={connect.forgetAccount(acct.handle)}
+                        className="focus-ring-inset flex min-h-11 w-11 shrink-0 items-center justify-center border-l border-border font-condensed text-heading text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed"
+                      >
+                        &times;
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex items-center gap-3 pt-1">
+                <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                <span className="label-caps">{connect.orAnother}</span>
+                <span aria-hidden="true" className="h-px flex-1 bg-border" />
+              </div>
             </div>
-          ) : (
-            <Notice>{connect.disabled}</Notice>
           )}
 
-          <Dialog.Close className="link-quiet self-center px-2">
-            {connect.guest}
-          </Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <div className="relative flex flex-col gap-1.5">
+              <Field label={connect.label} invalid={!!errorMessage}>
+                <input
+                  type="text"
+                  name="handle"
+                  value={state.query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  onBlur={closeSuggestions}
+                  placeholder={connect.placeholder}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="url"
+                  enterKeyHint="go"
+                  disabled={loading}
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-description={connect.handleHelp}
+                  aria-expanded={suggestionsOpen}
+                  aria-controls={listboxId}
+                  aria-activedescendant={
+                    suggestionsOpen && state.activeIndex >= 0
+                      ? suggestionId(listboxId, state.activeIndex)
+                      : undefined
+                  }
+                  aria-invalid={!!errorMessage}
+                  aria-describedby={errorMessage ? errorId : undefined}
+                  className={cn('field', errorMessage && 'border-destructive')}
+                />
+              </Field>
+
+              {suggestionsOpen && (
+                <HandleSuggestions
+                  id={listboxId}
+                  label={connect.suggestionsLabel}
+                  suggestions={state.suggestions}
+                  activeIndex={state.activeIndex}
+                  onActive={setActive}
+                  onChoose={(suggestion) => void choose(suggestion)}
+                />
+              )}
+
+              {errorMessage && (
+                <span id={errorId} role="alert" className="text-meta text-destructive">
+                  {errorMessage}
+                </span>
+              )}
+            </div>
+
+            <p id={`${errorId}-public`} className="text-meta text-muted-foreground">{connect.publicNote}</p>
+
+            <button
+              type="submit"
+              aria-describedby={`${errorId}-public`}
+              disabled={loading || !state.query.trim()}
+              className="btn btn-primary w-full disabled:cursor-not-allowed"
+            >
+              {loading && state.action === 'sign-in' ? connect.connecting : connect.submit}
+            </button>
+          </form>
+
+          <p className="flex items-center justify-center gap-1.5 border-t border-border pt-3 text-meta text-muted-foreground">
+            <span>{connect.noAccountPrompt}</span>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void signUp()}
+              className="link-inline disabled:cursor-not-allowed"
+            >
+              {loading && state.action === 'sign-up' ? connect.creating : connect.createAccount}
+            </button>
+          </p>
+        </div>
+      ) : (
+        <Notice>{connect.disabled}</Notice>
+      )}
+    </Sheet>
   );
 }
