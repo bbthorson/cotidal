@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, poursPath } from './app-path';
 import { coldState, mapPage, moved, pour, ratePage, taste } from '../src/lib/copy';
 
 test('Your map: server-renders the route shell', async ({ page }) => {
@@ -40,13 +40,17 @@ test('Rate: a guest logs a pour, sees the coordinate move, then the ledger', asy
   await expect(page.getByRole('heading', { name: /^\d+ drinks? (rose|fell)$/ })).toBeVisible();
   await expect(sheet.getByText(/8 of 9/)).toBeVisible();
   await expect(sheet.getByText(/^Now No\. \d on your menu$|^Not on your menu$/)).toBeVisible();
-  await page.getByRole('button', { name: moved.back }).click();
+  // The screen after leads on to Your pours, and the browser's back leaves them.
+  await page.getByRole('link', { name: moved.yours }).click();
   await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/pours=1/);
+  await expect(page.getByRole('heading', { name: mapPage.ledgerTitle, exact: true })).toBeVisible();
+  await page.goBack();
 
-  // Back to where to next: your taste in words, then Your pours opens the ledger.
+  // Where to next: your taste in words.
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(page.getByText(taste.said([{ x: null, y: null }]).phrase)).toBeVisible();
-  await page.getByTestId('open-your-pours').click();
+  await page.goto(poursPath);
   await expect(page.getByRole('heading', { name: mapPage.ledgerTitle, exact: true })).toBeVisible();
   const ledger = page.locator('ol').filter({ hasText: 'Too sweet' });
   await expect(ledger).toContainText(pour.home);

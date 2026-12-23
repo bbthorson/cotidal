@@ -5,7 +5,6 @@ import type { Explore } from '@/hooks/useExplore';
 import type { HomeList, HomeLists } from '@/hooks/useHomeLists';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { Comparison } from './Comparison';
-import { WithSomeoneFooter } from './OverlayBar';
 import { RankedList } from './RankedList';
 import { Readout, SectionTitle } from './ui';
 
@@ -25,8 +24,8 @@ export function HomeSection({ list, e, children }: { list: HomeList; e: Lists; c
 /**
  * Where to next, under its title: stacked solo lanes (`Wheelhouse` and `Worth
  * a shot` from `useHomeLists`), what is inside the area chosen, or the table's
- * picks when deciding with others, plus quiet secondary actions (`Deciding
- * with someone?`, `Rate drinks you know`) at the bottom.
+ * picks with others on the map, plus a quiet way to `Rate drinks you know` at
+ * the bottom.
  */
 export function HomePanel({
   e,
@@ -37,7 +36,7 @@ export function HomePanel({
   e: Lists & Pick<Explore, 'known'>;
   overlays: OverlaysState;
   home: HomeLists;
-  /** Over the lists: a pick waiting to be rated, and who and where they are for. */
+  /** Over the lists: a pick waiting to be rated, and the way to a bar's menu. */
   lead: ReactNode;
 }) {
   const contrast = overlays.tableContrast;
@@ -84,7 +83,6 @@ export function HomePanel({
       )}
 
       <div className="mt-6 border-t border-border pt-2">
-        <WithSomeoneFooter overlays={overlays} />
         <button
           type="button"
           onClick={e.known.start}

@@ -32,10 +32,11 @@ export interface Companion {
 
 export type ActiveLens = 'self' | 'with' | 'table';
 
-const MAX_COMPANIONS = 5;
+/** As many as can be on the map with you. */
+export const MAX_COMPANIONS = 5;
 
 /**
- * Overlay state (`With someone / Table × Drink type`) for `/`:
+ * Who the lists are for and what they are drawn from for `/`:
  * - **Lens:** `self` | `with` (1 companion) | `table` (2–5 companions)
  * - **Area:** a coordinate and a distance (`area.ts`), or `null` for the whole map
  * - **Scope:** `drinkType` (`Cocktail` | `Wine` | `Beer` | `Cider` | `Seltzer` | `Spirit` | `null`), composing with bar menus and regions
@@ -179,12 +180,6 @@ export function useOverlays({
     [companions, drinkType, syncUrl]
   );
 
-  const clearCompanions = useCallback(() => {
-    setCompanions([]);
-    setError(null);
-    syncUrl([], drinkType);
-  }, [drinkType, syncUrl]);
-
   const setDrinkType = useCallback(
     (next: DrinkType | null) => {
       const resolved = drinkType === next ? null : next;
@@ -302,7 +297,6 @@ export function useOverlays({
     companions,
     addCompanion,
     removeCompanion,
-    clearCompanions,
     area,
     setArea,
     startArea,

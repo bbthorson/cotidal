@@ -5,8 +5,9 @@ import type { Register } from '@/lib/drinks/register';
 import { pickFor, rateRequestFor, venueFromSaved, type Venue } from '@/lib/drinks/open-bar';
 import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
+import { POURS_PARAM } from '@/lib/atproto/paths';
 import { arrivalFor } from '@/lib/map/arrival';
-import { readMapView, withDrinkAndRegion, withoutBar } from '@/lib/map/map-url';
+import { readMapView, withDrinkAndRegion, withoutBar, withPours } from '@/lib/map/map-url';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { useOpenBar } from '@/hooks/useOpenBar';
@@ -36,7 +37,7 @@ const cameBack = () => {
  * The address carries what was asked for on arrival (`arrivalFor`): `?q=`
  * (the header's search, which works without script), `?drink=<slug>` (from a
  * drink entry), `?menu=1` (a menu in hand), `?venue=<handle>` (a bar's
- * published menu), and `?rate=` / `?draft=1` (`useRateSheet`).
+ * published menu), `?pours=1` (a guest's pours), and `?rate=` / `?draft=1` (`useRateSheet`).
  */
 export function useExplore(
   register: Register,
@@ -49,7 +50,9 @@ export function useExplore(
   /** The bar the address opens (`?venue=`), as the server read it, so the page is drawn with its menu. */
   initialVenue: Venue | null = null,
   /** Whether the server expects a coordinate to be read (`readerHasTaste`). */
-  tasteExpected = false
+  tasteExpected = false,
+  /** The address opens on your pours (`?pours=1`). */
+  initialPours = false
 ) {
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
   const taste = useTaste(register, member, drafts, tasteExpected);
@@ -66,7 +69,7 @@ export function useExplore(
   // A region is a filter on the map (`?region=`): it washes the region and names its drinks; a drink opened from it comes back to it.
   const [region, setRegion] = useState<QuadrantId | null>(initialRegion);
   const [hover, setHover] = useState<string | null>(null);
-  const [poursOpen, setPoursOpen] = useState(false);
+  const [poursOpen, setPoursOpen] = useState(initialPours);
   const [up, setUp] = useState(false);
   // Bumped when a pick is kept, so the waiting strip reads the device again.
   const [pickVersion, setPickVersion] = useState(0);
@@ -131,8 +134,12 @@ export function useExplore(
     setPoursOpen(true);
     setSelected(null);
     setUp(false);
+    window.history.pushState({}, '', withPours(window.location.href, true));
   };
-  const closePours = () => setPoursOpen(false);
+  const closePours = () => {
+    setPoursOpen(false);
+    window.history.replaceState({}, '', withPours(window.location.href, false));
+  };
 
   /** After rating a pour at a bar, return to that bar's re-ranked menu and name which drink rose. */
   const { restore } = bar;
@@ -148,7 +155,9 @@ export function useExplore(
 
   useEffect(() => {
     const onPopState = () => {
-      const { drink, region: regionId } = readMapView(new URLSearchParams(window.location.search));
+      const params = new URLSearchParams(window.location.search);
+      const { drink, region: regionId } = readMapView(params);
+      setPoursOpen(params.has(POURS_PARAM));
       setSelected(drink?.name ?? null);
       setRegion(regionId);
       setUp(false);

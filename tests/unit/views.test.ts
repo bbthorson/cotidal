@@ -195,7 +195,7 @@ describe('buildPourStats', () => {
 });
 
 describe('resolveCardMode & resolveMapLayers', () => {
-  it('prioritizes quiz > rate > drink > venue > region > known > pours > cold > home', () => {
+  it('prioritizes quiz > rate > drink > pours > venue > region > known > cold > home', () => {
     const base = {
       quizOpen: false,
       rateRequest: null,
@@ -211,8 +211,11 @@ describe('resolveCardMode & resolveMapLayers', () => {
     };
     expect(resolveCardMode(base).kind).toBe('home');
     expect(resolveCardMode({ ...base, poursOpen: true }).kind).toBe('pours');
-    expect(resolveCardMode({ ...base, poursOpen: true, cold: true }).kind).toBe('cold');
-    expect(resolveCardMode({ ...base, knownOpen: true, poursOpen: true }).kind).toBe('known');
+    // Your pours open over anything but a drink, and with no coordinate say how to start.
+    expect(resolveCardMode({ ...base, poursOpen: true, cold: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: true, waiting: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: true, venue: { name: 'Attaboy' } }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: true, selectedDrink: negroni }).kind).toBe('drink');
     // A coordinate still being read is not one that is missing.
     expect(resolveCardMode({ ...base, waiting: true, knownOpen: true }).kind).toBe('waiting');
     expect(resolveCardMode({ ...base, waiting: true, venue: { name: 'Attaboy' } }).kind).toBe('venue');

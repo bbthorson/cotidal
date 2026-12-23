@@ -4,6 +4,7 @@ import type { MenuPrice } from '../drinks/menu-price';
 import { publishedMenuLines } from '../drinks/menu-rank';
 import { cleanBarAccount } from '../pours/pour-draft';
 import type { QuadrantId } from './coordinates';
+import { POURS_PARAM } from '../atproto/paths';
 import { readMapView, readMenuHandoff, venueParam } from './map-url';
 
 /**
@@ -12,7 +13,7 @@ import { readMapView, readMenuHandoff, venueParam } from './map-url';
  * its card; a menu handed over (`?menu=1`) opens it; a bar in the address
  * (`?venue=`) the server has already opened. Otherwise a bar opened in the
  * last few hours is opened again when this page was (`returning`: a reload, or
- * the browser's back), unless a waiting pick leads the card. Anyone who came
+ * the browser's back), unless a waiting pick leads the card or the address asks for your pours. Anyone who came
  * to `/` by a link meant `/`, so there it is only offered. A stale one is
  * forgotten. A region in the address narrows the map whatever else happens.
  */
@@ -46,7 +47,7 @@ function actionFor(params: URLSearchParams, drink: string | null, { saved, hasPi
   if (handoff) return { kind: 'open', venue: { name: handoff.bar, ...(handoff.items.length > 0 ? { initialLines: handoff.items } : {}) } };
   if (venueParam(params) || !saved) return { kind: 'none' };
   if (!isOpenBarFresh(saved.openedAt, now)) return { kind: 'forget-bar' };
-  return returning && !hasPick ? { kind: 'open', venue: venueFromSaved(saved, true) } : { kind: 'offer-bar', bar: saved.name };
+  return returning && !hasPick && !params.has(POURS_PARAM) ? { kind: 'open', venue: venueFromSaved(saved, true) } : { kind: 'offer-bar', bar: saved.name };
 }
 
 /** What `readPublicVenue` answers: a claimed bar's public venue record and menu. */

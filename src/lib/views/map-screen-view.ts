@@ -32,7 +32,7 @@ export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
 
 /**
  * Resolves which screen the map's card shows, in strict priority order:
- * quiz -> rating / moved reveal -> drink -> bar -> region -> drinks you know -> pours -> waiting -> cold -> home.
+ * quiz -> rating / moved reveal -> drink -> pours -> bar -> region -> waiting -> drinks you know -> cold -> home.
  * `waiting` is a coordinate still being read: neither asked for nor shown as missing.
  */
 export function resolveCardMode<V extends MapVenueSummary>(input: {
@@ -53,11 +53,11 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
     return { kind: 'rate', key: input.moved ? 'moved' : 'rate', request: input.rateRequest ?? {} };
   }
   if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
+  if (input.poursOpen) return { kind: 'pours', key: 'pours' };
   if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
   if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };
   if (input.waiting) return { kind: 'waiting', key: 'home' };
   if (input.knownOpen && !input.cold) return { kind: 'known', key: 'known' };
-  if (input.poursOpen && !input.cold) return { kind: 'pours', key: 'pours' };
   if (input.cold) return { kind: 'cold', key: 'home' };
   return { kind: 'home', key: 'home' };
 }

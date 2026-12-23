@@ -42,6 +42,8 @@ const shots: Shot[] = [
   { name: 'quiz', path: '/?quiz=1' },
   { name: 'app-home', path: '/?q=', seeded: true },
   { name: 'app-coordinates', path: '/?q=&near=-5,-4,4', seeded: true },
+  { name: 'app-people', path: '/?table=surf.test,deep.test', seeded: true },
+  { name: 'pours', path: '/?pours=1' },
   { name: 'known-drinks', path: '/?known=1', seeded: true },
   { name: 'drink-card', path: '/?drink=negroni', seeded: true },
   { name: 'region', path: '/?region=surf', seeded: true },

@@ -1,5 +1,5 @@
 import { account as accountCopy, nav } from './copy';
-import { QUIZ_PARAM } from './atproto/paths';
+import { POURS_PARAM, publicMapPath, QUIZ_PARAM } from './atproto/paths';
 import { viewHref } from './map/map-url';
 
 /**
@@ -92,6 +92,15 @@ export const questionsForDrink = (slug: string) => `${viewHref(mapHref, { drink:
 /** The questions, from a bar's page: they finish on its published menu in the card (`?venue=`). */
 export const questionsForVenue = (handle: string) => `${mapHref}?venue=${encodeURIComponent(handle)}&${QUIZ_PARAM}=1`;
 
+/**
+ * Your pours, from any page's menu: a member's are on their own link, a
+ * guest's in the card, since only the device has them. A page that cannot
+ * know who is reading links to the card, and the server sends a member on
+ * (`src/pages/index.astro`).
+ */
+export const poursHref = (account: { kind: 'member'; did: string; handle: string | null } | { kind: 'guest' | 'unknown' }) =>
+  account.kind === 'member' ? `${publicMapPath(account.handle ?? account.did)}#yours` : `${mapHref}?${POURS_PARAM}=1`;
+
 /** Where a member manages their account, and where a page that cannot know sends everyone. */
 export const accountHref = '/settings';
 
@@ -109,7 +118,8 @@ export const isCurrent = (currentPath: string, match: string) =>
 
 /**
  * The account control says what the server knows (`accountFor`). A member
- * sees their handle above a separate Settings item, where signing out is.
+ * sees their handle at the head of the menu and Settings, where signing out
+ * is, at its foot.
  * A guest sees Sign in. A prerendered page was built before
  * anyone visited, so it cannot know, and says Account rather than guess.
  * The app bar (`AppBar`) draws it, at the top of every page's card.

@@ -61,6 +61,7 @@ export const moved = {
   offMenu: 'Not on your menu',
   newOnMenu: 'New on your menu',
   back: 'Done',
+  yours: 'See your pours',
 } as const;
 
 /**

@@ -10,7 +10,8 @@ import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } fr
 import type { Side } from '@/lib/palate/compare';
 import { nearestOf } from '@/lib/palate/taste-reading';
 import { peaks, type Leaning } from '@/lib/palate/terrain';
-import { area as areaCopy, chart, compass, explore, mcp, overlays as overlayCopy, taste } from '@/lib/copy';
+import { area as areaCopy, chart, compass, explore, mcp, taste } from '@/lib/copy';
+import { hasCompany, rankedForLine } from './group-view';
 
 /** One line of an open bar's menu, as the card draws it. */
 export interface MenuRow {
@@ -115,7 +116,7 @@ export function buildBarView({
   /** Your taste, for how each drink lies from it. */
   side?: Side | null;
 }): BarView {
-  const group = tableMembers && tableMembers.length >= 2 ? [...tableMembers] : null;
+  const group = tableMembers && hasCompany(tableMembers) ? [...tableMembers] : null;
   const ranked = tasted || !!group;
   const drinks = placed.map((p) => p.drink);
   const matched = filterDrinksByType(group ? rankForTable(group, drinks) : drinks, drinkType ?? null);
@@ -186,7 +187,7 @@ export function buildBarView({
   return {
     bar,
     ranked,
-    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked, lean, near: !!area && !ranked }),
+    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, forWhom: rankedForLine(group ?? []), ranked, lean, near: !!area && !ranked }),
     rows,
     pins,
     open,
@@ -196,12 +197,12 @@ export function buildBarView({
   };
 }
 
-function ledeOf({ items, placed, shown, group, ranked, lean, near }: { items: number; placed: number; shown: number; group: number; ranked: boolean; lean: Leaning | null; near: boolean }): string | null {
+function ledeOf({ items, placed, shown, forWhom, ranked, lean, near }: { items: number; placed: number; shown: number; forWhom: string | null; ranked: boolean; lean: Leaning | null; near: boolean }): string | null {
   const copy = compass.atMenu;
   if (items === 0) return null;
   if (placed === 0) return copy.noMatches;
   if (shown === 0) return copy.noFilterMatches;
-  const order = near ? areaCopy.menuNote : group > 0 ? overlayCopy.groupMenuNote(group) : ranked ? (lean ? taste.sentence([lean]) : copy.rankedNote) : null;
+  const order = near ? areaCopy.menuNote : (forWhom ?? (ranked ? (lean ? taste.sentence([lean]) : copy.rankedNote) : null));
   return order ? `${sentence(order)} ${copy.numbersNote}` : copy.numbersNote;
 }
 

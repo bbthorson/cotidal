@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountRead, barDashboard, barPublish, barSpace, coldState, explore, pour, settings } from '../../src/lib/copy';
+import { accountRead, barDashboard, barPublish, barSpace, coldState, explore, nav, pour, settings } from '../../src/lib/copy';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
 
 /** What someone signed in sees, as a made-up member and a made-up bar (`auth.ts`). */
@@ -32,6 +32,15 @@ test('a member’s map holds what their account does, and a new rating joins it'
   const { pours } = await (await page.request.get('/api/me')).json();
   expect(pours[0]).toMatchObject({ drink: { name: 'Mojito' }, rating: { hedonic: 8 } });
   expect(pours).toHaveLength(6);
+
+  // Theirs are on their own link, from the menu or the address a guest's are at.
+  const yours = `/p/deep.test#yours`;
+  await page.locator('header summary').click();
+  await expect(page.locator('header').getByRole('navigation').getByRole('link')).toHaveText([explore.yoursTitle, nav.map, nav.howItWorks, nav.settings]);
+  await expect(page.locator('header').getByRole('link', { name: explore.yoursTitle })).toHaveAttribute('href', yours);
+  await page.goto('/?pours=1');
+  await expect(page).toHaveURL(new RegExp(`${yours}$`));
+  await expect(page.getByTestId('self-pours')).toContainText('Mojito');
 });
 
 test('a member with nothing yet is not spoken to as a guest', async ({ page }) => {

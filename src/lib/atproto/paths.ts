@@ -44,6 +44,9 @@ export const startOverPath = `/?${QUIZ_PARAM}=1&${START_OVER_PARAM}=1`;
  */
 export const KNOWN_PARAM = 'known';
 
+/** A guest's pours, a state of the card (`?pours=1`); a member's are on their own link (`poursHref`, `src/lib/site-nav.ts`). */
+export const POURS_PARAM = 'pours';
+
 /**
  * Rating a pour is a sheet over an app page, not a page of its own. A URL asks
  * for it with `?rate=<drink>` (an empty value opens on the drink closest to

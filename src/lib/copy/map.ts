@@ -219,8 +219,6 @@ export const mapPage = {
     tannin: 'Structure',
     complexity: 'Complexity',
   },
-  /** Under the ledger, for a member: comparing is at your link (`/p/<handle>`). */
-  compareLink: 'Compare with someone',
 } as const;
 
 /**
@@ -542,23 +540,22 @@ export const publicMap = {
   compareSubmit: 'Compare',
 } as const;
 
-/** Map overlays: At a bar, With someone / Table, and Type filter. */
+/** What a list is ranked by and from: who is on the map, a bar, and a type of drink. */
 export const overlays = {
-  barLabel: 'Map overlays',
   whereButton: 'At a bar',
-  withButton: 'Deciding with someone?',
-  addAnother: 'Add to table',
+  /** The app bar's button, read aloud: how many are on the map with you. */
+  peopleButton: (count: number) => (count === 0 ? 'Add people to the map' : `People on the map with you: ${count}`),
+  peopleTitle: 'Who’s on the map',
+  peopleLine: 'Add someone, and every list is ranked for all of you.',
+  peopleDone: 'Done',
   handleLabel: 'Bluesky handle',
   handlePlaceholder: 'friend.bsky.social',
   suggestionsLabel: 'Matching accounts',
   add: 'Add',
   adding: 'Loading…',
-  cancel: 'Cancel',
   trySample: 'Or try a sample:',
   sampleSurf: 'surf.test',
   sampleDeep: 'deep.test',
-  withChip: (handle: string) => `With @${handle}`,
-  tableChip: (count: number) => `Table (${count})`,
   remove: (label: string) => `Remove ${label}`,
   types: {
     Cocktail: 'Cocktails',
@@ -573,12 +570,13 @@ export const overlays = {
   typeButton: 'Filter',
   notFound: (actor: string) => `No palate found for ${actor}.`,
   alreadyAdded: (actor: string) => `${actor} is already on the map.`,
-  maxTable: 'Up to 5 companions at a table.',
+  maxTable: 'That’s everyone: the map takes five people besides you.',
   /** Table lens card headings. */
-  tableTitle: (count: number) => `For the table (${count})`,
-  tableNote: 'Best worst-case across everyone’s ground',
+  tableTitle: 'For everyone',
+  tableNote: 'Safest bets for all of you',
   tableEmpty: 'No drink on the map clears everyone’s limits.',
   tableContrast: 'Widest contrast',
-  /** A bar's menu, ranked for everyone at the table. */
-  groupMenuNote: (count: number) => `Ranked for the ${count} of you`,
+  /** Under the title of any list ranked for more than you: whose tastes put it in order. */
+  rankedFor: (names: readonly string[]) =>
+    `Ranked for ${new Intl.ListFormat('en-US').format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names)}`,
 } as const;

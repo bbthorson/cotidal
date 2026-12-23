@@ -1,5 +1,6 @@
 import { isValidDid, isValidHandle } from '@atproto/syntax';
 import type { Drink } from '../drinks/data';
+import { POURS_PARAM } from '../atproto/paths';
 import { drinkOf } from '../drinks/search';
 import { areaParam, areaValue, type Area } from './area';
 import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
@@ -203,6 +204,14 @@ export function withoutBar(href: string): string | null {
   return url.search === before ? null : url.pathname + url.search + url.hash;
 }
 
+/** The address with your pours open in the card, or put away. */
+export function withPours(href: string, open: boolean): string {
+  const url = new URL(href);
+  if (open) url.searchParams.set(POURS_PARAM, '1');
+  else url.searchParams.delete(POURS_PARAM);
+  return url.pathname + url.search + url.hash;
+}
+
 /** Read `?menu=1` (and optional `&bar=...&item=...`) from the map's address. */
 export function readMenuHandoff(params: URLSearchParams): MenuHandoff | null {
   const items = params
@@ -218,8 +227,8 @@ export function readMenuHandoff(params: URLSearchParams): MenuHandoff | null {
 
 /**
  * The address after a tap opens or closes a drink or a region on `/`: the
- * current address with `drink=` and `region=` set for the view and every
- * other parameter kept as it was, or null when it should not change. A rating
+ * current address with `drink=` and `region=` set for the view, your pours put
+ * away and every other parameter kept as it was, or null when it should not change. A rating
  * link owns its `drink=` for the pour, so it is left alone.
  */
 export function withDrinkAndRegion(href: string, drink: Pick<Drink, 'slug'> | null, region: QuadrantId | null): string | null {
@@ -230,6 +239,7 @@ export function withDrinkAndRegion(href: string, drink: Pick<Drink, 'slug'> | nu
   const id = regionParam(region);
   if (id) url.searchParams.set(VIEW_PARAMS.region, id);
   else url.searchParams.delete(VIEW_PARAMS.region);
+  url.searchParams.delete(POURS_PARAM);
   const path = (u: URL) => u.pathname + u.search + u.hash;
   const next = path(url);
   return next === path(new URL(href)) ? null : next;
