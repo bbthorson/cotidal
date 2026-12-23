@@ -349,7 +349,8 @@ function ExploreContent({
           onQuiz={quiz.openQuiz}
           onMenu={startMenu}
           onSignIn={openSignIn}
-          onGuest={() => {
+          isMember={!!member}
+          onRate={() => {
             e.setProfile(neutralProfile);
             // Drinks from a chat are already waiting to be rated.
             if (!e.known.open) e.rate.open();

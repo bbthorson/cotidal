@@ -233,6 +233,8 @@ export const coldState = {
   quizCta: 'Find your coordinate',
   signInCta: 'Sign in',
   guestCta: 'Rate one as a guest',
+  /** To someone signed in, who is no guest. */
+  memberCta: 'Rate a drink you had',
   guestNote: 'As a guest, it stays on this device.',
 } as const;
 

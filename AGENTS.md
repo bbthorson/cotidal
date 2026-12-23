@@ -312,6 +312,10 @@ its DID when it has one (Level 1).
   server, no browser); pages and routes are Playwright in `tests/*.spec.ts`
   against the preview build. Run the suite as CI does: `npm test`. Against
   `npm run dev`, about a third fails (React 19's dev build on workerd).
+- What someone signed in sees is `tests/practice/` (`npm run test:practice`; to
+  look yourself, `npm run dev:practice`, then sign in as `deep.test` or
+  `174rich.test`): the dev server with a made-up sign-in, never built
+  (`docs/operations.md`, Practice accounts).
 - What the screens look like is `tests/visual/` (`npm run test:visual`, needs
   Docker): screenshots compared pixel for pixel in Playwright's pinned
   image. A change you meant updates them (`-- --update-snapshots`); review
@@ -319,6 +323,8 @@ its DID when it has one (Level 1).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
   model boundaries: the suite passes with no API key, so it can't say a model works; `npm run eval:menu -- --mode photos` and `npm run eval:placing` can.
+- `npm run knip` fails on an unused file, dependency or export. Something only
+  tests use passes it: delete it with its test unless a doc says it is staged.
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`

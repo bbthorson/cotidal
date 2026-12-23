@@ -5,6 +5,7 @@
   "packageManager": "npm@11.20.0",
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev --port 9002",
+    "dev:practice": "ASTRO_TELEMETRY_DISABLED=1 astro dev --config tests/practice/astro.config.mjs --port 9003 --ignore-lock",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview --port 9002",
     "typecheck": "npm run lexicons && ASTRO_TELEMETRY_DISABLED=1 astro check && tsc --noEmit",
@@ -12,7 +13,6 @@
     "lexicons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-lexicons.mjs",
     "lint": "eslint . && stylelint \"src/**/*.{css,astro}\"",
     "knip": "knip",
-    "knip:strict": "knip --include exports,types",
     "check": "npm run lint && npm run typecheck && npm run knip",
     "eval:menu": "tsx scripts/eval-menu-capture.mjs",
     "eval:taste": "tsx scripts/eval-taste.ts",
@@ -20,6 +20,7 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && CI=1 playwright test",
+    "test:practice": "playwright test -c tests/practice/playwright.config.ts",
     "test:visual": "npm run build && bash scripts/visual.sh"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 ---
 summary: How to test locally, prepare an isolated signed-in Worker, release from main, read production's logs and roll back safely.
-read_when: Running or updating the screenshot tests, preparing a preview, changing OAuth or a Worker binding, releasing, logging an error, or responding to a failed deployment.
+read_when: Seeing or testing what someone signed in sees, running or updating the screenshot tests, preparing a preview, changing OAuth or a Worker binding, releasing, logging an error, or responding to a failed deployment.
 ---
 
 # Cotidal operations
@@ -31,6 +31,31 @@ A difference is either a change you meant or a regression. Open the report
 change you meant, run `npm run test:visual -- --update-snapshots`, look at
 the new images and commit them with the change. Upgrading Playwright changes
 the browser, so it updates every image: do that in its own commit.
+
+## Practice accounts
+
+`npm run dev:practice` runs the site on `localhost:9003` with a made-up
+sign-in, so the signed-in screens can be seen and tested with no real account
+and no real writes. Go to `/sign-in` and type a handle; there is no password.
+
+| Handle | Shows |
+|---|---|
+| `deep.test`, `surf.test`, `both.test` | A member with a taste and a log |
+| `quiet.test` | A member with nothing yet, or a bar about to claim |
+| `174rich.test` | A claimed bar's dashboard at `/bars` |
+
+They are the people in `src/lib/atproto/sample-people.ts`. What you change is
+kept in memory for that sign-in only: signing in again, or restarting, starts
+over. Public pages (`/bars/174rich.test`, `/?palate=deep.test`) keep showing the
+original records, and reading pours shared with a bar (`/bars/shared`) needs
+real servers, so it says it can't. Add staff by DID: a `.test` handle is refused
+there, as on the real site. Real sign-in, permissions and server
+errors still need the isolated preview below. Reading a menu photo asks
+the real model if this machine is signed in to Cloudflare, so leave it alone.
+
+The sign-in is `tests/practice/`, swapped in by its Astro config. Nothing in
+`src/` knows about it, and that config refuses to build, so it can't be
+deployed. `npm run test:practice` runs its tests, as CI does.
 
 ## Isolated signed-in preview
 

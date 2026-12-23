@@ -1,7 +1,5 @@
 import type { PourRecord } from '@/lib/atproto/records';
-import { readGeo } from '@/lib/atproto/location';
 import { drinkOf } from '@/lib/drinks/search';
-import { metresBetween } from '@/lib/drinks/osm';
 
 /** Folded for matching: case and accents aside. */
 export const foldName = (s: string) =>
@@ -52,30 +50,6 @@ export function lastPourByDrink(pours: PourRecord[]): Map<string, PourRecord> {
     if (!prev || new Date(p.createdAt) > new Date(prev.createdAt)) byName.set(drink.name, p);
   }
   return byName;
-}
-
-/** How near a pour's recorded point must be to a bar on the map to count as poured there. */
-const SAME_BAR_METRES = 60;
-
-/**
- * Which bars on the street map you have poured at, and how often: by name, or
- * by where the pour said the bar was (a pour picked from that map records it).
- * Bars with no pours are absent.
- */
-export function poursAtBars(
-  bars: { id: string; name: string; lat: number; lon: number }[],
-  pours: PourRecord[]
-): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const b of bars) {
-    const n = pours.filter((p) => {
-      if (p.isHomePour || !p.venue) return false;
-      const at = readGeo(p.venue.address);
-      return foldName(p.venue.entity.name) === foldName(b.name) || (at !== null && metresBetween(at, b) < SAME_BAR_METRES);
-    }).length;
-    if (n > 0) counts.set(b.id, n);
-  }
-  return counts;
 }
 
 /** What the log adds up to: how many pours and bars, the first pour, and the best-rated (of a tie, the one nearest the top of the list). */

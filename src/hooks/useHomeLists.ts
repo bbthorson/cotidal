@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { buildHomeLists, type HomeList, type RankedEntry } from '@/lib/views/home-view';
+import { buildHomeLists, type HomeList } from '@/lib/views/home-view';
 import type { Explore } from './useExplore';
 import type { OverlaysState } from './useOverlays';
 
-export type { HomeList, RankedEntry };
+export type { HomeList };
 
 /**
  * Memoized React wrapper around the pure `buildHomeLists` view model.

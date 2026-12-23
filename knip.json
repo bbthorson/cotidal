@@ -16,10 +16,6 @@
     "astro-eslint-parser",
     "playwright"
   ],
-  "rules": {
-    "exports": "off",
-    "types": "off"
-  },
   "playwright": {
     "config": [
       "playwright.config.ts",
@@ -29,5 +25,6 @@
       "tests/**/*.spec.ts",
       "tests/visual/**/*.visual.ts"
     ]
-  }
+  },
+  "ignoreExportsUsedInFile": true
 }

@@ -5,7 +5,6 @@ import {
   getBarMenu,
   getDrink,
   getPalate,
-  matchDrink,
   myBars,
   rankMenu,
   recommendDrinks,
@@ -18,7 +17,7 @@ import { compareTerrains } from '../../src/lib/palate/overlap';
 import { menuOf, nearestHilltop, terrainOf } from '../../src/lib/palate/taste-reading';
 import { leanings } from '../../src/lib/palate/terrain';
 import { taste } from '../../src/lib/copy';
-import { wayTo } from '../../src/lib/drinks/search';
+import { matchDrink, wayTo } from '../../src/lib/drinks/search';
 import type { PublicPalateResult } from '../../src/lib/atproto/public-read';
 import { mcp } from '../../src/lib/copy';
 

@@ -18,10 +18,6 @@ const CLEANUP_WINDOW_MS = 60 * 1000; // 1 minute
 const ipRateLimits = new Map<string, { count: number; resetTime: number }>();
 let lastCleanupTime = Date.now();
 
-export function _getMapSize() {
-  return ipRateLimits.size;
-}
-
 function pruneExpiredEntries() {
   const now = Date.now();
   // Only prune if enough time has passed to avoid iterating too often (CPU DoS prevention)
