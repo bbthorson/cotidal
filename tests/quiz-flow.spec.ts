@@ -49,6 +49,8 @@ test('Questionnaire: someone who already has a coordinate goes straight on to th
 
 test('Questionnaire: answering options advances questions and supports undo', async ({ page }) => {
   await page.goto('/?quiz=1');
+  // The tap is the page's to answer once it has hydrated.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(first.text);
   await page.getByText(first.options[0].text, { exact: true }).click();

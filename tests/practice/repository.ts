@@ -86,7 +86,15 @@ export function practiceRepository(person: (typeof SAMPLE_PEOPLE)[string]) {
       return { uri: next.uri, cid: next.cid };
     },
     'com.atproto.repo.applyWrites': async ({ writes }) => {
-      for (const { collection, value } of writes as { collection: string; value: unknown }[]) await create(collection, value);
+      for (const { $type, collection, rkey, value } of writes as { $type: string; collection: string; rkey?: string; value?: unknown }[]) {
+        const at = rkey === undefined ? -1 : find(collection, rkey);
+        if ($type.endsWith('#delete')) {
+          if (at >= 0) kept(collection).splice(at, 1);
+        } else if ($type.endsWith('#update')) {
+          if (at < 0) throw new Refusal('InvalidRequest');
+          kept(collection)[at] = await make(collection, String(rkey), value);
+        } else await create(collection, value, rkey);
+      }
       return {};
     },
     // A bar's space, and who works there.

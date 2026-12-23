@@ -102,6 +102,18 @@ export const pour = {
     'Really liked it',
     'A favorite',
   ],
+  /** Taking one pour off your log (`RemovePour`). */
+  remove: {
+    label: (drink: string, when: string) => `Remove ${drink}, ${when}`,
+    device: 'It comes off this device, and your map goes back to how it was without it. This can’t be undone.',
+    account: 'It is deleted from your account, and your map goes back to how it was without it. This can’t be undone. If you posted it to Bluesky, that post stays.',
+    cta: 'Remove this pour',
+    done: 'Removed. Your map no longer counts it.',
+    /** Removed, but the coordinate could not be worked out again without it (`withoutPour`). */
+    stayed: 'Removed. Your coordinate stays where it was.',
+    gone: 'That pour is already off your log.',
+    failed: 'That pour could not be removed. Try again.',
+  },
   scoreOf: (n: number) => `${n} of 9`,
   deviationsLabel: 'What was off',
   optional: 'optional',

@@ -1,5 +1,6 @@
 import { questions, type Question, type QuestionOption } from './discovery-questions';
 import {
+  flagsOf,
   GRID,
   NOISE_LEVELS,
   TICKS,
@@ -30,11 +31,7 @@ export const AVERSION_WEIGHT = 0.25;
 const NEGLIGIBLE_WEIGHT = 1e-7;
 
 function resolvedAversions(belief: BeliefState, option: QuestionOption): number {
-  const set = { ...option.filterFlags };
-  if (option.filterFlag) set[option.filterFlag.key] = option.filterFlag.value;
-  return (Object.keys(set) as (keyof FilterState)[]).filter(
-    (k) => set[k] !== undefined && belief.filters[k] === null
-  ).length;
+  return (Object.keys(flagsOf(option)) as (keyof FilterState)[]).filter((k) => belief.filters[k] === null).length;
 }
 
 function entropy(p: ArrayLike<number>): number {

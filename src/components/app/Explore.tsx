@@ -347,6 +347,7 @@ function ExploreContent({
           track={e.track}
           startLabel={e.startLabel}
           stats={e.stats}
+          onRemove={e.removePour}
         />
       );
       break;

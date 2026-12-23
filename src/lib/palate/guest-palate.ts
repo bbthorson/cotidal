@@ -7,8 +7,11 @@ import {
   projectTo2D,
   fromDynamicRecord,
   toDynamicRecord,
+  type PalateState,
 } from '@/lib/palate/palate-state';
-import { loadGuestState, saveGuestState } from '@/lib/device-store';
+import { loadGuestPours, loadGuestState, loadLastQuiz, saveGuestState } from '@/lib/device-store';
+import { withoutPour } from '@/lib/palate/without-pour';
+import type { Palate, PourRecord } from '@/lib/atproto/records';
 import { tolerancesFromDynamic, type UserProfile } from '@/lib/palate/profile';
 import type { PourEntry } from '@/lib/pours/pour-entry';
 
@@ -57,14 +60,6 @@ function guestPrior(profile: UserProfile | null) {
 export function guestShift(profile: UserProfile | null, entry: PourEntry): UserProfile {
   const drink = matchDrink(entry.drinkName) ?? undefined;
   const next = applyPour(guestPrior(profile), drink, { hedonic: entry.hedonic, cata: entry.cata }, entry.deviations);
-  const coords = projectTo2D(next);
-  // Stored at the rounded coordinate so guestPrior recognises it next time.
-  // If it is not kept, the coordinate still moves; only the shrinking step is lost.
-  const record = toDynamicRecord(next);
-  record.latentVector[0] = coords.x;
-  record.latentVector[1] = coords.y;
-  saveGuestState(record);
-
   const aversions = aversionsAfterPour(
     {
       smoke: profile?.dislikesSmoke ?? false,
@@ -74,13 +69,50 @@ export function guestShift(profile: UserProfile | null, entry: PourEntry): UserP
     entry.deviations
   );
 
+  return keepOnDevice(next, aversions, vibeTagsAfterPour(profile?.vibeTags ?? {}, drink, entry.hedonic));
+}
+
+/**
+ * The same taste with one of this device's pours taken out of it, or null
+ * when the coordinate stays where it is (`withoutPour`). The pour itself is
+ * the caller's to remove.
+ */
+export function guestWithout(profile: UserProfile, removed: PourRecord): UserProfile | null {
+  const pours = loadGuestPours();
+  const pour = pours.find((p) => p.createdAt === removed.createdAt);
+  const after =
+    pour &&
+    withoutPour(
+      {
+        x: profile.x,
+        y: profile.y,
+        aversions: { smoke: profile.dislikesSmoke, bitter: profile.dislikesBitter, anise: profile.dislikesAnise },
+        vibeTags: profile.vibeTags,
+      },
+      loadLastQuiz(),
+      pours,
+      pour,
+      'device'
+    );
+  return after ? keepOnDevice(after.state, after.aversions, after.vibeTags) : null;
+}
+
+/** The model's state, kept on this device, and the profile it amounts to. */
+function keepOnDevice(state: PalateState, aversions: Palate['aversions'], vibeTags: Record<string, number>): UserProfile {
+  const coords = projectTo2D(state);
+  // Stored at the rounded coordinate so guestPrior recognises it next time.
+  // If it is not kept, the coordinate still moves; only the shrinking step is lost.
+  const record = toDynamicRecord(state);
+  record.latentVector[0] = coords.x;
+  record.latentVector[1] = coords.y;
+  saveGuestState(record);
   return {
     x: coords.x,
     y: coords.y,
     dislikesSmoke: aversions.smoke,
     dislikesBitter: aversions.bitter,
     dislikesAnise: aversions.anise,
-    vibeTags: vibeTagsAfterPour(profile?.vibeTags ?? {}, drink, entry.hedonic),
+    vibeTags,
     tolerances: tolerancesFromDynamic(record),
   };
 }

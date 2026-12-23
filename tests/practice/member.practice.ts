@@ -41,7 +41,18 @@ test('a member’s map holds what their account does, and a new rating joins it'
   await expect(page.locator('header').getByRole('link', { name: explore.yoursTitle })).toHaveAttribute('href', yours);
   await page.goto('/?pours=1');
   await expect(page).toHaveURL(new RegExp(`${yours}$`));
-  await expect(page.getByTestId('self-pours')).toContainText('Mojito');
+  const log = page.getByTestId('self-pours');
+  await expect(log).toContainText('Mojito');
+
+  // One comes off again, in two steps and with no script.
+  const row = log.getByRole('listitem').filter({ hasText: 'Mojito' });
+  await expect(row.getByText(pour.remove.account)).toBeHidden();
+  await row.locator('summary').click();
+  await expect(row.getByText(pour.remove.account)).toBeVisible();
+  await row.getByRole('button', { name: pour.remove.cta }).click();
+  await expect(log.getByRole('status')).toHaveText(/^Removed\./);
+  await expect(log).not.toContainText('Mojito');
+  expect((await (await page.request.get('/api/me')).json()).pours).toHaveLength(5);
 });
 
 test('a member with nothing yet is not spoken to as a guest', async ({ page }) => {

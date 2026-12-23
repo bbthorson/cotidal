@@ -31,6 +31,7 @@ export function DrinkRow({
   expanded,
   lead = false,
   action,
+  foot,
   href,
   onSelect,
   onHover,
@@ -52,6 +53,8 @@ export function DrinkRow({
   lead?: boolean;
   /** At the row's end, outside its target: taking a line off a menu. */
   action?: ReactNode;
+  /** Under the row, outside its target, with the row's end left clear for what opens it (`RemovePour`). */
+  foot?: ReactNode;
   href?: string;
   onSelect?: () => void;
   onHover?: (on: boolean) => void;
@@ -86,7 +89,7 @@ export function DrinkRow({
       </span>
     </>
   );
-  const row = 'group flex min-h-11 w-full items-baseline gap-3 py-3 text-left';
+  const row = cn('group flex min-h-11 w-full items-baseline gap-3 py-3 text-left', foot && 'pr-11');
   const target = href ? (
     <a href={href} className={cn(row, 'focus-ring-inset')} aria-current={selected || undefined}>
       {body}
@@ -107,7 +110,7 @@ export function DrinkRow({
     <div className={row}>{body}</div>
   );
   return (
-    <li className="scroll-my-16 border-b border-border" data-open={expanded ? '' : undefined}>
+    <li className={cn('scroll-my-16 border-b border-border', foot && 'relative')} data-open={expanded ? '' : undefined}>
       {action ? (
         <div className="flex items-center">
           {target}
@@ -116,6 +119,7 @@ export function DrinkRow({
       ) : (
         target
       )}
+      {foot}
       {expanded && <div className="pb-3">{children}</div>}
     </li>
   );
