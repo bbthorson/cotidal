@@ -305,15 +305,16 @@ from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
 ### Coordinates
 
 A coordinate and a distance choose part of the map: it is circled, and the
-list is what is inside it, nearest first (`AreaControl.tsx`, `area.ts`,
+list is what is inside it (`AreaControl.tsx`, `area.ts`,
 `near=` in the address). It says **Anywhere** until **Change** opens three
 sliders (rich to crisp, savory to sweet, near to far), which start on your
 highest ground.
 
+- **It narrows; taste orders.** What is inside stays best first for you, or the
+  table. Nearest first is only for someone with no taste to rank by.
 - **Where to next** becomes one list in place of its two lanes, and the map
   draws those drinks. It works with no taste yet.
 - **A bar's menu** keeps its rows and pins together, as with a type filter.
-  The best match is still the best by taste, of what is inside.
 - **It joins the filter and the search:** a type narrows what is in the
   circle; a search looks everywhere.
 - **What has its own coordinate shows it and can't change it:** a drink's or a

@@ -4,7 +4,7 @@ import { osmPlaceHref } from '@/lib/drinks/osm';
 import { isBarsLine, type Venue } from '@/lib/drinks/open-bar';
 import type { PlacedDrink } from '@/lib/drinks/data';
 import { titleOf, type Register } from '@/lib/drinks/register';
-import { nearestIn, type Area } from '@/lib/map/area';
+import { insideArea, type Area } from '@/lib/map/area';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } from '@/lib/palate/overlays';
 import type { Side } from '@/lib/palate/compare';
@@ -78,7 +78,7 @@ function placedBy(drink: PlacedDrink, register: Register): string | null {
  * your taste, or the table's (`rankForTable`), or as printed with no taste to
  * read, narrowed by the drink-type
  * chip; then the lines nothing could place. With an area chosen it is what is
- * inside it, nearest first, and the best match is still the best by taste.
+ * inside it, in the same order, or nearest first with no taste to rank by.
  */
 export function buildBarView({
   venue,
@@ -119,9 +119,8 @@ export function buildBarView({
   const ranked = tasted || !!group;
   const drinks = placed.map((p) => p.drink);
   const matched = filterDrinksByType(group ? rankForTable(group, drinks) : drinks, drinkType ?? null);
-  const inside = nearestIn(matched, area);
-  const insideNames = new Set(inside.map((d) => d.name));
-  const best = ranked ? (matched.find((d) => insideNames.has(d.name))?.name ?? null) : null;
+  const inside = insideArea(matched, area, ranked);
+  const best = ranked ? (inside[0]?.name ?? null) : null;
   // Your hills are the same for every row, and finding them is the work.
   const hills = tasted && !group && side ? peaks(side.terrain) : null;
   const fromTaste = (drink: PlacedDrink) => (hills && side ? sentenceCase(degreesTo(nearestOf(hills, drink, side.point), drink)) : null);
@@ -187,7 +186,7 @@ export function buildBarView({
   return {
     bar,
     ranked,
-    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked, lean, near: !!area }),
+    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked, lean, near: !!area && !ranked }),
     rows,
     pins,
     open,

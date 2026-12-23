@@ -2,8 +2,8 @@ import { roundTenth } from './coordinates';
 
 /**
  * Part of the map someone chose: a coordinate and how far from it, in map
- * points. It is circled on the map, and the list in the card is what is
- * inside it, nearest first (docs/design-system.md, Coordinates).
+ * points. It is circled on the map, and narrows the list in the card to what
+ * is inside it; taste still orders that (docs/design-system.md, Coordinates).
  */
 export interface Area {
   x: number;
@@ -34,9 +34,14 @@ export function areaParam(value: string | null | undefined): Area | null {
 
 export const areaValue = (area: Area): string => [area.x, area.y, area.distance].map(roundTenth).join(',');
 
-/** What is inside the area, nearest first; as near as each other, in the order given. With no area, everything as it was. */
-export function nearestIn<T extends { x: number; y: number }>(drinks: readonly T[], area: Area | null): T[] {
+/**
+ * What is inside the area; with none, everything. `ranked` is whether the
+ * drinks come in an order of someone's taste, which is kept; without one,
+ * nearest first.
+ */
+export function insideArea<T extends { x: number; y: number }>(drinks: readonly T[], area: Area | null, ranked: boolean): T[] {
   if (!area) return [...drinks];
   const from = (d: T) => Math.hypot(d.x - area.x, d.y - area.y);
-  return drinks.filter((d) => from(d) <= area.distance).sort((a, b) => from(a) - from(b));
+  const inside = drinks.filter((d) => from(d) <= area.distance);
+  return ranked ? inside : inside.sort((a, b) => from(a) - from(b));
 }

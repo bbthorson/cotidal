@@ -309,8 +309,9 @@ export const area = {
   done: 'Done',
   clear: 'Clear',
   title: 'In the circle',
-  /** Beside the title: how many of them are listed, when not all are. */
-  nearestFirst: (shown: number, all: number) => (shown < all ? `Nearest ${shown} of ${all}` : 'Nearest first'),
+  /** Beside the title: what order they are in, and how many are listed when not all are. */
+  order: (ranked: boolean, shown: number, all: number) =>
+    shown < all ? `${ranked ? 'Best' : 'Nearest'} ${shown} of ${all}` : ranked ? 'Best for you first' : 'Nearest first',
   empty: 'No drinks here. Try a wider distance.',
   menuNote: 'Nearest your coordinates first',
 } as const;

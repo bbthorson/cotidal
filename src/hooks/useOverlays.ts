@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { fetchPublicPalate } from '@/lib/api-client';
 import { overlays as copy } from '@/lib/copy';
-import { areaAround, areaValue, nearestIn, type Area } from '@/lib/map/area';
+import { areaAround, areaValue, insideArea, type Area } from '@/lib/map/area';
 import { actorParam, readMapView, VIEW_PARAMS } from '@/lib/map/map-url';
 import { compareWith, type Side } from '@/lib/palate/compare';
 import {
@@ -246,7 +246,7 @@ export function useOverlays({
   }, [mySide, myLabel, myRated, companions]);
 
   const tablePicks = useMemo(
-    () => (lens === 'table' || lens === 'with' ? nearestIn(rankForTable(tableMembers, nearestIn(filteredPool, area), 8), area) : []),
+    () => (lens === 'table' || lens === 'with' ? rankForTable(tableMembers, insideArea(filteredPool, area, true), 8) : []),
     [lens, tableMembers, filteredPool, area]
   );
 

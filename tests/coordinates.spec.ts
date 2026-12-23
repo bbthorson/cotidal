@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { area, compass, explore } from '../src/lib/copy';
 import { drinkDatabase } from '../src/lib/drinks/data';
-import { nearestIn } from '../src/lib/map/area';
+import { insideArea } from '../src/lib/map/area';
 
 const profile = { x: 4, y: -2, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
 const seed = (p: typeof profile) => localStorage.setItem('user_profile', JSON.stringify(p));
@@ -10,7 +10,7 @@ const card = (page: Page) => page.locator('.map-card');
 const circle = (page: Page) => page.getByTestId('map-circle');
 const control = (page: Page) => page.getByTestId('map-area');
 
-test('Coordinates: a coordinate and a distance circle the map, and the list is what is inside, nearest first', async ({ page }) => {
+test('Coordinates: a coordinate and a distance circle the map, and the list is what is inside, best for you first', async ({ page }) => {
   await page.addInitScript(seed, profile);
   await page.goto('/?q=');
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
@@ -28,9 +28,10 @@ test('Coordinates: a coordinate and a distance circle the map, and the list is w
   await expect(card(page).getByRole('heading', { name: area.title })).toBeVisible();
   await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toHaveCount(0);
 
-  const inside = nearestIn(drinkDatabase, { x: -6, y: -4, distance: 2 });
+  const inside = insideArea(drinkDatabase, { x: -6, y: -4, distance: 2 }, true);
   const rows = card(page).locator('ol > li');
   await expect(rows).toHaveCount(inside.length);
+  await expect(card(page).getByText(area.order(true, 1, 1))).toBeVisible();
   await expect(page.locator('.map-region [data-map-control]')).toHaveCount(inside.length);
 
   // A reload has it still, and clearing it brings back the whole map.
@@ -43,7 +44,7 @@ test('Coordinates: a coordinate and a distance circle the map, and the list is w
   await expect(page).not.toHaveURL(/near=/);
 });
 
-test('Coordinates: on a bar’s menu they narrow the rows and the pins together, and the best match is still by taste', async ({ page }) => {
+test('Coordinates: on a bar’s menu they narrow the rows and the pins together, still in order of taste', async ({ page }) => {
   await page.addInitScript(seed, profile);
   await page.goto('/?venue=174rich.test');
   const rows = page.getByTestId('menu-list').locator('> li');
@@ -52,7 +53,8 @@ test('Coordinates: on a bar’s menu they narrow the rows and the pins together,
   const all = await rows.count();
   await page.goto('/?venue=174rich.test&near=-5,-4,4');
   await expect(circle(page)).toHaveCount(1);
-  await expect(card(page)).toContainText(area.menuNote);
+  await expect(card(page)).not.toContainText(area.menuNote);
+  await expect(card(page).getByText(compass.atMenu.bestMatch)).toBeVisible();
   await expect.poll(() => rows.count()).toBeLessThan(all);
   expect(await rows.count()).toBeGreaterThan(0);
   await expect(pins).toHaveCount(await rows.count());
@@ -62,6 +64,7 @@ test('Coordinates: with no taste yet they still find drinks', async ({ page }) =
   await page.goto('/?near=5,-5,3');
   await expect(card(page).getByRole('heading', { name: area.title })).toBeVisible();
   await expect(card(page).locator('ol > li').first()).toBeVisible();
+  await expect(card(page).getByText(/^Nearest /)).toBeVisible();
   await expect(card(page).getByRole('link', { name: compass.findYours })).toBeVisible();
 });
 

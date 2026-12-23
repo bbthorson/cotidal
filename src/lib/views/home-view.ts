@@ -1,6 +1,6 @@
 import { area as areaCopy, compass, overlays as overlayCopy } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
-import { nearestIn, type Area } from '@/lib/map/area';
+import { insideArea, type Area } from '@/lib/map/area';
 import { MAX_MARKS } from '@/lib/map/drawn';
 import type { Side } from '@/lib/palate/compare';
 import { hedonicsOf, type DrinkRating } from '@/lib/palate/ratings';
@@ -47,7 +47,8 @@ const MENU_LIMIT = 8;
  * (safe bets: proven favorites + high-confidence untried, `rating - 0.5 · sd`)
  * and Worth a shot (untried, high uncertainty + plausible upside,
  * `rating + 1.0 · sd`), narrowed to a drink type when one is chosen. With an
- * area chosen it is one list instead, what is inside it, nearest first.
+ * area chosen it is one list instead, what is inside it, best for you first
+ * (nearest first with no taste to rank by).
  */
 export function buildHomeLists({
   scored,
@@ -110,13 +111,13 @@ export function buildHomeLists({
 
   const suffix = drinkType ? ` · ${overlayCopy.types[drinkType]}` : '';
   if (area) {
-    const inside = nearestIn(pool, area);
+    const inside = insideArea(pool, area, !!side);
     const drinks = inside.slice(0, MAX_MARKS).map(toEntry);
     return {
       kind,
       menu: drinks.slice(0, MENU_LIMIT),
       near: new Set(drinks.map((d) => d.name)),
-      lists: [{ title: `${areaCopy.title}${suffix}`, aside: areaCopy.nearestFirst(drinks.length, inside.length), drinks, empty: areaCopy.empty, lead: false }],
+      lists: [{ title: `${areaCopy.title}${suffix}`, aside: areaCopy.order(!!side, drinks.length, inside.length), drinks, empty: areaCopy.empty, lead: !!side }],
     };
   }
 

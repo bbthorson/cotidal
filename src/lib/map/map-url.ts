@@ -13,7 +13,7 @@ import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
  * - `region=<id>` — a region washed on the map, its drinks named, and the
  *   region in the card (`regionPath`): a filter on the drinks, not a page.
  * - `near=<x>,<y>,<distance>` — part of the map, circled, whose drinks the
- *   list is, nearest first (`area.ts`).
+ *   list is (`area.ts`).
  * - `palate=<handle or DID>` — whose taste the map draws and the card speaks
  *   for: someone else's, read from their public records, read-only. Without
  *   it, yours (your account, or this device).

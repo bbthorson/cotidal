@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '../../src/lib/drinks/data';
-import { areaAround, areaParam, areaValue, nearestIn } from '../../src/lib/map/area';
+import { areaAround, areaParam, areaValue, insideArea } from '../../src/lib/map/area';
 import { readMapView, viewHref } from '../../src/lib/map/map-url';
 import { buildHomeLists } from '../../src/lib/views/home-view';
 
 const area = { x: 4, y: -2, distance: 3 };
 
 describe('an area of the map', () => {
-  test('keeps what is inside it, nearest first', () => {
-    const inside = nearestIn(drinkDatabase, area);
+  test('keeps what is inside it, nearest first with no taste to order by', () => {
+    const inside = insideArea(drinkDatabase, area, false);
     const from = inside.map((d) => Math.hypot(d.x - 4, d.y + 2));
     expect(from.length).toBeGreaterThan(3);
     expect(from).toEqual([...from].sort((a, b) => a - b));
@@ -16,8 +16,13 @@ describe('an area of the map', () => {
     expect(inside).toHaveLength(drinkDatabase.filter((d) => Math.hypot(d.x - 4, d.y + 2) <= 3).length);
   });
 
+  test('a taste keeps its order', () => {
+    const ranked = [...drinkDatabase].reverse();
+    expect(insideArea(ranked, area, true)).toEqual(ranked.filter((d) => Math.hypot(d.x - 4, d.y + 2) <= 3));
+  });
+
   test('with none chosen, everything stays in its order', () => {
-    expect(nearestIn(drinkDatabase, null)).toEqual(drinkDatabase);
+    expect(insideArea(drinkDatabase, null, false)).toEqual(drinkDatabase);
   });
 
   test('starts in whole points, on the map', () => {
@@ -38,7 +43,7 @@ describe('an area of the map', () => {
       tableMembers: [], tablePicks: [], reasonFor: () => null,
     });
     expect(view.lists).toHaveLength(1);
-    const names = nearestIn(drinkDatabase.filter((d) => d.type === 'Wine'), area).map((d) => d.name);
+    const names = insideArea(drinkDatabase.filter((d) => d.type === 'Wine'), area, false).map((d) => d.name);
     expect(view.lists[0].drinks.map((d) => d.name)).toEqual(names);
     expect([...view.near!]).toEqual(names);
   });
