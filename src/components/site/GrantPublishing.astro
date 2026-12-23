@@ -1,0 +1,11 @@
+---
+import { barPublish as copy } from '../../lib/copy';
+
+/** Signing in again for the scopes a bar's records are written with (`intent=grant-publish`). */
+---
+
+<form method="POST" action={`${Astro.url.pathname}${Astro.url.search}#claim`} class="space-y-3">
+  <input type="hidden" name="intent" value="grant-publish" />
+  <p class="text-meta text-muted-foreground">{copy.allowPublishingHint}</p>
+  <button class="btn btn-outline" type="submit">{copy.allowPublishing}</button>
+</form>

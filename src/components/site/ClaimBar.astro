@@ -1,0 +1,55 @@
+---
+import { Field, Notice } from '../app/ui';
+import BarDetailsFields from './BarDetailsFields.astro';
+import BarMenuFields from './BarMenuFields.astro';
+import DisclosureRow from './DisclosureRow.astro';
+import GrantPublishing from './GrantPublishing.astro';
+import { barPublish as copy } from '../../lib/copy';
+import type { BarsView } from '../../lib/pages/bars.server';
+import { barsHref } from '../../lib/site-nav';
+
+/**
+ * Claiming a bar (`/bars#claim`), to a signed-in account that has none: its
+ * name and menu, and everything optional in one row that opens. It writes
+ * `app.cotidal.venue` at `rkey: self`; after that the page is `BarDashboard`.
+ */
+interface Props {
+  page: BarsView;
+}
+
+const { error, values, detailsUnavailable, canPublishVenue, actorLabel } = Astro.props.page;
+// Open when a link filled something in, or something in it may need correcting.
+const filled = [values.website, values.hours, values.osmId, values.fsqId].some(Boolean);
+---
+
+<section id="claim" class="card-section scroll-mt-4 space-y-3" data-testid="claim">
+  <h2 class="section-title">{copy.title}</h2>
+  <p class="text-meta text-muted-foreground">
+    {copy.lede} {copy.publishingAs} <span class="font-bold text-foreground">{actorLabel}</span>.
+  </p>
+  {error && <Notice tone="alert">{error}</Notice>}
+  {detailsUnavailable ? (
+    <Notice tone="alert">{copy.detailsUnavailable}</Notice>
+  ) : !canPublishVenue ? (
+    <GrantPublishing />
+  ) : (
+    <form method="POST" action={`${barsHref}#claim`} class="space-y-5">
+      <input type="hidden" name="revision" value={values.revision} />
+      <Field label={copy.nameLabel}>
+        <input
+          name="name"
+          value={values.name}
+          placeholder={copy.namePlaceholder}
+          required
+          maxlength={200}
+          class="field min-h-11"
+        />
+      </Field>
+      <BarMenuFields values={values} />
+      <DisclosureRow title={copy.detailsTitle} note={copy.detailsNote} open={filled || !!error}>
+        <div class="pb-5 pt-2"><BarDetailsFields values={values} /></div>
+      </DisclosureRow>
+      <button type="submit" class="btn btn-primary w-full">{copy.submit}</button>
+    </form>
+  )}
+</section>

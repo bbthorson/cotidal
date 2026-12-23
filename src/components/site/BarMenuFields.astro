@@ -1,0 +1,39 @@
+---
+import { Field } from '../app/ui';
+import { barPublish as copy } from '../../lib/copy';
+import type { VenueValues } from '../../lib/pages/bars.server';
+
+/** A bar's menu, in the one form that saves the bar (`ClaimBar.astro`, `BarDashboard.astro`). */
+interface Props {
+  values: VenueValues;
+}
+
+const { values } = Astro.props;
+---
+
+<div class="space-y-5">
+  <Field label={copy.menuStyleLabel}>
+    <select name="menuStyle" class="field min-h-11">
+      <option value="written" selected={values.menuStyle === 'written'}>{copy.menuStyleWritten}</option>
+      <option value="bespoke" selected={values.menuStyle === 'bespoke'}>{copy.menuStyleBespoke}</option>
+    </select>
+  </Field>
+  <Field label={copy.menuTitleLabel}>
+    <input
+      name="menuTitle"
+      value={values.menuTitle}
+      placeholder={copy.menuTitlePlaceholder}
+      maxlength={200}
+      class="field min-h-11"
+    />
+  </Field>
+  <Field label={copy.menuLinesLabel} hint={copy.menuLinesHint} hintId="menu-hint">
+    <textarea
+      name="menuLines"
+      placeholder={copy.menuLinesPlaceholder}
+      rows={10}
+      aria-describedby="menu-hint"
+      class="field py-2.5"
+    >{values.menuLines}</textarea>
+  </Field>
+</div>

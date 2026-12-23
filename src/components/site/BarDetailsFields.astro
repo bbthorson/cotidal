@@ -1,0 +1,88 @@
+---
+import { Field } from '../app/ui';
+import { barPublish as copy } from '../../lib/copy';
+import type { VenueValues } from '../../lib/pages/bars.server';
+
+/** Everything about a bar but its name and menu, all optional, in the same form as `BarMenuFields`. */
+interface Props {
+  values: VenueValues;
+}
+
+const { values } = Astro.props;
+---
+
+<div class="space-y-5">
+  <Field label={copy.descriptionLabel}>
+    <textarea
+      name="description"
+      placeholder={copy.descriptionPlaceholder}
+      rows={2}
+      maxlength={2000}
+      class="field py-2.5"
+    >{values.description}</textarea>
+  </Field>
+  <Field label={copy.socialLabel}>
+    <input
+      name="socialUrl"
+      type="url"
+      value={values.socialUrl}
+      placeholder={copy.socialPlaceholder}
+      maxlength={500}
+      class="field min-h-11"
+    />
+  </Field>
+  <fieldset class="space-y-3">
+    <legend class="label-caps mb-1.5">{copy.addressLabel}</legend>
+    <input name="street" value={values.street} placeholder={copy.streetLabel} aria-label={copy.streetLabel} autocomplete="street-address" maxlength={200} class="field min-h-11" />
+    <div class="grid grid-cols-2 gap-3">
+      <input name="locality" value={values.locality} placeholder={copy.localityLabel} aria-label={copy.localityLabel} autocomplete="address-level2" maxlength={100} class="field min-h-11" />
+      <input name="region" value={values.region} placeholder={copy.regionLabel} aria-label={copy.regionLabel} autocomplete="address-level1" maxlength={100} class="field min-h-11" />
+      <input name="postalCode" value={values.postalCode} placeholder={copy.postalCodeLabel} aria-label={copy.postalCodeLabel} autocomplete="postal-code" maxlength={20} class="field min-h-11" />
+      <input name="country" value={values.country} placeholder={copy.countryLabel} aria-label={copy.countryLabel} autocomplete="country" pattern="[A-Za-z]{2}" title={copy.countryHint} maxlength={2} class="field min-h-11" />
+    </div>
+  </fieldset>
+  <Field label={copy.websiteLabel}>
+    <input
+      name="website"
+      type="url"
+      value={values.website}
+      placeholder={copy.websitePlaceholder}
+      maxlength={500}
+      class="field min-h-11"
+    />
+  </Field>
+  <Field label={copy.hoursLabel}>
+    <textarea name="hours" placeholder={copy.hoursPlaceholder} rows={3} maxlength={500} class="field py-2.5">{values.hours}</textarea>
+  </Field>
+  <Field label={copy.reservationsLabel}>
+    <input
+      name="reservationsUrl"
+      type="url"
+      value={values.reservationsUrl}
+      placeholder={copy.reservationsPlaceholder}
+      maxlength={500}
+      class="field min-h-11"
+    />
+  </Field>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <Field label={copy.osmIdLabel}>
+      <input
+        name="osmId"
+        value={values.osmId}
+        placeholder={copy.osmIdPlaceholder}
+        maxlength={64}
+        class="field min-h-11"
+      />
+    </Field>
+    <Field label={copy.fsqIdLabel}>
+      <input
+        name="fsqId"
+        value={values.fsqId}
+        placeholder={copy.fsqIdPlaceholder}
+        maxlength={64}
+        class="field min-h-11"
+      />
+    </Field>
+  </div>
+</div>

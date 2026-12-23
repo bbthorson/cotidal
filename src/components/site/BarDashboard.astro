@@ -1,0 +1,232 @@
+---
+import { Field, Notice, ScreenHeader } from '../app/ui';
+import BarDetailsFields from './BarDetailsFields.astro';
+import BarMenuFields from './BarMenuFields.astro';
+import DisclosureRow from './DisclosureRow.astro';
+import GrantPublishing from './GrantPublishing.astro';
+import { barDashboard as copy, barLook as lookCopy, barPhotos as photosCopy, barPublish, barSpace as spaceCopy, venuePage } from '../../lib/copy';
+import type { BarSiteView, BarsView } from '../../lib/pages/bars.server';
+import { barsHref, sharedPoursHref } from '../../lib/site-nav';
+
+/**
+ * `/bars` to a bar that is claimed: its site's address, then a row for each
+ * thing it can change, shut until wanted, then what its patrons share with it.
+ * No pitch. Plain POST forms, told apart by `intent` (`bars.server.ts`); the
+ * row a change was made in comes back open when it needs another look. The
+ * name isn't `required`: a browser can't point at a field in a shut row, so
+ * the server says it.
+ */
+interface Props {
+  page: BarsView;
+  site: BarSiteView;
+}
+
+const { page, site: barSite } = Astro.props;
+const { error, values, siteNotice, canPublishVenue, spaceNotice, staffInput, spaceState, staffRows, staffLink, photos, photoNotice, photoInput } = page;
+const verbs = { open: copy.change, close: copy.close };
+---
+
+<div id="site" class="scroll-mt-4" data-testid="bar-site">
+  <ScreenHeader title={barSite.name}>
+    <p class="mt-1 text-ui"><a class="link-inline break-all" href={barSite.url}>{barSite.url}</a></p>
+  </ScreenHeader>
+  {siteNotice && <Notice tone={siteNotice.tone}>{siteNotice.text}</Notice>}
+</div>
+
+<section id="claim" class="card-section scroll-mt-4" data-testid="bar-edit">
+  <h2 class="section-title">{lookCopy.title}</h2>
+  {error && <Notice tone="alert">{error}</Notice>}
+  {!canPublishVenue ? (
+    <GrantPublishing />
+  ) : (
+    <div>
+      <form method="POST" action={`${barsHref}#claim`}>
+        <input type="hidden" name="revision" value={values.revision} />
+        <DisclosureRow title={copy.menuTitle} note={copy.menuNote(barSite.drinks, barSite.bespoke)} open={!!error} verbs={verbs} data-testid="edit-menu">
+          <div class="space-y-5 pb-5 pt-2">
+            <BarMenuFields values={values} />
+            <button type="submit" class="btn btn-primary w-full">{barPublish.submit}</button>
+          </div>
+        </DisclosureRow>
+        <DisclosureRow title={copy.detailsTitle} note={copy.detailsNote} open={!!error} verbs={verbs} data-testid="edit-details">
+          <div class="space-y-5 pb-5 pt-2">
+            <Field label={barPublish.nameLabel}>
+              <input
+                name="name"
+                value={values.name}
+                placeholder={barPublish.namePlaceholder}
+                maxlength={200}
+                class="field min-h-11"
+              />
+            </Field>
+            <BarDetailsFields values={values} />
+            <button type="submit" class="btn btn-primary w-full">{barPublish.submit}</button>
+          </div>
+        </DisclosureRow>
+      </form>
+      <DisclosureRow title={copy.lookTitle} note={copy.lookNote(!!barSite.photo)} open={siteNotice?.tone === 'alert'} verbs={verbs} data-testid="edit-look">
+        <div class="pb-5 pt-2">
+          <form method="POST" action={`${barsHref}#site`} enctype="multipart/form-data" class="space-y-5">
+            <input type="hidden" name="intent" value="look" />
+            {barSite.photo && (
+              <div class="space-y-2">
+                <img src={barSite.photo.src} alt={barSite.photo.alt} loading="lazy" referrerpolicy="no-referrer" class="w-full border border-border" />
+                <label class="flex min-h-11 items-center gap-2 text-ui">
+                  <input type="checkbox" name="removePhoto" value="yes" class="size-5" /> {lookCopy.removePhoto}
+                </label>
+              </div>
+            )}
+            <Field label={barSite.photo ? lookCopy.newPhotoLabel : lookCopy.photoLabel} hint={lookCopy.photoHint} hintId="photo-hint">
+              <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint" class="field min-h-11 py-2.5" />
+            </Field>
+            <Field label={lookCopy.altLabel}>
+              <input name="photoAlt" value={barSite.photo?.alt ?? ''} placeholder={lookCopy.altPlaceholder} maxlength={500} class="field min-h-11" />
+            </Field>
+            <Field label={lookCopy.colorLabel} hint={lookCopy.colorHint} hintId="color-hint">
+              <input type="color" name="color" value={barSite.color} aria-describedby="color-hint" class="field min-h-11 p-1" />
+            </Field>
+            <button type="submit" class="btn btn-primary w-full">{lookCopy.save}</button>
+          </form>
+        </div>
+      </DisclosureRow>
+      {photos && (
+        <DisclosureRow id="photos" title={photosCopy.title} note={copy.photosNote(photos.shown.length)} open={!!photoNotice} verbs={verbs} data-testid="bar-photos">
+          <div class="space-y-5 pb-5 pt-2">
+            <p class="text-meta text-muted-foreground">{photosCopy.lede}</p>
+            {photoNotice && <Notice tone={photoNotice.tone}>{photoNotice.text}</Notice>}
+            {photos.shown.length > 0 && (
+              <ul class="border-t border-border">
+                {photos.shown.map((photo) => (
+                  <li class="menu-row flex items-center justify-between gap-3 py-3">
+                    <img src={photo.src} alt={photo.alt} loading="lazy" referrerpolicy="no-referrer" class="size-16 border border-border object-cover" />
+                    <span class="flex-1 break-all text-ui text-foreground">
+                      {photo.credit ? (
+                        <a class="link-inline" rel="noopener noreferrer" href={photo.credit.href}>{photo.credit.handle ? `@${photo.credit.handle}` : venuePage.photoPost}</a>
+                      ) : (
+                        venuePage.photoByPatron
+                      )}
+                    </span>
+                    <form method="POST" action={`${barsHref}#photos`}>
+                      <input type="hidden" name="intent" value="photo-remove" />
+                      <input type="hidden" name="post" value={photo.ref.uri} />
+                      <button type="submit" class="btn btn-outline px-4">{photosCopy.remove}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {photos.unreadable.length > 0 && (
+              <div class="space-y-3">
+                <p class="text-meta text-muted-foreground">{photosCopy.unreadable}</p>
+                {photos.unreadable.map((uri) => (
+                  <form method="POST" action={`${barsHref}#photos`} class="flex items-center justify-between gap-3">
+                    <input type="hidden" name="intent" value="photo-remove" />
+                    <input type="hidden" name="post" value={uri} />
+                    <span class="break-all text-meta text-muted-foreground">{uri}</span>
+                    <button type="submit" class="btn btn-outline px-4">{photosCopy.remove}</button>
+                  </form>
+                ))}
+              </div>
+            )}
+            <form method="POST" action={`${barsHref}#photos`} class="space-y-3">
+              <input type="hidden" name="intent" value="photo-add" />
+              <Field label={photosCopy.linkLabel}>
+                <input
+                  name="post"
+                  value={photoInput}
+                  placeholder={photosCopy.linkPlaceholder}
+                  required
+                  maxlength={1000}
+                  autocapitalize="none"
+                  autocomplete="off"
+                  class="field min-h-11"
+                />
+              </Field>
+              <button type="submit" class="btn btn-outline w-full">{photosCopy.add}</button>
+            </form>
+          </div>
+        </DisclosureRow>
+      )}
+      <DisclosureRow title={lookCopy.elsewhereTitle} note={copy.elsewhereNote}>
+        <div class="space-y-2 pb-5 text-meta text-muted-foreground">
+          <p>{lookCopy.google}</p>
+          <p>
+            {lookCopy.osm}
+            {barSite.osmEdit && <> <a class="link-inline" rel="noopener noreferrer" href={barSite.osmEdit}>{lookCopy.osmEdit}</a></>}
+          </p>
+        </div>
+      </DisclosureRow>
+    </div>
+  )}
+</section>
+
+<section id="space" class="card-section scroll-mt-4 space-y-3" data-testid="bar-space">
+  <h2 class="section-title">{spaceCopy.title}</h2>
+  {spaceNotice && <Notice tone={spaceNotice.tone}>{spaceNotice.text}</Notice>}
+  {spaceState?.status === 'open' ? (
+    <>
+      <p class="text-ui text-foreground" data-testid="bar-space-open">{spaceCopy.isOpen}</p>
+      <a href={sharedPoursHref} class="btn btn-outline w-full">{spaceCopy.readShared}</a>
+      <DisclosureRow title={spaceCopy.staffTitle} note={spaceCopy.staffLede} open={!!spaceNotice} verbs={verbs} data-testid="edit-staff">
+        <div class="space-y-5 pb-5 pt-2">
+          {staffLink && (
+            <p class="text-meta text-muted-foreground">
+              {spaceCopy.staffLinkLabel} <a href={staffLink} class="break-all text-foreground underline">{new URL(staffLink, Astro.url).toString()}</a>
+            </p>
+          )}
+          {spaceState.manage ? (
+            <>
+              {staffRows.length === 0 ? (
+                <p class="text-meta text-muted-foreground">{spaceCopy.noStaff}</p>
+              ) : (
+                <ul class="border-t border-border" data-testid="bar-staff">
+                  {staffRows.map((row) => (
+                    <li class="menu-row flex items-center justify-between gap-3 py-3">
+                      <span class="text-ui text-foreground break-all">{row.label}</span>
+                      <form method="POST" action={`${barsHref}#space`}>
+                        <input type="hidden" name="intent" value="staff-remove" />
+                        <input type="hidden" name="did" value={row.did} />
+                        <button type="submit" class="btn btn-outline px-4">{spaceCopy.removeStaff}</button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+                <input type="hidden" name="intent" value="staff-add" />
+                <Field label={spaceCopy.staffLabel}>
+                  <input
+                    name="staff"
+                    value={staffInput}
+                    placeholder={spaceCopy.staffPlaceholder}
+                    required
+                    maxlength={253}
+                    autocapitalize="none"
+                    autocomplete="off"
+                    class="field min-h-11"
+                  />
+                </Field>
+                <button type="submit" class="btn btn-outline w-full">{spaceCopy.addStaff}</button>
+              </form>
+            </>
+          ) : (
+            <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+              <input type="hidden" name="intent" value="space" />
+              <button type="submit" class="btn btn-outline w-full">{spaceCopy.manageStaff}</button>
+              <p class="text-meta text-muted-foreground">{spaceCopy.scopeNote}</p>
+            </form>
+          )}
+        </div>
+      </DisclosureRow>
+    </>
+  ) : (
+    <>
+      <p class="text-meta text-muted-foreground">{spaceCopy.lede}</p>
+      <form method="POST" action={`${barsHref}#space`} class="space-y-3">
+        <input type="hidden" name="intent" value="space" />
+        <button type="submit" class="btn btn-outline w-full">{spaceCopy.submit}</button>
+        <p class="text-meta text-muted-foreground">{spaceCopy.scopeNote}</p>
+      </form>
+    </>
+  )}
+</section>

@@ -49,7 +49,7 @@ one earns promotion.
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Settings, the card, a link someone sent |
 | **Settings** | The account: sign out, your link, assistants, start over | Settings below your identity in the Account menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
-| **For bars** (`/bars`, `/v/<handle>`) | Claiming a bar, publishing its menu and changing its site; a claimed bar's menu as pins | Footer |
+| **For bars** (`/bars`, `/v/<handle>`) | What a bar gets, and claiming one; once claimed, its dashboard ([design](design-system.md#one-row-that-opens)); a claimed bar's menu as pins | Footer |
 | **A bar's site** (`/bars/<handle>`) | The same records as the bar's own page, for its guests ([design](design-system.md#the-bars-site)). `/bars/174rich.test` is a made-up one | The bar gives it out; `/v/<handle>`; the example from `/bars` |
 | **Shared with your bar** (`/bars/shared`, `?bar=<handle>` for staff) | What patrons shared with a bar, read fresh; members only | `/bars#space`, the link a bar sends its staff |
 

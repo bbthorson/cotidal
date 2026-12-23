@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AppBar from './AppBar.astro';
+import DisclosureRow from './DisclosureRow.astro';
 import SiteFooter from './SiteFooter.astro';
 import { MapCode } from '../app/MapCode';
 import { Notice } from '../app/ui';
@@ -56,17 +57,7 @@ const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-m
             </div>
             <button type="submit" class={action}>{copy.shareCta}</button>
           </form>
-          <details id="code" class="group/code scroll-mt-4 border-b border-border" data-testid="settings-code" data-print-details>
-            <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
-              <span class="min-w-0">
-                <span class:list={['block', rowTitle]}>{copy.codeTitle}</span>
-                <span class:list={['block', rowBody]}>{copy.codeNote}</span>
-              </span>
-              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">
-                <span class="group-open/code:hidden">{copy.show}</span>
-                <span class="hidden group-open/code:inline">{copy.hide}</span>
-              </span>
-            </summary>
+          <DisclosureRow id="code" title={copy.codeTitle} note={copy.codeNote} data-testid="settings-code" data-print-details>
             <div class="pb-3">
               <label class="block">
                 <span class="label-caps text-muted-foreground">{publicMap.permanentLink}</span>
@@ -77,21 +68,14 @@ const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-m
               </div>
               <p class={rowBody}>{coaster.printNote}</p>
             </div>
-          </details>
+          </DisclosureRow>
         </section>
 
         <section aria-labelledby="settings-taste-title" data-testid="settings-coordinate">
           <h2 id="settings-taste-title" class="section-title">{copy.tasteTitle}</h2>
-          <details class="border-b border-border">
-            <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
-              <span class="min-w-0">
-                <span class:list={['block', rowTitle]}>{copy.retake}</span>
-                <span class:list={['block', rowBody]}>{accountCopy.startOverBody}</span>
-              </span>
-              <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">{copy.review}</span>
-            </summary>
+          <DisclosureRow title={copy.retake} note={accountCopy.startOverBody} verbs={{ open: copy.review, close: copy.hide }}>
             <a href={startOverPath} class:list={[action, 'w-fit pb-3']}>{accountCopy.startOverCta}</a>
-          </details>
+          </DisclosureRow>
         </section>
 
         <section id="assistants" aria-labelledby="settings-assistants-title" class="scroll-mt-4" data-testid="settings-assistants">

@@ -28,7 +28,8 @@ import { barSiteHref, barsHref, osmEditHref, sharedPoursHref, signIn } from '../
 import { logError } from '../log';
 
 /**
- * `/bars` on the server (src/pages/bars.astro draws what this returns).
+ * `/bars` on the server (src/pages/bars.astro draws what this returns: the
+ * dashboard when there is a `site`, the pitch when there isn't).
  *
  * The page is one plain POST form per action, told apart by `intent`:
  * - none: claim a bar, or change its details: write `app.cotidal.venue` and
@@ -102,6 +103,12 @@ export interface BarsView {
 
 /** What `/bars#site` draws. */
 export interface BarSiteView {
+  /** As saved, whatever is typed in the form. */
+  name: string;
+  /** How many drinks its saved menu lists. */
+  drinks: number;
+  /** It has no printed menu. */
+  bespoke: boolean;
   /** The address the bar gives out. */
   url: string;
   photo: { src: string; alt: string } | null;
@@ -269,10 +276,14 @@ async function handleLook(session: Session, form: FormData): Promise<Notice> {
 }
 
 /** A claimed bar's site, for the section that links to it and changes how it looks. */
-function readSiteSection(member: Member | null, venue: OwnBar['venue'], url: URL): BarSiteView | null {
+function readSiteSection(member: Member | null, ownBar: OwnBar | null, url: URL): BarSiteView | null {
+  const venue = ownBar?.venue;
   if (!member || !venue) return null;
   const cid = photoCid(venue.look?.photo);
   return {
+    name: venue.name,
+    drinks: (ownBar.menu?.lines ?? '').split('\n').filter((line) => line.trim() && !line.trim().startsWith('##')).length,
+    bespoke: venue.menuStyle === 'bespoke',
     url: new URL(barSiteHref(member), url).toString(),
     photo: cid ? { src: photoSrc(member.did, cid), alt: venue.look?.photoAlt ?? '' } : null,
     color: venue.look?.color ? hexFromColor(venue.look.color) : DEFAULT_SITE_COLOR,
@@ -510,7 +521,7 @@ export async function loadBarsPage(request: Request, url: URL, account: Account)
     error,
     values,
     detailsUnavailable: session !== null && ownBar === null,
-    site: readSiteSection(member, venue, url),
+    site: readSiteSection(member, ownBar, url),
     siteNotice,
     canPublishVenue,
     spaceNotice,

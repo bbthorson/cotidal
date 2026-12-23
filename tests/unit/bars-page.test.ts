@@ -203,6 +203,8 @@ describe('Claiming a bar', () => {
     const page = view(await post({ ...claim, hours: 'Late', revision: 'v1' }));
     expect(page.error).toBe(copy.changedElsewhere);
     expect(page.values).toMatchObject({ hours: 'Late', revision: 'v2' });
+    // The dashboard is still headed by the bar as saved.
+    expect(page.site?.name).toBe('Attaboy');
   });
 
   it('a write that fails is said on the form', async () => {
@@ -241,8 +243,15 @@ describe('Claiming a bar', () => {
 describe('The bar’s site', () => {
   it('is linked for a claimed bar only, with its color and place', async () => {
     expect(view(await get()).site).toBeNull();
-    fakes.readOwn.mockResolvedValue({ venue: { name: 'Attaboy', externalIds: { osm: 'node/42' }, look: { color: { r: 32, g: 56, b: 84 } } }, revision: 'v1', menu: null });
+    fakes.readOwn.mockResolvedValue({
+      venue: { name: 'Attaboy', externalIds: { osm: 'node/42' }, look: { color: { r: 32, g: 56, b: 84 } } },
+      revision: 'v1',
+      menu: { title: '', lines: '## Stirred\nNegroni $14\n\nPaper Plane $15' },
+    });
     expect(view(await get()).site).toEqual({
+      name: 'Attaboy',
+      drinks: 2,
+      bespoke: false,
       url: 'https://cotidal.example/bars/attaboy.test',
       photo: null,
       color: '#203854',

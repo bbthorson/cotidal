@@ -149,7 +149,7 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
   (`--spacing-section`) from the one before. Rows sit straight on the title's
   rule; anything else stands 12px under it. A page that is a column of them is
   a `.card-stack`, which puts nothing over the first. A section sets no
-  margin of its own. (The form sections of `/bars` still open at 24px.)
+  margin of its own.
 - **One field** (`Field`, `ui.tsx`): the label over the control, a hint under
   it; `invalid` reddens the label with the field's edge.
 - **One row** (`DrinkRow.tsx`): everything you can open from a list (a drink,
@@ -309,12 +309,29 @@ its details.
 | A drink | Pick this |
 | Rating a pour | Log it |
 | Drinks you already know | Save 3 ratings, once there are any |
-| A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar |
+| A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar (See your site, once claimed) |
 
 A region once you have a coordinate, Your pours and the questions have none, and no foot. A page gives
 its button as `MapPage`'s `action` slot. A form among others on a page (For
 bars, Settings, signing in) keeps its own button beside its fields. The
 questions set their title a size smaller on a phone, so that every plate fits.
+
+## One row that opens
+
+On a page of controls, anything not needed at once is a row that opens in
+place (`DisclosureRow.astro`): what it is, a line saying how it stands, and
+one word to open it (Show, Review, Change). It is a native `<details>`, so it
+needs no script, and the server sends it open when what is inside needs
+another look. Settings and a claimed bar's `/bars` are built from it.
+
+`/bars` is one address with two pages, and the server decides:
+
+- **The pitch** (`BarPitch`), to anyone without a claimed bar: what they get,
+  each thing with the made-up bar as its example. Signed in, the claim form
+  follows (`ClaimBar`): name and menu, the rest in a row.
+- **The dashboard** (`BarDashboard`), to a claimed bar, with no pitch: its
+  name and its site's address, a row for each thing it can change with the
+  menu first, then what its patrons share with it. Its button is See your site.
 
 ## The bar's site
 

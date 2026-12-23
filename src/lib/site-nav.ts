@@ -41,6 +41,8 @@ export const barSiteHref = (actor: { handle: string | null; did: string }) => `$
 export const sampleBarHref = `${barsHref}/174rich.test`;
 /** Cotidal's page about a bar: its menu on the map. */
 export const venueHref = (actor: { handle: string | null; did: string }) => `/v/${encodeURIComponent(actor.handle ?? actor.did)}`;
+/** The made-up bar's menu on the map. */
+export const sampleMenuHref = '/v/174rich.test';
 /** The map with a bar's published menu open. */
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */

@@ -1,0 +1,36 @@
+---
+import { settings as copy } from '../../lib/copy';
+
+/**
+ * A row that opens in place (docs/design-system.md, One row that opens): what
+ * it is, a line on it, and Show or Hide. A native disclosure, so it needs no
+ * script. For a page of controls: Settings, a claimed bar's dashboard.
+ */
+interface Props {
+  title: string;
+  note?: string;
+  open?: boolean;
+  /** What opens and shuts it, when Show and Hide are the wrong words. */
+  verbs?: { open: string; close: string };
+  id?: string;
+  'data-testid'?: string;
+  /** Printed open or shut. */
+  'data-print-details'?: boolean;
+}
+
+const { title, note, verbs = { open: copy.show, close: copy.hide }, ...rest } = Astro.props;
+---
+
+<details class="group/row scroll-mt-4 border-b border-border" {...rest}>
+  <summary class="summary-plain flex min-h-11 cursor-pointer items-center justify-between gap-4 py-3">
+    <span class="min-w-0">
+      <span class="block text-ui font-bold text-foreground">{title}</span>
+      {note && <span class="mt-0.5 block text-meta leading-snug text-muted-foreground">{note}</span>}
+    </span>
+    <span class="link-inline shrink-0 text-meta font-bold" aria-hidden="true">
+      <span class="group-open/row:hidden">{verbs.open}</span>
+      <span class="hidden group-open/row:inline">{verbs.close}</span>
+    </span>
+  </summary>
+  <slot />
+</details>

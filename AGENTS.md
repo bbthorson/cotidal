@@ -60,7 +60,8 @@ the server with no directive, so there is one copy of the map.
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **A bar's site** (`/bars/<handle>`, `BarSite.astro`) draws the records
   `/v/<handle>` reads (`readPublicVenue`) as the bar's own page, with its photo
-  and color (`venue-look.ts`). `/bars` publishes them (`publishVenueAndMenu`),
+  and color (`venue-look.ts`). `/bars` is the pitch
+  (`BarPitch`) or, to a claimed bar, its dashboard (`BarDashboard`), which publishes them (`publishVenueAndMenu`),
   opening with what is saved. A bar needs no domain; until one is matched its
   site says so and is `noindex` (`docs/data-model.md`, Venues).
 - **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`)
