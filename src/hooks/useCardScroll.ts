@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react';
  * Scroll management when `/`'s card switches modes:
  * - On desktop (`lg`+), the card body scrolls independently to its top.
  * - On phones, rating pulls the card up (`cardUp`), while map-focused modes
- *   scroll back to the top of the page so the map shows.
+ *   push it back down so the map shows.
  */
 export function useCardScroll(
   cardKey: string,
@@ -24,12 +24,15 @@ export function useCardScroll(
       bodyRef.current?.scrollTo({ top: 0, behavior });
       return;
     }
-    if (cardUp && cardRef.current) {
-      const topBar = document.querySelector<HTMLElement>('.map-top-bar');
-      const offset = topBar ? topBar.getBoundingClientRect().height : 0;
-      window.scrollTo({ top: Math.max(0, window.scrollY + cardRef.current.getBoundingClientRect().top - offset), behavior });
+    const card = cardRef.current;
+    // `.map-screen` scrolls the card, or the page does where the browser has no scroll timelines (globals.css).
+    const screen = card?.closest('.map-screen');
+    const scroller = screen && getComputedStyle(screen).overflowY !== 'visible' ? screen : document.scrollingElement;
+    if (cardUp && card) {
+      const offset = screen?.querySelector('.map-top-bar')?.getBoundingClientRect().height ?? 0;
+      scroller?.scrollTo({ top: Math.max(0, scroller.scrollTop + card.getBoundingClientRect().top - offset), behavior });
     } else {
-      window.scrollTo({ top: 0, behavior });
+      scroller?.scrollTo({ top: 0, behavior });
     }
   }, [cardKey, cardUp, cardRef, bodyRef]);
 }

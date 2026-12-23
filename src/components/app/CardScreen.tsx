@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ScreenHeader } from './ui';
 
@@ -65,8 +65,16 @@ export function CardFoot({ tone = 'card', children }: { tone?: 'card' | 'reveal'
 }
 
 /**
+ * What goes under every screen's title on `/`, whichever screen it is: the
+ * search and the coordinates over a list, and anything gone wrong with the
+ * account. `Explore` says what; `CardScreen` says where.
+ */
+export const CardFind = createContext<ReactNode>(null);
+
+/**
  * Every screen the card holds on `/`: the first line, the title and at most
- * one line under it, what the screen is about, and its one main button, each
+ * one line under it, the search and the coordinates, what the screen is about,
+ * and its one main button, each
  * in its own place (docs/design-system.md, The card's places). A screen fills
  * the places; it never lays them out (`tests/card-places.spec.ts`).
  */
@@ -88,12 +96,14 @@ export function CardScreen({
   action?: ReactNode;
   children?: ReactNode;
 }) {
+  const find = useContext(CardFind);
   return (
     <div className="flex grow flex-col">
       <CardLine back={back} aside={aside} className="mt-1.5" />
       <ScreenHeader title={title} line={line} titleRef={titleRef}>
         {header}
       </ScreenHeader>
+      {find && <div className="pb-4">{find}</div>}
       <div className={cn('flex grow flex-col', action && 'pb-6')}>{children}</div>
       {action && <CardFoot>{action}</CardFoot>}
     </div>

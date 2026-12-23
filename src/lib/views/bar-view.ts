@@ -4,12 +4,13 @@ import { osmPlaceHref } from '@/lib/drinks/osm';
 import { isBarsLine, type Venue } from '@/lib/drinks/open-bar';
 import type { PlacedDrink } from '@/lib/drinks/data';
 import { titleOf, type Register } from '@/lib/drinks/register';
+import { insideArea, type Area } from '@/lib/map/area';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } from '@/lib/palate/overlays';
 import type { Side } from '@/lib/palate/compare';
 import { nearestOf } from '@/lib/palate/taste-reading';
 import { peaks, type Leaning } from '@/lib/palate/terrain';
-import { chart, compass, explore, mcp, overlays as overlayCopy, taste } from '@/lib/copy';
+import { area as areaCopy, chart, compass, explore, mcp, overlays as overlayCopy, taste } from '@/lib/copy';
 
 /** One line of an open bar's menu, as the card draws it. */
 export interface MenuRow {
@@ -46,7 +47,7 @@ export interface MenuPin {
 export interface BarView {
   /** The bar's name; null for a menu in hand that names none. */
   bar: string | null;
-  /** In order of taste, yours or the table's; false is the menu's own order. */
+  /** There is a taste to rank by, yours or the table's; false is the menu's own order. */
   ranked: boolean;
   /** What the numbers mean, or why there are none; null with nothing on the menu. */
   lede: string | null;
@@ -76,7 +77,8 @@ function placedBy(drink: PlacedDrink, register: Register): string | null {
  * rows and the map as pins, so a number means the same in both. In order of
  * your taste, or the table's (`rankForTable`), or as printed with no taste to
  * read, narrowed by the drink-type
- * chip; then the lines nothing could place.
+ * chip; then the lines nothing could place. With an area chosen it is what is
+ * inside it, in the same order, or nearest first with no taste to rank by.
  */
 export function buildBarView({
   venue,
@@ -86,6 +88,7 @@ export function buildBarView({
   tasted,
   ratings,
   drinkType,
+  area = null,
   tableMembers,
   reasonFor,
   register,
@@ -101,6 +104,7 @@ export function buildBarView({
   tasted: boolean;
   ratings?: ReadonlyMap<string, number>;
   drinkType?: DrinkType | null;
+  area?: Area | null;
   tableMembers?: readonly TableMember[];
   reasonFor: (drink: PlacedDrink) => string | null;
   register: Register;
@@ -115,7 +119,8 @@ export function buildBarView({
   const ranked = tasted || !!group;
   const drinks = placed.map((p) => p.drink);
   const matched = filterDrinksByType(group ? rankForTable(group, drinks) : drinks, drinkType ?? null);
-  const best = ranked ? (matched[0]?.name ?? null) : null;
+  const inside = insideArea(matched, area, ranked);
+  const best = ranked ? (inside[0]?.name ?? null) : null;
   // Your hills are the same for every row, and finding them is the work.
   const hills = tasted && !group && side ? peaks(side.terrain) : null;
   const fromTaste = (drink: PlacedDrink) => (hills && side ? sentenceCase(degreesTo(nearestOf(hills, drink, side.point), drink)) : null);
@@ -124,7 +129,7 @@ export function buildBarView({
   const joined = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(' · ') || null;
   const clashes = (cautions: PlacedLine['cautions']) => (cautions.length > 0 ? compass.atMenu.clashes(cautions.map((key) => mcp.flavours[key])) : null);
 
-  const rows = matched.flatMap((drink, i): MenuRow[] => {
+  const rows = inside.flatMap((drink, i): MenuRow[] => {
     const placedLine = lineOf.get(drink.name);
     if (!placedLine) return [];
     const { item, cautions } = placedLine;
@@ -159,8 +164,8 @@ export function buildBarView({
     ];
   });
 
-  // With a filter on, a line of no known type can't be said to fit it.
-  const unplaced = drinkType ? [] : items.filter((item) => !item.drink && !item.house);
+  // With a filter on, a line of no known type or place can't be said to fit it.
+  const unplaced = drinkType || area ? [] : items.filter((item) => !item.drink && !item.house);
   for (const item of unplaced) {
     rows.push({
       item,
@@ -181,7 +186,7 @@ export function buildBarView({
   return {
     bar,
     ranked,
-    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked, lean }),
+    lede: ledeOf({ items: items.length, placed: placed.length, shown: pins.length, group: group?.length ?? 0, ranked, lean, near: !!area && !ranked }),
     rows,
     pins,
     open,
@@ -191,12 +196,12 @@ export function buildBarView({
   };
 }
 
-function ledeOf({ items, placed, shown, group, ranked, lean }: { items: number; placed: number; shown: number; group: number; ranked: boolean; lean: Leaning | null }): string | null {
+function ledeOf({ items, placed, shown, group, ranked, lean, near }: { items: number; placed: number; shown: number; group: number; ranked: boolean; lean: Leaning | null; near: boolean }): string | null {
   const copy = compass.atMenu;
   if (items === 0) return null;
   if (placed === 0) return copy.noMatches;
   if (shown === 0) return copy.noFilterMatches;
-  const order = group > 0 ? overlayCopy.groupMenuNote(group) : ranked ? (lean ? taste.sentence([lean]) : copy.rankedNote) : null;
+  const order = near ? areaCopy.menuNote : group > 0 ? overlayCopy.groupMenuNote(group) : ranked ? (lean ? taste.sentence([lean]) : copy.rankedNote) : null;
   return order ? `${sentence(order)} ${copy.numbersNote}` : copy.numbersNote;
 }
 

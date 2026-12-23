@@ -88,6 +88,18 @@ describe('buildBarView', () => {
     expect(buildBarView({ ...ranked, drinkType: 'Cocktail' }).pins.every((p) => p.drink.type === 'Cocktail')).toBe(true);
   });
 
+  it('with an area chosen, holds what is inside it, in order of taste, or nearest first with none', () => {
+    const [first, second] = buildBarView(ranked).pins.map((p) => p.drink);
+    const area = { x: second.x, y: second.y, distance: Math.hypot(first.x - second.x, first.y - second.y) + 0.1 };
+    const inside = (d: { x: number; y: number }) => Math.hypot(d.x - area.x, d.y - area.y) <= area.distance;
+    const order = (view: ReturnType<typeof buildBarView>) => view.pins.map((p) => p.drink.name);
+    const view = buildBarView({ ...ranked, area });
+    expect(order(view)).toEqual(buildBarView(ranked).pins.filter((p) => inside(p.drink)).map((p) => p.drink.name));
+    expect(view.pins[0].lead).toBe(true);
+    expect(view.rows.every((r) => r.place !== null)).toBe(true);
+    expect(order(buildBarView({ ...printed, area }))[0]).toBe(second.name);
+  });
+
   it('has every line once, those with no place last and unnumbered', () => {
     const { rows } = buildBarView(ranked);
     expect(rows.map((r) => r.item.label).sort()).toEqual(items.map((i) => i.label).sort());

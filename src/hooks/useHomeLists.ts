@@ -10,11 +10,11 @@ export type { HomeList };
  */
 export function useHomeLists(e: Pick<Explore, 'scored' | 'side' | 'reasonFor' | 'settled'>, overlays: OverlaysState) {
   const { scored, side, reasonFor, settled } = e;
-  const { lens, drinkType, tableMembers, tablePicks } = overlays;
+  const { lens, drinkType, area, tableMembers, tablePicks } = overlays;
 
   return useMemo(
-    () => buildHomeLists({ scored, side, settled, lens, drinkType, tableMembers, tablePicks, reasonFor }),
-    [scored, side, settled, lens, drinkType, tableMembers, tablePicks, reasonFor]
+    () => buildHomeLists({ scored, side, settled, lens, drinkType, area, tableMembers, tablePicks, reasonFor }),
+    [scored, side, settled, lens, drinkType, area, tableMembers, tablePicks, reasonFor]
   );
 }
 

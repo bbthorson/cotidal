@@ -145,7 +145,7 @@ test('Questionnaire: on an iPhone, a question and every one of its plates fit on
       if (!(await plates.isVisible())) break;
       const last = (await plates.getByRole('button').last().boundingBox())!;
       expect(last.y + last.height, `${viewport.width}×${viewport.height}, question ${i + 1}`).toBeLessThanOrEqual(viewport.height);
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      expect(await page.evaluate(() => window.scrollY + document.querySelector('.map-screen')!.scrollTop)).toBe(0);
       await plates.getByRole('button').first().click();
       await expect(plates.getByRole('button', { pressed: true })).toHaveCount(0);
     }

@@ -220,23 +220,24 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
     return c2.y >= m2.y + m2.height - 1;
   }).toBe(true);
 
-  // As on every page, the card is the page's scroll: scrolling pulls it up over the map, under the sticky top app bar.
+  // As on every page, scrolling pulls the card up over the map, under the sticky top app bar.
   const restTop = (await card(page).boundingBox())!.y;
+  await page.mouse.move(195, 600);
   await page.mouse.wheel(0, 600);
   await expect.poll(async () => (await card(page).boundingBox())!.y).toBeLessThan(restTop - 300);
   const barTop = async () => (await page.locator('.map-top-bar').first().boundingBox())!.y;
   await expect.poll(barTop).toBeLessThan(2);
   const stuck = await barTop();
-  const scrolled = await page.evaluate(() => window.scrollY);
+  const scrolled = await page.evaluate(() => document.querySelector('.map-screen')!.scrollTop);
   await page.mouse.wheel(0, 400);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled);
+  await expect.poll(() => page.evaluate(() => document.querySelector('.map-screen')!.scrollTop)).toBeGreaterThan(scrolled);
   expect(Math.abs((await barTop()) - stuck)).toBeLessThan(1);
   // There is no handle to drag and no More: pulling is scrolling.
   await expect(card(page).getByRole('button', { name: /^(More|Less)$/ })).toHaveCount(0);
 
   // A drink is a place on the map: opening one scrolls back, so the map shows and pushes the card down.
   await card(page).locator('ol li button').first().click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
+  await expect.poll(() => page.evaluate(() => document.querySelector('.map-screen')!.scrollTop)).toBeLessThan(5);
   await expect(card(page).getByRole('heading', { level: 1 })).toBeVisible();
 
   // The full form needs the room: it scrolls the card up to dock right under the sticky top app bar.
@@ -318,22 +319,22 @@ test('One map: the same base on every screen, and no region is named on it, not 
 });
 
 for (const width of [390, 1280]) {
-  test(`Map: the map, the search and the filter stay where they are when a drink is opened, with a filter on, at ${width}px`, async ({ page }) => {
+  test(`Map: the map stays where it is when a drink is opened, and the filter is still on when it is closed, at ${width}px`, async ({ page }) => {
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`${appPath}&type=wine`);
-    const frame = theMap(page);
     const search = page.getByRole('searchbox', { name: compass.searchLabel });
-    const chips = page.getByTestId('map-filter-bar');
-    await expect(chips).toBeVisible();
-    const where = async () => [await frame.boundingBox(), await search.boundingBox(), await chips.boundingBox()];
-    const before = await where();
+    await expect(page.getByTestId('overlay-type-wine')).toBeVisible();
+    const before = await theMap(page).boundingBox();
     await search.fill('negroni');
     await page.locator('[data-result]').first().click();
     await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
-    // The filter still narrows the map with a drink open, so its chip stays, where it was.
+    expect(await theMap(page).boundingBox()).toEqual(before);
+    // One drink is not a list: there is nothing to search or filter in it.
+    await expect(search).toHaveCount(0);
+    await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
     await expect(page.getByTestId('overlay-type-wine')).toBeVisible();
-    expect(await where()).toEqual(before);
+    expect(await theMap(page).boundingBox()).toEqual(before);
   });
 }
 

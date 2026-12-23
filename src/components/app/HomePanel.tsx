@@ -1,60 +1,49 @@
 import type { ReactNode } from 'react';
-import { compare as compareCopy, explore, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
-import { publicMapPath } from '@/lib/atproto/paths';
+import { compare as compareCopy, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
 import { TOP } from '@/lib/palate/overlap';
 import type { Explore } from '@/hooks/useExplore';
 import type { HomeList, HomeLists } from '@/hooks/useHomeLists';
 import type { OverlaysState } from '@/hooks/useOverlays';
-import { CardScreen, type WayOut } from './CardScreen';
 import { Comparison } from './Comparison';
 import { WithSomeoneFooter } from './OverlayBar';
 import { RankedList } from './RankedList';
 import { Readout, SectionTitle } from './ui';
 
+type Lists = Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover'>;
+
+/** One of where to next's lists, under its title. */
+export function HomeSection({ list, e, children }: { list: HomeList; e: Lists; children?: ReactNode }) {
+  return (
+    <>
+      <SectionTitle aside={list.aside}>{list.title}</SectionTitle>
+      {children}
+      <RankedList drinks={list.drinks} name={e.name} selected={e.selected} lead={list.lead} empty={list.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
+    </>
+  );
+}
+
 /**
- * Where to next: stacked solo lanes (`Wheelhouse` and `Worth a shot` from
- * `useHomeLists`), or the table's picks when deciding with others, plus quiet
- * secondary actions (`Deciding with someone?`, `Rate drinks you know`) at the bottom.
+ * Where to next, under its title: stacked solo lanes (`Wheelhouse` and `Worth
+ * a shot` from `useHomeLists`), what is inside the area chosen, or the table's
+ * picks when deciding with others, plus quiet secondary actions (`Deciding
+ * with someone?`, `Rate drinks you know`) at the bottom.
  */
 export function HomePanel({
   e,
   overlays,
   home,
-  member,
-  back,
   lead,
-  action,
 }: {
-  e: Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover' | 'openPours' | 'known'>;
+  e: Lists & Pick<Explore, 'known'>;
   overlays: OverlaysState;
   home: HomeLists;
-  member: { did: string; handle: string | null } | null;
-  /** The bar last open, while it is still worth going back to. */
-  back?: WayOut;
   /** Over the lists: a pick waiting to be rated, and who and where they are for. */
   lead: ReactNode;
-  action: ReactNode;
 }) {
-  const list = (l: HomeList, after?: ReactNode) => (
-    <>
-      <SectionTitle aside={l.aside}>{l.title}</SectionTitle>
-      {after}
-      <RankedList drinks={l.drinks} name={e.name} selected={e.selected} lead={l.lead} empty={l.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
-    </>
-  );
   const contrast = overlays.tableContrast;
 
   return (
-    <CardScreen
-      back={back}
-      aside={
-        member
-          ? { label: explore.yoursTitle, testId: 'open-your-pours', href: `${publicMapPath(member.handle ?? member.did)}#yours` }
-          : { label: explore.yoursTitle, testId: 'open-your-pours', onSelect: e.openPours }
-      }
-      title={explore.heading}
-      action={action}
-    >
+    <>
       {lead}
 
       {overlays.lens === 'with' && overlays.comparison && overlays.companions[0] && (
@@ -72,9 +61,8 @@ export function HomePanel({
 
       {home.kind === 'table' ? (
         <section className="card-section" data-testid="overlay-table-picks">
-          {list(
-            home.lists[0],
-            contrast && (
+          <HomeSection list={home.lists[0]} e={e}>
+            {contrast && (
               <Readout
                 className="border-t-0"
                 cells={[
@@ -82,13 +70,15 @@ export function HomePanel({
                   { label: publicMap.betweenLabel(contrast.first, contrast.second), value: publicMap.inCommon(contrast.inCommon, TOP) },
                 ]}
               />
-            )
-          )}
+            )}
+          </HomeSection>
         </section>
       ) : (
         <div className="card-stack mt-4">
           {home.lists.map((l) => (
-            <section key={l.title} className="card-section">{list(l)}</section>
+            <section key={l.title} className="card-section">
+              <HomeSection list={l} e={e} />
+            </section>
           ))}
         </div>
       )}
@@ -104,6 +94,6 @@ export function HomePanel({
           {known.link} &rarr;
         </button>
       </div>
-    </CardScreen>
+    </>
   );
 }

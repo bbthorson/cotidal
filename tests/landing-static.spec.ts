@@ -138,7 +138,7 @@ test('Drinks: a drink is the map with the drink marked and its entry in the card
 
   // From `lg` the card is a panel down the left, the map beside it.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => document.querySelector('.map-screen')!.scrollTo(0, 0));
   const [c, m] = [(await card.boundingBox())!, (await map.boundingBox())!];
   expect(c.x + c.width).toBeLessThan(m.x);
 });

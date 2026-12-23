@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { fetchPublicPalate } from '@/lib/api-client';
 import { overlays as copy } from '@/lib/copy';
+import { areaAround, areaValue, insideArea, type Area } from '@/lib/map/area';
 import { actorParam, readMapView, VIEW_PARAMS } from '@/lib/map/map-url';
 import { compareWith, type Side } from '@/lib/palate/compare';
 import {
@@ -36,9 +37,10 @@ const MAX_COMPANIONS = 5;
 /**
  * Overlay state (`With someone / Table × Drink type`) for `/`:
  * - **Lens:** `self` | `with` (1 companion) | `table` (2–5 companions)
+ * - **Area:** a coordinate and a distance (`area.ts`), or `null` for the whole map
  * - **Scope:** `drinkType` (`Cocktail` | `Wine` | `Beer` | `Cider` | `Seltzer` | `Spirit` | `null`), composing with bar menus and regions
  *
- * Syncs `?with=`, `?table=`, and `?type=` with browser history.
+ * Syncs `?with=`, `?table=`, `?type=` and `?near=` with browser history.
  */
 export function useOverlays({
   mySide,
@@ -53,6 +55,7 @@ export function useOverlays({
 }) {
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [drinkType, setDrinkTypeState] = useState<DrinkType | null>(null);
+  const [area, setAreaState] = useState<Area | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,6 +114,7 @@ export function useOverlays({
     const hydrateFromUrl = async () => {
       const view = readMapView(new URLSearchParams(window.location.search));
       setDrinkTypeState(view.type);
+      setAreaState(view.near);
       const actors = view.table.length > 0 ? view.table : view.with ? [view.with] : [];
       if (actors.length === 0) {
         setCompanions([]);
@@ -190,12 +194,17 @@ export function useOverlays({
     [companions, drinkType, syncUrl]
   );
 
-  const clearAll = useCallback(() => {
-    setCompanions([]);
-    setDrinkTypeState(null);
-    setError(null);
-    syncUrl([], null);
-  }, [syncUrl]);
+  /** Replaces the address rather than adding to it: a slider passes through every value on its way. */
+  const setArea = useCallback((next: Area | null) => {
+    setAreaState(next);
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set(VIEW_PARAMS.near, areaValue(next));
+    else url.searchParams.delete(VIEW_PARAMS.near);
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+
+  /** Start choosing an area, from the reader's highest ground, or the middle of the map with none. */
+  const startArea = useCallback(() => setArea(areaAround(mySide && (peaks(mySide.terrain, 1)[0] ?? mySide.point))), [mySide, setArea]);
 
   const lens: ActiveLens =
     companions.length >= 2 ? 'table' : companions.length === 1 ? 'with' : 'self';
@@ -237,8 +246,8 @@ export function useOverlays({
   }, [mySide, myLabel, myRated, companions]);
 
   const tablePicks = useMemo(
-    () => (lens === 'table' || lens === 'with' ? rankForTable(tableMembers, filteredPool, 8) : []),
-    [lens, tableMembers, filteredPool]
+    () => (lens === 'table' || lens === 'with' ? rankForTable(tableMembers, insideArea(filteredPool, area, true), 8) : []),
+    [lens, tableMembers, filteredPool, area]
   );
 
   const tableContrast = useMemo(
@@ -294,12 +303,12 @@ export function useOverlays({
     addCompanion,
     removeCompanion,
     clearCompanions,
-    clearAll,
+    area,
+    setArea,
+    startArea,
     loading,
     error,
     clearError: () => setError(null),
-    hasAny: lens !== 'self' || drinkType !== null,
-    filteredPool,
     comparison,
     tableMembers,
     tablePicks,

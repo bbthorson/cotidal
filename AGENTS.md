@@ -47,8 +47,9 @@ the server with no directive, so there is one copy of the map.
   `useExplore` puts the map screen together from `useTaste`, `useSearch` and
   `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
   Every screen in the card is a `CardScreen`, which has a place for the way
-  out, the title, its one line and the one main button; a page's button is
-  `MapPage`'s `action` slot (`docs/design-system.md`, The card's places).
+  out, the title, its one line, the search and coordinates (`CardFind`) and
+  the one main button; a page's button is `MapPage`'s `action` slot
+  (`docs/design-system.md`, The card's places).
   Rules are plain functions in `src/lib/<domain>/`, tested in `tests/unit/`.
   ESLint enforces the boundaries: `src/lib/` imports nothing from `hooks/` or
   `components/`, `src/lib/views/` stays pure (no React, no `device-store`, no
@@ -98,12 +99,12 @@ zooming (what changes is what is drawn), and one card for everything else.
 Geometry, contours and label placement are plain functions (`map-draw.ts`);
 the map is an SVG in map units with HTML marks over it in percentages, so the
 server draws it whole. There is one map: its base never changes, and only a taste and
-the view's drinks go on it (`docs/design-system.md`, The one map). The library is always larger than the map: a view
+the view's drinks go on it, and a circle someone chose (`area.ts`; `docs/design-system.md`, The one map and Coordinates). The library is always larger than the map: a view
 draws the staples or a filter's own drinks, never all of them
 (`drawnDrinks`, `src/lib/map/drawn.ts`). Screen and card behaviour: `docs/design-system.md`.
 
 **The address** (`src/lib/map/map-url.ts`): the path picks the card, the
-parameters pick what the map draws (`drink=`, `palate=`, `with=`, `region=`).
+parameters pick what the map draws (`drink=`, `palate=`, `with=`, `region=`, `near=`).
 Read and write them only through `readMapView` and `viewHref`. A drink is
 checked by `drinkOf`, a person by the protocol's syntax; anything else is
 dropped. `/?palate=` renders `/p/<handle>` (`Astro.rewrite`).

@@ -294,6 +294,28 @@ export const quadrants = [
 /** The words on the map's axes. Set in caps where they are drawn. */
 export const axes = { rich: 'Rich', crisp: 'Crisp', sweet: 'Sweet', savory: 'Savory' } as const;
 
+/** The part of the map a list is about: a coordinate, and how far from it. */
+export const area = {
+  label: 'Coordinates',
+  anywhere: 'Anywhere',
+  chosen: (coordinate: string, distance: number) => `${coordinate}, within ${distance}`,
+  x: 'Rich to crisp',
+  y: 'Savory to sweet',
+  distance: 'Distance',
+  within: (distance: number) => `Within ${distance}`,
+  near: 'Near',
+  far: 'Far',
+  change: 'Change',
+  done: 'Done',
+  clear: 'Clear',
+  title: 'In the circle',
+  /** Beside the title: what order they are in, and how many are listed when not all are. */
+  order: (ranked: boolean, shown: number, all: number) =>
+    shown < all ? `${ranked ? 'Best' : 'Nearest'} ${shown} of ${all}` : ranked ? 'Best for you first' : 'Nearest first',
+  empty: 'No drinks here. Try a wider distance.',
+  menuNote: 'Nearest your coordinates first',
+} as const;
+
 /** A quadrant's axis label as words: "Rich · Savory" → "Rich and savory". */
 export function axisWords(axis: string): string {
   const [a, b] = axis.split(' · ');
@@ -538,7 +560,6 @@ export const overlays = {
   withChip: (handle: string) => `With @${handle}`,
   tableChip: (count: number) => `Table (${count})`,
   remove: (label: string) => `Remove ${label}`,
-  clearAll: 'Clear overlays',
   types: {
     Cocktail: 'Cocktails',
     Wine: 'Wine',
