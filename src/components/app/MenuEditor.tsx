@@ -4,7 +4,7 @@ import type { MenuItem } from '@/lib/drinks/menu-rank';
 import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
 import { appendBarLine, appendBarLines } from '@/lib/views/bar-view';
-import { useMenuCapture } from '@/hooks/useMenuCapture';
+import type { MenuCapture } from '@/hooks/useMenuCapture';
 import { MenuEntry } from './MenuEntry';
 import { PostPhoto } from './PostPhoto';
 import { Field } from './ui';
@@ -22,7 +22,8 @@ export function MenuEditor({
   setItems,
   typedBar,
   setTypedBar,
-  isMember,
+  capture,
+  scanInFoot,
   signInEnabled,
 }: {
   venue: Venue;
@@ -33,10 +34,10 @@ export function MenuEditor({
   /** A menu with no bar to start from can still say which bar it is. */
   typedBar: string;
   setTypedBar: (name: string) => void;
-  isMember: boolean;
+  capture: MenuCapture;
+  scanInFoot: boolean;
   signInEnabled: boolean;
 }) {
-  const capture = useMenuCapture(isMember, register, setItems);
   return (
     <div className="mt-4" data-testid="menu-editor">
       {venue.name === null && (
@@ -47,6 +48,7 @@ export function MenuEditor({
       <MenuEntry
         register={register}
         capture={capture}
+        scanInFoot={scanInFoot}
         signInEnabled={signInEnabled}
         onAddLine={(line) => setItems((prev) => appendBarLine(prev, line, register))}
         onAddLines={(text) => setItems((prev) => appendBarLines(prev, text, register))}

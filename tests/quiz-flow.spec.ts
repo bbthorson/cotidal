@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, openSearch } from './app-path';
 import { questions } from '../src/lib/palate/discovery-questions';
-import { a11y, quadrants, chart, compass, explore, known, reveal as revealCopy } from '../src/lib/copy';
+import { a11y, quadrants, explore, known, reveal as revealCopy } from '../src/lib/copy';
 
 /**
  * Questionnaire flow contract:
@@ -40,7 +40,7 @@ test('Questionnaire: someone who already has a coordinate goes straight on to th
   );
   await page.goto('/?quiz=1');
   await expect(page).toHaveURL(/\/(\?q=)?$/);
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   // From a drink's page the same link goes on to that drink on the map.
   await page.goto('/?drink=negroni&quiz=1');
   await expect(page).toHaveURL(/\/\?drink=negroni$/);
@@ -108,8 +108,8 @@ test('Questionnaire: finishing the questions reveals a region before the menu', 
 
   // After that, the map: your terrain, your menu, and a search over drinks and bars in the header.
   await expect(page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`)).toBeVisible();
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: compass.searchLabel })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(await openSearch(page)).toBeVisible();
 });
 
 test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
@@ -120,7 +120,7 @@ test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
   );
   await page.reload();
 
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   // The occasion tabs are gone; the menu ranks on your terrain, with taste only sorting drinks that stand level.
   await expect(page.getByRole('group', { name: 'Occasion' })).toHaveCount(0);
   for (const label of ['Usual', 'Night out', 'Impress', 'Holiday']) {
@@ -129,7 +129,7 @@ test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
 
   // Each drink says what put it there — with nothing rated, where your answers put you —
   // never a predicted score, and no distance that the order would not follow.
-  expect(await page.getByText(chart.reason([]), { exact: true }).count()).toBeGreaterThan(1);
+  await expect(page.getByTestId('home-list').getByRole('listitem').first()).toContainText(/right around your taste/i);
   await expect(page.getByLabel(/ away$/)).toHaveCount(0);
 
   // The map is drawn behind the card.

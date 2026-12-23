@@ -54,7 +54,8 @@ test('a member’s map holds what their account does, and a new rating joins it'
   await signInAs(page, 'deep.test', '/?q=');
   const card = page.getByRole('region', { name: explore.cardLabel });
   await expect(page.getByText(accountRead.retry)).toHaveCount(0);
-  await expect(card.getByText(explore.ratedMark('Manhattan', 9))).toBeVisible();
+  // What they liked is what the list measures from.
+  await expect(card.getByTestId('home-list')).toContainText(/like your (Manhattan|Negroni|Old Fashioned)/i);
 
   await page.goto('/?rate=Mojito', { waitUntil: 'networkidle' });
   await page.getByRole('radio', { name: /^8:/ }).click();

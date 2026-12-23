@@ -74,7 +74,6 @@ change the drawing. Read and written only by `src/lib/map/map-url.ts`
 | `palate=<handle or DID>` | Someone else's terrain, read-only |
 | `with=<handle or DID>` | A second taste as terracotta contours, to compare |
 | `region=<id>` | That region's drinks, named in the card |
-| `near=<x>,<y>,<distance>` | A circle round that coordinate, and only the drinks in it |
 | `pours=1` | Yours, with a guest's pours in the card; a member goes to their own link |
 
 They combine (`/?palate=alice.bsky.social&drink=negroni`). A person's

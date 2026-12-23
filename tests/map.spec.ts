@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { appPath, poursPath } from './app-path';
+import { appPath, poursPath, openSearch } from './app-path';
 import { a11y, axes, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
 
 /**
@@ -27,7 +27,7 @@ const havingItNow = (page: import('@playwright/test').Page) =>
   drinkRating(page).getByRole('button', { name: recollection.sources.pour }).click();
 /** The full form starts from a drink: found in the search, opened in the card, then What was off under its rating row. */
 const rateFromItsCard = async (page: import('@playwright/test').Page, drink: string) => {
-  await card(page).getByRole('searchbox', { name: compass.searchLabel }).fill(drink);
+  await (await openSearch(page)).fill(drink);
   await page.locator('[data-result]').first().click();
   await havingItNow(page);
   await drinkRating(page).getByRole('button', { name: waitingPick.whatWasOff }).click();
@@ -41,11 +41,11 @@ test('Map: one screen, the search in its card, and one action of its own', async
   const header = page.locator('header');
   await expect(header.getByRole('searchbox')).toHaveCount(0);
   await expect(header.getByTestId('page-name')).toHaveText(nav.map);
-  await expect(card(page).getByRole('searchbox', { name: compass.searchLabel })).toBeVisible();
+  await expect(await openSearch(page)).toBeVisible();
   await expect(page.locator('footer')).toHaveCount(0);
   await expect(theMap(page)).toBeVisible();
   // The card's one action is picking from a menu; rating is a drink's own (Rate this), from its card.
-  await expect(card(page).getByRole('button', { name: compass.atMenu.homeTitle })).toHaveCount(1);
+  await expect(card(page).getByRole('button', { name: compass.atMenu.start })).toHaveCount(1);
   await expect(card(page).getByRole('button', { name: chart.logThis })).toHaveCount(0);
 });
 
@@ -77,8 +77,8 @@ test('Map: the server draws the map whole, so it is there before any script runs
 test('Map: with no coordinate the card asks one thing, and the search still finds drinks', async ({ page }) => {
   await page.goto(appPath);
   await expect(card(page).getByText(coldState.title)).toBeVisible();
-  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toHaveCount(0);
-  await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
+  await expect(page.getByTestId('home-list')).toHaveCount(0);
+  await (await openSearch(page)).fill('negroni');
   await expect(page.locator('[data-result]').first()).toContainText('Negroni');
   await page.keyboard.press('Escape');
   // The questions open in the card, in place: no page of their own.
@@ -90,21 +90,22 @@ test('Map: with no coordinate the card asks one thing, and the search still find
 test('Map: your menu says what put each drink there, and a drink opens in the card', async ({ page }) => {
   await page.addInitScript(seed, profile);
   await page.goto(appPath);
-  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
-  // With nothing rated, it is where your answers put you; never a score, never a distance.
-  expect(await card(page).getByText(chart.reason([]), { exact: true }).count()).toBeGreaterThan(1);
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  // Which way it lies from your taste, and which are further out; never a score, never a distance.
+  await expect(page.getByTestId('home-list').getByRole('listitem').first()).toContainText(/right around your taste/i);
+  await expect(page.getByTestId('home-list').getByRole('listitem').last()).toContainText(compass.worthAShot(''));
   await expect(page.getByLabel(/ away$/)).toHaveCount(0);
   // Which way you lean is the ground's to show; the words are for a screen reader.
   await expect(page.getByTestId('map-caption')).toHaveCount(0);
   await expect(page.getByText(taste.label)).toHaveClass(/sr-only/);
 
   // A drink found in the header opens in the card, and is ringed on the map.
-  await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
+  await (await openSearch(page)).fill('negroni');
   await page.locator('[data-result]').first().click();
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(theMap(page).getByRole('button', { name: 'Negroni', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
-  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
 });
 
 test('Map: what is typed in the search before the script arrives is kept, and finds drinks once it does', async ({ page }) => {
@@ -150,10 +151,10 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
 
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(rating(page)).toHaveCount(0);
-  // Rated drink appears in Wheelhouse with its rating ("Negroni · 7"), and on the map.
-  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
-  await expect(card(page).getByText(explore.ratedMark('Negroni', 7))).toBeVisible();
-  await expect(theMap(page).getByRole('button', { name: explore.ratedMark('Negroni', 7) })).toHaveCount(1);
+  // Tried now, it is no longer one to try next, in the card or on the map.
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(theMap(page).getByRole('button', { name: /^Negroni/ })).toHaveCount(0);
   // Opening Your pours shows the ledger, and it persists across reloads.
   await page.goto(poursPath);
   await expect(page.locator('ol').filter({ hasText: '7 of 9' })).toContainText('Negroni');
@@ -180,7 +181,7 @@ test('Map: your pours, your track, and what each pour did to it', async ({ page 
     await rating(page).getByRole('button', { name: moved.back }).click();
     await expect(rating(page)).toHaveCount(0);
   }
-  // Rated from its card, the last drink is open again: back to where to next.
+  // Rated from its card, the last drink is open again: back to the list.
   await card(page).getByRole('button', { name: new RegExp(explore.backToStart) }).click();
 
   await expect(page.getByText(taste.label)).toBeVisible();
@@ -200,11 +201,12 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(appPath);
-  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   const [c, m] = [(await card(page).boundingBox())!, (await theMap(page).boundingBox())!];
   expect(c.x + c.width).toBeLessThan(m.x);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Short enough that the list runs past the screen.
+  await page.setViewportSize({ width: 390, height: 600 });
   await expect.poll(async () => {
     const [c2, m2] = [(await card(page).boundingBox())!, (await theMap(page).boundingBox())!];
     return c2.y >= m2.y + m2.height - 1;
@@ -212,9 +214,9 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
 
   // As on every page, scrolling pulls the card up over the map, under the sticky top app bar.
   const restTop = (await card(page).boundingBox())!.y;
-  await page.mouse.move(195, 600);
-  await page.mouse.wheel(0, 600);
-  await expect.poll(async () => (await card(page).boundingBox())!.y).toBeLessThan(restTop - 300);
+  await page.mouse.move(195, 400);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await card(page).boundingBox())!.y).toBeLessThan(restTop - 150);
   const barTop = async () => (await page.locator('.map-top-bar').first().boundingBox())!.y;
   await expect.poll(barTop).toBeLessThan(2);
   const stuck = await barTop();
@@ -237,17 +239,17 @@ test('Map: the card sits beside the map on a wide screen, under it on a phone', 
   await expect.poll(async () => Math.abs((await card(page).boundingBox())!.y - (barBox.y + barBox.height))).toBeLessThan(2);
 });
 
-test('Map: where to next has one action, Pick from a menu, and a drink is rated on its card in one tap', async ({ page }) => {
+test('Map: the list has one action, a menu, and a drink is rated on its card in one tap', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(appPath);
-    await expect(card(page).getByRole('button', { name: compass.atMenu.homeTitle })).toBeVisible();
+    await expect(card(page).getByRole('button', { name: compass.atMenu.start })).toBeVisible();
     await expect(page.getByRole('button', { name: chart.logThis })).toHaveCount(0);
     await expect(card(page).getByRole('heading', { name: explore.heading, level: 1 })).toBeVisible();
   }
 
-  await page.getByRole('searchbox', { name: compass.searchLabel }).fill('negroni');
+  await (await openSearch(page)).fill('negroni');
   await page.locator('[data-result]').first().click();
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   // With no bar open the row starts from memory; having it now says the pour is at home, and offers anywhere else through the full form.
@@ -316,7 +318,7 @@ for (const width of [390, 1280]) {
     const search = page.getByRole('searchbox', { name: compass.searchLabel });
     await expect(page.getByTestId('overlay-type-wine')).toBeVisible();
     const before = await theMap(page).boundingBox();
-    await search.fill('negroni');
+    await (await openSearch(page)).fill('negroni');
     await page.locator('[data-result]').first().click();
     await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
     expect(await theMap(page).boundingBox()).toEqual(before);
@@ -343,42 +345,41 @@ test('Rating in the card: what is missing is said under its field, and the field
   await expect(sheet.getByText(pour.needBar)).toHaveCount(0);
 });
 
-test('Map: a search is a filter — the map draws what it finds, and the staples come back when it is cleared', async ({ page }) => {
+test('Map: a search is a filter — the map draws what it finds, and the numbered list comes back when it is cleared', async ({ page }) => {
   // Smoke is avoided, so the mezcal drinks are off this menu; a search still finds them.
   await page.addInitScript(seed, { ...profile, dislikesSmoke: true });
   await page.goto(appPath);
   const map = theMap(page);
-  // Unfiltered, the staples: a Mojito, and no Mezcal Negroni (in the library, not a staple).
-  await expect(map.getByRole('button', { name: 'Mojito', exact: true })).toHaveCount(1);
+  // Unfiltered, the drinks the card lists, and no others.
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(map.getByRole('button')).toHaveCount(6);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
   // By what is in them: every mezcal drink, and nothing else.
-  const search = page.getByRole('searchbox', { name: compass.searchLabel });
+  const search = await openSearch(page);
   await search.fill('mezcal');
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Paloma', exact: true })).toHaveCount(1);
-  await expect(map.getByRole('button', { name: 'Mojito', exact: true })).toHaveCount(0);
   await expect(card(page).getByRole('button', { name: /^Mezcal Negroni/ })).toHaveCount(1);
   // Found nothing: the map is left as it was.
   await search.fill('zzzz');
-  await expect(map.getByRole('button', { name: 'Mojito', exact: true })).toHaveCount(1);
+  await expect(map.getByRole('button')).toHaveCount(6);
   await search.fill('');
-  await expect(map.getByRole('button', { name: 'Mojito', exact: true })).toHaveCount(1);
+  await expect(map.getByRole('button')).toHaveCount(6);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
 });
 
 test('Map: a search says a drink is there from your answers only once there are answers', async ({ page }) => {
-  const search = () => page.getByRole('searchbox', { name: compass.searchLabel });
   const result = () => page.locator('[data-result]').first();
   await page.goto(appPath);
-  await search().fill('negroni');
+  await (await openSearch(page)).fill('negroni');
   await expect(result()).toHaveText('Negroni');
   // A guest who skipped the questions has a coordinate, at the center, and still no answers.
   await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), { ...profile, x: 0, y: 0 });
   await page.goto(appPath);
-  await search().fill('negroni');
+  await (await openSearch(page)).fill('negroni');
   await expect(result()).toHaveText('Negroni');
   await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), { ...profile, variance: { x: 4, y: 4 } });
   await page.goto(appPath);
-  await search().fill('negroni');
+  await (await openSearch(page)).fill('negroni');
   await expect(result()).toContainText(chart.reason([]));
 });

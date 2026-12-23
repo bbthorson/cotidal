@@ -87,6 +87,9 @@ export function barNameOf(venue: Venue | null, typedBar: string): string | null 
   return venue ? (venue.name ?? typedBar).trim() || null : null;
 }
 
+/** How many drinks a saved menu has: its lines but the section headings (`capturedMenuLines`). */
+export const drinksOn = (saved: OpenBar): number => saved.lines.filter((line) => !line.startsWith('## ')).length;
+
 /** Bar names compare by their words, not their case or spacing. */
 const foldBar = (name: string | null | undefined) => (name ?? '').trim().toLowerCase();
 
@@ -156,6 +159,9 @@ function barOf(venue: Venue | null, barName: string | null): Pick<PourDraft, 'ba
 export function pickFor(drink: string, venue: Venue | null, barName: string | null, now = new Date()): DrinkPick {
   return { drink, ...barOf(venue, barName), pickedAt: now.toISOString() };
 }
+
+/** Whether a pick was made on this menu: at the bar of that name, or on a menu in hand that names none. */
+export const pickedAt = (pick: DrinkPick | null, barName: string | null): boolean => !!pick && foldBar(pick.bar) === foldBar(barName);
 
 /** What Rate this opens: the drink, and at a named bar a draft that carries the bar. */
 export function rateRequestFor(drink: string, venue: Venue | null, barName: string | null): RateRequest {

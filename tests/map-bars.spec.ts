@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { appPath } from './app-path';
-import { chart, coldState, compass, explore, menu, moved, pour, ratePage, taste, waitingPick } from '../src/lib/copy';
+import { appPath, goAnywhere, openPlaces, openSearch } from './app-path';
+import { chart, coldState, compass, explore, menu, moved, places, pour, ratePage, waitingPick } from '../src/lib/copy';
 import { GEO_TYPE } from '../src/lib/atproto/location';
 
 /**
@@ -27,7 +27,6 @@ const seedOnce = (p: typeof profile) => {
 const card = (page: Page) => page.getByRole('region', { name: explore.cardLabel });
 const rating = (page: Page) => page.getByRole('region', { name: ratePage.title });
 const theMap = (page: Page) => page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`);
-const search = (page: Page) => page.getByRole('searchbox', { name: compass.searchLabel });
 
 test('A menu: with no coordinate, it says what it needs', async ({ page }) => {
   await page.goto('/?menu=1');
@@ -38,12 +37,13 @@ test('A menu: with no coordinate, it says what it needs', async ({ page }) => {
 test('A menu with a bar: pinned on the map, ranked in the card, picked — then the pick waits and rating opens a draft', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
-  await page.getByTestId('overlay-where-btn').click();
-  await card(page).getByRole('button', { name: compass.haveMenu }).click();
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await page.getByRole('button', { name: compass.atMenu.start }).click();
 
   // A bar can still be named, and nothing is ranked until there is something to rank.
   await page.getByLabel(compass.atMenu.barLabel).fill('Attaboy');
-  await expect(page.getByRole('button', { name: /^Pick (?!from)/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Pick / })).toHaveCount(0);
   // The map is empty under a menu with nothing on it.
   await expect(theMap(page).getByText(explore.noMenu)).toBeVisible();
 
@@ -60,12 +60,10 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
   await expect(theMap(page).getByRole('button')).toHaveCount(2);
   await expect(theMap(page).getByRole('button', { name: 'Negroni', exact: true })).toBeVisible();
 
-  // The bar is named once, and the best match is open, saying why, never a distance.
-  await expect(card(page).getByText('Attaboy', { exact: true })).toHaveCount(1);
-  await expect(card(page).getByText(taste.label, { exact: false })).toBeVisible();
+  // The bar is the title, and no row is open until it is tapped.
+  await expect(card(page).getByRole('heading', { name: 'Attaboy', level: 1 })).toBeVisible();
   const open = page.getByTestId('menu-open-row');
-  await expect(open).toHaveCount(1);
-  await expect(open).toContainText(compass.atMenu.bestMatch);
+  await expect(open).toHaveCount(0);
   await expect(list.getByLabel(/ away$/)).toHaveCount(0);
 
   // A pin opens its row, one at a time; the drink's own card is a tap further, and comes back here.
@@ -75,20 +73,62 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
   await open.getByRole('button', { name: compass.atMenu.about('Negroni') }).click();
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await card(page).getByRole('button', { name: /Attaboy/ }).first().click();
-  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
+  await page.getByRole('button', { name: compass.atMenu.pick('Negroni') }).click();
 
-  // Back to where to next: the pick waits with inline cells; What was off opens the full draft with no rating.
-  await expect(page.getByText(waitingPick.waiting)).toBeVisible();
-  await expect(theMap(page).getByRole('button')).not.toHaveCount(2);
-  await page.getByTestId('waiting-pick').getByRole('button', { name: waitingPick.whatWasOff }).click();
+  // The menu stays, with the drink marked on it and the button rating it: a draft with the bar, and no rating.
+  await expect(list.getByRole('button', { name: /Negroni/ })).toContainText(compass.atMenu.having);
+  await expect(theMap(page).getByRole('button')).toHaveCount(2);
+  await page.getByRole('button', { name: compass.atMenu.rate('Negroni') }).click();
   await expect(rating(page).getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
   await expect(rating(page).getByLabel(pour.barLabel)).toHaveValue('Attaboy');
   await expect(rating(page).getByText(pour.tapRating, { exact: true })).toBeVisible();
   await rating(page).getByRole('button', { name: /^← / }).click();
   await expect(rating(page)).toHaveCount(0);
 
-  await page.getByTestId('waiting-pick').getByRole('button', { name: waitingPick.didntHave }).click();
-  await expect(page.getByTestId('waiting-pick')).toHaveCount(0);
+  // Another drink's row is a second round; the picked one's says how to put it down.
+  await list.getByRole('button', { name: /Last Word/ }).click();
+  await expect(page.getByRole('button', { name: compass.atMenu.pick('Last Word') })).toBeVisible();
+  await list.getByRole('button', { name: /Negroni/ }).click();
+  await open.getByRole('button', { name: waitingPick.didntHave }).click();
+  await expect(card(page)).not.toContainText(compass.atMenu.having);
+});
+
+test('The title is the place: a bar put away is a tap from coming back, with its menu and the pick', async ({ page }) => {
+  await page.addInitScript(seedOnce, profile);
+  await page.goto('/?venue=174rich.test');
+  await page.getByRole('button', { name: /^Pick / }).click();
+  await expect(card(page)).toContainText(compass.atMenu.having);
+
+  await goAnywhere(page);
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(card(page).getByRole('heading', { name: explore.heading, level: 1 })).toBeVisible();
+  await expect(page.getByTestId('place-title')).toBeFocused();
+  await expect(page.getByTestId('waiting-pick')).toBeVisible();
+  await expect(page).not.toHaveURL(/venue=/);
+  // Put away, it stays away on a reload.
+  await page.reload();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+
+  const bar = (await openPlaces(page)).getByRole('button', { name: /^174 Rich/ });
+  await expect(bar).toContainText(places.menu(8, true));
+  await bar.click();
+  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(8);
+  await expect(card(page)).toContainText(compass.atMenu.having);
+  // A pick there comes back with it.
+  await page.reload();
+  await expect(card(page)).toContainText(compass.atMenu.having);
+});
+
+test('What to try next is numbered in the card as on the map, and a phone shows four of them', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(seedOnce, profile);
+  await page.goto(appPath);
+  const rows = page.getByTestId('home-list').getByRole('listitem');
+  await expect(rows).toHaveCount(6);
+  await expect(theMap(page).getByRole('button')).toHaveCount(6);
+  const foot = (await page.getByTestId('card-foot').boundingBox())!;
+  const fourth = (await rows.nth(3).boundingBox())!;
+  expect(fourth.y + fourth.height).toBeLessThanOrEqual(foot.y + 1);
 });
 
 test('A menu with no bar named is a pick at home', async ({ page }) => {
@@ -97,14 +137,16 @@ test('A menu with no bar named is a pick at home', async ({ page }) => {
   const add = page.getByLabel(compass.atMenu.addLabel);
   await add.fill('Negroni');
   await add.press('Enter');
-  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
+  await page.getByRole('button', { name: compass.atMenu.pick('Negroni') }).click();
+  await expect(card(page)).toContainText(compass.atMenu.having);
+  await goAnywhere(page);
   await expect(page.getByText(waitingPick.atHome)).toBeVisible();
 });
 
 test('A drink found in the header can be picked, too', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
-  await search(page).fill('negroni');
+  await (await openSearch(page)).fill('negroni');
   await page.locator('[data-result]').first().click();
   await card(page).getByRole('button', { name: chart.pickThis }).click();
   await expect(page.getByText(waitingPick.waiting)).toBeVisible();
@@ -113,28 +155,28 @@ test('A drink found in the header can be picked, too', async ({ page }) => {
 test('A bar typed in the header opens as a filter on the map, its name the title of the card', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
-  await search(page).fill('Attaboy');
+  await (await openSearch(page)).fill('Attaboy');
   await page.getByRole('button', { name: new RegExp(compass.pickAt('Attaboy')) }).click();
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(card(page).getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
-  await expect(search(page)).toHaveAttribute('placeholder', explore.searchThisMenu);
-  // The way back puts the whole map back.
-  await page.getByRole('button', { name: explore.backToStart }).click();
-  await expect(card(page).getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  // An empty menu has nothing to search. Anywhere puts the whole map back.
+  await expect(page.getByTestId('search-toggle')).toHaveCount(0);
+  await goAnywhere(page);
+  await expect(page.getByTestId('home-list')).toBeVisible();
 });
 
 test('A bar never seen is offered by the name typed, and what is in a drink is not', async ({ page }) => {
   await page.goto(appPath);
-  await search(page).fill('Bar Goto');
+  await (await openSearch(page)).fill('Bar Goto');
   await expect(page.getByRole('button', { name: new RegExp(compass.pickAt('Bar Goto')) })).toBeVisible();
-  await search(page).fill('mezcal');
+  await (await openSearch(page)).fill('mezcal');
   await expect(page.locator('[data-result]').first()).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(compass.pickAt('mezcal')) })).toHaveCount(0);
 });
 
 test('A drink searched by what is in it opens in the card, and Rate this rates it there', async ({ page }) => {
   await page.goto(appPath);
-  await search(page).fill('mezcal');
+  await (await openSearch(page)).fill('mezcal');
   const first = page.locator('[data-result]').first();
   const drink = (await first.locator('.font-serif').textContent())!.trim();
   await first.click();
@@ -153,7 +195,7 @@ test('A drink searched by what is in it opens in the card, and Rate this rates i
 test('A drink the map does not know can still be rated, and the pour says it moved nothing', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
-  await search(page).fill('Retsina');
+  await (await openSearch(page)).fill('Retsina');
   await expect(page.getByText(compass.noDrinks)).toBeVisible();
   await page.getByRole('button', { name: compass.rateUnlisted('Retsina') }).click();
 
@@ -175,7 +217,7 @@ test('A drink the map does not know can still be rated, and the pour says it mov
 test('A drink is found by another name it goes by', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
-  await search(page).fill('Prosecco DOC');
+  await (await openSearch(page)).fill('Prosecco DOC');
   await expect(page.locator('[data-result]').filter({ hasText: /^Prosecco/ }).first()).toBeVisible();
   await expect(page.getByText(compass.noDrinks)).toHaveCount(0);
 });
@@ -185,7 +227,7 @@ test('Bars near you: nothing is sent until asked', async ({ page }) => {
   await page.route('https://overpass-api.de/**', (r) => ((asked = true), r.abort()));
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
-  await page.getByTestId('overlay-where-btn').click();
+  await openPlaces(page);
   await expect(page.getByRole('button', { name: compass.showNear })).toBeVisible();
   await expect(page.getByText(compass.nearNote)).toBeVisible();
   expect(asked).toBe(false);
@@ -199,7 +241,7 @@ test('Bars near you: a device that cannot find itself is not told location is of
       fail?.({ code: 3, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3, message: 'Timeout' } as GeolocationPositionError);
   }, profile);
   await page.goto(appPath);
-  await page.getByTestId('overlay-where-btn').click();
+  await openPlaces(page);
   await page.getByRole('button', { name: compass.showNear }).click();
   await expect(page.getByText(compass.unlocated)).toBeVisible();
   await expect(page.getByText(compass.denied)).toHaveCount(0);
@@ -214,7 +256,7 @@ test('Bars near you: Overpass giving up reads as no answer, not as no bars', asy
   );
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
-  await page.getByTestId('overlay-where-btn').click();
+  await openPlaces(page);
   await expect(page.getByText(compass.failed)).toBeVisible();
   await expect(page.getByText(compass.noneNear)).toHaveCount(0);
   await context.close();
@@ -232,7 +274,7 @@ test('Bars near you, then a pick there, then a pour that says where the bar is',
 
   // Location already allowed: opening the Where picker lists nearby bars, and the point went out rounded.
   await page.goto(appPath);
-  await page.getByTestId('overlay-where-btn').click();
+  await openPlaces(page);
   const near = card(page).getByRole('region', { name: explore.barsNear });
   await expect(near.getByRole('button', { name: /Attaboy/ })).toBeVisible();
   expect(sent).toContain('40.722,-73.988');
@@ -245,12 +287,12 @@ test('Bars near you, then a pick there, then a pour that says where the bar is',
   const add = page.getByLabel(compass.atMenu.addLabel);
   await add.fill('Negroni');
   await add.press('Enter');
-  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
+  await page.getByRole('button', { name: /^Pick / }).click();
 
-  // The pick waits with inline cells: one tap logs it at the bar with where it is.
-  const strip = page.getByTestId('waiting-pick');
-  await expect(strip).toBeVisible();
-  await strip.getByRole('radio', { name: /^7:/ }).click();
+  // Rated from the menu, it is logged at the bar with where it is.
+  await page.getByRole('button', { name: compass.atMenu.rate('Negroni') }).click();
+  await rating(page).getByRole('radio', { name: /^7:/ }).click();
+  await rating(page).getByRole('button', { name: pour.submit }).click();
   await expect(page.getByRole('heading', { name: /^\d+ drinks? (rose|fell)$/ })).toBeVisible();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('guest_pours') ?? '[]'));

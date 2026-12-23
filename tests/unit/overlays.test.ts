@@ -6,7 +6,7 @@ import {
   filterDrinksByType,
   intersectGrounds,
   rankForTable,
-  splitHomeLanes,
+  nextDrinks,
   widestContrastPair,
   type TableMember,
 } from '@/lib/palate/overlays';
@@ -66,27 +66,31 @@ describe('rankForTable & widestContrastPair', () => {
   });
 });
 
-describe('splitHomeLanes', () => {
-  test('separates Wheelhouse safe bets from untried high-uncertainty Worth a shot drinks, excluding aversions and dislikes', () => {
-    const terrain = buildTerrain({ x: -5, y: -5 }, [
-      { drink: { name: 'Negroni' }, rating: { hedonic: 9 } },
-      { drink: { name: 'Manhattan' }, rating: { hedonic: 8 } },
-      { drink: { name: 'Boulevardier' }, rating: { hedonic: 2 } },
-    ]);
-    const rated = new Map([
-      ['Negroni', 9],
-      ['Manhattan', 8],
-      ['Boulevardier', 2],
-    ]);
-    const lanes = splitHomeLanes(drinkDatabase, terrain, { smoke: true, bitter: false, anise: false }, rated);
-    const wheelhouseNames = new Set(lanes.wheelhouse.map((d) => d.name));
+describe('nextDrinks', () => {
+  const pours = [
+    { drink: { name: 'Negroni' }, rating: { hedonic: 9 } },
+    { drink: { name: 'Manhattan' }, rating: { hedonic: 8 } },
+    { drink: { name: 'Boulevardier' }, rating: { hedonic: 2 } },
+  ];
+  const terrain = buildTerrain({ x: -5, y: -5 }, pours);
+  const rated = new Map(pours.map((p) => [p.drink.name, p.rating.hedonic]));
+  const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
-    expect(lanes.wheelhouse.length).toBe(6);
-    expect(lanes.worthAShot.length).toBe(5);
-    expect(wheelhouseNames.has('Negroni')).toBe(true);
-    expect(wheelhouseNames.has('Boulevardier')).toBe(false);
-    expect(lanes.wheelhouse.every((d) => !d.hasSmoke)).toBe(true);
-    expect(lanes.worthAShot.every((d) => !d.hasSmoke && !rated.has(d.name) && !wheelhouseNames.has(d.name))).toBe(true);
+  test('a few close and a few further out, all untried, none avoided and none on another', () => {
+    const { close, further } = nextDrinks(drinkDatabase, terrain, { smoke: true, bitter: false, anise: false }, rated);
+    const all = [...close, ...further];
+    expect(all).toHaveLength(6);
+    expect(close.length).toBeGreaterThanOrEqual(3);
+    expect(further.length).toBeGreaterThan(0);
+    expect(all.every((d) => !d.hasSmoke && !rated.has(d.name))).toBe(true);
+    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(apart(a, b)).toBeGreaterThanOrEqual(1.5);
+    for (const f of further) for (const c of close.slice(0, 3)) expect(apart(f, c)).toBeGreaterThanOrEqual(4);
+  });
+
+  test('with nothing untried left, the ones rated well fill it, never one disliked', () => {
+    const pool = drinkDatabase.filter((d) => rated.has(d.name));
+    const { close, further } = nextDrinks(pool, terrain, { smoke: false, bitter: false, anise: false }, rated);
+    expect([...close, ...further].map((d) => d.name).sort()).toEqual(['Manhattan', 'Negroni']);
   });
 });
 

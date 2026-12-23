@@ -25,17 +25,16 @@ const reasonIn =
  * names are Compass's, the screen the map replaced; the words are the map's.
  */
 export const compass = {
-  heading: 'Where to next',
   /** Before you have a position: the chart, one line, and the one way on. */
   startTitle: 'No position yet',
   startBody: 'Every drink is on the chart. A few questions put you on it too.',
   lookUp: 'or look up a drink',
   menuTitle: 'Your menu',
   menuNote: 'And what put it there',
-  wheelhouseTitle: 'Wheelhouse',
-  wheelhouseNote: 'Safe bets for your taste',
-  worthAShotTitle: 'Worth a shot',
-  worthAShotNote: 'Untried, high upside — helps sharpen your map',
+  /** On a listed drink: one you liked, right by it. */
+  like: (name: string) => `Like your ${name}`,
+  /** On a listed drink further from your taste, with which way it lies. */
+  worthAShot: (way: string) => (way ? `Worth a shot · ${way}` : 'Worth a shot'),
   findYours: 'Find your coordinate',
   searchLabel: 'Search drinks and bars',
   placeholder: 'Negroni, mezcal, Attaboy…',
@@ -61,20 +60,24 @@ export const compass = {
   yourBars: 'Your bars',
   barPours: (n: number) => (n === 1 ? '1 pour' : `${n} pours`),
   pickAt: (bar: string) => `Pick a drink at ${bar}`,
-  /** The entry to a menu with no bar to start from. */
-  haveMenu: 'Have a menu?',
   /**
    * A menu on Compass, a bar's or not: what they pour, ranked for you, and
    * the pick kept until it is rated. It orders nothing: Cotidal is not
    * connected to the bar.
    */
   atMenu: {
-    homeTitle: 'Pick from a menu',
+    /** A menu in hand that names no bar. */
+    homeTitle: 'This menu',
+    /** The button that starts one: a member's opens the camera, a guest's the form. */
+    scan: 'Scan a menu',
+    start: 'Add a menu',
+    /** On the drink picked here, and the button that rates it. */
+    having: 'You’re having this',
+    rate: (drink: string) => `Rate ${drink}`,
     resume: 'See picks from this menu',
     bestMatch: 'Best match',
     /** An open drink, for a reader with no taste to rank by. */
     sitsIn: (region: string) => `It sits in ${region}.`,
-    quizReason: (region: string) => `It sits in ${region}, ranked against the taste you’ve put on the chart.`,
     noMatches: 'We can’t place anything here yet. Add what’s in the drinks, like “Paper Tiger — mezcal, lime, agave”.',
     noFilterMatches: 'No ranked drinks fit this filter. Clear it to see the full list.',
     photoNeedsAccount: 'Photo scan needs sign-in',
@@ -131,9 +134,6 @@ export const compass = {
       mapsNote: 'Upload it there yourself and it carries your name. If the bar uploads it, it carries the bar’s.',
       allowPosting: 'Allow posting',
     },
-    /** Under a menu's title: what its order is, and what its numbers are. */
-    rankedNote: 'Ranked for your taste',
-    numbersNote: 'The numbers match the map.',
     /** The card's button at a bar: the drink whose row is open. */
     pick: (drink: string) => `Pick ${drink}`,
     /** For a guest with no taste yet, over a menu and on the bar's own site. */
@@ -153,6 +153,15 @@ export const compass = {
  * `/`, the one app screen: your terrain on the map, one search in the header
  * over drinks and bars, and one card for everything else (`Explore.tsx`).
  */
+/** Where you are choosing a drink: tapping the card's title lists these. */
+export const places = {
+  change: 'Change place',
+  anywhereNote: 'Every drink we know',
+  /** What a bar has to choose from, so a place with nothing says so before it is opened. */
+  menu: (drinks: number, published: boolean) => `${published ? 'Menu from the bar' : 'Menu you added'} · ${drinks === 1 ? '1 drink' : `${drinks} drinks`}`,
+  noMenu: 'No menu yet',
+} as const;
+
 export const explore = {
   title: 'Map',
   /** The map, read aloud. */
@@ -160,12 +169,14 @@ export const explore = {
   /** The same map on a page that draws nobody's taste: a drink's, the front door. */
   chartLabel: 'The map: every drink at its place, rich to crisp and savory to sweet',
   /** The card, read aloud. */
-  cardLabel: 'Where to next',
+  cardLabel: 'Drinks and bars',
   /** The card's handle, read aloud, and its words on a phone. */
-  heading: 'Where to next',
+  /** The card's title is a place: a bar, or this, every drink there is. */
+  heading: 'Anywhere',
   /** Before there is a coordinate, in the card's head. */
   noPosition: 'No position yet',
-  backToStart: 'Where to next',
+  backToStart: 'Anywhere',
+  search: 'Search',
   yoursTitle: 'Your pours',
   barsNear: 'Bars near you',
   searchThisMenu: 'Search this menu',
@@ -293,27 +304,6 @@ export const quadrants = [
 export const axes = { rich: 'Rich', crisp: 'Crisp', sweet: 'Sweet', savory: 'Savory' } as const;
 
 /** The part of the map a list is about: a coordinate, and how far from it. */
-export const area = {
-  label: 'Coordinates',
-  anywhere: 'Anywhere',
-  chosen: (coordinate: string, distance: number) => `${coordinate}, within ${distance}`,
-  x: 'Rich to crisp',
-  y: 'Savory to sweet',
-  distance: 'Distance',
-  within: (distance: number) => `Within ${distance}`,
-  near: 'Near',
-  far: 'Far',
-  change: 'Change',
-  done: 'Done',
-  clear: 'Clear',
-  title: 'In the circle',
-  /** Beside the title: what order they are in, and how many are listed when not all are. */
-  order: (ranked: boolean, shown: number, all: number) =>
-    shown < all ? `${ranked ? 'Best' : 'Nearest'} ${shown} of ${all}` : ranked ? 'Best for you first' : 'Nearest first',
-  empty: 'No drinks here. Try a wider distance.',
-  menuNote: 'Nearest your coordinates first',
-} as const;
-
 /** A quadrant's axis label as words: "Rich · Savory" → "Rich and savory". */
 export function axisWords(axis: string): string {
   const [a, b] = axis.split(' · ');
@@ -542,7 +532,6 @@ export const publicMap = {
 
 /** What a list is ranked by and from: who is on the map, a bar, and a type of drink. */
 export const overlays = {
-  whereButton: 'At a bar',
   /** The app bar's button, read aloud: how many are on the map with you. */
   peopleButton: (count: number) => (count === 0 ? 'Add people to the map' : `People on the map with you: ${count}`),
   peopleTitle: 'Who’s on the map',

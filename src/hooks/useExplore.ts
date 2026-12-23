@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { clearOpenBar, loadOpenBar, loadPick, savePick } from '@/lib/device-store';
+import { clearOpenBar, clearPick, loadOpenBar, loadPick, savePick, type DrinkPick, type OpenBar } from '@/lib/device-store';
 import type { Register } from '@/lib/drinks/register';
-import { pickFor, rateRequestFor, venueFromSaved, type Venue } from '@/lib/drinks/open-bar';
+import { drinksOn, pickedAt, pickFor, rateRequestFor, venueFromSaved, type Venue } from '@/lib/drinks/open-bar';
 import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
+import { draftFromPick, pickAge } from '@/lib/pours/pick-age';
 import { arrivalFor } from '@/lib/map/arrival';
 import { readMapView, readPours, withDrinkAndRegion, withoutBar, withPours, type PoursScreen } from '@/lib/map/map-url';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
@@ -29,7 +30,7 @@ const cameBack = () => {
  * the map (`useOpenBar`) and rating in the card (`useRateSheet`). What this
  * hook holds itself is what the card is about (a drink, a region, your pours)
  * and the taps that reach across them: opening a bar closes the drink and
- * clears the search, a pick puts the bar away. The rules live in `src/lib`.
+ * clears the search, a pick at a bar leaves its menu open. The rules live in `src/lib`.
  *
  * Each component takes only what it draws, as a `Pick` of `Explore`.
  *
@@ -73,8 +74,12 @@ export function useExplore(
   // Bumped when a pick is kept, so the waiting strip reads the device again.
   const [pickVersion, setPickVersion] = useState(0);
 
-  // A bar put away and still kept on the device: where to next offers the way back to it.
-  const [lastBar, setLastBar] = useState<{ name: string | null } | null>(null);
+  // The drink picked and not rated yet, as the device keeps it: read again when a pick or a rating may have changed it.
+  const [kept, setKept] = useState<DrinkPick | null>(null);
+  useEffect(() => setKept(loadPick()), [pickVersion, rate.version, bar.venue]);
+
+  // A bar put away and still kept on the device: the list of places offers it.
+  const [lastBar, setLastBar] = useState<OpenBar | null>(null);
 
   const { open: openVenue } = bar;
   const openBar = useCallback(
@@ -100,9 +105,11 @@ export function useExplore(
     const next = withoutBar(window.location.href);
     if (next) window.history.replaceState({}, '', next);
   };
+  /** The whole map again: the bar is put away, a tap from coming back. */
   const leaveBar = () => {
-    bar.leave();
+    setLastBar(bar.putAway());
     setSelected(null);
+    setQuery('');
     dropBarFromUrl();
   };
   const reopenBar = () => {
@@ -173,7 +180,7 @@ export function useExplore(
   useEffect(() => {
     const { region: regionId, action } = arrivalFor(new URLSearchParams(window.location.search), {
       saved: loadOpenBar(),
-      hasPick: !!loadPick(),
+      pick: loadPick(),
       returning: cameBack(),
     });
     if (regionId) setRegion(regionId);
@@ -188,7 +195,7 @@ export function useExplore(
         clearOpenBar();
         return;
       case 'offer-bar':
-        setLastBar({ name: action.bar });
+        setLastBar(loadOpenBar());
         return;
     }
   }, [openBar]);
@@ -200,15 +207,25 @@ export function useExplore(
 
   const selectedDrink = selected ? drinkDatabase.find((d) => d.name === selected) ?? null : null;
 
-  /** Keep a drink as the pick, waiting to be rated: at the bar that is open, or with no bar. */
+  /** Keep a drink as the pick, waiting to be rated: at the bar that is open, whose menu stays, or with no bar. */
   const pick = (drinkName: string) => {
     savePick(pickFor(drinkName, bar.venue, bar.barName));
     setPickVersion((v) => v + 1);
-    if (bar.venue) setLastBar({ name: bar.barName });
-    bar.close();
-    dropBarFromUrl();
+    if (selected) syncMapUrl(null, region);
     setSelected(null);
+    bar.openLine(null);
     setUp(false);
+  };
+  /** The pick made on the open menu, while it is fresh enough to be in hand. */
+  const pickHere = bar.venue && kept && pickedAt(kept, bar.barName) && !pickAge(kept.pickedAt)?.stale ? kept : null;
+  /** Rate it: the form on its draft. */
+  const ratePick = () => {
+    const draft = pickHere && draftFromPick(pickHere);
+    if (draft) rate.open({ drink: draft.drink, draft });
+  };
+  const dropPick = () => {
+    clearPick();
+    setPickVersion((v) => v + 1);
   };
   /** Rate this: the full form on the drink, at the open bar; `elsewhere` leaves the place to be said. */
   const rateDrink = (drinkName: string, opts?: { openDetail?: boolean; elsewhere?: boolean }) =>
@@ -224,7 +241,7 @@ export function useExplore(
   const regionShown = useMemo(() => capMarks(regionDrinks), [regionDrinks]);
   const regionFocus = useMemo<ReadonlySet<string> | null>(() => (region ? new Set(regionShown.map((d) => d.name)) : null), [region, regionShown]);
 
-  const { open: _open, close: _close, leave: _leave, restore: _restore, ...openBarState } = bar;
+  const { open: _open, putAway: _putAway, restore: _restore, ...openBarState } = bar;
   return {
     ...taste,
     ...search,
@@ -246,10 +263,13 @@ export function useExplore(
     openRegion,
     returnToBar,
     openBar,
-    lastBar,
+    lastBar: lastBar && { ...lastBar, drinks: drinksOn(lastBar) },
     reopenBar,
     leaveBar,
     pick,
+    picked: pickHere?.drink ?? null,
+    ratePick,
+    dropPick,
     rateDrink,
     rateDraftFor,
     memory,

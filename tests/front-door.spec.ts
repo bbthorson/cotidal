@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
-import { coldState, compass, footer, hero, taste } from '../src/lib/copy';
+import { coldState, compass, footer, hero } from '../src/lib/copy';
 import { frontDoorHref, questionsForVenue, questionsHref } from '../src/lib/site-nav';
 import { signedOutPath } from '../src/lib/atproto/paths';
 
@@ -90,6 +90,6 @@ test('Find yours: from a bar, the questions finish on its menu, ranked', async (
   await page.getByRole('button', { name: compass.atMenu.resume, exact: true }).click();
 
   await expect(page.getByRole('heading', { name: '174 Rich', exact: true })).toBeVisible();
-  await expect(page.getByText(taste.label, { exact: false }).first()).toBeVisible();
+  await expect(page.getByTestId('card-foot').getByRole('button', { name: /^Pick / })).toBeVisible();
   await expect(page.getByText('Fire Escape').first()).toBeVisible();
 });

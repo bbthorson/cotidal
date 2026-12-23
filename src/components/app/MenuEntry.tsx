@@ -15,12 +15,15 @@ export function MenuEntry({
   register,
   capture,
   signInEnabled,
+  scanInFoot = false,
   onAddLine,
   onAddLines,
 }: {
   register: Register;
   capture: MenuCapture;
   signInEnabled: boolean;
+  /** The card's button is the scan, so it is not offered here too. */
+  scanInFoot?: boolean;
   onAddLine: (line: string) => void;
   onAddLines: (text: string) => void;
 }) {
@@ -68,10 +71,10 @@ export function MenuEntry({
             aria-expanded={false}
             className="link-go"
           >
-            {/* "+": it opens here. "→" is for what goes somewhere ("Have a menu? →"). */}
+            {/* "+": it opens here. "→" is for what goes somewhere. */}
             {compass.atMenu.pasteToggle} +
           </button>
-          <button
+          {!scanInFoot && <button
             type="button"
             disabled={capture.scanning}
             onClick={capture.start}
@@ -79,7 +82,7 @@ export function MenuEntry({
             className="link-go disabled:opacity-50"
           >
             {capture.scanning ? compass.atMenu.scanningPhoto : capture.requiresSignIn ? compass.atMenu.photoNeedsAccount : compass.atMenu.scanPhoto}
-          </button>
+          </button>}
           <input
             ref={capture.fileInput}
             type="file"

@@ -62,17 +62,16 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
     },
     [register, setReadings]
   );
-  /** Put the bar away, still kept on the device (a pick waits to be rated there). */
-  const close = () => {
+  /** Put the bar away for the whole map. A menu is kept on the device, so the list of places offers it. */
+  const putAway = () => {
+    const record = venue && items.length > 0 ? openBarRecord(venue, barName, items, readings) : null;
+    if (record) saveOpenBar({ ...record, away: true });
+    else clearOpenBar();
     setVenue(null);
     setItems([]);
     setBarFeedback(null);
     setLine(null);
-  };
-  /** Leave the bar: put away and forgotten. */
-  const leave = () => {
-    clearOpenBar();
-    close();
+    return record;
   };
 
   /** Snapshot a bar's ranked menu before a pour is logged there. */
@@ -112,5 +111,5 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
     [venue, barName, items, register, profile, ratings, terrainStart, setReadings]
   );
 
-  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, barFeedback, barMenuFor, open, close, leave, restore };
+  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, barFeedback, barMenuFor, open, putAway, restore };
 }

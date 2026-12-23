@@ -57,7 +57,7 @@ export function ColdState({
     <>
       {onMenu && (
         <button type="button" onClick={onMenu} className="link-go flex">
-          {compass.atMenu.homeTitle} &rarr;
+          {compass.atMenu.start} &rarr;
         </button>
       )}
       <button type="button" onClick={onRate} className="link-go flex">

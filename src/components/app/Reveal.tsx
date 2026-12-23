@@ -65,7 +65,7 @@ export function Reveal({ x, y, onContinue, onMenu, resumeMenu, onRetake, saving,
       </div>
       <CardFoot tone="reveal">
         <button type="button" onClick={onMenu} className="btn btn-reveal w-full">
-          {resumeMenu ? compass.atMenu.resume : compass.atMenu.homeTitle}
+          {resumeMenu ? compass.atMenu.resume : compass.atMenu.start}
         </button>
       </CardFoot>
     </div>

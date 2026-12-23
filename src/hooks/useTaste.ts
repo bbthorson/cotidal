@@ -7,6 +7,7 @@ import { lastPourByDrink } from '@/lib/pours/pour-history';
 import { clearPercentOf } from '@/lib/palate/fog';
 import { recollectionRecord, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { currentRecollections, settledRatings, tasteRatings } from '@/lib/palate/ratings';
+import { LIKED_AT } from '@/lib/palate/scoring';
 import type { Side } from '@/lib/palate/compare';
 import { buildTerrain, evidenceAt, kindOf, leanings, sampleTerrain, type TerrainStart } from '@/lib/palate/terrain';
 import { buildPourStats } from '@/lib/views/pours-view';
@@ -86,6 +87,15 @@ export function useTaste(
     [terrain, settled, answered, name]
   );
 
+  /** The drink you liked that is nearest one, by title: what a listed drink is like. */
+  const likeFor = useCallback(
+    (d: { x: number; y: number; name: string }): string | null => {
+      const liked = terrain && evidenceAt(terrain, d.x, d.y, undefined, Infinity).filter((e) => e.drink.name !== d.name && e.hedonic >= LIKED_AT);
+      return liked?.length ? name(liked.reduce((a, b) => (b.distance < a.distance ? b : a)).drink.name) : null;
+    },
+    [terrain, name]
+  );
+
   return {
     isMember,
     profile,
@@ -126,6 +136,7 @@ export function useTaste(
     scored,
     menu: menu.map((d) => ({ ...d, reason: reasonFor(d) })),
     reasonFor,
+    likeFor,
 
     // What your pours add up to
     track,

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath, poursPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
+import { barPublish, venuesCopy, a11y, account, coldState, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
 import { guestResetHref } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
@@ -202,7 +202,7 @@ test('Shared with your bar: a guest is asked to sign in, sees no pours and no fo
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
-  test(`Header: the bar has the people button and Sign in, and the filter sits beside the search in the card at ${viewport.width}px`, async ({ page }) => {
+  test(`Header: the bar has the people button and Sign in, and the search and the filter sit beside the title of the card at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
     await page.goto(appPath);
@@ -215,7 +215,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 
     expect(p.x + p.width).toBeLessThanOrEqual(m.x);
     expect(viewport.width - (m.x + m.width)).toBeLessThanOrEqual(20);
 
-    const search = page.getByRole('searchbox', { name: compass.searchLabel });
+    const search = page.getByTestId('search-toggle');
     const filter = page.getByTestId('map-filter-toggle');
     const [s, f] = [(await search.boundingBox())!, (await filter.boundingBox())!];
     expect(f.x).toBeGreaterThan(s.x + s.width - 1);
@@ -259,7 +259,7 @@ test('Connections is protected for guests on both its read and action paths', as
   expect(post.headers()['location']).toBe('/sign-in');
 });
 
-test('Your pours: a guest gets to them from the foot of where to next, and to How it works from there', async ({ page }) => {
+test('Your pours: a guest gets to them from the foot of the list, and to How it works from there', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath, { waitUntil: 'networkidle' });
   const card = page.getByRole('region', { name: explore.cardLabel });

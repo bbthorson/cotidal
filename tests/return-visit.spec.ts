@@ -47,7 +47,7 @@ test('Rate: a guest logs a pour, sees the coordinate move, then the ledger', asy
   await expect(page.getByRole('heading', { name: mapPage.ledgerTitle, exact: true })).toBeVisible();
   await page.goBack();
 
-  // Where to next: your taste in words.
+  // The list: your taste in words.
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(page.getByText(taste.said([{ x: null, y: null }]).phrase)).toBeVisible();
   await page.goto(poursPath);

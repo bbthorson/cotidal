@@ -7,7 +7,7 @@ const guest = { ...cached, x: -4 };
 
 /** Serve `/` as it is drawn for a signed-in member. */
 async function asMember(page: Page) {
-  await page.route('**/?q=', async route => {
+  await page.route((url) => url.pathname === '/' && url.searchParams.has('q'), async route => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const result = await route.fetch();
     const html = await result.text();
@@ -79,10 +79,11 @@ for (const { name, already, moves } of [
       return route.fulfill({ json: { success: true, recollections: [record('Negroni')] } });
     });
     await asMember(page);
-    await page.goto('/?q=');
+    // With a drink open the map draws what you have rated; a list numbers its own drinks instead.
+    await page.goto('/?q=&drink=guinness');
     const shown = moves ? 'Negroni' : 'Mojito';
     await expect(page.getByRole('button', { name: explore.ratedMarkLabel(shown, { hedonic: 8, source: 'memory' }) })).toHaveCount(1);
-    expect(sent).toEqual(moves ? [{ ratings: [{ drinkName: 'Negroni', hedonic: 8 }] }] : []);
+    await expect.poll(() => sent).toEqual(moves ? [{ ratings: [{ drinkName: 'Negroni', hedonic: 8 }] }] : []);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('guest_recollections'))).toBeNull();
   });
 }

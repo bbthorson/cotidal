@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import type { OpenBar } from '@/lib/device-store';
+import type { DrinkPick, OpenBar } from '@/lib/device-store';
 import { OPEN_BAR_TTL_HOURS } from '@/lib/drinks/open-bar';
 import { arrivalFor, venueFromPublished } from '@/lib/map/arrival';
 
 const NOW = Date.parse('2026-12-01T22:00:00.000Z');
 const ago = (minutes: number) => new Date(NOW - minutes * 60 * 1000).toISOString();
 const SAVED: OpenBar = { name: 'The Rookery', osmId: 'node/1', lines: ['Negroni'], openedAt: ago(30) };
+const ELSEWHERE: DrinkPick = { drink: 'Negroni', bar: 'Dante', pickedAt: ago(20) };
 /** A reload, unless `returning` is false: a visit by a link. */
-const arrive = (query: string, saved: OpenBar | null = SAVED, hasPick = false, returning = true) =>
-  arrivalFor(new URLSearchParams(query), { saved, hasPick, returning, now: NOW });
+const arrive = (query: string, saved: OpenBar | null = SAVED, pick: DrinkPick | null = null, returning = true) =>
+  arrivalFor(new URLSearchParams(query), { saved, pick, returning, now: NOW });
 
 describe('arriving on the map', () => {
   test('a drink in the address opens its card, before any bar', () => {
@@ -34,17 +35,22 @@ describe('arriving on the map', () => {
 
   test('a bar opened in the last few hours opens again on a reload, with its menu; a link to the map is the map, and offers it', () => {
     expect(arrive('').action).toEqual({ kind: 'open', venue: { name: 'The Rookery', osmId: 'node/1', initialLines: ['Negroni'] } });
-    expect(arrive('', SAVED, false, false).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
+    expect(arrive('', SAVED, null, false).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
   });
 
-  test('a waiting pick leads the card, so the saved bar is only offered', () => {
-    expect(arrive('', SAVED, true).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
+  test('a pick made there opens the bar again; one made elsewhere leads the card, so the bar is only offered', () => {
+    expect(arrive('', SAVED, { ...ELSEWHERE, bar: 'the rookery' }).action.kind).toBe('open');
+    expect(arrive('', SAVED, ELSEWHERE).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
+  });
+
+  test('a bar put away for the whole map stays away on a reload, and is offered', () => {
+    expect(arrive('', { ...SAVED, away: true }).action).toEqual({ kind: 'offer-bar', bar: 'The Rookery' });
   });
 
   test('a stale bar is forgotten, pick or not', () => {
     const stale = { ...SAVED, openedAt: ago(OPEN_BAR_TTL_HOURS * 60) };
     expect(arrive('', stale).action).toEqual({ kind: 'forget-bar' });
-    expect(arrive('', stale, true).action).toEqual({ kind: 'forget-bar' });
+    expect(arrive('', stale, ELSEWHERE).action).toEqual({ kind: 'forget-bar' });
   });
 
   test('nothing to do with nothing saved', () => {

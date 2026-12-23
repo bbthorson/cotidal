@@ -161,6 +161,8 @@ export interface OpenBar {
   lines: string[];
   /** What the lines our own code could not place were read as (`house-drink.ts`), so reopening does not ask again. */
   readings?: MenuReadings;
+  /** Put away for the whole map: still offered, but a reload doesn't open it. */
+  away?: true;
   openedAt: string;
 }
 

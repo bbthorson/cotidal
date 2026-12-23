@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { poursPath } from './app-path';
+import { poursPath, openPlaces } from './app-path';
 import { draftPath } from '../src/lib/pours/pour-draft';
 import { coldState, compass, explore, moved, pour, ratePage } from '../src/lib/copy';
 
@@ -46,7 +46,7 @@ test('Draft link: the card opens on it, will not log without a rating, and logs 
   await expect(page.getByTestId('pour-draft-note')).toHaveCount(0);
   await expect(page.getByLabel(pour.noteLabel)).toHaveCount(0);
   // The bar is among your bars in the Where picker, and the pour is in Your pours once.
-  await page.getByTestId('overlay-where-btn').click();
+  await openPlaces(page);
   await expect(page.getByRole('heading', { name: compass.yourBars })).toBeVisible();
   await page.goto(poursPath);
   await expect(page.locator('ol').filter({ hasText: '6 of 9' }).filter({ hasText: 'Dante' })).toHaveCount(1);

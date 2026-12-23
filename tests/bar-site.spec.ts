@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { compass, explore } from '../src/lib/copy';
+import { goAnywhere, openPlaces } from './app-path';
+import { compass } from '../src/lib/copy';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 
 /** `/bars/<handle>`, on the made-up bar (`sample-people.ts`): a bar's own site, for its guests. */
@@ -103,18 +104,17 @@ test('A menu says how each drink lies from your taste, and the header goes home,
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), crisp);
   await page.goto('/?venue=174rich.test');
   const list = page.getByTestId('menu-list');
-  await expect(page.getByText('You lean crisp and savory', { exact: false })).toHaveCount(1);
   await expect(list.getByRole('listitem').first()).toContainText('Right around your taste');
   await expect(list.getByText(/^(much |a little )?(richer|crisper|sweeter|more savory)/i).first()).toBeVisible();
 
   await page.locator('header a').first().click();
   await expect(page.getByTestId('menu-list')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
-  await page.getByRole('button', { name: '← 174 Rich' }).click();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await (await openPlaces(page)).getByRole('button', { name: /^174 Rich/ }).click();
   await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
 
   // Put away, it is gone from the address, so a reload does not bring it back.
   await page.goto('/?venue=174rich.test');
-  await page.getByRole('button', { name: explore.backToStart }).click();
+  await goAnywhere(page);
   await expect(page).toHaveURL(/\/$/);
 });

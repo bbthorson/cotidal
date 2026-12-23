@@ -1,10 +1,10 @@
-import { area as areaCopy, compass, overlays as overlayCopy } from '@/lib/copy';
+import { compass, overlays as overlayCopy } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
-import { insideArea, type Area } from '@/lib/map/area';
-import { MAX_MARKS } from '@/lib/map/drawn';
 import type { Side } from '@/lib/palate/compare';
 import { hedonicsOf, type DrinkRating } from '@/lib/palate/ratings';
-import { DRINK_TYPES, splitHomeLanes, type DrinkType, type TableMember } from '@/lib/palate/overlays';
+import { DRINK_TYPES, nextDrinks, type DrinkType, type TableMember } from '@/lib/palate/overlays';
+import type { MenuPin } from './bar-view';
+import { noteFrom } from './drink-note';
 import { rankedForLine } from './group-view';
 
 export { DRINK_TYPES };
@@ -16,135 +16,73 @@ export interface RankedEntry {
   rating?: number;
 }
 
-/** One ranked list in where to next, titled. */
-export interface HomeList {
-  title: string;
-  aside?: string;
+export type HomeListKind = 'table' | 'menu';
+
+export interface HomeListView {
+  kind: HomeListKind;
+  /** Best first; the first is in terracotta. */
   drinks: RankedEntry[];
-  /** Said when the list is empty; a list without one is left out instead. */
-  empty?: string;
-  /** The first is yours above all: terracotta. */
-  lead: boolean;
-}
-
-export type HomeListsKind = 'table' | 'menu';
-
-export interface HomeListsView {
-  kind: HomeListsKind;
-  lists: HomeList[];
+  /** The same drinks as the map's numbered pins; null at a table, whose map shows where you part instead. */
+  pins: MenuPin[] | null;
+  /** Said when there is nothing to list. */
+  empty: string;
   /** Whose tastes put them in order, under the title: null when only yours do. */
   line: string | null;
-  /** Drinks the map names when no search or comparison overlay overrides them. */
-  menu: RankedEntry[];
-  /** With an area chosen, every drink listed from it, which is what the map draws; null without one. */
-  near: ReadonlySet<string> | null;
 }
 
-const WHEELHOUSE_LIMIT = 6;
-const WORTH_A_SHOT_LIMIT = 5;
-const MENU_LIMIT = 8;
+/** With no taste to rank by, as many as the list is long with one. */
+const LIST_LENGTH = 6;
 
 /**
- * Pure view model for where to next's ranked lists: the table's picks
- * (when deciding with others), or two stacked solo lanes — Wheelhouse
- * (safe bets: proven favorites + high-confidence untried, `rating - 0.5 · sd`)
- * and Worth a shot (untried, high uncertainty + plausible upside,
- * `rating + 1.0 · sd`), narrowed to a drink type when one is chosen. With an
- * area chosen it is one list instead, what is inside it, best for you first
- * (nearest first with no taste to rank by).
+ * Pure view model for the drinks listed with no bar chosen: the table's picks
+ * when deciding with others, or what to try next (`nextDrinks`), some close to
+ * your taste and some worth a shot, narrowed to a drink type when one is
+ * chosen. The card's rows and the map's pins are this one list.
  */
-export function buildHomeLists({
+export function buildHomeList({
   scored,
   side,
   settled,
   lens,
   drinkType,
-  area,
   tableMembers,
   tablePicks,
   reasonFor,
+  likeFor,
 }: {
   scored: readonly Drink[];
-  side: Pick<Side, 'terrain' | 'aversions'> | null;
+  side: Pick<Side, 'terrain' | 'aversions' | 'point'> | null;
   /** The rating that speaks for each drink you have rated. */
   settled: ReadonlyMap<string, DrinkRating>;
   lens: 'self' | 'with' | 'table';
   drinkType: DrinkType | null;
-  area: Area | null;
   tableMembers: readonly TableMember[];
   tablePicks: readonly Drink[];
   reasonFor: (drink: Drink) => string | null;
-}): HomeListsView {
-  const pool = drinkType ? scored.filter((d) => d.type === drinkType) : scored;
-  const toEntry = (d: Drink): RankedEntry => ({
-    name: d.name,
-    note: reasonFor(d),
-    rating: settled.get(d.name)?.hedonic,
-  });
+  /** The drink you liked that is nearest, by title. */
+  likeFor: (drink: { x: number; y: number; name: string }) => string | null;
+}): HomeListView {
+  const entry = (d: Drink, note: string | null): RankedEntry => ({ name: d.name, note, rating: settled.get(d.name)?.hedonic });
 
-  const lanes = side
-    ? splitHomeLanes(pool, side.terrain, side.aversions, hedonicsOf(settled), {
-        wheelhouse: WHEELHOUSE_LIMIT,
-        worthAShot: WORTH_A_SHOT_LIMIT,
-      })
-    : { wheelhouse: pool.slice(0, WHEELHOUSE_LIMIT), worthAShot: [] };
-
-  const wheelhouse = lanes.wheelhouse.map(toEntry);
-  const worthAShot = lanes.worthAShot.map(toEntry);
-  const menu = [...wheelhouse, ...worthAShot].slice(0, MENU_LIMIT);
-
-  const kind: HomeListsKind = lens === 'table' || lens === 'with' ? 'table' : 'menu';
-
-  if (kind === 'table') {
+  if (lens !== 'self') {
     return {
-      kind,
-      menu,
-      near: null,
+      kind: 'table',
+      drinks: tablePicks.map((d) => entry(d, reasonFor(d))),
+      pins: null,
+      empty: overlayCopy.tableEmpty,
       line: rankedForLine(tableMembers),
-      lists: [
-        {
-          title: overlayCopy.tableTitle,
-          aside: overlayCopy.tableNote,
-          drinks: tablePicks.map(toEntry),
-          empty: area ? areaCopy.empty : overlayCopy.tableEmpty,
-          lead: true,
-        },
-      ],
     };
   }
 
-  const suffix = drinkType ? ` · ${overlayCopy.types[drinkType]}` : '';
-  if (area) {
-    const inside = insideArea(pool, area, !!side);
-    const drinks = inside.slice(0, MAX_MARKS).map(toEntry);
-    return {
-      kind,
-      line: null,
-      menu: drinks.slice(0, MENU_LIMIT),
-      near: new Set(drinks.map((d) => d.name)),
-      lists: [{ title: `${areaCopy.title}${suffix}`, aside: areaCopy.order(!!side, drinks.length, inside.length), drinks, empty: areaCopy.empty, lead: !!side }],
-    };
-  }
-
+  const pool = drinkType ? scored.filter((d) => d.type === drinkType) : scored;
+  const { close, further } = side ? nextDrinks(pool, side.terrain, side.aversions, hedonicsOf(settled)) : { close: pool.slice(0, LIST_LENGTH), further: [] };
+  const note = side ? noteFrom(side, likeFor) : () => null;
+  const listed = [...close, ...further];
   return {
-    kind,
-    menu,
+    kind: 'menu',
+    drinks: [...close.map((d) => entry(d, note(d))), ...further.map((d) => entry(d, compass.worthAShot(note(d) ?? '')))],
+    pins: listed.map((drink, i) => ({ drink, rank: i + 1, lead: i === 0 })),
+    empty: compass.noDrinks,
     line: null,
-    near: null,
-    lists: [
-      {
-        title: `${compass.wheelhouseTitle}${suffix}`,
-        aside: compass.wheelhouseNote,
-        drinks: wheelhouse,
-        empty: compass.noDrinks,
-        lead: true,
-      },
-      {
-        title: `${compass.worthAShotTitle}${suffix}`,
-        aside: compass.worthAShotNote,
-        drinks: worthAShot,
-        lead: false,
-      },
-    ].filter((l) => l.empty || l.drinks.length > 0),
   };
 }

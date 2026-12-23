@@ -257,7 +257,7 @@ export const recollection = {
   listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
 } as const;
 
-/** Drinks you already know: several rated from memory at once, after the questions or from where to next. */
+/** Drinks you already know: several rated from memory at once, after the questions or from the list. */
 export const known = {
   title: 'Drinks you already know',
   body: 'Where the map is plain, we’re guessing. Tap a drink you’ve had and score it to fill some in.',
@@ -274,7 +274,7 @@ export const known = {
   clearSoFar: (percent: number) => `${percent}% of your map is filled in`,
   save: (n: number) => (n === 1 ? 'Save 1 rating' : `Save ${n} ratings`),
   discard: 'Don’t save',
-  /** The way back to it, at the foot of where to next. */
+  /** The way back to it, at the foot of the list. */
   link: 'Rate drinks you know',
 } as const;
 

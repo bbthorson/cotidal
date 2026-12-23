@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openPlaces } from './app-path';
 import { apiErrors, compass } from '../src/lib/copy';
 
 const GUEST_PALATE = {
@@ -14,7 +15,7 @@ const GUEST_PALATE = {
 async function signedIn(page: Page) {
   const did = 'did:plc:abcdefghijklmnopqrstuvwx';
   await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null, recollections: [] } }));
-  await page.route((url) => url.pathname === '/' && url.searchParams.has('menu'), async (route) => {
+  await page.route((url) => url.pathname === '/' && (url.searchParams.has('menu') || url.searchParams.has('q')), async (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();
     const html = await response.text();
@@ -43,11 +44,11 @@ test.describe('Menu capture & MCP handoff', () => {
     await expect(page.getByRole('heading', { name: 'Attaboy', exact: true })).toBeVisible();
     await expect(page.getByText('Negroni').first()).toBeVisible();
     const own = page.getByTestId('menu-list').getByRole('button', { name: /Paper Tiger/ });
-    await expect(own).toContainText('mezcal, aperol, lime, agave');
     await expect(own).toContainText(/smoke/);
     // Its pin is drawn as an estimate, and choosing it makes it the pick.
     await expect(page.locator('.map-region [data-estimate]')).toHaveCount(1);
     await own.click();
+    await expect(page.getByTestId('menu-open-row')).toContainText('mezcal, aperol, lime, agave');
     await expect(page.getByTestId('menu-open-row')).toContainText(compass.atMenu.estimateNote(compass.atMenu.placedBy.ingredients()));
   });
 
@@ -158,8 +159,23 @@ test('a member’s unknown drinks are read, ranked, and kept without asking agai
 
   // Coming back to the open bar, its wine is still placed, and nobody is asked twice.
   await page.goto('/');
-  await page.getByRole('button', { name: '← Attaboy' }).click();
+  await (await openPlaces(page)).getByRole('button', { name: /^Attaboy/ }).click();
   await expect(page.getByText('Vacheron 2022').first()).toBeVisible();
   await page.waitForTimeout(1200);
   expect(asked).toHaveLength(1);
+});
+
+test('a member’s button opens the camera with an empty menu, and offers the scan again there', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), GUEST_PALATE);
+  await signedIn(page);
+  await page.goto('/?q=');
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('card-foot').getByRole('button', { name: compass.atMenu.scan }).click();
+  await chooser;
+  await expect(page.getByRole('heading', { name: compass.atMenu.homeTitle, level: 1 })).toBeVisible();
+  await expect(page.getByLabel(compass.atMenu.addLabel)).toBeVisible();
+  const again = page.waitForEvent('filechooser');
+  await page.getByTestId('card-foot').getByRole('button', { name: compass.atMenu.scan }).click();
+  await again;
 });
