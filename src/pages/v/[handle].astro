@@ -78,22 +78,17 @@ const formatDate = (iso: string) => {
   asksForCoordinate={result.status === 'ok' && !!result.venue.menu}
 >
   {pins.length > 0 ? <PalateMap slot="map" label={explore.chartLabel} pins={pins} /> : <PalateMap slot="map" label={explore.chartLabel} tide />}
+  <Fragment slot="action">
+    {result.status === 'ok' && result.venue.menu && <a href={venueMapHref(result.actor)} class="btn btn-primary w-full">{copy.rankForMe}</a>}
+  </Fragment>
   <div class="space-y-10">
     {result.status === 'ok' ? (
       <>
         <div class="space-y-3">
-          <ScreenHeader title={result.venue.name} gloss={result.venue.description ?? undefined} />
+          <ScreenHeader title={result.venue.name} line={result.venue.description ?? undefined} />
           {result.actor.sample && <p class="text-meta text-muted-foreground">{barSite.fictional}</p>}
           {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {result.venue.menu && (
-              <a
-                href={venueMapHref(result.actor)}
-                class="btn btn-primary w-full"
-              >
-                {copy.rankForMe}
-              </a>
-            )}
             <a href={barSiteHref(result.actor)} class="link-caps text-secondary hover:underline hover:underline-offset-4">
               {copy.siteLabel}
             </a>
@@ -194,11 +189,11 @@ const formatDate = (iso: string) => {
         {feedDrink && pours && <PublicPours rows={pours.rows} report={reportHref} drink={{ title: feedDrink.title, href: drinkPagePath(pours.drink) }} />}
       </>
     ) : result.status === 'no-venue' ? (
-      <ScreenHeader title={copy.noVenueTitle} gloss={copy.noVenueBody} />
+      <ScreenHeader title={copy.noVenueTitle} line={copy.noVenueBody} />
     ) : result.status === 'unavailable' ? (
-      <ScreenHeader title={copy.unavailableTitle} gloss={copy.unavailableBody} />
+      <ScreenHeader title={copy.unavailableTitle} line={copy.unavailableBody} />
     ) : (
-      <ScreenHeader title={copy.notFoundTitle} gloss={copy.notFoundBody} />
+      <ScreenHeader title={copy.notFoundTitle} line={copy.notFoundBody} />
     )}
   </div>
 </MapPage>

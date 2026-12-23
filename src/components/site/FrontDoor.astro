@@ -33,17 +33,17 @@ const frames = sampleFrames();
   <PalateMap slot="map" label={explore.chartLabel} frames={frames}>
     <span slot="caption" class="label-caps">{hero.sampleLabel}</span>
   </PalateMap>
+  <a slot="action" href={member ? mapHref : questionsHref} class="btn btn-primary w-full">
+    {member ? hero.memberCta : hero.primaryCta}
+  </a>
 
-  <section class="pt-4">
-    <h1 class="font-serif text-title font-bold text-foreground lg:text-display">
+  <section>
+    <h1 class="font-serif text-title font-bold text-foreground">
       {hero.headline}{' '}
       <em class="font-normal italic text-primary">{hero.headlineAccent}</em>
     </h1>
-    <p class="mt-2 font-serif text-ui leading-relaxed text-muted-foreground">{hero.body}</p>
-    <a href={member ? mapHref : questionsHref} class="btn btn-primary btn-lg mt-4 w-full">
-      {member ? hero.memberCta : hero.primaryCta}
-    </a>
-    {!member && <p class="mt-2 text-center text-meta text-muted-foreground">{hero.cost}</p>}
+    <p class="mt-1 text-ui text-muted-foreground">{hero.body}</p>
+    {!member && <p class="mt-2 text-meta text-muted-foreground">{hero.cost}</p>}
   </section>
 
   <!-- How it works: three steps and the trust line for someone deciding whether to start; folded beneath, the public account of the questions and the ratings (`howItWorks`), here and nowhere else. A <details> needs no script. -->

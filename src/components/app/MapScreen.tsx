@@ -78,7 +78,7 @@ export function MapScreen({
           className={cn('map-card z-20 flex flex-col border-t border-foreground lg:border lg:shadow-mcm', ground)}
         >
           <span aria-hidden="true" className="mx-auto mt-1.5 block h-0.75 w-10 shrink-0 bg-border lg:hidden" />
-          <div ref={bodyRef} className="min-h-0 flex-1 px-4 pb-8 lg:overflow-y-auto lg:overscroll-contain lg:px-5">
+          <div ref={bodyRef} className="card-body flex min-h-0 flex-1 flex-col lg:overflow-y-auto lg:overscroll-contain">
             {children}
           </div>
         </section>

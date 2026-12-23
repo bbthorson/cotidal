@@ -1,45 +1,101 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { ScreenHeader } from './ui';
 
-/** The way back to what the card held before: the first line of whatever was opened. */
-export function BackLink({ label, onBack }: { label: string; onBack: () => void }) {
+const lineLink =
+  // The line is shorter than a finger, so the target reaches past it, mostly down over the title, which takes no taps.
+  'link-caps relative flex min-h-0 h-6 items-center text-muted-foreground after:absolute after:-inset-x-2 after:-top-1 after:-bottom-4 hover:text-foreground disabled:invisible';
+
+/** The way out, at the left of the card's first line: it names where it goes. */
+export interface WayOut {
+  label: string;
+  onBack: () => void;
+  /** For a screen reader, where the words alone don't say which back. */
+  describe?: string;
+  disabled?: boolean;
+}
+
+/** The one quiet thing at the right of the same line: skip, or somewhere else to go. */
+export type Aside = { label: string; describe?: string; testId?: string; disabled?: boolean } & (
+  | { onSelect: () => void; href?: undefined }
+  | { href: string; onSelect?: undefined }
+);
+
+/**
+ * The card's first line, on every screen of `/`: the way out at the left, one
+ * quiet thing at the right, and between them only the questions' count. It
+ * keeps its height with nothing in it, so the title under it never moves.
+ */
+export function CardLine({ back, aside, className, children }: { back?: WayOut; aside?: Aside; className?: string; children?: ReactNode }) {
   return (
-    <button type="button" onClick={onBack} className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground">
-      &larr; {label}
-    </button>
+    <div data-card-line className={cn('flex h-6 items-center justify-between gap-4', className)}>
+      {back ? (
+        <button type="button" onClick={back.onBack} disabled={back.disabled} aria-label={back.describe} data-way-out className={cn(lineLink, 'min-w-0')}>
+          <span className="truncate">&larr; {back.label}</span>
+        </button>
+      ) : (
+        !children && <span />
+      )}
+      {children}
+      {aside &&
+        (aside.onSelect ? (
+          <button type="button" onClick={aside.onSelect} disabled={aside.disabled} aria-label={aside.describe} data-testid={aside.testId} className={cn(lineLink, 'shrink-0')}>
+            {aside.label}
+          </button>
+        ) : (
+          <a href={aside.href} aria-label={aside.describe} data-testid={aside.testId} className={cn(lineLink, 'shrink-0')}>
+            {aside.label}
+          </a>
+        ))}
+    </div>
   );
 }
 
 /**
- * Anything opened over where to next on `/` (a bar, a drink, a region): the
- * way back, the title once, then what it holds. The map above it and the
- * search are `MapScreen`'s and `Explore`'s, so an opened screen says only
- * what it is about (docs/design-system.md, One kind of page).
+ * The foot of the card, where a screen's one main button is: pinned to the
+ * bottom of the screen (of the panel, from `lg`), so it neither moves nor
+ * scrolls away (`.card-foot`, globals.css). The last thing in the card.
+ */
+export function CardFoot({ tone = 'card', children }: { tone?: 'card' | 'reveal'; children: ReactNode }) {
+  return (
+    <div data-testid="card-foot" className={cn('card-foot border-t', tone === 'reveal' ? 'border-reveal-rule bg-reveal' : 'border-foreground bg-card')}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Every screen the card holds on `/`: the first line, the title and at most
+ * one line under it, what the screen is about, and its one main button, each
+ * in its own place (docs/design-system.md, The card's places). A screen fills
+ * the places; it never lays them out (`tests/card-places.spec.ts`).
  */
 export function CardScreen({
   back,
+  aside,
   title,
-  gloss,
-  lede,
+  line,
+  titleRef,
   header,
-  className,
+  action,
   children,
-}: Pick<ComponentProps<typeof ScreenHeader>, 'title' | 'gloss' | 'lede'> & {
-  back: ComponentProps<typeof BackLink>;
+}: Pick<ComponentProps<typeof ScreenHeader>, 'title' | 'line' | 'titleRef'> & {
+  back?: WayOut;
+  aside?: Aside;
   /** Under the title and part of it: a drink's coordinate and region. */
   header?: ReactNode;
-  className?: string;
-  children: ReactNode;
+  /** The screen's one main button, and at most a word on it. */
+  action?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <div className={className}>
-      <div className="pt-1">
-        <BackLink {...back} />
-        <ScreenHeader title={title} gloss={gloss} lede={lede}>
-          {header}
-        </ScreenHeader>
-      </div>
-      {children}
+    <div className="flex grow flex-col">
+      <CardLine back={back} aside={aside} className="mt-1.5" />
+      <ScreenHeader title={title} line={line} titleRef={titleRef}>
+        {header}
+      </ScreenHeader>
+      <div className={cn('flex grow flex-col', action && 'pb-6')}>{children}</div>
+      {action && <CardFoot>{action}</CardFoot>}
     </div>
   );
 }

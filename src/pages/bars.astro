@@ -49,8 +49,9 @@ Astro.response.headers.set('Vary', 'Cookie');
 ---
 
 <MapPage title={`${site.name} — ${venuesCopy.eyebrow}`} currentPath={barsHref} label={venuesCopy.eyebrow} eyebrow={venuesCopy.eyebrow} account={account}>
+  <Fragment slot="action">{account.kind !== 'member' && <a href={signIn.href} class="btn btn-primary w-full">{copy.signInToClaim}</a>}</Fragment>
   <div class="space-y-12">
-    <ScreenHeader title={venuesCopy.title} gloss={venuesCopy.subtitle} />
+    <ScreenHeader title={venuesCopy.title} line={venuesCopy.subtitle} />
 
     <section id="claim" class="scroll-mt-4 space-y-6" data-testid="claim">
       <h2 class="section-title">{venuesCopy.publishCta}</h2>
@@ -215,9 +216,7 @@ Astro.response.headers.set('Vary', 'Cookie');
       </form>
       )}
           </>
-        ) : (
-          <a href={signIn.href} class="btn btn-primary w-full">{copy.signInToClaim}</a>
-        )
+        ) : null
       }
     </section>
 

@@ -43,7 +43,7 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
 
   // A bar can still be named, and nothing is ranked until there is something to rank.
   await page.getByLabel(compass.atMenu.barLabel).fill('Attaboy');
-  await expect(page.getByRole('button', { name: chart.pickThis })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Pick (?!from)/ })).toHaveCount(0);
   // The map is empty under a menu with nothing on it.
   await expect(theMap(page).getByText(explore.noMenu)).toBeVisible();
 
@@ -75,7 +75,7 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
   await open.getByRole('button', { name: compass.atMenu.about('Negroni') }).click();
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await card(page).getByRole('button', { name: /Attaboy/ }).first().click();
-  await page.getByRole('button', { name: chart.pickThis }).click();
+  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
 
   // Back to where to next: the pick waits with inline cells; What was off opens the full draft with no rating.
   await expect(page.getByText(waitingPick.waiting)).toBeVisible();
@@ -84,7 +84,7 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
   await expect(rating(page).getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
   await expect(rating(page).getByLabel(pour.barLabel)).toHaveValue('Attaboy');
   await expect(rating(page).getByText(pour.tapRating, { exact: true })).toBeVisible();
-  await rating(page).getByRole('button', { name: ratePage.close }).click();
+  await rating(page).getByRole('button', { name: /^← / }).click();
   await expect(rating(page)).toHaveCount(0);
 
   await page.getByTestId('waiting-pick').getByRole('button', { name: waitingPick.didntHave }).click();
@@ -97,7 +97,7 @@ test('A menu with no bar named is a pick at home', async ({ page }) => {
   const add = page.getByLabel(compass.atMenu.addLabel);
   await add.fill('Negroni');
   await add.press('Enter');
-  await page.getByRole('button', { name: chart.pickThis }).click();
+  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
   await expect(page.getByText(waitingPick.atHome)).toBeVisible();
 });
 
@@ -245,7 +245,7 @@ test('Bars near you, then a pick there, then a pour that says where the bar is',
   const add = page.getByLabel(compass.atMenu.addLabel);
   await add.fill('Negroni');
   await add.press('Enter');
-  await page.getByRole('button', { name: chart.pickThis }).click();
+  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
 
   // The pick waits with inline cells: one tap logs it at the bar with where it is.
   const strip = page.getByTestId('waiting-pick');

@@ -77,7 +77,6 @@ Astro.response.headers.set('Cache-Control', cacheControl);
 
 const reportHref = canonical && !isSample ? await publicReportLink(Astro.url.origin, canonical) : null;
 const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : null;
-const ctaClass = 'btn btn-primary w-full';
 ---
 
 <MapPage
@@ -103,16 +102,13 @@ const ctaClass = 'btn btn-primary w-full';
     tide={!subject}
   />
 
-  {
-    isSample && (
-      <p role="note" class="mb-6 border-b border-foreground pb-2.5 text-meta text-muted-foreground" data-testid="sample-note">
-        {publicMap.sampleNote}
-      </p>
-    )
-  }
+  <Fragment slot="action">
+    {(!(result.status === 'ok' && subject && name) || readerHasNoMap) && (
+      <a href={questionsHref} class="btn btn-primary w-full">{publicMap.guestCta}</a>
+    )}
+  </Fragment>
   {result.status === 'ok' && subject && name ? (
     <article class="space-y-10" data-testid="public-map">
-      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
       <ScreenHeader title={publicMap.title(name)}>
         {lean.length > 0 && (
           <p class="mt-2" data-testid="leanings">
@@ -120,7 +116,13 @@ const ctaClass = 'btn btn-primary w-full';
             <span class="font-serif text-ui italic text-primary">{taste_.phrases(lean)}</span>
           </p>
         )}
+        {isSample && (
+          <p role="note" class="mt-2 text-meta text-muted-foreground" data-testid="sample-note">
+            {publicMap.sampleNote}
+          </p>
+        )}
       </ScreenHeader>
+      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
 
       {viewDrink && (
         <section class="border-y border-foreground py-4" data-testid="palate-drink">
@@ -287,7 +289,6 @@ const ctaClass = 'btn btn-primary w-full';
           <p class="text-ui text-muted-foreground">
             {session ? publicMap.memberNoPalateBody : publicMap.guestBody}
           </p>
-          <a href={questionsHref} class={ctaClass}>{publicMap.guestCta}</a>
         </section>
       )}
     </article>
@@ -301,15 +302,20 @@ const ctaClass = 'btn btn-primary w-full';
               ? publicMap.unavailableTitle
               : publicMap.notFoundTitle
         }
-        gloss={
+        line={
           result.status === 'no-palate'
             ? publicMap.noPalateBody
             : result.status === 'unavailable'
               ? publicMap.unavailableBody
               : publicMap.notFoundBody
         }
-      />
-      <a href={questionsHref} class={ctaClass}>{publicMap.guestCta}</a>
+      >
+        {isSample && (
+          <p role="note" class="mt-2 text-meta text-muted-foreground" data-testid="sample-note">
+            {publicMap.sampleNote}
+          </p>
+        )}
+      </ScreenHeader>
     </article>
   )}
 </MapPage>

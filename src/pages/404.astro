@@ -15,9 +15,9 @@ export const prerender = true;
 ---
 
 <MapPage title={`${site.name} — ${copy.title}`} currentPath="/404" label={copy.title}>
-  <ScreenHeader title={copy.title} gloss={copy.lede} />
-  <div class="space-y-4 pt-6 text-center">
-    <a href={questionsHref} class="btn btn-primary w-full">{copy.cta}</a>
+  <ScreenHeader title={copy.title} line={copy.lede} />
+  <a slot="action" href={questionsHref} class="btn btn-primary w-full">{copy.cta}</a>
+  <div>
     <a href={mapHref} class="link-caps text-secondary hover:underline hover:underline-offset-4">{copy.drinks}</a>
   </div>
 </MapPage>

@@ -1,4 +1,4 @@
-import { chart } from '@/lib/copy';
+import { chart, compass, explore, known, quadrants } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { capMarks } from '@/lib/map/drawn';
@@ -62,6 +62,27 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   if (input.poursOpen && !input.cold) return { kind: 'pours', key: 'pours' };
   if (input.cold) return { kind: 'cold', key: 'home' };
   return { kind: 'home', key: 'home' };
+}
+
+/**
+ * A screen by its own title, for the way out of whatever is open over it: a
+ * drink opened from a bar's menu goes back to that bar, by name.
+ */
+export function screenName(mode: CardMode, name: (drinkName: string) => string, bar: string | null): string {
+  switch (mode.kind) {
+    case 'drink':
+      return name(mode.drink.name);
+    case 'venue':
+      return bar ?? compass.atMenu.homeTitle;
+    case 'region':
+      return quadrants.find((q) => q.id === mode.regionId)?.name ?? explore.backToStart;
+    case 'known':
+      return known.title;
+    case 'pours':
+      return explore.yoursTitle;
+    default:
+      return explore.backToStart;
+  }
 }
 
 export interface MapPointSpec {

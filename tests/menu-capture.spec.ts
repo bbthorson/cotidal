@@ -158,7 +158,7 @@ test('a member’s unknown drinks are read, ranked, and kept without asking agai
 
   // Coming back to the open bar, its wine is still placed, and nobody is asked twice.
   await page.goto('/');
-  await page.getByRole('button', { name: compass.atMenu.backTo('Attaboy') }).click();
+  await page.getByRole('button', { name: '← Attaboy' }).click();
   await expect(page.getByText('Vacheron 2022').first()).toBeVisible();
   await page.waitForTimeout(1200);
   expect(asked).toHaveLength(1);

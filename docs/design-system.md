@@ -187,16 +187,14 @@ native `<details>` account menu that works without JavaScript.
    content. `SearchBox.tsx` is a plain GET form to `/?q=` until the island
    is up. It steps aside while rating and on the reveal. The drink-type
    filter is the button beside it, its chips in a row under it.
-8. **One action per app screen.** The map's is **Pick from a menu**, under
-   the search on where to next. Rating has no button there: a drink is
-   rated on its own card (its rating row), a pick from its strip
-   (`WaitingPick`), a drink not on the map from the search, a chat's draft
-   from its link.
-9. **One page title:** every card opens with `ScreenHeader` (title, optional
-   action, `gloss` or `lede`, optional readout). On `/`, a screen opened
-   from another (a bar, a drink, a region) opens with `CardScreen`: the way
-   back, then that header. A name in the title isn't said again under it. The eyebrow is the app bar's
-   (`MapPage`'s `eyebrow`); rating keeps its own.
+8. **One main button per screen**, at the foot of the card
+   ([The card's places](#the-cards-places)). Rating has no button on where to
+   next: a drink is rated on its own card (its rating row), a pick from its
+   strip (`WaitingPick`), a drink not on the map from the search, a chat's
+   draft from its link.
+9. **One page title:** every card opens with `ScreenHeader`, on `/` through
+   `CardScreen`. A name in the title isn't said again under it. The page's
+   eyebrow is the app bar's (`MapPage`'s `eyebrow`).
 10. **One sheet per screen.** Only what is yours (the chosen option, the
     map's card from `lg`) is a sheet with `shadow-mcm`; everything else is a
     ruled section or rows. `WaitingPick` is a strip ruled in ink.
@@ -206,7 +204,7 @@ native `<details>` account menu that works without JavaScript.
     column, never a section.
 13. **Nothing smaller than 13px is prose.** `text-label` (12px) is caps only.
 14. **The eyebrow is the name of the way in:** the label of the item that
-    opened the page (For bars, Chat assistants, Public map, Rate a drink),
+    opened the page (For bars, Chat assistants, Public map),
     plus the kind of item after a middle dot (`Drinks · Aperitivo`). None on
     the landing page. Sentence case in `copy/`; caps are CSS.
 15. **A fixed frame.** The app bar, the map, the card and the search at the
@@ -229,11 +227,10 @@ card holds; it does not lay itself out.
   draws. A line about what it shows (your leanings, "A sample palate") is its
   `caption`, lower left.
 - **The card** opens with the app bar, carrying the page's name; where that
-  is the only title (Settings) it is the `h1` (`heading`). Then
-  `ScreenHeader`, ruled sections, and the site footer.
-- **One size of main action:** a full-width `btn btn-primary`, a second as a
-  full-width outline or a quiet line of links. `btn-lg` only on the front door
-  and the two reveals.
+  is the only title (Settings) it is the `h1` (`heading`). What follows has
+  its places, below.
+- **One size of main button:** a full-width `btn btn-primary` at the foot
+  (`btn-reveal` on the two reveals); anything second is a quiet link.
 - **Every page scrolls the same:** on a phone the map stays at the top and
   the card scrolls up over it, its app bar sticking; from `lg` the card is a
   panel that scrolls on its own. On `/`, a tap on a place on the map
@@ -252,6 +249,44 @@ card holds; it does not lay itself out.
   answers per reader and is cached publicly sends `Vary: Cookie`.
 - Between pages the map holds still (`view-transition-name: map`). The card
   comes first in reading order; CSS draws the map above it.
+
+## The card's places
+
+A screen fills the card's places and never lays them out, so nothing moves
+from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
+`tests/card-places.spec.ts` measures them). From the top:
+
+1. **The search**, on `/` alone. Gone during the questions, a reveal and
+   rating, which are one thing at a time.
+2. **The first line** (`CardLine`), on `/` alone. At the left the way out, an
+   arrow and the name of the screen under this one (`screenName`: `← 174
+   Rich`), never *Close* or *Back*. At the right one quiet thing: **Skip**,
+   **Don't save**, **Your pours** on where to next, **Sign in** for a
+   stranger. The line keeps its height when it is empty. In the questions the
+   left is the question before, and the count sits between.
+3. **The title**, at one size, and at most **one line** under it, in plain
+   body type (`line`). A drink's coordinate, or which way someone leans, sits
+   under that as part of the title.
+4. **What the screen is about.**
+5. **The foot** (`CardFoot`): the one main button, pinned to the bottom of a
+   phone's screen and of the panel from `lg`. What must be read before
+   tapping it, and what went wrong after, is said there too (who sees a pour,
+   how much of the map is clear).
+
+| Screen | Its button |
+|---|---|
+| Where to next | Pick from a menu |
+| No coordinate yet (the cold state, a drink, the front door, someone's map) | Find your coordinate |
+| A bar | Pick and the open row's drink, or the best match with none open; Find my drink with no taste yet |
+| A drink | Pick this |
+| Rating a pour | Log it |
+| Drinks you already know | Save 3 ratings, once there are any |
+| A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar |
+
+A region, Your pours and the questions have none, and no foot. A page gives
+its button as `MapPage`'s `action` slot. A form among others on a page (For
+bars, Settings, signing in) keeps its own button beside its fields. The
+questions set their title a size smaller on a phone, so that every plate fits.
 
 ## The bar's site
 
@@ -302,8 +337,8 @@ at `/?known=1` and at the foot of where to next. It lists eight staples, the
 ones whose rating would clear the most fog (`drinksToAsk`), with more on
 request; a drink tapped on the map or found in the search joins the list. A
 tap on a drink you have had opens the nine cells under it; one you don't know
-is left alone, which says nothing about it. The foot of the card stays in
-sight and says how much of the map is clear. Scores are drafts: the map
+is left alone, which says nothing about it. The foot says how much of
+the map is clear. Scores are drafts: the map
 answers each at once, any can be changed or cleared, and **Save** keeps them
 together as ratings from memory. Skipping is one tap and is not asked again.
 A chat's link (`/?known=<slug>,<slug>`; `docs/mcp.md`, Listing drinks someone
@@ -365,7 +400,7 @@ server places labels for `NOMINAL_SIDE` and `/` re-places them once
 measured. Screen geometry is CSS (`.map-screen-*`), so nothing moves when the
 script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 
-**The card** opens with the search, followed by a waiting pick (when one is
+**The card** opens as every card does ([The card's places](#the-cards-places)). Where to next then has a waiting pick (when one is
 pending) and the scope row (`OverlayBar.tsx`: **At a bar** — opening an inline
 picker with your bars, bars near you, and **Have a menu?**; an open bar is the
 card's title, not a chip). Active companion chips (`@handle ×` and **Add to table**) only
@@ -379,23 +414,22 @@ stay wherever the search does. Controls cross: an open bar with a companion rank
 for both (`rankForTable` in `buildBarView`), and a drink-type chip narrows it too.
 It holds one of:
 
-- **Where to next:** **Pick from a menu**, two stacked solo lanes from
+- **Where to next:** two stacked solo lanes from
   `useHomeLists` / `splitHomeLanes` (**Wheelhouse** — safe bets combining
   proven favorites and high-confidence matches via `rating - 0.5 · sd` — and
   **Worth a shot** — untried drinks with high uncertainty and plausible upside
   via `rating + 1.0 · sd` that sharpen your map; or the table's picks when
-  deciding with others), and quiet **Deciding with someone?**, **Rate drinks you
-  know** and **Your pours** links at the foot. In every ranked list (`RankedList`), a drink you have rated
+  deciding with others), and quiet **Deciding with someone?** and **Rate drinks you
+  know** links under them. In every ranked list (`RankedList`), a drink you have rated
   shows your rating (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
   leaves where to next. For a member it sits at the head of their own link
   (`/p/<handle>#yours`, reached from where to next or their handle via
   Settings); for a guest whose pours live only on the device, the **Your
-  pours** link at the foot of where to next opens it in the card (figures,
+  pours** link at the head of where to next opens it in the card (figures,
   `TrackFigure`, `PourLedger`, `Recollections`, what signing in keeps, and Start over).
 - **A drink:** region and coordinate, what put it there, your last pour
-  and what you said from memory, Also here, its rating row (**Had it? Rate it**), **Pick this** (at an
-  open bar), its entry; with no coordinate yet, **Rate this** opens the
+  and what you said from memory, Also here, its rating row (**Had it? Rate it**), its entry; with no coordinate yet, **Rate this** opens the
   form, which starts with the questions or a guest. Ringed
   on the map.
 - **A bar's menu** and **rating a pour** (below).
@@ -478,8 +512,7 @@ checks are in [Coasters](coasters.md).
 ## A bar's menu (`MenuView.tsx`, `menu-rank.ts`)
 
 A bar opened from search, your bars, bars near you, its own site, or **Have a
-menu?** (`/?menu=1`) fills the card (`CardScreen`): the way back, the bar's
-name once, and its menu.
+menu?** (`/?menu=1`) fills the card.
 
 **One list, and the map is numbered from it.** `buildBarView` makes the rows
 and the pins together, so a filter or a companion that reorders one reorders
@@ -489,13 +522,13 @@ the map fades to a speck, and a name never covers another pin's number.
 
 - **Ranked for you** (`rankMenu`), with the best match in terracotta and its
   row open. **With no taste yet**, the menu as printed, every drink pinned and
-  none called best, under one button: **Find my drink**.
+  none called best.
 - **Three orders:** best match, or along either axis of the map from the end you
   lean to ("crisp to rich", "savory to sweet"; `MenuOrder`). The pins renumber
   with the list and the best match stays marked. Which way you lean is said
   over the list here, not on the map.
-- **One row is open at a time:** why it stands there, **Pick this**, and the
-  way to the drink's own card if it has one. A tap on the row, its pin or a
+- **One row is open at a time:** why it stands there and the
+  way to the drink's own card if it has one; the card's button picks it. A tap on the row, its pin or a
   search result opens it, and brings it into sight.
 - **The bar's own drinks** are placed by an estimate (`docs/generation.md`,
   Placing any drink) and say so in the open row and on the map, where their pin
@@ -514,7 +547,7 @@ the button.
 **Pick this** keeps the pick on the device (`pick`, `device-store.ts`, with its
 timestamp). The open bar stays there too (`openBar`, `OPEN_BAR_TTL_HOURS`)
 until left or a few hours pass: a reload opens it again, but a link to `/` is
-where to next, which offers **Back to** it (`arrivalFor`).
+where to next, whose way out is that bar (`arrivalFor`).
 
 **Drawn once.** The server reads a bar in the address (`?venue=`) and draws its
 menu with the page. It knows whether there is a taste to read but not what it is
@@ -559,7 +592,7 @@ past tense (last night) and offers **Set it aside** instead of **Another**
 and **Didn't have it**.
 
 `RatePanel.tsx`, where you found the drink; the whole card on a phone;
-**Close** returns it. A missing answer (drink, bar or "At home", rating) is
+the way out names it. A missing answer (drink, bar or "At home", rating) is
 said under its field, which takes focus; only the server's answer sits under
 **Log it**. `useRateSheet` and `useRatePour` give it its own coordinate and
 pours, so a pour updates the map and card in place.

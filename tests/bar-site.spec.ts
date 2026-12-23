@@ -111,7 +111,7 @@ test('A menu can run along either axis, and the header goes home, which offers t
   await page.locator('header a').first().click();
   await expect(page.getByTestId('menu-list')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
-  await page.getByRole('button', { name: compass.atMenu.backTo('174 Rich') }).click();
+  await page.getByRole('button', { name: '← 174 Rich' }).click();
   await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
 
   // Put away, it is gone from the address, so a reload does not bring it back.

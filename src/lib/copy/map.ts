@@ -142,8 +142,8 @@ export const compass = {
       printed: 'As printed',
       along: (from: string, to: string) => `${from} to ${to}`,
     },
-    /** On where to next, the way back to a bar put away a little while ago. */
-    backTo: (bar: string | null) => `Back to ${bar ?? 'your menu'}`,
+    /** The card's button at a bar: the drink whose row is open. */
+    pick: (drink: string) => `Pick ${drink}`,
     /** For a guest with no taste yet, over a menu and on the bar's own site. */
     findMine: 'Find my drink',
     /** An open row's way to the drink's own card. */

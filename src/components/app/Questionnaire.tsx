@@ -7,6 +7,7 @@ import {
 import { MAX_QUESTIONS } from '@/lib/palate/belief-state';
 import { a11y, quiz } from '@/lib/copy';
 import { cn } from '@/lib/utils';
+import { CardLine } from './CardScreen';
 
 interface QuestionnaireProps {
   currentQuestion: Question | null;
@@ -53,29 +54,15 @@ export function Questionnaire({
 
   return (
     <div data-focus-mode className="flex flex-col">
-      {/* Focused top bar */}
-      <div className="-mx-2 flex items-center justify-between pt-1">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={!canGoBack || isNavigating}
-          aria-label={quiz.backLabel}
-          className="link-caps px-2 text-muted-foreground transition-colors hover:text-foreground disabled:invisible"
-        >
-          &larr; {quiz.back}
-        </button>
+      <CardLine
+        className="mt-1"
+        back={{ label: quiz.back, describe: quiz.backLabel, onBack, disabled: !canGoBack || isNavigating }}
+        aside={{ label: quiz.skip, describe: quiz.skipLabel, onSelect: onExploreAsGuest }}
+      >
         <span className="font-condensed text-ui font-bold tracking-label tabular-nums text-foreground">
           {number} <span className="font-normal text-muted-foreground">{quiz.countJoiner} {MAX_QUESTIONS}</span>
         </span>
-        <button
-          type="button"
-          onClick={onExploreAsGuest}
-          aria-label={quiz.skipLabel}
-          className="link-caps px-2 text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {quiz.skip}
-        </button>
-      </div>
+      </CardLine>
 
       {/* One hairline; the terracotta bar is how far along you are */}
       <div

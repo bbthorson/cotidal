@@ -70,6 +70,8 @@ export interface BarView {
   pins: MenuPin[];
   /** The drink whose row is open: the one chosen, or else the best match. */
   open: string | null;
+  /** What the card's button picks: the open row's drink, or the best match with none open. Null with no taste to pick by. */
+  pick: { name: string; title: string } | null;
   /** The bar put this menu up itself. */
   published: boolean;
   placeHref: string | null;
@@ -185,6 +187,8 @@ export function buildBarView({
 
   const pins = rows.flatMap(({ place }) => (place ? [{ drink: place.drink, rank: place.rank, lead: place.lead }] : []));
   const onMenu = (name: string) => pins.some((pin) => pin.drink.name === name);
+  const open = line ? (line.name === null || onMenu(line.name) ? line.name : best) : best;
+  const picked = rows.find(({ place }) => place?.drink.name === (open ?? best));
 
   return {
     bar,
@@ -200,7 +204,8 @@ export function buildBarView({
           })),
     rows,
     pins,
-    open: line ? (line.name === null || onMenu(line.name) ? line.name : best) : best,
+    open,
+    pick: picked?.place && ranked ? { name: picked.place.drink.name, title: picked.title } : null,
     published: !!venue.published,
     placeHref: venue.osmId ? osmPlaceHref(venue.osmId) : null,
   };

@@ -43,7 +43,7 @@ const handle = account.kind === 'member' ? account.handle : null;
 ---
 
 <MapPage title={`${site.name} — ${copy.eyebrow}`} currentPath="/mcp" label={copy.eyebrow} eyebrow={copy.eyebrow} account={account}>
-  <ScreenHeader title={copy.title} gloss={copy.lede} />
+  <ScreenHeader title={copy.title} line={copy.lede} />
   <div class="pt-8">
     <AssistantSteps address={address} memberAddress={memberAddress} handle={handle} />
   </div>

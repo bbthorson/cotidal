@@ -61,6 +61,6 @@ Astro.response.headers.set('Vary', 'Cookie');
   </Base>
 ) : (
   <MapPage title={`${site.name} — ${copy.eyebrow}`} currentPath={Astro.url.pathname} label={copy.eyebrow} eyebrow={copy.eyebrow} account={account}>
-    <ScreenHeader title={missing.title} gloss={missing.gloss} />
+    <ScreenHeader title={missing.title} line={missing.gloss} />
   </MapPage>
 )}

@@ -31,6 +31,7 @@
   /* From `lg`, the card is a panel this wide, this far in from the window. */
   --spacing-card-panel: 24rem;
   --spacing-card-inset: 1rem;
+  --spacing-card-foot: 5rem;
 
   /* The pinned drink card scrolls past this */
   --max-height-card: 24rem;
@@ -637,6 +638,39 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       inset: var(--spacing-card-inset) auto var(--spacing-card-inset) var(--spacing-card-inset);
       width: var(--spacing-card-panel);
       min-height: 0;
+    }
+  }
+
+  /* The card's body and its foot. The foot is the last thing in the body, so
+     sticky holds it to the bottom of a phone's screen, and of the panel from
+     `lg`; the auto margin puts it there when there is little above it. What
+     scrolls into view stops short of it. */
+  .card-body {
+    --card-gutter: calc(var(--spacing) * 4);
+    padding-inline: var(--card-gutter);
+    scroll-padding-bottom: var(--spacing-card-foot);
+  }
+  .card-body:not(:has(.card-foot)) {
+    padding-bottom: calc(var(--spacing) * 8);
+  }
+  /* Astro wraps what a page puts in the card; the card's own layout looks through it. */
+  .card-body > astro-static-slot,
+  .card-body > astro-slot {
+    display: contents;
+  }
+  .card-foot {
+    position: sticky;
+    z-index: 10;
+    bottom: 0;
+    margin: auto calc(-1 * var(--card-gutter)) 0;
+    padding: calc(var(--spacing) * 3) var(--card-gutter) max(calc(var(--spacing) * 3), env(safe-area-inset-bottom));
+  }
+  html:has(.card-foot) {
+    scroll-padding-bottom: var(--spacing-card-foot);
+  }
+  @media (width >= theme(--breakpoint-lg)) {
+    .card-body {
+      --card-gutter: calc(var(--spacing) * 5);
     }
   }
 

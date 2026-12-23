@@ -17,6 +17,7 @@ import type { PourDraft } from '@/lib/pours/pour-draft';
 import { usePourForm } from '@/hooks/usePourForm';
 import type { Sharing } from '@/lib/pours/pour-sharing';
 import { cn } from '@/lib/utils';
+import { CardFoot } from './CardScreen';
 import { Chip } from './ui';
 
 interface PourFormProps {
@@ -110,340 +111,343 @@ export function PourForm({
     f.missing?.field === field ? `${id}-${field}-missing` : undefined;
 
   return (
-    <form onSubmit={f.submit} className="flex flex-col gap-6">
-      {draft && (
-        <p className="border-l-2 border-secondary pl-3 text-ui text-foreground" data-testid="pour-draft-note">
-          {pour.draftNote}
-        </p>
-      )}
+    <form onSubmit={f.submit} className="flex grow flex-col">
+      <div className="flex flex-col gap-6 pb-6">
+        {draft && (
+          <p className="border-l-2 border-secondary pl-3 text-ui text-foreground" data-testid="pour-draft-note">
+            {pour.draftNote}
+          </p>
+        )}
 
-      {/* The drink */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor={`${id}-drink`}>{pour.drinkLabel}</FieldLabel>
-        <input
-          ref={drinkRef}
-          id={`${id}-drink`}
-          aria-invalid={f.missing?.field === 'drink' || undefined}
-          aria-describedby={describedBy('drink')}
-          type="text"
-          list={`${id}-catalog`}
-          value={f.drinkName}
-          onChange={(e) => f.setDrinkName(e.target.value)}
-          placeholder={pour.drinkPlaceholder}
-          autoComplete="off"
-          className={inputClass}
-        />
-        {missingAt('drink')}
-        {f.unlisted && <p className="text-meta text-muted-foreground">{pour.unlisted(f.drinkName.trim())}</p>}
-        <datalist id={`${id}-catalog`}>
-          {drinkDatabase.map((d) => (
-            <option key={d.name} value={d.name} />
-          ))}
-        </datalist>
-        {suggestions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="label-caps">
-              {suggestionsLabel}
-            </span>
-            {suggestions.slice(0, 4).map((name) => (
-              <Chip key={name} active={f.drinkName === name} onClick={() => f.setDrinkName(name)}>
-                {labelFor(name)}
-              </Chip>
+        {/* The drink */}
+        <div className="flex flex-col gap-2">
+          <FieldLabel htmlFor={`${id}-drink`}>{pour.drinkLabel}</FieldLabel>
+          <input
+            ref={drinkRef}
+            id={`${id}-drink`}
+            aria-invalid={f.missing?.field === 'drink' || undefined}
+            aria-describedby={describedBy('drink')}
+            type="text"
+            list={`${id}-catalog`}
+            value={f.drinkName}
+            onChange={(e) => f.setDrinkName(e.target.value)}
+            placeholder={pour.drinkPlaceholder}
+            autoComplete="off"
+            className={inputClass}
+          />
+          {missingAt('drink')}
+          {f.unlisted && <p className="text-meta text-muted-foreground">{pour.unlisted(f.drinkName.trim())}</p>}
+          <datalist id={`${id}-catalog`}>
+            {drinkDatabase.map((d) => (
+              <option key={d.name} value={d.name} />
+            ))}
+          </datalist>
+          {suggestions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="label-caps">
+                {suggestionsLabel}
+              </span>
+              {suggestions.slice(0, 4).map((name) => (
+                <Chip key={name} active={f.drinkName === name} onClick={() => f.setDrinkName(name)}>
+                  {labelFor(name)}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Where */}
+        <div className="flex flex-col gap-2">
+          <FieldLabel as="span">{pour.whereLabel}</FieldLabel>
+          <div role="group" aria-label={pour.whereLabel} className="segmented grid grid-cols-2">
+            {[false, true].map((home) => (
+              <button
+                key={String(home)}
+                type="button"
+                aria-pressed={f.isHomePour === home}
+                onClick={() => f.setIsHomePour(home)}
+                className="segment"
+              >
+                {home ? pour.atHome : pour.atBar}
+              </button>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* Where */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel as="span">{pour.whereLabel}</FieldLabel>
-        <div role="group" aria-label={pour.whereLabel} className="segmented grid grid-cols-2">
-          {[false, true].map((home) => (
-            <button
-              key={String(home)}
-              type="button"
-              aria-pressed={f.isHomePour === home}
-              onClick={() => f.setIsHomePour(home)}
-              className="segment"
-            >
-              {home ? pour.atHome : pour.atBar}
-            </button>
-          ))}
-        </div>
-        {!f.isHomePour && (
-          <>
-            <label htmlFor={`${id}-bar`} className="sr-only">
-              {pour.barLabel}
-            </label>
-            <input
-              ref={barRef}
-              id={`${id}-bar`}
-              aria-invalid={f.missing?.field === 'where' || undefined}
-              aria-describedby={describedBy('where')}
-              type="text"
-              value={venue}
-              onChange={(e) => f.setVenue(e.target.value)}
-              placeholder={pour.barPlaceholder}
-              className={inputClass}
-            />
-            {missingAt('where')}
-            {recentVenues.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="label-caps">
-                  {pour.recentLabel}
-                </span>
-                {recentVenues.slice(0, 5).map((v) => (
-                  <Chip key={v} active={venue === v} onClick={() => f.setVenue(venue === v ? '' : v)}>
-                    {v}
-                  </Chip>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* How it landed: the 9-point hedonic scale, one cell per point */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between">
-          <FieldLabel as="span">{pour.ratingLabel}</FieldLabel>
-          <span
-            className={cn('font-serif text-ui italic', f.hedonic === null ? 'text-muted-foreground' : 'text-foreground')}
-            aria-live="polite"
-          >
-            {f.hedonic === null ? pour.tapRating : pour.hedonic[f.hedonic - 1]}
-          </span>
-        </div>
-        <div
-          ref={ratingRef}
-          role="radiogroup"
-          aria-label={pour.ratingLabel}
-          aria-describedby={describedBy('rating')}
-          className="segmented grid grid-cols-9"
-        >
-          {pour.hedonic.map((label, i) => {
-            const n = i + 1;
-            const active = n === f.hedonic;
-            return (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                aria-label={`${n}: ${label}`}
-                onClick={() => f.setHedonic(n)}
-                className="segment text-ui font-bold tabular-nums"
-              >
-                {n}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex justify-between text-meta text-muted-foreground">
-          <span>{pour.hedonic[0]}</span>
-          <span>{pour.hedonic[8]}</span>
-        </div>
-        {missingAt('rating')}
-      </div>
-
-      <fieldset className="flex min-w-0 flex-col gap-3 border-t border-border pt-3">
-        <legend className="label-caps">
-          {pour.feltLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
-        </legend>
-        <p id={`${id}-felt`} className="text-ui">{pour.mouthDryness}</p>
-        <div role="group" aria-labelledby={`${id}-felt`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2">
-          {MOUTH_DRYNESS.map((strength) => (
-            <button
-              key={strength}
-              type="button"
-              onClick={() => f.toggleMouthDryness(strength)}
-              aria-pressed={f.mouthDryness === strength}
-              className={cn('chip min-h-11', f.mouthDryness === strength && 'border-foreground bg-foreground text-card')}
-            >
-              {pour.mouthDrynessChoices[strength]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor={`${id}-note`}>
-          {pour.noteLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
-        </FieldLabel>
-        <textarea
-          id={`${id}-note`}
-          value={f.note}
-          onChange={(e) => f.setNote(e.target.value)}
-          placeholder={pour.notePlaceholder}
-          rows={2}
-          maxLength={1000}
-          className={cn(inputClass, 'resize-none py-3')}
-        />
-      </div>
-
-      {/* Check-all-that-apply notes: what was in the glass, not whether you liked it */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel as="span">
-          {pour.cataLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
-        </FieldLabel>
-        <div className="flex flex-wrap gap-2">
-          {CATA.map((item) => {
-            const active = f.cata.includes(item);
-            return (
-              <Chip
-                key={item}
-                active={active}
-                onClick={() => f.toggleCata(item)}
-              >
-                {pour.cata[item]}
-              </Chip>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* What was off: each one moves the coordinate */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel as="span">
-          {pour.deviationsLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
-        </FieldLabel>
-        <div className="flex flex-wrap gap-2">
-          {DEVIATIONS.map((dev) => {
-            const active = f.deviations.includes(dev);
-            return (
-              <Chip
-                key={dev}
-                active={active}
-                onClick={() => f.toggleDeviation(dev)}
-              >
-                {pour.deviations[dev]}
-              </Chip>
-            );
-          })}
-        </div>
-      </div>
-
-      {isMember && (
-        <details open={openDetail || undefined} className="group border-y border-border">
-          <summary className="summary-plain link-caps flex cursor-pointer justify-between font-semibold text-foreground">
-            {pour.moreDetail}
-            <span aria-hidden="true" className="text-foreground transition-transform group-open:rotate-45">
-              +
-            </span>
-          </summary>
-          <div className="flex flex-col gap-5 pb-5 pt-1">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <SelectField
-                label={pour.spiritLabel}
-                value={f.baseSpirit}
-                options={BASE_SPIRITS.map((v) => ({ value: v, label: pour.spirits[v] }))}
-                onChange={(v) => f.setBaseSpirit(v as BaseSpirit | '')}
-              />
-              <SelectField
-                label={pour.glassLabel}
-                value={f.glassware}
-                options={GLASSWARE.map((v) => ({ value: v, label: pour.glasses[v] }))}
-                onChange={(v) => f.setGlassware(v as Glassware | '')}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <FieldLabel htmlFor={`${id}-garnish`}>{pour.garnishLabel}</FieldLabel>
+          {!f.isHomePour && (
+            <>
+              <label htmlFor={`${id}-bar`} className="sr-only">
+                {pour.barLabel}
+              </label>
               <input
-                id={`${id}-garnish`}
+                ref={barRef}
+                id={`${id}-bar`}
+                aria-invalid={f.missing?.field === 'where' || undefined}
+                aria-describedby={describedBy('where')}
                 type="text"
-                value={f.garnish}
-                onChange={(e) => f.setGarnish(e.target.value)}
-                placeholder={pour.garnishPlaceholder}
+                value={venue}
+                onChange={(e) => f.setVenue(e.target.value)}
+                placeholder={pour.barPlaceholder}
                 className={inputClass}
               />
-            </div>
-            {/* gLMS: position on a line with labelled anchors. Untouched means not rated, not zero. */}
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-0.5">
-                <FieldLabel as="span">{pour.intensityLabel}</FieldLabel>
-                <span className="text-meta text-muted-foreground">{pour.intensityHint}</span>
-              </div>
-              <datalist id={`${id}-glms`}>
-                {GLMS_ANCHORS.map((a) => (
-                  <option key={a.id} value={a.at} label={pour.glms[a.id]} />
-                ))}
-              </datalist>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                {ASKED_INTENSITIES.map((quality) => {
-                  const value = f.intensities[quality];
-                  const word = value === undefined ? pour.notRated : glmsWord(value);
-                  return (
-                    <label key={quality} className="flex flex-col gap-1">
-                      <span className="dot-leader text-meta">
-                        <span>{pour.intensities[quality]}</span>
-                        <span aria-hidden="true" className="leader" />
-                        <span className={cn('font-condensed font-bold', value === undefined && 'text-muted-foreground')}>
-                          {word}
-                        </span>
-                      </span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={1}
-                        list={`${id}-glms`}
-                        value={value ?? 0}
-                        aria-valuetext={word}
-                        onChange={(e) => f.setIntensity(quality, Number(e.target.value))}
-                        className={cn('w-full cursor-pointer accent-secondary', value === undefined && 'opacity-50')}
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </details>
-      )}
+              {missingAt('where')}
+              {recentVenues.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="label-caps">
+                    {pour.recentLabel}
+                  </span>
+                  {recentVenues.slice(0, 5).map((v) => (
+                    <Chip key={v} active={venue === v} onClick={() => f.setVenue(venue === v ? '' : v)}>
+                      {v}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
 
-      {f.sharing.reach && (
+        {/* How it landed: the 9-point hedonic scale, one cell per point */}
         <div className="flex flex-col gap-2">
-          <FieldLabel as="span">{pour.reachLabel}</FieldLabel>
+          <div className="flex items-baseline justify-between">
+            <FieldLabel as="span">{pour.ratingLabel}</FieldLabel>
+            <span
+              className={cn('font-serif text-ui italic', f.hedonic === null ? 'text-muted-foreground' : 'text-foreground')}
+              aria-live="polite"
+            >
+              {f.hedonic === null ? pour.tapRating : pour.hedonic[f.hedonic - 1]}
+            </span>
+          </div>
           <div
+            ref={ratingRef}
             role="radiogroup"
-            aria-label={pour.reachLabel}
-            className={cn('segmented grid', f.sharing.reaches.length > 2 ? 'segmented-stack' : 'grid-cols-2')}
+            aria-label={pour.ratingLabel}
+            aria-describedby={describedBy('rating')}
+            className="segmented grid grid-cols-9"
           >
-            {f.sharing.reaches.map((reach) => (
+            {pour.hedonic.map((label, i) => {
+              const n = i + 1;
+              const active = n === f.hedonic;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={`${n}: ${label}`}
+                  onClick={() => f.setHedonic(n)}
+                  className="segment text-ui font-bold tabular-nums"
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex justify-between text-meta text-muted-foreground">
+            <span>{pour.hedonic[0]}</span>
+            <span>{pour.hedonic[8]}</span>
+          </div>
+          {missingAt('rating')}
+        </div>
+
+        <fieldset className="flex min-w-0 flex-col gap-3 border-t border-border pt-3">
+          <legend className="label-caps">
+            {pour.feltLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+          </legend>
+          <p id={`${id}-felt`} className="text-ui">{pour.mouthDryness}</p>
+          <div role="group" aria-labelledby={`${id}-felt`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2">
+            {MOUTH_DRYNESS.map((strength) => (
               <button
-                key={reach}
+                key={strength}
                 type="button"
-                role="radio"
-                aria-checked={f.sharing.reach === reach}
-                onClick={() => f.setReach(reach)}
-                className="segment px-3"
-                data-testid={reach === 'bar' ? 'share-with-bar' : undefined}
+                onClick={() => f.toggleMouthDryness(strength)}
+                aria-pressed={f.mouthDryness === strength}
+                className={cn('chip min-h-11', f.mouthDryness === strength && 'border-foreground bg-foreground text-card')}
               >
-                {reach === 'bar' ? pour.reachBar(f.sharing.shareableBar ?? '') : pour.reach[reach]}
+                {pour.mouthDrynessChoices[strength]}
               </button>
             ))}
           </div>
-        </div>
-      )}
+        </fieldset>
 
-      {f.sharing.offerPublicFeed && (
-        <div className="space-y-1 border border-foreground p-3">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
-            <input
-              type="checkbox"
-              checked={f.sharing.publicFeed}
-              onChange={(e) => f.setPublicFeed(e.target.checked)}
-              aria-describedby={`${id}-public-feed-audience`}
-              className="h-4 w-4 shrink-0 cursor-pointer accent-secondary"
-            />
-            {pour.publicFeedChoice}
-          </label>
-          <p id={`${id}-public-feed-audience`} className="text-meta leading-relaxed text-muted-foreground">{pour.publicFeedAudience}</p>
+        <div className="flex flex-col gap-2">
+          <FieldLabel htmlFor={`${id}-note`}>
+            {pour.noteLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+          </FieldLabel>
+          <textarea
+            id={`${id}-note`}
+            value={f.note}
+            onChange={(e) => f.setNote(e.target.value)}
+            placeholder={pour.notePlaceholder}
+            rows={2}
+            maxLength={1000}
+            className={cn(inputClass, 'resize-none py-3')}
+          />
         </div>
-      )}
 
-      <div className="flex flex-col gap-2">
-        <p id={`${id}-audience`} className="text-meta text-muted-foreground" role="status">
+        {/* Check-all-that-apply notes: what was in the glass, not whether you liked it */}
+        <div className="flex flex-col gap-2">
+          <FieldLabel as="span">
+            {pour.cataLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+          </FieldLabel>
+          <div className="flex flex-wrap gap-2">
+            {CATA.map((item) => {
+              const active = f.cata.includes(item);
+              return (
+                <Chip
+                  key={item}
+                  active={active}
+                  onClick={() => f.toggleCata(item)}
+                >
+                  {pour.cata[item]}
+                </Chip>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* What was off: each one moves the coordinate */}
+        <div className="flex flex-col gap-2">
+          <FieldLabel as="span">
+            {pour.deviationsLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+          </FieldLabel>
+          <div className="flex flex-wrap gap-2">
+            {DEVIATIONS.map((dev) => {
+              const active = f.deviations.includes(dev);
+              return (
+                <Chip
+                  key={dev}
+                  active={active}
+                  onClick={() => f.toggleDeviation(dev)}
+                >
+                  {pour.deviations[dev]}
+                </Chip>
+              );
+            })}
+          </div>
+        </div>
+
+        {isMember && (
+          <details open={openDetail || undefined} className="group border-y border-border">
+            <summary className="summary-plain link-caps flex cursor-pointer justify-between font-semibold text-foreground">
+              {pour.moreDetail}
+              <span aria-hidden="true" className="text-foreground transition-transform group-open:rotate-45">
+                +
+              </span>
+            </summary>
+            <div className="flex flex-col gap-5 pb-5 pt-1">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <SelectField
+                  label={pour.spiritLabel}
+                  value={f.baseSpirit}
+                  options={BASE_SPIRITS.map((v) => ({ value: v, label: pour.spirits[v] }))}
+                  onChange={(v) => f.setBaseSpirit(v as BaseSpirit | '')}
+                />
+                <SelectField
+                  label={pour.glassLabel}
+                  value={f.glassware}
+                  options={GLASSWARE.map((v) => ({ value: v, label: pour.glasses[v] }))}
+                  onChange={(v) => f.setGlassware(v as Glassware | '')}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <FieldLabel htmlFor={`${id}-garnish`}>{pour.garnishLabel}</FieldLabel>
+                <input
+                  id={`${id}-garnish`}
+                  type="text"
+                  value={f.garnish}
+                  onChange={(e) => f.setGarnish(e.target.value)}
+                  placeholder={pour.garnishPlaceholder}
+                  className={inputClass}
+                />
+              </div>
+              {/* gLMS: position on a line with labelled anchors. Untouched means not rated, not zero. */}
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <FieldLabel as="span">{pour.intensityLabel}</FieldLabel>
+                  <span className="text-meta text-muted-foreground">{pour.intensityHint}</span>
+                </div>
+                <datalist id={`${id}-glms`}>
+                  {GLMS_ANCHORS.map((a) => (
+                    <option key={a.id} value={a.at} label={pour.glms[a.id]} />
+                  ))}
+                </datalist>
+                <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                  {ASKED_INTENSITIES.map((quality) => {
+                    const value = f.intensities[quality];
+                    const word = value === undefined ? pour.notRated : glmsWord(value);
+                    return (
+                      <label key={quality} className="flex flex-col gap-1">
+                        <span className="dot-leader text-meta">
+                          <span>{pour.intensities[quality]}</span>
+                          <span aria-hidden="true" className="leader" />
+                          <span className={cn('font-condensed font-bold', value === undefined && 'text-muted-foreground')}>
+                            {word}
+                          </span>
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          list={`${id}-glms`}
+                          value={value ?? 0}
+                          aria-valuetext={word}
+                          onChange={(e) => f.setIntensity(quality, Number(e.target.value))}
+                          className={cn('w-full cursor-pointer accent-secondary', value === undefined && 'opacity-50')}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </details>
+        )}
+
+        {f.sharing.reach && (
+          <div className="flex flex-col gap-2">
+            <FieldLabel as="span">{pour.reachLabel}</FieldLabel>
+            <div
+              role="radiogroup"
+              aria-label={pour.reachLabel}
+              className={cn('segmented grid', f.sharing.reaches.length > 2 ? 'segmented-stack' : 'grid-cols-2')}
+            >
+              {f.sharing.reaches.map((reach) => (
+                <button
+                  key={reach}
+                  type="button"
+                  role="radio"
+                  aria-checked={f.sharing.reach === reach}
+                  onClick={() => f.setReach(reach)}
+                  className="segment px-3"
+                  data-testid={reach === 'bar' ? 'share-with-bar' : undefined}
+                >
+                  {reach === 'bar' ? pour.reachBar(f.sharing.shareableBar ?? '') : pour.reach[reach]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {f.sharing.offerPublicFeed && (
+          <div className="space-y-1 border border-foreground p-3">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
+              <input
+                type="checkbox"
+                checked={f.sharing.publicFeed}
+                onChange={(e) => f.setPublicFeed(e.target.checked)}
+                aria-describedby={`${id}-public-feed-audience`}
+                className="h-4 w-4 shrink-0 cursor-pointer accent-secondary"
+              />
+              {pour.publicFeedChoice}
+            </label>
+            <p id={`${id}-public-feed-audience`} className="text-meta leading-relaxed text-muted-foreground">{pour.publicFeedAudience}</p>
+          </div>
+        )}
+
+      </div>
+      {/* Who will see it is said beside the button that sends it, wherever the form is scrolled. */}
+      <CardFoot>
+        <p id={`${id}-audience`} className="mb-2 text-meta text-muted-foreground" role="status">
           {audienceLine(f.sharing)}
         </p>
         <button
@@ -455,11 +459,11 @@ export function PourForm({
           {submitting ? pour.submitting : f.sharing.publicFeed ? pour.publicFeedSubmit : pour.submit}
         </button>
         {f.shownError && (
-          <p role="alert" className="text-meta text-destructive">
+          <p role="alert" className="mt-2 text-meta text-destructive">
             {f.shownError}
           </p>
         )}
-      </div>
+      </CardFoot>
     </form>
   );
 }

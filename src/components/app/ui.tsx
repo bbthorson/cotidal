@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { nav } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 
@@ -22,37 +22,28 @@ export function Chip({
 }
 
 /**
- * How every card opens: the title, and a lede if the card needs one — left
- * aligned, at one size, on every page (docs/design-system.md, One kind of
- * page). The eyebrow names the way in, when the card's head does not already
- * (rule 16). A `gloss` is the italic line under a drink's, a region's or a
- * person's name (rule 15); a `lede` is plain prose. Anything under them (a
- * readout) is `children`.
+ * How every card opens: the title and at most one line under it, at one size
+ * and in one face on every page (docs/design-system.md, The card's places).
+ * Anything more that belongs to the title (a readout) is `children`.
  */
 export function ScreenHeader({
-  eyebrow,
   title,
-  lede,
-  gloss,
-  action,
+  line,
+  titleRef,
   children,
 }: {
-  eyebrow?: string;
   title: string;
-  lede?: string;
-  gloss?: string;
-  action?: ReactNode;
+  line?: string;
+  /** To move focus to the title when the screen opens. */
+  titleRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
 }) {
   return (
-    <div className="pb-5">
-      {eyebrow && <p className="label-caps">{eyebrow}</p>}
-      <div className={cn('flex flex-wrap items-baseline justify-between gap-x-4 gap-y-3', eyebrow && 'mt-2')}>
-        <h1 className="wrap-break-word font-serif text-title font-bold text-foreground">{title}</h1>
-        {action}
-      </div>
-      {gloss && <p className="mt-2 font-serif text-ui italic leading-relaxed text-muted-foreground">{gloss}</p>}
-      {lede && <p className="mt-2 text-ui text-muted-foreground">{lede}</p>}
+    <div className="pb-3">
+      <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="wrap-break-word font-serif text-title font-bold text-foreground outline-hidden">
+        {title}
+      </h1>
+      {line && <p className="mt-1 text-ui text-muted-foreground">{line}</p>}
       {children}
     </div>
   );

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appPath } from './app-path';
-import { chart, compass, explore, moved } from '../src/lib/copy';
+import { compass, explore, moved } from '../src/lib/copy';
 
 const profile = { x: -5, y: -5, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
 
@@ -33,7 +33,7 @@ test('Return to bar: after rating a pick at a bar, Done returns to that bar re-r
   const ranked = page.getByTestId('menu-list');
   const firstDrink = (await ranked.locator('li').first().locator('.font-serif').first().textContent())!.trim();
   const secondDrink = (await ranked.locator('li').nth(1).locator('.font-serif').first().textContent())!.trim();
-  await page.getByRole('button', { name: chart.pickThis }).click();
+  await page.getByRole('button', { name: /^Pick (?!from)/ }).click();
 
   // Rate it low (2) inline on the waiting pick so it drops off the bar's ranked menu and #2 rises to No. 1.
   const strip = page.getByTestId('waiting-pick');

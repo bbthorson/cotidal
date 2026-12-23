@@ -10,7 +10,6 @@ export const ratePage = {
   heading: 'How was it?',
   /** For a screen reader: what the sheet that just opened is for. */
   description: 'Say how it was, and see what it does to your map.',
-  close: 'Close',
 } as const;
 
 /** The quiz's own chrome. The questions themselves live in discovery-questions.ts. */
@@ -255,7 +254,6 @@ export const known = {
   clearSoFar: (percent: number) => `${percent}% of your map is clear`,
   save: (n: number) => (n === 1 ? 'Save 1 rating' : `Save ${n} ratings`),
   discard: 'Don’t save',
-  skip: 'Skip for now',
   /** The way back to it, at the foot of where to next. */
   link: 'Rate drinks you know',
 } as const;
