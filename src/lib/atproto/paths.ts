@@ -34,8 +34,9 @@ export const signOutAnywayPath = `${AUTH_BASE_PATH}/logout?${SIGN_OUT_ANYWAY_PAR
 
 /**
  * The questions are a state of the map's card, never a page: `?quiz=1` on
- * `/` opens them, handled once on arrival. `?startover=1` with it clears
- * this device's coordinate first (from Reset your taste).
+ * `/` opens them, and stays in the address until they are done or skipped.
+ * `?startover=1` with it clears this device's coordinate first (from Reset
+ * your taste), once.
  */
 export const QUIZ_PARAM = 'quiz';
 export const START_OVER_PARAM = 'startover';

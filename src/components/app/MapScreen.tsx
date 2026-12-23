@@ -61,7 +61,6 @@ export function MapScreen({
     <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest}>
       {bar && (
         <Bar
-          data-site-chrome
           className="map-top-bar sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-foreground bg-card px-4 text-foreground lg:px-5"
         >
           <div className="min-w-0 flex-1">{bar}</div>

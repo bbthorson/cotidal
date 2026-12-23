@@ -22,6 +22,9 @@ test('Questionnaire: opens directly with calibration question and selectable opt
   await expect(page.getByRole('heading', { level: 1 })).toContainText(first.text);
   for (const option of first.options) await expect(page.getByText(option.text, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /skip/i })).toBeVisible();
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  // The address stays theirs, so a reload is still them.
+  await expect(page).toHaveURL(/\?quiz=1$/);
   // The count is honest about the selector being adaptive.
   await expect(page.getByText(/of about 8/)).toBeVisible();
 });
@@ -143,6 +146,8 @@ test('Questionnaire: on an iPhone, a question and every one of its plates fit on
     await page.goto('/?quiz=1');
     const plates = page.getByRole('group', { name: a11y.answerOptions });
     await plates.waitFor();
+    // The app bar is where it is on every page.
+    expect((await page.locator('.map-top-bar').boundingBox())!.y).toBe(0);
     for (let i = 0; i < 6; i++) {
       if (!(await plates.isVisible())) break;
       const last = (await plates.getByRole('button').last().boundingBox())!;

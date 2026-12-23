@@ -5,6 +5,15 @@ import { buildTerrain, sampleTerrain } from '@/lib/palate/terrain';
 import { QUIZ_PARAM, START_OVER_PARAM } from '@/lib/atproto/paths';
 import { takeParam } from '@/lib/utils';
 
+/** The address says `?quiz=1` for as long as the questions are open, so a reload or a copied link is still them. */
+function nameQuiz(open: boolean) {
+  const url = new URL(window.location.href);
+  if (open === url.searchParams.has(QUIZ_PARAM)) return;
+  if (open) url.searchParams.set(QUIZ_PARAM, '1');
+  else url.searchParams.delete(QUIZ_PARAM);
+  window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+}
+
 /**
  * The questions, as an overlay state of `/`'s card (`?quiz=1` or `?startover=1`):
  * holds where the answers point so far and the ground that makes, the settled reveal point,
@@ -30,9 +39,13 @@ export function useQuizOverlay(profile: UserProfile | null, forgetProfile: () =>
   );
 
   const markAnswered = useCallback(() => setAnswered(true), []);
-  const openQuiz = useCallback(() => setOpen(true), []);
+  const openQuiz = useCallback(() => {
+    setOpen(true);
+    nameQuiz(true);
+  }, []);
   const closeQuiz = useCallback(() => {
     setOpen(false);
+    nameQuiz(false);
     setBelief(null);
     setPoint(null);
     setAnswered(false);
@@ -41,18 +54,18 @@ export function useQuizOverlay(profile: UserProfile | null, forgetProfile: () =>
 
   useEffect(() => {
     const over = takeParam(START_OVER_PARAM);
-    if (!takeParam(QUIZ_PARAM) && !over) return;
+    if (!over && !new URLSearchParams(window.location.search).has(QUIZ_PARAM)) return;
     startOver.current = over;
     if (over) forgetProfile();
-    setOpen(true);
+    openQuiz();
     // Arrival only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // A coordinate that arrives while the questions wait (this device's, or a member's account's) answers them.
   useEffect(() => {
-    if (open && profile && !startOver.current && !answered) setOpen(false);
-  }, [open, profile, answered]);
+    if (open && profile && !startOver.current && !answered) closeQuiz();
+  }, [open, profile, answered, closeQuiz]);
 
   return {
     open,

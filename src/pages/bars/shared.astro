@@ -93,7 +93,10 @@ const formatDate = (iso: string) => {
 ---
 
 <MapPage title={`${site.name} — ${copy.title}`} currentPath={barsHref} label={copy.title} eyebrow={copy.eyebrow} account={account}>
-  <Fragment slot="action">{view.kind === 'guest' && <a href={signIn.href} class="btn btn-primary w-full">{copy.signIn}</a>}</Fragment>
+  <Fragment slot="action">
+    {view.kind === 'guest' && <a href={signIn.href} class="btn btn-primary w-full">{copy.signIn}</a>}
+    {view.kind === 'grant' && <button type="submit" form="grant" class="btn btn-primary w-full">{copy.grantSubmit}</button>}
+  </Fragment>
   <div class="space-y-10" data-testid="shared-pours">
     <ScreenHeader title={copy.title} line={copy.lede} />
 
@@ -102,9 +105,8 @@ const formatDate = (iso: string) => {
     {view.kind === 'bar-not-found' && <Notice tone="alert">{copy.barNotFound}</Notice>}
 
     {view.kind === 'grant' && (
-      <form method="POST" action={returnTo} class="space-y-3">
+      <form id="grant" method="POST" action={returnTo}>
         <p class="text-ui text-foreground">{view.own ? copy.grantOwn : copy.grantStaff(view.label)}</p>
-        <button type="submit" class="btn btn-primary w-full">{copy.grantSubmit}</button>
       </form>
     )}
 

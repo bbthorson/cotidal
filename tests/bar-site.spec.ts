@@ -34,6 +34,8 @@ test('Find my drink asks a stranger the questions, and shows everyone else the m
   await page.getByRole('link', { name: 'Find my drink' }).click();
   await expect(page).toHaveURL(/\/\?venue=174rich\.test/);
   await expect(page.getByRole('group', { name: 'Answer options' })).toBeVisible();
+  // The app drops the mark as it starts, with no coordinate here to match it: set it after.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
   await page.context().addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
   await page.goto(path);

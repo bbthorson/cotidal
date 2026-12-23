@@ -83,7 +83,7 @@ test('Map: with no coordinate the card asks one thing, and the search still find
   await page.keyboard.press('Escape');
   // The questions open in the card, in place: no page of their own.
   await card(page).getByRole('link', { name: coldState.quizCta }).click();
-  await expect(page).toHaveURL(/\/(\?q=)?$/);
+  await expect(page).toHaveURL(/\/\?q=&quiz=1$/);
   await expect(card(page).getByRole('group', { name: a11y.answerOptions })).toBeVisible();
 });
 

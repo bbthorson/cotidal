@@ -194,9 +194,7 @@ without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
    (`/sign-out`): the device says only that there is one (`UNSAVED_COOKIE`).
 4. **Current page:** bold ink in the menu.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
-6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the
-   bar and footer below `lg`, in CSS.
-7. **The search is in the map's card**, under the title of any list, not in
+6. **The search is in the map's card**, under the title of any list, not in
    the bar: it is content. `SearchBox.tsx` is a plain GET form to `/?q=` until the island
    is up. The drink-type
    filter is the button beside it, its chips in a row under it.
@@ -250,6 +248,18 @@ guessing, the ground is faint and its lines dashed.
 Every page but [a bar's site](#the-bars-site) is the map and its card (`MapScreen.tsx`): `MapPage.astro` with no
 script, or `/`'s island. A new page says what the map draws and what the
 card holds; it does not lay itself out.
+
+There are three templates, and `tests/unit/templates.test.ts` fails on a page
+that is none of them:
+
+| Template | Pages |
+|---|---|
+| **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating, the questions |
+| **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, For bars, Shared with your bar, Chat assistants, Sign in, Sign out, Connections, Reset, an assistant asking for access, not found |
+| **A bar's site** (`BarSite.astro`) | `/bars/<handle>` |
+
+What is drawn to be photographed, not visited, is on `Base` alone: the share
+cards and the coaster preview.
 
 - **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
   name says what it draws. A line the drawing can't say itself ("A sample
@@ -429,8 +439,9 @@ and the ground tightening while the questions run.
 Questions → reveal → drinks you already know → the map, all in the card. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
 tighter as they agree; at the reveal the point settles on that hill, on
-the reveal ground. On a phone the app bar steps aside (`data-focus-mode`) and
-the card gets room (`rest="quiz"`) so a question and every plate fit one
+the reveal ground. The app bar stays, as on every page, and `?quiz=1` stays in
+the address until they are done or skipped. On a phone the map gives way
+(`rest="quiz"`) so a question and every plate fit one
 screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). From a drink's
 page (`/?drink=<slug>&quiz=1`) they finish on that drink. Anyone with a
 coordinate goes straight on unless starting over (`&startover=1`, which
