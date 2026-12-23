@@ -78,8 +78,7 @@ Tokens and values: `docs/design-system.md`, Token Dictionary. The intent:
 **warm paper**, not obsidian; ink on stock. The ink is forest green, nearly
 subliminal at body size, the difference between a printed menu and a
 laser-printed handout. **Terracotta** against **deep forest** is the tension
-(warm against cool, both muted); sage is the third, used flat and large. Pale
-water (`--shoal`) is where you probably are, and nothing else. There is no
+(warm against cool, both muted); sage is the third, used flat and large. There is no
 dark theme. Light presses rather than glows: `shadow-bar` lifts a sheet,
 `shadow-mcm` is a hard letterpress offset.
 

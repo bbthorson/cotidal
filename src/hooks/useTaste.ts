@@ -4,7 +4,7 @@ import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
 import { lastPourByDrink } from '@/lib/pours/pour-history';
-import { clearPercentOf, sampleFog } from '@/lib/palate/fog';
+import { clearPercentOf } from '@/lib/palate/fog';
 import { recollectionRecord, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { currentRecollections, settledRatings, tasteRatings } from '@/lib/palate/ratings';
 import type { Side } from '@/lib/palate/compare';
@@ -49,8 +49,6 @@ export function useTaste(
   );
   const terrain = useMemo(() => (terrainStart ? buildTerrain(terrainStart, ratings) : null), [terrainStart, ratings]);
   const ground = useMemo(() => (terrain ? sampleTerrain(terrain, 0.5) : null), [terrain]);
-  // Where nothing you rated is near, so the ground is a guess (`fog.ts`).
-  const fog = useMemo(() => (terrain ? sampleFog(terrain) : null), [terrain]);
   const clearPercent = useMemo(() => (terrain ? clearPercentOf(terrain) : 0), [terrain]);
   // Your taste as one side of a comparison (`compare.ts`): what a drink, or a person, is measured against.
   const side: Side | null = useMemo(
@@ -112,7 +110,6 @@ export function useTaste(
 
     // The map
     ground,
-    fog,
     clearPercent,
     side,
     lastPour,

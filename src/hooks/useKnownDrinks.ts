@@ -10,7 +10,7 @@ import { useRemember } from './useRemember';
 /**
  * Drinks you already know (`?known=1`, and after the questions): several
  * rated from memory in one go. The scores are drafts, held by the caller so
- * the terrain is built with them and the fog clears as they are tapped;
+ * the terrain is built with them and the map fills in as they are tapped;
  * nothing is kept until `finish`, which writes them together. So a slip can
  * be put right, and never becomes a record.
  *

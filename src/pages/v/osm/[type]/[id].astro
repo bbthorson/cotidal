@@ -56,7 +56,7 @@ Astro.response.headers.set('Vary', 'Cookie');
   eyebrow={copy.unclaimedEyebrow}
   account={account}
 >
-  <PalateMap slot="map" label={explore.chartLabel} tide />
+  <PalateMap slot="map" label={explore.chartLabel} />
 
   <Fragment slot="action">{bar && <a href={mapBarHref} class="btn btn-primary w-full">{copy.captureOnMap}</a>}</Fragment>
   <div class="card-stack">

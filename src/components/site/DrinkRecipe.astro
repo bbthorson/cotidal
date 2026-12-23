@@ -24,7 +24,7 @@ import { publicPours } from '../../lib/copy';
 
 /**
  * A drink is a place on the map: the page is the map with the drink marked,
- * its neighbours named and its region washed, the tide turning behind them,
+ * its neighbours named,
  * and the entry in the card (docs/map-first.md, Decided). No
  * terrain is drawn: the page does not know who is reading, and a sample
  * palate behind a drink would read as a verdict on it.
@@ -98,8 +98,6 @@ const recipeJsonLd = {
     label={explore.chartLabel}
     selected={drink?.name ?? null}
     named={neighbours.map((n) => n.name)}
-    region={quadrant?.id ?? null}
-    tide
   />
 
   <Fragment slot="action">

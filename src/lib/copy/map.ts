@@ -315,7 +315,6 @@ export const chart = {
   findYours: 'Find your coordinate',
   howFar: 'How far',
   legendTrack: 'Your track',
-  legendShoal: 'Where you probably are',
   /** Which way a drink lies from you, in the axes' own words (`wayTo`). */
   way: { richer: 'richer', crisper: 'crisper', sweeter: 'sweeter', savory: 'more savory', here: 'right here' },
   wayOf: (words: string[]) => words.join(', '),

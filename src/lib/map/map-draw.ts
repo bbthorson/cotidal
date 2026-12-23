@@ -1,4 +1,5 @@
 import { alphaPng } from '../png';
+import type { QuadrantId } from './coordinates';
 
 /**
  * Drawing the map, as plain functions: where a coordinate sits on the plane,
@@ -95,7 +96,8 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 &
  * of the mark if it fits and to the left if not, never over another label or
  * anything in `keepClear`, and never past `bounds`. A label that `yields`
  * also stays off every box in `yieldTo` (the region names, the other drinks'
- * marks). A label that
+ * marks). Any label takes the side that is off `prefer` (the region names),
+ * when one is. A label that
  * fits nowhere is left out; its drink is still in the card's lists. Drinks
  * can share a point: once one of them is labelled, the others there are not,
  * so a mark never carries two names, one on each side.
@@ -104,16 +106,20 @@ export function placeLabels(
   wants: readonly LabelWant[],
   bounds: Box,
   keepClear: readonly Box[] = [],
-  yieldTo: readonly Box[] = []
+  yieldTo: readonly Box[] = [],
+  prefer: readonly Box[] = []
 ): PlacedLabel[] {
   const taken: Box[] = [...keepClear];
   const placed: PlacedLabel[] = [];
   const labelled: { x: number; y: number }[] = [];
   for (const w of [...wants].sort((a, b) => b.priority - a.priority)) {
     if (labelled.some((p) => Math.abs(p.x - w.x) < SAME_POINT && Math.abs(p.y - w.y) < SAME_POINT)) continue;
-    for (const side of ['right', 'left'] as const) {
+    const sides = (['right', 'left'] as const).map((side) => {
       const x = side === 'right' ? w.x + w.offset : w.x - w.offset - w.width;
       const box = { x0: x - 2, y0: w.y - w.height / 2, x1: x + w.width + 2, y1: w.y + w.height / 2 };
+      return { side, x, box, over: prefer.some((t) => overlaps(t, box)) };
+    });
+    for (const { side, x, box } of sides.sort((a, b) => Number(a.over) - Number(b.over))) {
       if (box.x0 < bounds.x0 || box.x1 > bounds.x1 || box.y0 < bounds.y0 || box.y1 > bounds.y1) continue;
       if (taken.some((t) => overlaps(t, box))) continue;
       if (w.yields && yieldTo.some((t) => overlaps(t, box))) continue;
@@ -126,57 +132,29 @@ export function placeLabels(
   return placed;
 }
 
-/** What a region's name should not cover, at one size of plane, in pixels: marks, their labels, the axis words. */
-export interface NameRoom {
-  side: number;
-  /** A drink's ring: worth missing. */
-  marks: readonly Box[];
-  /** The open drink, a label, an axis word, the caption: worth missing first. */
-  words: readonly Box[];
-}
+/**
+ * Where each region's name is written, on every screen: the names are part of
+ * the map, so they never move for what is drawn. Clear of every staple's ring
+ * from a phone's width up (`tests/unit/map-draw.test.ts`).
+ */
+export const REGION_AT: Record<QuadrantId, { x: number; y: number }> = {
+  eddy: { x: -5.3, y: 8 },
+  surf: { x: 5.3, y: 8 },
+  deep: { x: -4.4, y: -7 },
+  'salt-line': { x: 4.4, y: -7 },
+};
+
+/** Narrower than this, in pixels, the names are set a size smaller (`.map-region-name`). */
+const NARROW = 500;
 
 /** A region's name as a box: centred on a map coordinate, `letters` long. */
 export function nameBox(at: { x: number; y: number }, letters: number, side: number): Box {
-  const px = side / (2 * PLANE_EDGE);
-  const cx = (at.x + PLANE_EDGE) * px;
-  const cy = (PLANE_EDGE - at.y) * px;
-  const half = (letters * 11) / 2;
-  return { x0: cx - half, y0: cy - 15, x1: cx + half, y1: cy + 15 };
-}
-
-/** Where a region's name would rather sit: near the plane's edge, in the middle of its quadrant. */
-const NAME_AT = { x: 5.6, y: 9.2 } as const;
-/** How far it may go: clear of the axes and the frame. */
-const NAME_XS = [2.8, 3.5, 4.2, 4.9, 5.6, 6.3, 7, 7.7] as const;
-const NAME_YS = [1.8, 2.5, 3.2, 3.9, 4.6, 5.3, 6, 6.7, 7.4, 7.7, 8, 8.6, 9.2] as const;
-
-/**
- * Where a region's name sits in its quadrant (`sign`): the nearest place to
- * its usual one that covers nothing drawn, or failing that the one that covers
- * least. Judged at every size in `rooms` at once rather than the screen's own,
- * so the server and the browser put it in the same place.
- */
-export function placeRegionName(sign: { x: number; y: number }, letters: number, rooms: readonly NameRoom[]): { x: number; y: number } {
-  let best = { x: sign.x * NAME_AT.x, y: sign.y * NAME_AT.y };
-  let least = Infinity;
-  for (const y of NAME_YS) {
-    for (const x of NAME_XS) {
-      const at = { x: sign.x * x, y: sign.y * y };
-      let cost = Math.hypot(x - NAME_AT.x, y - NAME_AT.y);
-      for (const { side, marks, words } of rooms) {
-        const box = nameBox(at, letters, side);
-        // Its own quadrant only: a name over an axis names two regions.
-        const middle = side / 2;
-        const strays = box.x0 < 0 || box.x1 > side || (sign.x < 0 ? box.x1 > middle : box.x0 < middle);
-        cost += (strays ? 1000 : 0) + 100 * marks.filter((m) => overlaps(m, box)).length + 500 * words.filter((w) => overlaps(w, box)).length;
-      }
-      if (cost < least) {
-        least = cost;
-        best = at;
-      }
-    }
-  }
-  return best;
+  const p = planePercent(at.x, at.y);
+  const cx = (p.left / 100) * side;
+  const cy = (p.top / 100) * side;
+  const letter = side < NARROW ? 9.2 : 11;
+  const half = (letters * letter) / 2;
+  return { x0: cx - half, y0: cy - letter * 1.2, x1: cx + half, y1: cy + letter * 1.2 };
 }
 
 /*

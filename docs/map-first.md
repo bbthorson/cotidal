@@ -20,8 +20,10 @@ Decisions made with the owner. How the map and card look and behave today is
 5. **A bar is a filter on the map, found by name**, never a street map.
 6. **Taste is terrain, not a point** (below).
 7. **The map is every page's layout**, drawn by the server with no script.
-8. **A page with nothing of yours to draw shows the tide turning**, never a
-   terrain that isn't yours: hills behind a Negroni would read as a verdict.
+8. **There is one map** ([design-system.md](design-system.md#the-one-map)): the
+   same base on every screen, with a taste and the view's drinks on it. A page
+   with nothing of yours draws no terrain, never one that isn't yours: hills
+   behind a Negroni would read as a verdict.
 9. **The questions are a state of the card** (`/?quiz=1`).
 
 Why: the product's answer is a place ("which way and how far"), a bar's menu
@@ -71,7 +73,7 @@ change the drawing. Read and written only by `src/lib/map/map-url.ts`
 | `drink=<slug>` | That drink marked, its card open |
 | `palate=<handle or DID>` | Someone else's terrain, read-only |
 | `with=<handle or DID>` | A second taste as terracotta contours, to compare |
-| `region=<id>` | That region washed, its drinks in the card |
+| `region=<id>` | That region's drinks, its name in bold |
 
 They combine (`/?palate=alice.bsky.social&drink=negroni`). A person's
 canonical path is `/p/<handle>` by verified handle, else `/p/<did>`; printed
@@ -104,10 +106,12 @@ rated from memory shapes the ground more gently than a pour
 (`docs/data-model.md`, Pours and recollections), and its reason says so: "near
 your Negroni (9, from memory)".
 
-**Fog is what we don't know, drawn** (`src/lib/palate/fog.ts`). It is the
+**Fog is what we don't know** (`src/lib/palate/fog.ts`). It is the
 terrain's own uncertainty, not a second model: clear where a pour has been,
 thick where nothing rated is near. The questions place a hill but clear
-nothing, so a new map starts all fog, and says so honestly. The same measure
+nothing, so a new map starts all fog. It is not drawn: broken lines over the
+guesses covered most of a new map and made it hard to read, and faint ground
+already says it. On screen it is "filled in", never "fog". The same measure
 picks which drinks to ask about (`mostTelling`), so the ones offered are the
 ones that clear the most, and gives the share of the map that is clear,
 counted where there are drinks. In a simulation, eight of the drinks offered,

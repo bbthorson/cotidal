@@ -56,7 +56,7 @@ export const moved = {
   unlisted: (name: string) => `${name} is not on the map yet, so the drinks around it stayed put.`,
   /** The ground did not take it in: a pour shared only with a bar. */
   unread: 'It’s saved, but it isn’t one of the ratings your map is drawn from.',
-  clear: (now: number, before: number) => `${now}% of your map is clear, up from ${before}%.`,
+  clear: (now: number, before: number) => `${now}% of your map is filled in, up from ${before}%.`,
   rankOnMenu: (n: number) => `Now No. ${n} on your menu`,
   offMenu: 'Not on your menu',
   newOnMenu: 'New on your menu',
@@ -240,9 +240,9 @@ export const recollection = {
 /** Drinks you already know: several rated from memory at once, after the questions or from where to next. */
 export const known = {
   title: 'Drinks you already know',
-  body: 'Fog on the map is where we’re guessing. Tap a drink you’ve had and score it to clear some.',
+  body: 'Where the map is plain, we’re guessing. Tap a drink you’ve had and score it to fill some in.',
   /** In its place when a chat assistant's link listed them. */
-  fromChat: 'From your chat. Say how you remember each one, and some of the fog on your map clears. Nothing is kept until you tap Save.',
+  fromChat: 'From your chat. Say how you remember each one, and your map fills in. Nothing is kept until you tap Save.',
   /** The same link, opened with no coordinate yet. */
   placeFirst: (n: number) =>
     `${n === 1 ? 'The drink from your chat is' : `The ${n} drinks from your chat are`} ready to rate. Answer a few quick questions first, so there’s a map to put ${n === 1 ? 'it' : 'them'} on.`,
@@ -251,7 +251,7 @@ export const known = {
   deviceAudience: 'Your ratings stay on this device while you’re signed out.',
   accountAudience: 'Your ratings are public records in your account. They won’t post to your feed.',
   clearRating: 'Clear this rating',
-  clearSoFar: (percent: number) => `${percent}% of your map is clear`,
+  clearSoFar: (percent: number) => `${percent}% of your map is filled in`,
   save: (n: number) => (n === 1 ? 'Save 1 rating' : `Save ${n} ratings`),
   discard: 'Don’t save',
   /** The way back to it, at the foot of where to next. */

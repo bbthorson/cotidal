@@ -98,7 +98,6 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
     selected={viewDrink?.name ?? null}
     focus={compared ? new Set(compared.map((d) => d.name)) : null}
     named={(compared ?? menu).map((d) => d.name)}
-    tide={!subject}
   />
 
   <Fragment slot="action">

@@ -77,7 +77,7 @@ const formatDate = (iso: string) => {
   noindex={result.status === 'ok' && result.actor.sample}
   asksForCoordinate={result.status === 'ok' && !!result.venue.menu}
 >
-  {pins.length > 0 ? <PalateMap slot="map" label={explore.chartLabel} pins={pins} /> : <PalateMap slot="map" label={explore.chartLabel} tide />}
+  <PalateMap slot="map" label={explore.chartLabel} pins={pins.length > 0 ? pins : null} />
   <Fragment slot="action">
     {result.status === 'ok' && result.venue.menu && <a href={venueMapHref(result.actor)} class="btn btn-primary w-full">{copy.rankForMe}</a>}
   </Fragment>

@@ -27,7 +27,7 @@ export function MapCode({
 }) {
   return (
     <figure data-print data-testid="map-code" data-code={href} aria-label={label} className="map-frame relative border border-foreground">
-      <PalateMap label={explore.chartLabel} ground={ground} tide={!ground} />
+      <PalateMap label={explore.chartLabel} ground={ground} />
       <svg
         viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`}
         aria-hidden="true"

@@ -23,7 +23,6 @@ and in `globals.css` (mapped to Tailwind in its `@theme` block), nowhere else.
 | `--border` | `41 29% 81%` | `#D6CEBA` | Tan hairline border |
 | `--muted-foreground` | `125 6% 39%` | `#5D6A61` | Warm grey-green for metadata & glosses |
 | `--destructive` | `0 65% 42%` | `#B12828` | Errors only |
-| `--shoal` | `156 17% 88%` | `#DCE6E2` | Pale water: where you probably are on the chart, and where the questions' answers point. Nothing else |
 
 **Colour rules.** Terracotta marks what is *yours* and nothing else: your dot, your region, your track, the first drink on your menu, a value you gave and the app records (a rating, a chosen answer), and the focus ring. Forest is for acting and switching: the primary button, a pressed filter, segment or chip. **"You are here"** — the current page, tab or step — is neither: a bold label over a heavy ink (`foreground`) rule, like a printed tab (`.tab`, below). Links are underlined in grey-green and darken to ink on hover; text that is not underlined underlines on hover. Text is full-strength ink, forest, terracotta or grey-green — de-emphasise with size and weight, never with opacity.
 
@@ -46,7 +45,6 @@ A colour that needs transparency gets a name here, in `globals.css`, rather than
 | Token | Value | Role |
 |---|---|---|
 | `--scrim` | `--foreground` at 55% | Laid over the page behind a sheet |
-| `--fog` | `--border` | The fine strokes of the fog over your map, where the ground is a guess. Never a tint |
 | `--chart-axis` | `--foreground` at 20% | The map's axes on the cotidal chart (`ChartFigure`) |
 | `--chart-ring` | `--foreground` at 40% | Its co-range rings |
 | `--chart-cross` | `--card` at 70% | The crosshair on the terracotta band |
@@ -224,17 +222,34 @@ native `<details>` account menu that works without JavaScript.
     map, the search and the filter's row still while a drink opens with a
     filter on.
 
+## The one map
+
+`PalateMap.tsx` is the same map everywhere, so a drink looks the same on its
+own page and in the app.
+
+- **The base never changes:** the paper, the axes and their words, and the
+  four region names, each in its one place (`REGION_AT`), clear of every
+  staple. Labels go round the names; the names never move.
+- **A taste goes on it**, if there is one: shaded ground with contour lines,
+  yours, someone's, the sample's, or what the questions make so far. A second
+  taste is terracotta lines over it.
+- **And the drinks the view is about:** the staples, a filter's own, or a
+  bar's numbered pins, with the open one ringed. An open region is its drinks
+  and its name in bold.
+
+Nothing else: no washes, tints or textures for a page, a region or a state. A
+view with something new to show uses the taste or the drinks. Where we are
+guessing, the ground is faint and its lines dashed.
+
 ## One kind of page
 
 Every page but [a bar's site](#the-bars-site) is the map and its card (`MapScreen.tsx`): `MapPage.astro` with no
 script, or `/`'s island. A new page says what the map draws and what the
 card holds; it does not lay itself out.
 
-- **The map** is a `PalateMap`: a drink marked, a region washed, someone's
-  terrain, a bar's pins, the sample palate, or the tide turning (the default,
-  for a page with nothing of anyone's). Its accessible name says what it
-  draws. A line about what it shows (your leanings, "A sample palate") is its
-  `caption`, lower left.
+- **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
+  name says what it draws. A line about what it shows (your leanings, "A
+  sample palate") is its `caption`, lower left.
 - **The card** opens with the app bar, carrying the page's name; where that
   is the only title (Settings) it is the `h1` (`heading`). What follows has
   its places, below.
@@ -354,8 +369,7 @@ it is the bar's page, for its guests, so it has no map, app bar or card.
 
 The screens show what the model knows rather than describe it: your terrain,
 what put each drink where it stands, your track, what a rating did to the drinks near it,
-and the shoal narrowing while the questions run (`PalateMap`'s `shoal`, one
-standard deviation each way).
+and the ground tightening while the questions run.
 
 - **Signed out is one thing per screen:** find your coordinate. A guest with
   a coordinate sees what a member sees; what signing in keeps is said once,
@@ -367,8 +381,8 @@ standard deviation each way).
 ## The first-visit flow (`/?quiz=1`)
 
 Questions → reveal → drinks you already know → the map, all in the card. The map draws the ground the
-answers so far make (`buildTerrain` with no pours), faint while unsure, with
-the dashed shoal over it; at the reveal the point settles on that hill, on
+answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
+tighter as they agree; at the reveal the point settles on that hill, on
 the reveal ground. On a phone the app bar steps aside (`data-focus-mode`) and
 the card gets room (`rest="quiz"`) so a question and every plate fit one
 screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). From a drink's
@@ -379,11 +393,11 @@ clears the device first). Skipping lands on the map's cold state.
 **Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) follows the
 reveal, unless the reader came for a drink, a region or a menu, and is always
 at `/?known=1` and at the foot of where to next. It lists eight staples, the
-ones whose rating would clear the most fog (`drinksToAsk`), with more on
+ones whose rating would fill in the most of the map (`drinksToAsk`), with more on
 request; a drink tapped on the map or found in the search joins the list. A
 tap on a drink you have had opens the nine cells under it; one you don't know
 is left alone, which says nothing about it. The foot says how much of
-the map is clear. Scores are drafts: the map
+the map is filled in. Scores are drafts: the map
 answers each at once, any can be changed or cleared, and **Save** keeps them
 together as ratings from memory. Skipping is one tap and is not asked again.
 A chat's link (`/?known=<slug>,<slug>`; `docs/mcp.md`, Listing drinks someone
@@ -418,18 +432,10 @@ accounts (`atproto-cf-auth:recent-accounts`).
 
 ## The map (`/`, `Explore.tsx`)
 
-**The map** (`PalateMap.tsx`, `map-draw.ts`): the plane framed on a ruled
-ground running to the window's edges; the four regions in italic, as names
-for parts of the map, never for you (on a phone the map at rest leaves them
-out, since they sit over the dots and the drinks' own names say more; they
-stay where a region is the subject, in the questions and an open region, and
-from `lg`; `placeRegionName` puts each where it covers no drink or label, or
-the fewest it can); the axis words; **your terrain** as a
+**The map** (`PalateMap.tsx`, `map-draw.ts`): [the one map](#the-one-map), framed on a ruled
+ground running to the window's edges; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
-nothing supports it) with dashed contours; **fog** where that ground is a
-guess (`src/lib/palate/fog.ts`), in fine broken lines on your own map only,
-under a bar's pins too, and not while two tastes are compared or the questions run. It
-is never a tint: the map is the same paper on every screen; the drinks the view draws as rings
+nothing supports it) with dashed contours; the drinks the view draws as rings
 (the staples, or a filter's own; `docs/map-first.md`, What the map draws);
 your menu named; your pours
 in terracotta, filled at 7+, named with your rating ("Negroni · 9"); what you rated from memory as a fine
@@ -440,8 +446,8 @@ drawn. On a phone the map is full width and the card rests below it; from
 `lg` the card is a panel down the left.
 
 **Drawn by the server, to scale.** One SVG whose viewBox is the map; the
-terrain's shading and the fog are alpha masks (`groundMasks`, `alphaMask` in `map-draw.ts`, PNGs
-from `png.ts`) filled with token colours or, for the fog, a pattern of strokes. Both run to the map's frame. Marks and labels are HTML over the
+terrain's shading is alpha masks (`groundMasks`, `alphaMask` in `map-draw.ts`, PNGs
+from `png.ts`) filled with token colours, running to the map's frame. Marks and labels are HTML over the
 plane in percentages (`planePercent`) on a paper halo (`.halo-card`); the
 server places labels for `NOMINAL_SIDE` and `/` re-places them once
 measured. Screen geometry is CSS (`.map-screen-*`), so nothing moves when the
@@ -663,7 +669,7 @@ terrain before and after (`ratingEffect`, `src/lib/palate/rating-effect.ts`),
 never read off the score: a 7 where the map stood higher lowers its
 neighbours, and the screen says why. **Held.** is a rating that moved no
 other drink enough to count (`HEIGHT_BAND`). The map draws the drinks that moved in place of the staples, names
-the top three, and keeps its fog. **Done** returns to the open bar's ranked menu
+the top three. **Done** returns to the open bar's ranked menu
 when the pour was rated at that bar (re-ranked by the pour, with a notice
 naming which drink rose, `risenDrink` in `open-bar.ts`), or to where to next
 otherwise, which already shows the pour and has dropped the waiting pick.

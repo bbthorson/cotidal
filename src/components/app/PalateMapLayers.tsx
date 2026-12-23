@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { alphaMask, contourPath, groundMasks, PLANE_EDGE } from '@/lib/map/map-draw';
-import type { SampledFog } from '@/lib/palate/fog';
+import { contourPath, groundMasks, PLANE_EDGE } from '@/lib/map/map-draw';
 import type { Height } from '@/lib/palate/terrain';
 
 /** The terrain sampled every `step` points (`sampleTerrain`). */
@@ -16,7 +15,7 @@ const HOLLOW = 4;
 const square = (reach: number) => ({ x: -reach, y: -reach, width: 2 * reach, height: 2 * reach });
 
 /** One paint laid over the plane, to its frame, through a mask that reaches `reach` points from its centre. */
-function Wash({ id, reach, mask, className, fill }: { id: string; reach: number; mask: string; className?: string; fill?: string }) {
+function Wash({ id, reach, mask, className }: { id: string; reach: number; mask: string; className: string }) {
   const area = square(PLANE_EDGE);
   return (
     <>
@@ -25,33 +24,8 @@ function Wash({ id, reach, mask, className, fill }: { id: string; reach: number;
           <image href={mask} {...square(reach)} preserveAspectRatio="none" />
         </mask>
       </defs>
-      <rect {...area} mask={`url(#${id})`} className={className} fill={fill} />
+      <rect {...area} mask={`url(#${id})`} className={className} />
     </>
-  );
-}
-
-/** The fog's strokes in one tile, in map points: broken lines, staggered so no column or edge shows. */
-const FOG_TILE = { width: 5, height: 2 } as const;
-const FOG_STROKES = 'M0.2 0.25h1.9 M2.9 0.25h0.8 M1.3 0.75h0.7 M2.6 0.75h2.1 M0.1 1.25h1 M1.8 1.25h1.6 M4.1 1.25h0.6 M0.8 1.75h1.9 M3.4 1.75h1.1';
-
-/**
- * Fog where your ground is a guess (`fog.ts`), over the washes and under the
- * marks. Drawn as an engraver draws mist, in fine broken lines, and never as
- * a tint: a new map is fogged all over, where a tint reads as another colour
- * of paper than the same map has with a menu open.
- */
-export function FogLayer({ fog, id }: { fog: SampledFog; id: string }) {
-  const mask = useMemo(() => alphaMask(fog.rows), [fog]);
-  // To the frame: stopping at the last sample would leave a clear rim that means nothing.
-  return (
-    <g data-fog="">
-      <defs>
-        <pattern id={`${id}-mist`} patternUnits="userSpaceOnUse" {...FOG_TILE}>
-          <path d={FOG_STROKES} className="stroke-fog" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        </pattern>
-      </defs>
-      <Wash id={`${id}-fog`} reach={PLANE_EDGE} mask={mask} fill={`url(#${id}-mist)`} />
-    </g>
   );
 }
 

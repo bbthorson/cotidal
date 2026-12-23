@@ -110,11 +110,8 @@
   --color-reveal-rule: hsl(var(--reveal-rule));
   --color-reveal-hairline: hsl(var(--reveal-hairline));
   --color-reveal-dim: hsl(var(--reveal-dim));
-  --color-reveal-shoal: hsl(var(--reveal-shoal));
 
   --color-scrim: hsl(var(--scrim));
-  --color-fog: hsl(var(--fog));
-  --color-shoal: hsl(var(--shoal));
 
   --color-chart-axis: hsl(var(--chart-axis));
   --color-chart-ring: hsl(var(--chart-ring));
@@ -242,21 +239,9 @@
     --chart-ring: var(--foreground) / 0.4;
     --chart-cross: var(--card) / 0.7;
 
-    /* Shoal: the pale water a printed chart tints its shallows with. On the
-       chart it is where you probably are (the uncertainty around your dot),
-       and on the questions where your answers point so far. Never a fill
-       for anything else. On the ink ground the same patch is sage, thinly. */
-    --shoal: 156 17% 88%;
-
-    /* Fog: over your map wherever nothing you rated is near, so the ground is
-       a guess. The hairline's tan, for fine strokes and never a tint: the
-       map's paper is `--card` on every screen. */
-    --fog: var(--border);
-
     /* The sheet a printer feeds: white, not the screen's paper. Printing the
        coaster (Settings) lays it on this. */
     --print-sheet: 0 0% 100%;
-    --reveal-shoal: var(--reveal-muted) / 0.12;
 
   }
 }
@@ -736,33 +721,6 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       -1px 1px hsl(var(--card));
   }
 
-  /* The tide turning about the map's zero point, the amphidrome: high water
-     sweeping round anticlockwise, as it does about a northern amphidrome.
-     The one motion on a page with nothing of yours to draw; still for anyone
-     who asks for less motion. */
-  .tide-sweep {
-    position: absolute;
-    inset: -50%;
-    background: conic-gradient(
-      from 0deg,
-      hsl(var(--secondary) / 0) 0deg,
-      hsl(var(--secondary) / 0.08) 50deg,
-      hsl(var(--secondary) / 0.03) 100deg,
-      hsl(var(--secondary) / 0) 150deg
-    );
-    animation: tide-turn 48s linear infinite reverse;
-  }
-  @keyframes tide-turn {
-    to {
-      transform: rotate(1turn);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tide-sweep {
-      animation: none;
-    }
-  }
-
   /* A palate told in steps (the front door's sample, `sample-palate.ts`):
      six frames, each held for a sixth of the cycle and faded into the next,
      each frame's delay set by the map (FRAME_SECONDS). For anyone who asks
@@ -862,9 +820,14 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   }
 }
 
-/* A region's name is set for a map a phone's width; on a smaller one (the
-   questions on an iPhone SE) it steps down so neighbours do not run together.
+/* A region's name steps down with the map's width, so it stays clear of the
+   drinks and its neighbours (`nameBox`, `REGION_AT` in map-draw.ts).
    Unlayered, so it outranks the name's own size utility. */
+@container (max-width: 499px) {
+  .map-region-name {
+    font-size: var(--text-plate);
+  }
+}
 @container (max-width: 300px) {
   .map-region-name {
     font-size: var(--text-ui);

@@ -8,7 +8,7 @@ import { drinkHeight } from './terrain';
 
 /**
  * What a rating did to your map: the other drinks it lifted or lowered, and
- * the fog it cleared. Measured from the ground before and after, never
+ * how much of the map it filled in. Measured from the ground before and after, never
  * guessed from the score: a 7 where the ground stood at 8 lowers it.
  */
 export interface RatingEffect {

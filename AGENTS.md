@@ -97,7 +97,8 @@ the app's one screen: the map fixed as the background, never panning or
 zooming (what changes is what is drawn), and one card for everything else.
 Geometry, contours and label placement are plain functions (`map-draw.ts`);
 the map is an SVG in map units with HTML marks over it in percentages, so the
-server draws it whole. The library is always larger than the map: a view
+server draws it whole. There is one map: its base never changes, and only a taste and
+the view's drinks go on it (`docs/design-system.md`, The one map). The library is always larger than the map: a view
 draws the staples or a filter's own drinks, never all of them
 (`drawnDrinks`, `src/lib/map/drawn.ts`). Screen and card behaviour: `docs/design-system.md`.
 
@@ -143,7 +144,7 @@ rating raising or lowering ground around its drink. Two liked areas are two
 hills (`tests/unit/terrain.test.ts`). A rating is partly about the drink
 itself (`DRINK_SD`) and carries less to another kind of drink (`KIN_ACROSS`).
 Recomputed from quiz answers and ratings, never stored. Every height has an
-`sd`, and `fog.ts` is the one reading of it as fog, a share of the map, and
+`sd`, and `fog.ts` is the one reading of it, a share of the map, and
 which drinks to ask about next; `evidenceAt` names the ratings behind it, and
 `ratingEffect` (`rating-effect.ts`) what one rating did, for the message after it. Constants
 are uncalibrated; `LENGTH` stays above placement's 2.9-point error.

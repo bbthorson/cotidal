@@ -10,7 +10,7 @@ import { signIn } from '../lib/site-nav';
 import { AUTH_ERROR_MESSAGES, AUTH_ERROR_PARAM, isAuthErrorCode } from '@bbthorson/atproto-cf-auth/client';
 
 /**
- * Signing in, as a page on the map (`MapPage`, the tide turning behind): the
+ * Signing in, as a page on the map (`MapPage`): the
  * form first in the card (progressively enhanced with `<bsky-sign-in>`,
  * working with JavaScript off too), followed by what signing in keeps and
  * whose log it is.
@@ -29,7 +29,7 @@ const error = errorParam
 ---
 
 <MapPage title={`${site.name} — ${sections.connect}`} currentPath={signIn.href} label={sections.connect} eyebrow={sections.connect} asksForCoordinate>
-  <PalateMap slot="map" label={explore.chartLabel} tide />
+  <PalateMap slot="map" label={explore.chartLabel} />
 
   <ScreenHeader title={connect.title} line={connect.lede} />
   <div class="card-stack pt-8">

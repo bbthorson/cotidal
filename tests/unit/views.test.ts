@@ -204,7 +204,7 @@ describe('resolveCardMode & resolveMapLayers', () => {
     // A coordinate still being read is not one that is missing.
     expect(resolveCardMode({ ...base, waiting: true, knownOpen: true }).kind).toBe('waiting');
     expect(resolveCardMode({ ...base, waiting: true, venue: { name: 'Attaboy' } }).kind).toBe('venue');
-    // With no coordinate there is no ground to clear fog from.
+    // With no coordinate there is no ground to fill in.
     expect(resolveCardMode({ ...base, knownOpen: true, cold: true }).kind).toBe('cold');
     expect(resolveCardMode({ ...base, knownOpen: true, selectedDrink: negroni }).kind).toBe('drink');
     expect(resolveCardMode({ ...base, venue: { name: 'Attaboy' } }).kind).toBe('venue');
@@ -220,11 +220,9 @@ describe('resolveCardMode & resolveMapLayers', () => {
   const layerInput: Parameters<typeof resolveMapLayers>[0] = {
     quizOpen: false,
     quizGround: null,
-    quizShoal: null,
     quizPoint: null,
     moved: null,
     ground: null,
-    fog: null,
     askedNames: null,
     againstGround: null,
     companionPoints: [],
@@ -243,21 +241,17 @@ describe('resolveCardMode & resolveMapLayers', () => {
     homeMenuNames: [manhattan.name],
   };
 
-  it('draws fog on your own map alone, and names the drinks asked about', () => {
-    const fog = { step: 10, rows: [[1]] };
+  it('draws the questions’ own ground while they run, and names the drinks asked about', () => {
     const ground = { step: 10, rows: [[{ rating: 5, sd: 1 }]] };
-    expect(resolveMapLayers({ ...layerInput, fog }).fog).toBe(fog);
-    // The same map under a bar's pins; not while the questions run, or under someone else's contours.
-    expect(resolveMapLayers({ ...layerInput, fog, quizOpen: true }).fog).toBeNull();
-    expect(resolveMapLayers({ ...layerInput, fog, venueOpen: true }).fog).toBe(fog);
-    expect(resolveMapLayers({ ...layerInput, fog, againstGround: ground }).fog).toBeNull();
+    const asked = { step: 10, rows: [[{ rating: 6, sd: 2 }]] };
+    expect(resolveMapLayers({ ...layerInput, ground, quizGround: asked, quizOpen: true }).ground).toBe(asked);
+    expect(resolveMapLayers({ ...layerInput, ground, quizGround: asked }).ground).toBe(ground);
     expect(resolveMapLayers({ ...layerInput, askedNames: [negroni.name] }).named).toEqual([negroni.name]);
   });
 
-  it('shows what a rating moved in place of the staples, with the fog it cleared, and leaves the map alone when nothing did', () => {
-    const fog = { step: 10, rows: [[1]] };
-    const shown = resolveMapLayers({ ...layerInput, fog, moved: { drinkName: negroni.name, drinks: [manhattan] } });
-    expect(shown).toMatchObject({ fog, selected: negroni.name, named: [manhattan.name], focus: new Set([manhattan.name]) });
+  it('shows what a rating moved in place of the staples, and leaves the map alone when nothing did', () => {
+    const shown = resolveMapLayers({ ...layerInput, moved: { drinkName: negroni.name, drinks: [manhattan] } });
+    expect(shown).toMatchObject({ selected: negroni.name, named: [manhattan.name], focus: new Set([manhattan.name]) });
     expect(resolveMapLayers({ ...layerInput, moved: { drinkName: negroni.name, drinks: [] } }).focus).toBeNull();
     // At a bar, its pins stay.
     expect(resolveMapLayers({ ...layerInput, venueOpen: true, moved: { drinkName: negroni.name, drinks: [manhattan] } }).focus).toBeNull();

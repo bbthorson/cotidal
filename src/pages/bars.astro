@@ -34,7 +34,7 @@ Astro.response.headers.set('Vary', 'Cookie');
 
 <MapPage title={`${site.name} — ${venuesCopy.eyebrow}`} currentPath={barsHref} label={venuesCopy.eyebrow} eyebrow={venuesCopy.eyebrow} account={account}>
   <a slot="action" href={button.href} class="btn btn-primary w-full">{button.label}</a>
-  <PalateMap slot="map" label={explore.chartLabel} tide>
+  <PalateMap slot="map" label={explore.chartLabel}>
     <span slot="caption" class="label-caps">{explore.ringsCaption}</span>
   </PalateMap>
   <div class="card-stack">

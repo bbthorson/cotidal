@@ -29,7 +29,7 @@ export interface TrackStart {
 export interface TrackPoint {
   x: number;
   y: number;
-  /** How far you probably are from this point, in map units: the shoal's radius. */
+  /** How far you probably are from this point, in map units: a radius. */
   spread: number;
   /** The pour that moved you here; `null` for the start. */
   pour: PourRecord | null;
@@ -65,7 +65,7 @@ export function quizStart(record: ElicitationRecord, aversions?: TrackStart['ave
   };
 }
 
-/** The shoal's radius: the root of the mean variance on the map's two axes. */
+/** That radius: the root of the mean variance on the map's two axes. */
 export function spreadOf(state: PalateState): number {
   return Math.sqrt((state.covariance[0][0] + state.covariance[1][1]) / 2);
 }
