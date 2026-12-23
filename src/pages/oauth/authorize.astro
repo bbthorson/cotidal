@@ -1,6 +1,6 @@
 ---
 import { publicSafety } from '../../lib/copy';
-import MapPage from '../../layouts/MapPage.astro';
+import PlainPage from '../../layouts/PlainPage.astro';
 import { Field, Notice, ScreenHeader } from '../../components/app/ui';
 import { decide, showConsent, type AuthorizeView } from '@/lib/mcp/authorize.server';
 import { authorizeContext } from '@/lib/mcp/authorize-context.server';
@@ -45,7 +45,7 @@ const memberName = member ? (member.handle ?? publicSafety.unidentified) : null;
 const label = 'label-caps';
 ---
 
-<MapPage title={`${site.name} — ${copy.eyebrow}`} currentPath={OAUTH_AUTHORIZE_PATH} label={copy.eyebrow} eyebrow={copy.eyebrow}>
+<PlainPage title={`${site.name} — ${copy.eyebrow}`} currentPath={OAUTH_AUTHORIZE_PATH} label={copy.eyebrow} eyebrow={copy.eyebrow}>
   {
     view.kind === 'refused' ? (
       <div class="space-y-6 pb-6">
@@ -151,4 +151,4 @@ const label = 'label-caps';
       </div>
     )
   }
-</MapPage>
+</PlainPage>

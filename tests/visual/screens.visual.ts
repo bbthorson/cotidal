@@ -38,6 +38,7 @@ const shots: Shot[] = [
   { name: 'sign-in', path: '/sign-in', fullPage: true },
   { name: 'bar-site', path: '/bars/174rich.test', fullPage: true },
   { name: 'for-bars', path: '/bars', fullPage: true },
+  { name: 'chat-assistants', path: '/mcp', fullPage: true },
   // The app, as a stranger and with a coordinate on the device
   { name: 'quiz', path: '/?quiz=1' },
   { name: 'app-home', path: '/?q=', seeded: true },

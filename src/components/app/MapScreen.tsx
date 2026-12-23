@@ -25,6 +25,7 @@ export function MapScreen({
   cardRef,
   bodyRef,
   rest = 'standard',
+  plain = false,
   bar,
   barAccount,
   children,
@@ -35,6 +36,8 @@ export function MapScreen({
    * every plate, on the smallest phones, and the map shrinks to make it.
    */
   rest?: 'standard' | 'tall' | 'quiz';
+  /** No map: a page of settings or forms (`PlainPage.astro`), its card under the bar and centered from `lg`. */
+  plain?: boolean;
   /**
    * The app bar (`AppBar.astro`), pinned to the top of the screen across mobile
    * and desktop. Optional only to the type checker: an Astro page passes it as
@@ -58,7 +61,7 @@ export function MapScreen({
   const Bar = barAccount ? 'header' : 'div';
   const ground = tone === 'reveal' ? 'bg-reveal text-reveal-foreground' : 'bg-card text-foreground';
   return (
-    <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest}>
+    <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest} data-plain={plain || undefined}>
       {bar && (
         <Bar
           className="map-top-bar sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-foreground bg-card px-4 text-foreground lg:px-5"
@@ -69,13 +72,13 @@ export function MapScreen({
       )}
       {/* Nothing sits between the app bar and the map, so the map never moves when the card changes. */}
       <div className="map-workspace">
-        <div className="map-region">{map}</div>
+        {!plain && <div className="map-region">{map}</div>}
         <section
           ref={cardRef}
           aria-label={label}
-          className={cn('map-card z-20 flex flex-col border-t border-foreground lg:border lg:shadow-mcm', ground)}
+          className={cn('map-card z-20 flex flex-col border-foreground lg:border lg:shadow-mcm', !plain && 'border-t', ground)}
         >
-          <span aria-hidden="true" className="mx-auto mt-1.5 block h-0.75 w-10 shrink-0 bg-border lg:hidden" />
+          {!plain && <span aria-hidden="true" className="mx-auto mt-1.5 block h-0.75 w-10 shrink-0 bg-border lg:hidden" />}
           <div ref={bodyRef} className="card-body flex min-h-0 flex-1 flex-col lg:overflow-y-auto lg:overscroll-contain">
             {children}
           </div>

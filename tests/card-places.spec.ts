@@ -92,3 +92,20 @@ test('the pages with no script open on the title, with their button at the foot'
   await page.goto('/p/deep.test');
   await expect(page.getByTestId('card-foot')).toContainText(publicMap.guestCta);
 });
+
+test('a page of settings or forms is the card alone, under the same bar, and centered on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/mcp');
+  await expect(page.locator('.map-region')).toHaveCount(0);
+  const box = async (at: string) => (await page.locator(at).boundingBox())!;
+  const bar = await box('.map-top-bar');
+  expect((await box('.map-card')).y).toBe(bar.y + bar.height);
+
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const card = await box('.map-card');
+  expect(card.x + card.width / 2).toBe(640);
+  // Longer than the window, it scrolls on its own, to its end.
+  expect(card.y + card.height).toBeLessThanOrEqual(600);
+  await page.locator('.card-body').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(page.locator('footer')).toBeInViewport();
+});

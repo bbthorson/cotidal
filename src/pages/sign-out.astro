@@ -1,5 +1,5 @@
 ---
-import MapPage from '../layouts/MapPage.astro';
+import PlainPage from '../layouts/PlainPage.astro';
 import { ScreenHeader } from '../components/app/ui';
 import { signOut as copy, site } from '../lib/copy';
 import { accountFor } from '../lib/atproto/session';
@@ -18,10 +18,10 @@ const account = await accountFor(Astro.request, false);
 if (account.kind !== 'member') return Astro.redirect(mapHref, 303);
 ---
 
-<MapPage title={`${site.name} — ${copy.action}`} noindex currentPath="/sign-out" label={copy.action} eyebrow={copy.action} account={account}>
+<PlainPage title={`${site.name} — ${copy.action}`} noindex currentPath="/sign-out" label={copy.action} eyebrow={copy.action} account={account}>
   <a slot="action" href={mapHref} class="btn btn-primary w-full">{copy.goBack}</a>
   <ScreenHeader title={copy.unsavedTitle} line={copy.unsavedBody} />
   <form method="POST" action={signOutAnywayPath} class="mt-4">
     <button type="submit" class="link-inline min-h-11 text-meta font-bold">{copy.anyway}</button>
   </form>
-</MapPage>
+</PlainPage>

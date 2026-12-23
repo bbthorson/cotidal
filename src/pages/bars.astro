@@ -1,5 +1,6 @@
 ---
 import MapPage from '../layouts/MapPage.astro';
+import PlainPage from '../layouts/PlainPage.astro';
 import { PalateMap } from '../components/app/PalateMap';
 import BarDashboard from '../components/site/BarDashboard.astro';
 import BarPitch from '../components/site/BarPitch.astro';
@@ -27,24 +28,27 @@ const button = page.site
     ? { href: '#claim', label: barPublish.title }
     : { href: signIn.href, label: barPublish.signInToClaim };
 
+const frame = { title: `${site.name} — ${venuesCopy.eyebrow}`, currentPath: barsHref, label: venuesCopy.eyebrow, eyebrow: venuesCopy.eyebrow, account };
+
 Astro.response.headers.set('Cache-Control', account.kind === 'member' ? 'no-store' : 'public, max-age=60, s-maxage=300');
 // Who is reading (the session) and whether they have a taste (the presence cookie) change the page.
 Astro.response.headers.set('Vary', 'Cookie');
 ---
 
-<MapPage title={`${site.name} — ${venuesCopy.eyebrow}`} currentPath={barsHref} label={venuesCopy.eyebrow} eyebrow={venuesCopy.eyebrow} account={account}>
-  <a slot="action" href={button.href} class="btn btn-primary w-full">{button.label}</a>
-  <PalateMap slot="map" label={explore.chartLabel}>
-    <span slot="caption" class="label-caps">{explore.ringsCaption}</span>
-  </PalateMap>
-  <div class="card-stack">
-    {page.site ? (
-      <BarDashboard page={page} site={page.site} />
-    ) : (
-      <>
-        <BarPitch />
-        {account.kind === 'member' && <ClaimBar page={page} />}
-      </>
-    )}
-  </div>
-</MapPage>
+{page.site ? (
+  <PlainPage {...frame}>
+    <a slot="action" href={button.href} class="btn btn-primary w-full">{button.label}</a>
+    <div class="card-stack"><BarDashboard page={page} site={page.site} /></div>
+  </PlainPage>
+) : (
+  <MapPage {...frame}>
+    <a slot="action" href={button.href} class="btn btn-primary w-full">{button.label}</a>
+    <PalateMap slot="map" label={explore.chartLabel}>
+      <span slot="caption" class="label-caps">{explore.ringsCaption}</span>
+    </PalateMap>
+    <div class="card-stack">
+      <BarPitch />
+      {account.kind === 'member' && <ClaimBar page={page} />}
+    </div>
+  </MapPage>
+)}

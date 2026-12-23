@@ -245,18 +245,23 @@ guessing, the ground is faint and its lines dashed.
 
 ## One kind of page
 
-Every page but [a bar's site](#the-bars-site) is the map and its card (`MapScreen.tsx`): `MapPage.astro` with no
+Every page but [a bar's site](#the-bars-site) is the map and its card (`MapScreen.tsx`), or that card alone: `MapPage.astro` with no
 script, or `/`'s island. A new page says what the map draws and what the
 card holds; it does not lay itself out.
 
-There are three templates, and `tests/unit/templates.test.ts` fails on a page
+There are four templates, and `tests/unit/templates.test.ts` fails on a page
 that is none of them:
 
 | Template | Pages |
 |---|---|
 | **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating, the questions |
-| **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, For bars, Shared with your bar, Chat assistants, Sign in, Sign out, Connections, Reset, an assistant asking for access, not found |
+| **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, the For bars pitch, Sign in, not found |
+| **A plain page** (`PlainPage.astro`, no script) | Settings and forms: Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
 | **A bar's site** (`BarSite.astro`) | `/bars/<handle>` |
+
+A plain page is a page on the map without the map, for when the map would say
+nothing about it. Its bar, card, places and button are the same; the card starts
+under the bar on a phone, and from `lg` it is centered, `card-page` wide.
 
 What is drawn to be photographed, not visited, is on `Base` alone: the share
 cards and the coaster preview.
@@ -279,8 +284,6 @@ cards and the coaster preview.
   once the card is all the way down. It is CSS (`.map-screen`), so pages with
   no script do it too (`tests/card-scroll.spec.ts`). A browser without scroll
   timelines scrolls the page as usual.
-- Forms and records (Connections, For bars, a claim form, Chat assistants, an
-  assistant asking for access, not found) are cards like any other.
 - **Asking for a coordinate.** A reader with no taste (`readerHasTaste`:
   no session, no presence cookie) is asked to find theirs at the foot of the
   card, a quiet line above the footer's line, never a second button. Not on

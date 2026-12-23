@@ -1,5 +1,5 @@
 ---
-import MapPage from '../../layouts/MapPage.astro';
+import PlainPage from '../../layouts/PlainPage.astro';
 import { Field, Notice, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
 import { pour as pourCopy, sharedPours as copy, publicSafety, site } from '../../lib/copy';
@@ -92,7 +92,7 @@ const formatDate = (iso: string) => {
 };
 ---
 
-<MapPage title={`${site.name} — ${copy.title}`} currentPath={barsHref} label={copy.title} eyebrow={copy.eyebrow} account={account}>
+<PlainPage title={`${site.name} — ${copy.title}`} currentPath={barsHref} label={copy.title} eyebrow={copy.eyebrow} account={account}>
   <Fragment slot="action">
     {view.kind === 'guest' && <a href={signIn.href} class="btn btn-primary w-full">{copy.signIn}</a>}
     {view.kind === 'grant' && <button type="submit" form="grant" class="btn btn-primary w-full">{copy.grantSubmit}</button>}
@@ -168,4 +168,4 @@ const formatDate = (iso: string) => {
 
     <p class="text-meta text-muted-foreground">{copy.footnote}</p>
   </div>
-</MapPage>
+</PlainPage>

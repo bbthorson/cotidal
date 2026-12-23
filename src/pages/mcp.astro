@@ -1,5 +1,5 @@
 ---
-import MapPage from '../layouts/MapPage.astro';
+import PlainPage from '../layouts/PlainPage.astro';
 import { ScreenHeader } from '../components/app/ui';
 import { AssistantSteps } from '../components/app/AssistantSteps';
 import { serveMcp } from '@/lib/mcp/serve';
@@ -42,9 +42,9 @@ const account = await accountFor(request, false);
 const handle = account.kind === 'member' ? account.handle : null;
 ---
 
-<MapPage title={`${site.name} — ${copy.eyebrow}`} currentPath="/mcp" label={copy.eyebrow} eyebrow={copy.eyebrow} account={account}>
+<PlainPage title={`${site.name} — ${copy.eyebrow}`} currentPath="/mcp" label={copy.eyebrow} eyebrow={copy.eyebrow} account={account}>
   <ScreenHeader title={copy.title} line={copy.lede} />
   <div class="pt-8">
     <AssistantSteps address={address} memberAddress={memberAddress} handle={handle} />
   </div>
-</MapPage>
+</PlainPage>

@@ -30,6 +30,7 @@
   --spacing-app-bar: 3rem;
   /* From `lg`, the card is a panel this wide, this far in from the window. */
   --spacing-card-panel: 24rem;
+  --spacing-card-page: 40rem;
   --spacing-card-inset: 1rem;
   --spacing-card-foot: 5rem;
   /* Between two sections of a card. */
@@ -717,6 +718,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       inset: var(--spacing-card-inset) auto var(--spacing-card-inset) var(--spacing-card-inset);
       width: var(--spacing-card-panel);
       min-height: 0;
+    }
+    /* With no map (PlainPage.astro) the card is centered, as tall as what it holds, and still scrolls on its own. */
+    .map-screen[data-plain] .map-workspace > .map-card {
+      inset: var(--spacing-card-inset) 0 auto;
+      margin-inline: auto;
+      width: var(--spacing-card-page);
+      max-height: calc(100% - 2 * var(--spacing-card-inset));
     }
   }
 

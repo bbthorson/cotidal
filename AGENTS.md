@@ -7,7 +7,8 @@ matches the task. Each topic has one home: link to it, don't repeat it.
 
 ## Rendering
 
-Every page but a bar's site is the map and its card (`MapScreen.tsx`;
+Every page but a bar's site is the map and its card, or for settings and forms
+the card alone (`PlainPage.astro`) (`MapScreen.tsx`;
 `docs/design-system.md`, One kind of page). A page with no script renders it from `MapPage.astro`, on
 the server with no directive, so there is one copy of the map.
 

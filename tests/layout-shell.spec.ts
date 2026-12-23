@@ -3,19 +3,22 @@ import { appPath } from './app-path';
 
 /**
  * One kind of page (docs/design-system.md): every page a person visits is the
- * map and its card (`MapScreen`), the app bar the card's top. Before, the
+ * map and its card (`MapScreen`), or the card alone for settings and forms, the app bar at the top. Before, the
  * header took each page's content width and sat somewhere different on nearly
  * every route, and footers were pasted per page and missing from three; then
  * there were two templates with the bar in two places. These hold it to one.
  */
 const routes = ['/', '/drinks/20th-century', '/?region=deep', '/bars', '/mcp', '/sign-in', appPath];
+/** Settings and forms: the card with no map (`PlainPage`). */
+const plain = ['/mcp'];
 
-test('Layout: every page is the map and its card, with the app bar in the same place', async ({ page }) => {
+test('Layout: every page is the map and its card, or the card alone, with the app bar in the same place', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   let reference: { x: number; y: number; width: number } | null = null;
   for (const route of routes) {
     await page.goto(route);
-    await expect(page.locator('.map-plane').first(), route).toBeVisible();
+    await expect(page.locator('.map-card'), route).toBeVisible();
+    await expect(page.locator('.map-plane'), route).toHaveCount(plain.includes(route) ? 0 : 1);
     const box = await page.locator('.map-top-bar').first().boundingBox();
     expect(box, `no app bar on ${route}`).not.toBeNull();
     const { x, y, width } = box!;
