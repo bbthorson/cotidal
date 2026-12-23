@@ -1,7 +1,7 @@
 import type { UserProfile } from '@/lib/palate/profile';
 import { pour, ratePage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
-import { drinkPagePath } from '@/lib/site-nav';
+import { connectionsHref, drinkPagePath } from '@/lib/site-nav';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { RateRequest } from '@/lib/pours/pour-draft';
 import { movedView } from '@/lib/views/moved-view';
@@ -64,7 +64,7 @@ export function RatePanel({
         {r.crosspost && (
           <p role="status" className="text-meta">
             {r.crosspost === 'failed' ? pour.crosspostFailed : pour.crosspostPermission}
-            {r.crosspost === 'permission-needed' && <>{' '}<a className="link-inline" href="/settings#map">{pour.crosspostSettings}</a></>}
+            {r.crosspost === 'permission-needed' && <>{' '}<a className="link-inline" href={`${connectionsHref}#posting`}>{pour.crosspostSettings}</a></>}
           </p>
         )}
         {r.lastPour.publicFeedDrink && (

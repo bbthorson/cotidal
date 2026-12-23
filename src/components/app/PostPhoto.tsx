@@ -3,7 +3,7 @@ import type { CompressedPhoto } from '@/lib/drinks/menu-photo';
 import type { MenuItem } from '@/lib/drinks/menu-rank';
 import type { Venue } from '@/lib/drinks/open-bar';
 import { usePostPhoto } from '@/hooks/usePostPhoto';
-import { googleMapsHref } from '@/lib/site-nav';
+import { connectionsHref, googleMapsHref } from '@/lib/site-nav';
 import { Field, Notice } from './ui';
 
 const copy = compass.atMenu.post;
@@ -89,8 +89,8 @@ export function PostPhoto({ photo, venue, bar, items }: { photo: CompressedPhoto
           {p.outcome.permissionNeeded && (
             <>
               {' '}
-              <a className="link-inline" href="/settings#map">
-                {copy.settings}
+              <a className="link-inline" href={`${connectionsHref}#posting`}>
+                {copy.allowPosting}
               </a>
             </>
           )}

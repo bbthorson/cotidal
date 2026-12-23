@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountRead, barDashboard, barPublish, barSpace, coldState, explore, nav, pour, settings } from '../../src/lib/copy';
+import { accountRead, barDashboard, barPublish, barSpace, account, coldState, connections, explore, nav, pour, shareMap, signOut } from '../../src/lib/copy';
+import { UNSAVED_COOKIE } from '../../src/lib/device-presence';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
 
 /** What someone signed in sees, as a made-up member and a made-up bar (`auth.ts`). */
@@ -36,7 +37,7 @@ test('a member’s map holds what their account does, and a new rating joins it'
   // Theirs are on their own link, from the menu or the address a guest's are at.
   const yours = `/p/deep.test#yours`;
   await page.locator('header summary').click();
-  await expect(page.locator('header').getByRole('navigation').getByRole('link')).toHaveText([explore.yoursTitle, nav.map, nav.howItWorks, nav.settings]);
+  await expect(page.locator('header').getByRole('navigation').getByRole('link')).toHaveText([explore.yoursTitle, connections.title]);
   await expect(page.locator('header').getByRole('link', { name: explore.yoursTitle })).toHaveAttribute('href', yours);
   await page.goto('/?pours=1');
   await expect(page).toHaveURL(new RegExp(`${yours}$`));
@@ -90,10 +91,43 @@ test('an account claims a bar, and gets its dashboard', async ({ page }) => {
   await expect(page.getByTestId('edit-menu')).toContainText(barDashboard.menuNote(1, false));
 });
 
-test('settings names the account, and signing out ends it', async ({ page }) => {
-  await signInAs(page, 'deep.test', '/settings');
-  await expect(page.getByTestId('settings-account').getByText('@deep.test')).toBeVisible();
-  await page.getByRole('button', { name: settings.signOutAction, exact: true }).click();
+test('your own link holds sharing and retaking the questions; a friend sees none of it', async ({ page }) => {
+  await signInAs(page, 'deep.test', '/p/deep.test');
+  await expect(page.getByTestId('share-map').getByRole('button', { name: shareMap.cta, exact: true })).toBeVisible();
+  await page.getByTestId('retake').locator('summary').click();
+  await page.getByRole('link', { name: account.startOverGo, exact: true }).click();
+  await expect(page).toHaveURL(/\/(\?quiz=1.*)?$/);
+
+  await page.goto('/p/surf.test');
+  await expect(page.getByTestId('public-map')).toBeVisible();
+  for (const id of ['share-map', 'retake']) await expect(page.getByTestId(id)).toHaveCount(0);
+});
+
+test('a drink’s page knows a member, and is not kept', async ({ page }) => {
+  await signInAs(page, 'deep.test', '/');
+  const res = await page.goto('/drinks/negroni');
+  expect(res!.headers()['cache-control']).toBe('private, no-store');
+  await page.locator('header summary').click();
+  await expect(page.locator('header').getByRole('link', { name: connections.title })).toBeVisible();
+  await expect(page.locator('header').getByRole('link', { name: nav.signIn })).toHaveCount(0);
+});
+
+test('Connections names the account; signing out, from the menu, asks before losing answers', async ({ page }) => {
+  await signInAs(page, 'deep.test', '/connections');
+  await expect(page.getByTestId('connections-account').getByText('@deep.test')).toBeVisible();
+  await expect(page.getByTestId('connections-revoke')).toBeVisible();
+
+  const leave = async () => {
+    await page.locator('header summary').click();
+    await page.locator('header').getByRole('button', { name: signOut.action, exact: true }).click();
+  };
+  const session = async () => (await page.request.get('/api/auth/atproto/session')).json();
+  await page.context().addCookies([{ name: UNSAVED_COOKIE, value: '1', url: page.url() }]);
+  await leave();
+  await expect(page.getByRole('heading', { name: signOut.unsavedTitle })).toBeVisible();
+  expect(await session()).toMatchObject({ authenticated: true });
+  await page.getByRole('button', { name: signOut.anyway }).click();
   await page.waitForURL(/signed_out|\/$/);
-  expect(await (await page.request.get('/api/auth/atproto/session')).json()).toEqual({ authenticated: false });
+  expect(await session()).toEqual({ authenticated: false });
+  await expect.poll(async () => (await page.context().cookies()).some((c) => c.name === UNSAVED_COOKIE)).toBe(false);
 });

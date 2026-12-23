@@ -1,6 +1,6 @@
 ---
-summary: A member's code printed as a coaster — the QR code over their map in Settings, what it links to and why, the four-sector chart, and what is open (the code's look, print).
-read_when: Touching MapCode, coaster.ts, chart-geometry.ts, printing, or anything a printed code points at.
+summary: A member's code printed as a coaster (not offered now) — what it links to and why, the four-sector chart, and what is open.
+read_when: Bringing a member's code back, or touching coaster-mosaic.ts, chart-geometry.ts or anything a printed code points at.
 ---
 
 # Coasters
@@ -10,10 +10,8 @@ chart is the mark where the product is used.
 
 ## The member's code
 
-Built in Settings (`#code`): `MapCode.tsx` draws a QR code on a quiet square
-over the member's map; the URL and code are `src/lib/map/coaster.ts`.
-Printing the page prints the figure alone at coaster size (`[data-print]` in
-`globals.css`).
+Not offered now: the one we had, a code over the member's map, did not look
+good enough to hand out, and was taken off. What the next one keeps:
 
 - **The code is their profile:** the public URL of their map. A stranger who
   scans it sees their map; a signed-in member sees the two tastes compared
@@ -48,7 +46,7 @@ regions. Region coasters are retired: a person isn't given a region.
   the rust dots show an illustrative taste area. The four-module blank margin
   and the code's functional patterns are untouched. The sample URL uses
   `example.com`, not a real profile. The built site returns 404 at this route,
-  and this does not change the coaster in Settings or any public link.
+  and nothing links to it.
 - **Before the mosaic launches:** use an opt-in preview to render the owner’s
   real, public taste map and permanent DID link. Verify the print domain.
   Proof-scan the actual coaster at size and on the intended stock using iPhone

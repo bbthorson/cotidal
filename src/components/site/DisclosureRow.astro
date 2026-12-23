@@ -1,10 +1,10 @@
 ---
-import { settings as copy } from '../../lib/copy';
+import { disclosure as copy } from '../../lib/copy';
 
 /**
  * A row that opens in place (docs/design-system.md, One row that opens): what
  * it is, a line on it, and Show or Hide. A native disclosure, so it needs no
- * script. For a page of controls: Settings, a claimed bar's dashboard.
+ * script. For a page of controls: Connections, a claimed bar's dashboard.
  */
 interface Props {
   title: string;
@@ -14,8 +14,6 @@ interface Props {
   verbs?: { open: string; close: string };
   id?: string;
   'data-testid'?: string;
-  /** Printed open or shut. */
-  'data-print-details'?: boolean;
 }
 
 const { title, note, verbs = { open: copy.show, close: copy.hide }, ...rest } = Astro.props;

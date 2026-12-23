@@ -7,6 +7,8 @@ test('Interactive map has one tab stop and supports moving and selecting without
     x: 4, y: -2, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {},
   })));
   await page.goto(appPath);
+  // Up, not just painted: the page shows before the island answers.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   const map = page.getByRole('group', { name: explore.mapLabel });
   const tabStop = map.locator('[data-map-control][tabindex="0"]');
   await expect(tabStop).toHaveCount(1);

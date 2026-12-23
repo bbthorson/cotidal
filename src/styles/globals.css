@@ -239,9 +239,6 @@
     --chart-ring: var(--foreground) / 0.4;
     --chart-cross: var(--card) / 0.7;
 
-    /* The sheet a printer feeds: white, not the screen's paper. Printing the
-       coaster (Settings) lays it on this. */
-    --print-sheet: 0 0% 100%;
 
   }
 }
@@ -432,6 +429,19 @@
   .search-plain::-webkit-search-cancel-button {
     appearance: none;
     display: none;
+  }
+
+  /* A sheet over the app (`Sheet.tsx`): on the foot of the screen, or of what a
+     keyboard leaves of it, and in the middle of that from `sm`. */
+  .sheet {
+    bottom: var(--keyboard, 0px);
+    max-height: var(--above-keyboard, 100dvh);
+  }
+  @media (width >= theme(--breakpoint-sm)) {
+    .sheet {
+      bottom: auto;
+      top: calc((100% - var(--keyboard, 0px)) / 2);
+    }
   }
 
   /* A <summary> that reads as a plain control, not a disclosure triangle. */
@@ -812,52 +822,5 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;
-  }
-}
-
-/* A square of the map inside a card (`MapCode`): the plane sizes itself to
-   its container, as it does in the screen's map region. */
-.map-frame {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  overflow: clip;
-  container-type: size;
-}
-
-/* Printing a page with a code on it (Settings) prints the code alone, the size
-   of a coaster: the figure is the coaster. */
-@media print {
-  /* Print the coaster even when it is collapsed. Strip other Settings rows
-     out of the print layout so the fixed figure appears on one sheet only. */
-  [data-print-details]::details-content {
-    content-visibility: visible;
-  }
-  [data-settings-sheet] :not(:has([data-print]), [data-print], [data-print] *) {
-    display: none;
-  }
-  [data-settings-sheet], [data-settings-sheet] :has([data-print]) {
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-  body:has([data-settings-sheet]) {
-    background: hsl(var(--print-sheet));
-  }
-  body * {
-    visibility: hidden;
-  }
-  [data-print],
-  [data-print] * {
-    visibility: visible;
-  }
-  [data-print] {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 90mm;
   }
 }

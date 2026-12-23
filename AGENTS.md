@@ -34,9 +34,10 @@ the server with no directive, so there is one copy of the map.
   is `docs/design-system.md`, Rating a pour. Rating several drinks you already
   know, from memory, is the card's state after the reveal (`KnownDrinks.tsx`,
   `useKnownDrinks`, `?known=1`).
-- The account control is server truth (`accountFor`): `@handle` for a
-  member, Sign in for a guest, Account on a prerendered page. Sign out is on
-  `/settings` alone and lands on `/?signed_out=1`, where
+- The menu (`menuFor`) is server truth (`accountFor`): Connections and Sign
+  out for a member, How it works and Sign in for a guest, Account on a
+  prerendered page. Sign out asks first when a quiz is unsaved (`/sign-out`)
+  and lands on `/?signed_out=1`, where
   `AtprotoProvider` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
   `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
@@ -81,7 +82,7 @@ first, silently.
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
-| What the device keeps | `src/lib/device-store.ts`; what a kept value must be, `device-schema.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never the coordinate); `tests/unit/device-store.test.ts` |
+| What the device keeps | `src/lib/device-store.ts`; what a kept value must be, `device-schema.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never what is kept); `tests/unit/device-store.test.ts` |
 | What an error logs | `src/lib/log.ts` (`logError`) | `npm run lint`: no `console.error` on the server |
 | Icons and share cards | `src/lib/mark.ts`, `src/pages/share/[card].astro`; `npm run images` writes `public/` | `tests/unit/mark.test.ts`, `tests/unit/share.test.ts` |
 
@@ -356,5 +357,5 @@ Open work only; the reasoning for the order is `docs/routes.md`.
    pours. Never swipe on drink names: that measures familiarity.
 5. **The Overlap.** Comparing two tastes is built (`compareTerrains`). Next:
    two people in the same bar, discovered through the existing follow graph,
-   leading with disagreement. Coasters: print sizing and the code's look
+   leading with disagreement. Coasters: a code worth handing out
    (`docs/coasters.md`).

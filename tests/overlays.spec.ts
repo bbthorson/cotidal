@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { appPath } from './app-path';
 import { compare, explore, overlays as copy } from '../src/lib/copy';
 
@@ -223,4 +223,45 @@ test('Overlays: with no taste of your own, the list is ranked for whoever is on 
   await expect(page.getByTestId('people-count')).toHaveText('1');
   await expect(page.getByRole('heading', { name: copy.tableTitle })).toBeVisible();
   await expect(page.getByText(copy.rankedFor(['@surf.test']))).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  /** What a keyboard does: less is seen, and the page keeps its size. */
+  const keyboard = (page: Page, height: number) =>
+    page.evaluate((h) => {
+      Object.defineProperty(window.visualViewport!, 'height', { configurable: true, value: window.innerHeight - h });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    }, height);
+
+  test('Sheet: signing in opens on the sheet, so the keyboard waits for a tap', async ({ page }) => {
+    await page.goto('/?signin=1');
+    await expect(page.getByRole('dialog')).toBeFocused();
+  });
+
+  test('Sheet: who’s on the map opens without the keyboard, and stays above it once the field is tapped', async ({ page }) => {
+    await page.goto(appPath, { waitUntil: 'networkidle' });
+    await page.getByTestId('people-button').tap();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeFocused();
+
+    const field = sheet.getByRole('combobox');
+    await field.tap();
+    await keyboard(page, 360);
+    await expect
+      .poll(async () => {
+        const [s, f] = [(await sheet.boundingBox())!, (await field.boundingBox())!];
+        return s.y >= 0 && s.y + s.height <= 844 - 360 && f.y >= s.y && f.y + f.height <= s.y + s.height;
+      })
+      .toBe(true);
+
+    await keyboard(page, 0);
+    await expect
+      .poll(async () => {
+        const s = (await sheet.boundingBox())!;
+        return Math.round(s.y + s.height);
+      })
+      .toBe(844);
+  });
 });

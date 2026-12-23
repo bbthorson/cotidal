@@ -1,7 +1,8 @@
 import { test, expect } from 'vitest';
-import { accountControl, frontDoorHref, howItWorksHref, linkFrom } from "../../src/lib/site-nav";
-import { isFormSignOut, toSignedOut } from '../../src/lib/atproto/sign-out';
-import { signedOutPath } from '../../src/lib/atproto/paths';
+import { frontDoorHref, howItWorksHref, linkFrom, menuFor } from "../../src/lib/site-nav";
+import { asksFirst, isFormSignOut, toSignedOut } from '../../src/lib/atproto/sign-out';
+import { account, connections, explore, nav, signOut } from '../../src/lib/copy';
+import { AUTH_BASE_PATH, signedOutPath, signOutAnywayPath } from '../../src/lib/atproto/paths';
 import { derivePalateRecord } from '../../src/lib/palate/sensory';
 import type { Palate } from '../../src/lib/atproto/records';
 
@@ -47,10 +48,23 @@ test('Start over: a retake restarts the filter instead of keeping the old one', 
 });
 
 
-test('The member account action lands in Settings and marks it current there', () => {
-  const member = { kind: 'member' as const, handle: 'example.test' };
-  expect(accountControl(member, '/')).toEqual({ href: '/settings', label: '@example.test', isHandle: true, opensSettings: true, current: false });
-  expect(accountControl(member, '/settings').current).toBe(true);
+test('The menu: your pours, what fits the reader, and signing in or out last', () => {
+  const member = { kind: 'member' as const, did: 'did:plc:me', handle: 'example.test' };
+  expect(menuFor(member, '/connections')).toEqual([
+    { href: '/p/example.test#yours', label: explore.yoursTitle, current: false },
+    { href: '/connections', label: connections.title, current: true },
+    { signOut: true, label: signOut.action, current: false },
+  ]);
+  expect(menuFor({ kind: 'guest' }, '/').at(-1)).toEqual({ href: '/?signin=1', label: nav.signIn, current: false });
+  expect(menuFor({ kind: 'unknown' }, '/404').at(-1)).toEqual({ href: '/connections', label: account.neutral, current: false });
+});
+
+test('Sign out: asks first only while answers are unsaved, and not twice', () => {
+  const out = (path: string, cookie = 'cotidal_unsaved=1') => new Request(`https://cotidal.app${path}`, { method: 'POST', headers: { cookie } });
+  expect(asksFirst(out(`${AUTH_BASE_PATH}/logout`))).toBe(true);
+  expect(asksFirst(out(signOutAnywayPath))).toBe(false);
+  expect(asksFirst(out(`${AUTH_BASE_PATH}/logout`, 'cotidal_coordinate=1'))).toBe(false);
+  expect(asksFirst(out(`${AUTH_BASE_PATH}/login`))).toBe(false);
 });
 
 test('Front door: How it works is a jump down the page there', () => {

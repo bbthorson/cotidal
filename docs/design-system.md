@@ -1,5 +1,5 @@
 ---
-summary: The design spec — every token, component pattern, navigation rule and screen (the map, its card, the return as designed, rating, a bar's menu, settings) — and how lint and tests enforce it.
+summary: The design spec — every token, component pattern, navigation rule and screen (the map, its card, the return as designed, rating, a bar's menu, connections) — and how lint and tests enforce it.
 read_when: Building or changing anything a person sees; check the token tables before styling and the screen sections before changing a card.
 ---
 
@@ -166,28 +166,36 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 
 ## Navigation
 
-One list (`destinations` in `src/lib/site-nav.ts`) and one account control
-(`accountControl`) serve the bar and footer. The rightmost control is the
-menu, a native `<details>` that works without JavaScript.
+One function (`menuFor` in `src/lib/site-nav.ts`) says what the menu holds.
+It is the rightmost control, a native `<details>` that works without
+JavaScript.
 
 1. **The app bar** sits above the map and card: logo + brand name on the
    left (with an optional page name after a middle dot), then the menu (three
    lines) at far right, with the [people button](#who-a-list-is-for) before it
    on the app. Nothing sits between it and the map. The drink-type filter is
    the card's, beside the search (rule 7).
-2. **Destinations:** the brand points to `/`; the Map menu item opens the
-   interactive map even for a first-time guest (`/?q=`). How it works links
-   to `/?about=1#how-it-works`, and on the front door itself to
-   `#how-it-works`, a jump down the page (`linkFrom`). The footer is one
-   line: Built on AT Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or Regions menu
-   items, and the interactive map has no footer.
-3. **The account control** says what the server knows (`accountFor`):
-   a member's `@handle` is a non-link identity row, and **Settings** is the
-   menu's last item. A guest sees **Sign in** first, and a page that does not
-   resolve the reader's account says **Account**. **Your pours** comes next on
-   every page (`poursHref`): a member's own link, a guest's card (`/?pours=1`). On the app, Sign in opens
-   the sheet in place (`?signin=1`); elsewhere it goes to `/sign-in`.
-   Sign out is on `/settings` only, a plain form post.
+2. **The logo is the way to the map**, so the menu has no row for it. For a
+   stranger it opens the front door, which offers **Look around the map**
+   (`/?q=`) beside its one button. The footer is one line: Built on AT
+   Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or
+   Regions menu items, and the interactive map has no footer.
+3. **The menu** is three rows, by who the server says is reading
+   (`accountFor`), with signing in or out always last:
+
+   | Member | Guest | Prerendered (not found) |
+   |---|---|---|
+   | Your pours | Your pours | Your pours |
+   | Connections | How it works | How it works |
+   | Sign out | Sign in | Account |
+
+   **Your pours** (`poursHref`) is a member's own link, a guest's card
+   (`/?pours=1`). How it works links to `/?about=1#how-it-works`, and on the
+   front door itself to `#how-it-works` (`linkFrom`); a member finds it at the
+   foot of their own link. On the app, Sign in opens the sheet in place
+   (`?signin=1`); elsewhere it goes to `/sign-in`. **Sign out** is a plain
+   form post. If a finished quiz has not reached the account, it asks first
+   (`/sign-out`): the device says only that there is one (`UNSAVED_COOKIE`).
 4. **Current page:** bold ink in the menu.
 5. **A way back:** `MapPage`'s `back`, an arrow before the page's name.
 6. **Focus mode:** `data-focus-mode` (the questions, the reveal) hides the
@@ -252,7 +260,7 @@ card holds; it does not lay itself out.
   name says what it draws. A line about what it shows (your leanings, "A
   sample palate") is its `caption`, lower left.
 - **The card** opens with the app bar, carrying the page's name; where that
-  is the only title (Settings) it is the `h1` (`heading`). What follows has
+  is the only title (Connections) it is the `h1` (`heading`). What follows has
   its places, below.
 - **One size of main button:** a full-width `btn btn-primary` at the foot
   (`btn-reveal` on the two reveals); anything second is a quiet link.
@@ -265,10 +273,8 @@ card holds; it does not lay itself out.
   once the card is all the way down. It is CSS (`.map-screen`), so pages with
   no script do it too (`tests/card-scroll.spec.ts`). A browser without scroll
   timelines scrolls the page as usual.
-- Forms and records (Settings, For bars, a claim form, Chat assistants, an
-  assistant asking for access, not found) are cards like any other. Settings
-  draws your point and your code over your map (`MapCode`), which prints as a
-  coaster.
+- Forms and records (Connections, For bars, a claim form, Chat assistants, an
+  assistant asking for access, not found) are cards like any other.
 - **Asking for a coordinate.** A reader with no taste (`readerHasTaste`:
   no session, no presence cookie) is asked to find theirs at the foot of the
   card, a quiet line above the footer's line, never a second button. Not on
@@ -369,7 +375,7 @@ its details.
 
 A region once you have a coordinate, Your pours (with one) and the questions have none, and no foot. A page gives
 its button as `MapPage`'s `action` slot. A form among others on a page (For
-bars, Settings, signing in) keeps its own button beside its fields. The
+bars, Connections, signing in) keeps its own button beside its fields. The
 questions set their title a size smaller on a phone, so that every plate fits.
 
 ## One row that opens
@@ -378,7 +384,7 @@ On a page of controls, anything not needed at once is a row that opens in
 place (`DisclosureRow.astro`): what it is, a line saying how it stands, and
 one word to open it (Show, Review, Change). It is a native `<details>`, so it
 needs no script, and the server sends it open when what is inside needs
-another look. Settings and a claimed bar's `/bars` are built from it.
+another look. Connections and a claimed bar's `/bars` are built from it.
 
 `/bars` is one address with two pages, and the server decides:
 
@@ -447,7 +453,9 @@ knows) lists the drinks named there instead, the first ready to score.
 Sign-in is one sheet (`SignInSheet.tsx`, mounted once by `AtprotoProvider`,
 `createSignInController`: remembered accounts, handle typeahead, account
 creation); `/sign-in` (`ConnectForm.astro`) mirrors it via `<bsky-sign-in>`
-over a plain form post. Both say above the button that what is saved is public
+over a plain form post. A sheet (`Sheet.tsx`, also who is on the map) opens on
+itself rather than its field on a touch screen, and sits above the keyboard once
+a field is tapped. Both forms say above the button that what is saved is public
 (`connect.publicNote`).
 
 ## Signed in, signed out
@@ -465,8 +473,8 @@ ratings from memory, each when the account has none of that kind.
 | **Rating** | Moves the coordinate here; pour kept on the device (`guestPours`) | Written to their repository, with detail fields and cross-posting |
 | **Rating from memory** | Kept on the device (`guestRecollections`) | Written to their repository |
 | **Your pours** | Track, pours, what signing in keeps, Start over | Track, pours, a link to compare |
-| **Your link** (`/p/<handle>`) | — | Your map as others see it; Compare palates (people you follow, or a handle via `GET /p?handle=`) |
-| **Settings** | Sends to `/sign-in` | Sign out, your link, Share to your feed, chat assistants, Start over |
+| **Your link** (`/p/<handle>`) | — | Your map as others see it, then only for you: your pours, Compare palates (people you follow, or a handle via `GET /p?handle=`), sharing, retaking the questions |
+| **Connections** | Sends to `/sign-in` | Chat assistants, posting to Bluesky, revoking Cotidal's access |
 
 Signing out forgets the device's copy (`forgetDevice`) but keeps remembered
 accounts (`atproto-cf-auth:recent-accounts`).
@@ -589,17 +597,15 @@ Pressure points before building:
 - **What it measures is perception, not taste,** so it calibrates the axes,
   never the hedonic model.
 
-## Settings (`/settings`, `settings.astro`)
+## Connections (`/connections`, `ConnectionsPanel.astro`)
 
-Settings leads with the signed-in identity and a focused column of controls,
-not a second map. It groups the public map, the printable permanent QR,
-taste preferences, connected assistants, and account access. Sign-out on this
-device is separate from full revoke. Full revoke uses a disclosure and an
-explicit confirmation checkbox. The permanent link and QR are in one
-native disclosure: **Show** when closed, **Hide** when open. Printing
-still targets the coaster. All controls use ordinary links, disclosures
-and form posts, with no client script. The dev-only mosaic and the print
-checks are in [Coasters](coasters.md).
+What can use your account, and how to stop it: the chat assistants you let in
+(and how to set one up), posting to Bluesky while it is not yet allowed, and
+revoking Cotidal's own access, last, behind a disclosure and an explicit
+checkbox. Everything about your map is on your own link instead
+(`/p/<handle>`): sharing it, its permanent link, and retaking the questions.
+Both are links, disclosures and form posts, with no
+client script.
 
 ## A bar's menu (`MenuView.tsx`, `menu-rank.ts`)
 

@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { DynamicState, ElicitationRecord, PourRecord, RecollectionRecord } from '@/lib/atproto/records';
-import { coordinateCookie } from '@/lib/device-presence';
+import { coordinateCookie, unsavedCookie } from '@/lib/device-presence';
 import type { MenuReadings } from '@/lib/drinks/house-drink';
 import type { BarAccount } from '@/lib/pours/pour-draft';
 import { KeptAccountQuiz, KeptAnswers, KeptOpenBar, KeptPick, KeptPour, KeptProfile, KeptRecollection, KeptState } from './device-schema';
@@ -78,14 +78,16 @@ function remove(key: string): void {
   }
 }
 
-function markCoordinate(present: boolean): void {
+function setCookie(cookie: string): void {
   if (typeof document === 'undefined') return;
   try {
-    document.cookie = coordinateCookie(present);
+    document.cookie = cookie;
   } catch {
-    // The server will show the front door; nothing else depends on it.
+    // The server will show the front door, or not ask before a sign-out; nothing else depends on it.
   }
 }
+const markCoordinate = (present: boolean) => setCookie(coordinateCookie(present));
+const markUnsaved = (present: boolean) => setCookie(unsavedCookie(present));
 
 const profileKey = (did: string | null = null) => did ? ACCOUNT_PROFILE_PREFIX + did : KEYS.profile;
 export const loadProfile = (did?: string | null) => read<UserProfile>(profileKey(did), KeptProfile);
@@ -117,11 +119,15 @@ export const loadPendingAccountQuiz = (did: string) => read<PendingAccountQuiz>(
 export function keepPendingAccountQuiz(did: string, quiz: PendingAccountQuiz): boolean {
   const key = ACCOUNT_QUIZ_PREFIX + did;
   write(key, quiz);
-  return JSON.stringify(readRaw(key)) === JSON.stringify(quiz);
+  const kept = JSON.stringify(readRaw(key)) === JSON.stringify(quiz);
+  if (kept) markUnsaved(true);
+  return kept;
 }
 export function clearPendingAccountQuiz(did: string, id: string): void {
   const key = ACCOUNT_QUIZ_PREFIX + did;
-  if (read<PendingAccountQuiz>(key, KeptAccountQuiz)?.id === id) remove(key);
+  if (read<PendingAccountQuiz>(key, KeptAccountQuiz)?.id !== id) return;
+  remove(key);
+  markUnsaved(false);
 }
 
 export const loadLastQuiz = () => read<ElicitationRecord>(KEYS.lastQuiz, KeptAnswers);
@@ -191,4 +197,5 @@ export function forgetDevice(): void {
     // Storage can be unavailable.
   }
   markCoordinate(false);
+  markUnsaved(false);
 }

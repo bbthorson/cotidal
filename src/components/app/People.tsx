@@ -97,11 +97,7 @@ export function People({
           typeahead.close();
         }}
         // With people listed the first control removes one, which is nothing to land on.
-        onOpenAutoFocus={(ev) => {
-          if (companions.length === 0) return;
-          ev.preventDefault();
-          (ev.currentTarget as HTMLElement).focus();
-        }}
+        startOnSheet={companions.length > 0}
       >
         <ul aria-live="polite" className="border-t border-foreground empty:hidden" data-testid="people-list">
           {self && <li className="flex min-h-11 items-center border-b border-border font-serif text-prose font-bold">{self}</li>}

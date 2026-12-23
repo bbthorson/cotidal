@@ -129,7 +129,7 @@ export const compass = {
       see: 'See your post',
       maps: 'Add it to Google Maps too',
       mapsNote: 'Upload it there yourself and it carries your name. If the bar uploads it, it carries the bar’s.',
-      settings: 'Allow posting in Settings',
+      allowPosting: 'Allow posting',
     },
     /** Under a menu's title: what its order is, and what its numbers are. */
     rankedNote: 'Ranked for your taste',
@@ -484,7 +484,7 @@ export const compare = {
 
 export const publicMap = {
   eyebrow: 'Public map',
-  /** The eyebrow on your own: the name Settings and Your map give it. */
+  /** The eyebrow on your own: what your own page is called. */
   selfEyebrow: 'Your link',
   coordinateLabel: 'Coordinate',
   title: (name: string) => `@${name}`,

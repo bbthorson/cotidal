@@ -1,0 +1,27 @@
+---
+import MapPage from '../layouts/MapPage.astro';
+import { ScreenHeader } from '../components/app/ui';
+import { signOut as copy, site } from '../lib/copy';
+import { accountFor } from '../lib/atproto/session';
+import { signOutAnywayPath } from '../lib/atproto/paths';
+import { mapHref } from '../lib/site-nav';
+
+/**
+ * Asked only when signing out would lose something: a finished quiz still on
+ * this device that has not reached the account. The sign-out route sends them
+ * here (`asksFirst`, `src/lib/atproto/sign-out.ts`); the map retries the save.
+ */
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+const account = await accountFor(Astro.request, false);
+if (account.kind !== 'member') return Astro.redirect(mapHref, 303);
+---
+
+<MapPage title={`${site.name} — ${copy.action}`} noindex currentPath="/sign-out" label={copy.action} eyebrow={copy.action} account={account}>
+  <a slot="action" href={mapHref} class="btn btn-primary w-full">{copy.goBack}</a>
+  <ScreenHeader title={copy.unsavedTitle} line={copy.unsavedBody} />
+  <form method="POST" action={signOutAnywayPath} class="mt-4">
+    <button type="submit" class="link-inline min-h-11 text-meta font-bold">{copy.anyway}</button>
+  </form>
+</MapPage>

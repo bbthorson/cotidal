@@ -1,5 +1,6 @@
 /**
- * Whether this device holds a coordinate, said to the server in one cookie.
+ * What this device holds, said to the server in cookies that carry presence only:
+ * a coordinate, and answers not yet saved.
  *
  * A guest's palate lives only in the browser (`device-store.ts`), so without
  * this the server could not tell a returning guest from a stranger, and `/`
@@ -13,11 +14,18 @@ export const COORDINATE_COOKIE = 'cotidal_coordinate';
 /** A year: as long as a guest's coordinate is likely to sit on the device. */
 const MAX_AGE = 60 * 60 * 24 * 365;
 
-/** The `document.cookie` assignment that marks (or unmarks) this device. */
-export const coordinateCookie = (present: boolean): string =>
-  present
-    ? `${COORDINATE_COOKIE}=1; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax`
-    : `${COORDINATE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+/**
+ * Whether this device holds a finished quiz that has not reached a member's
+ * account: presence only, as above, so signing out can ask before losing it.
+ */
+export const UNSAVED_COOKIE = 'cotidal_unsaved';
+
+const presenceCookie = (name: string) => (present: boolean): string =>
+  present ? `${name}=1; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax` : `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+
+/** The `document.cookie` assignments that mark (or unmark) this device. */
+export const coordinateCookie = presenceCookie(COORDINATE_COOKIE);
+export const unsavedCookie = presenceCookie(UNSAVED_COOKIE);
 
 /**
  * Whether the reader has a taste to draw: a member (the session says so) or a
@@ -30,11 +38,13 @@ export function readerHasTaste(account: { kind: 'member' | 'guest' | 'unknown' }
   return account.kind === 'member' || hasDeviceCoordinate(cookieHeader);
 }
 
-/** Whether a request's `Cookie` header says this device holds a coordinate. */
-export function hasDeviceCoordinate(cookieHeader: string | null): boolean {
-  if (!cookieHeader) return false;
-  return cookieHeader.split(';').some((part) => {
-    const [name, ...rest] = part.trim().split('=');
-    return name === COORDINATE_COOKIE && rest.join('=') === '1';
+const says = (name: string, cookieHeader: string | null): boolean =>
+  (cookieHeader ?? '').split(';').some((part) => {
+    const [key, ...rest] = part.trim().split('=');
+    return key === name && rest.join('=') === '1';
   });
-}
+
+/** Whether a request's `Cookie` header says this device holds a coordinate. */
+export const hasDeviceCoordinate = (cookieHeader: string | null) => says(COORDINATE_COOKIE, cookieHeader);
+/** Whether it says this device holds answers an account has not got yet. */
+export const hasUnsavedAnswers = (cookieHeader: string | null) => says(UNSAVED_COOKIE, cookieHeader);

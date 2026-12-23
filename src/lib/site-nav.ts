@@ -1,21 +1,11 @@
-import { account as accountCopy, nav } from './copy';
+import { account as accountCopy, connections, explore, nav, signOut } from './copy';
 import { POURS_PARAM, publicMapPath, QUIZ_PARAM } from './atproto/paths';
 import { viewHref } from './map/map-url';
 
 /**
- * The one list of destinations. The app bar renders the ones marked `header`
- * and `menu`; the footer is one line, and lists For bars alone, because
- * everything else is one tap away in the app bar.
- *
- * `match` is the path prefix that marks an item current.
- *
- * The app is one screen, the map. "For Bars" is the supply side, a
- * different product from the drinker's app: it is read from the footer and
- * the landing page, not offered in the header.
- *
- * `footer` marks what the footer lists; `menu` the ones the
- * app bar lists beside the map (folded under Menu on a phone, as tabs from
- * `lg`), since the app screens have no footer.
+ * Every address a page links to, and the menu (`menuFor`). The footer is one
+ * line and lists For bars alone: that is the supply side, a different product
+ * from the drinker's app.
  *
  * There is no Drinks or Regions item: every drink is on the map, and opens
  * in its card with its whole entry; a region is a filter on the map
@@ -24,7 +14,7 @@ import { viewHref } from './map/map-url';
  */
 /** The app: the map and its card, at the one address (`src/pages/index.astro`). */
 export const mapHref = '/';
-/** An explicit Map menu choice opens the app even for a first-time guest. */
+/** The app outright, even for a first-time guest: Look around, on the front door. */
 export const mapMenuHref = `${mapHref}?q=`;
 /**
  * `/` is the front door for someone with nothing on the map, and the app for
@@ -59,18 +49,6 @@ export const drinkMapHref = (slug: string) => viewHref(mapHref, { drink: slug })
 /** A drink's own page: its entry, server-rendered and script-free, for search and for a link sent to someone. */
 export const drinkPagePath = (slug: string) => `/drinks/${slug}`;
 
-export const destinations = [
-  { href: mapMenuHref, label: nav.map, match: mapHref, app: true, header: true, menu: false, footer: false, memberOnly: false },
-  // How it works is the front door's card, pulled up: an anchor there, never a page of its own, and never "current".
-  { href: howItWorksHref, label: nav.howItWorks, match: '#how-it-works', app: false, header: false, menu: true, footer: false, memberOnly: false },
-  { href: barsHref, label: nav.bars, match: barsHref, app: false, header: false, menu: false, footer: true, memberOnly: false },
-] as const;
-
-export const isVisibleDestination = (
-  destination: (typeof destinations)[number],
-  accountKind: 'member' | 'guest' | 'unknown'
-) => !destination.memberOnly || accountKind === 'member';
-
 export const signIn = { href: '/sign-in', label: nav.signIn } as const;
 
 /**
@@ -101,8 +79,8 @@ export const questionsForVenue = (handle: string) => `${mapHref}?venue=${encodeU
 export const poursHref = (account: { kind: 'member'; did: string; handle: string | null } | { kind: 'guest' | 'unknown' }) =>
   account.kind === 'member' ? `${publicMapPath(account.handle ?? account.did)}#yours` : `${mapHref}?${POURS_PARAM}=1`;
 
-/** Where a member manages their account, and where a page that cannot know sends everyone. */
-export const accountHref = '/settings';
+/** What may act for a member, and ending it: chat assistants, posting, Cotidal's own access. */
+export const connectionsHref = '/connections';
 
 /**
  * A link as written on the page at `currentPath`: on the front door, a link to
@@ -116,27 +94,29 @@ export const linkFrom = (currentPath: string, href: string) =>
 export const isCurrent = (currentPath: string, match: string) =>
   match === mapHref ? currentPath === mapHref : currentPath.startsWith(match);
 
+/** One row of the menu. Sign out is a form post, the rest are links. */
+export type MenuItem = { label: string; current: boolean } & ({ href: string } | { signOut: true });
+
 /**
- * The account control says what the server knows (`accountFor`). A member
- * sees their handle at the head of the menu and Settings, where signing out
- * is, at its foot.
- * A guest sees Sign in. A prerendered page was built before
- * anyone visited, so it cannot know, and says Account rather than guess.
- * The app bar (`AppBar`) draws it, at the top of every page's card.
+ * The menu, the same on every page (`AccountMenu`): your pours, then what fits
+ * who the server says is reading (`accountFor`), and signing in or out last.
+ * The logo is the way to the map, so the menu has no row for it. A prerendered
+ * page cannot know who is reading, and says Account rather than guess.
  */
-export function accountControl(
-  account: { kind: 'member'; handle: string | null } | { kind: 'guest' } | { kind: 'unknown' },
+export function menuFor(
+  account: { kind: 'member'; did: string; handle: string | null } | { kind: 'guest' | 'unknown' },
   currentPath: string
-): { href: string; label: string; isHandle: boolean; opensSettings: boolean; current: boolean } {
-  const current = isCurrent(currentPath, accountHref);
+): MenuItem[] {
+  const pours = { href: poursHref(account), label: explore.yoursTitle, current: false };
   if (account.kind === 'member')
-    return {
-      href: accountHref,
-      label: account.handle ? `@${account.handle}` : accountCopy.neutral,
-      isHandle: !!account.handle,
-      opensSettings: true,
-      current,
-    };
-  if (account.kind === 'guest') return { href: signInHref(currentPath), label: signIn.label, isHandle: false, opensSettings: false, current };
-  return { href: accountHref, label: accountCopy.neutral, isHandle: false, opensSettings: false, current };
+    return [
+      pours,
+      { href: connectionsHref, label: connections.title, current: isCurrent(currentPath, connectionsHref) },
+      { signOut: true, label: signOut.action, current: false },
+    ];
+  // An anchor on the front door, never a page of its own, so never current.
+  const guide = { href: linkFrom(currentPath, howItWorksHref), label: nav.howItWorks, current: false };
+  return account.kind === 'guest'
+    ? [pours, guide, { href: signInHref(currentPath), label: signIn.label, current: isCurrent(currentPath, signIn.href) }]
+    : [pours, guide, { href: connectionsHref, label: accountCopy.neutral, current: false }];
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MEMBER_MCP_PATH, MEMBER_SCOPES, OAUTH_AUTHORIZE_PATH, OAUTH_TOKEN_PATH, oauthApi, withMemberSignIn, grantUserId, type WorkerContext } from '@/lib/mcp/member-auth';
-import { disconnectAssistant, listAssistants } from '@/lib/settings/assistants.server';
+import { disconnectAssistant, listAssistants } from '@/lib/connections/assistants.server';
 import { memoryKv } from './helpers/memory-kv';
 
 /**
- * `/settings` § Connected assistants: a member sees the assistants they let
+ * `/connections` § Connected assistants: a member sees the assistants they let
  * act as them, and can take that back, against the real OAuth provider over
  * memory KV. A member can only ever see or revoke their own.
  */

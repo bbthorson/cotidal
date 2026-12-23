@@ -4,7 +4,7 @@ import { PalateMap } from '../app/PalateMap';
 import type { Account } from '../../lib/atproto/session';
 import { explore, hero, howItWorks, nav, site } from '../../lib/copy';
 import { sampleFrames } from '../../lib/palate/sample-palate';
-import { frontDoorHref, mapHref, questionsHref, signIn } from '../../lib/site-nav';
+import { frontDoorHref, mapHref, mapMenuHref, questionsHref, signIn } from '../../lib/site-nav';
 
 /**
  * The front door is the map, as every page that is a place on it is
@@ -44,6 +44,7 @@ const frames = sampleFrames();
     </h1>
     <p class="mt-1 text-ui text-muted-foreground">{hero.body}</p>
     {!member && <p class="mt-2 text-meta text-muted-foreground">{hero.cost}</p>}
+    {!member && <a href={mapMenuHref} class="link-go mt-2">{hero.lookAround} &rarr;</a>}
   </section>
 
   <!-- How it works: three steps and the trust line for someone deciding whether to start; folded beneath, the public account of the questions and the ratings (`howItWorks`), here and nowhere else. A <details> needs no script. -->
