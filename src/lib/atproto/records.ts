@@ -37,7 +37,6 @@ import { ElicitationRecordSchema } from './elicitation-record.ts';
 // Named, not `export *`: a dynamic import() of a transpiled module cannot see
 // star re-exports, and the tests import this module dynamically.
 export {
-  DEFS_LEXICON,
   PALATE_COLLECTION,
   PALATE_RKEY,
   POUR_COLLECTION,
@@ -48,40 +47,21 @@ export {
   VENUE_COLLECTION,
   MAKER_COLLECTION,
   ELICITATION_COLLECTION,
-  SELF_RKEY,
   DEVIATIONS,
   CATA,
-  BASE_SPIRITS,
-  GLASSWARE,
-  VIBE_TAGS,
-  GLMS_ANCHORS,
-  ASKED_INTENSITIES,
   type Deviation,
   type CataNote,
-  type BaseSpirit,
-  type Glassware,
-  type GlmsAnchor,
-  type AskedIntensity,
 } from './vocab.ts';
 export {
   STRING_LIMITS,
   utf8Length,
   graphemeLength,
-  registerFormat,
-  lexString,
   isLexInteger,
-  lexInteger,
-  datetime,
-  writtenDatetime,
   fitString,
-  type StringLimits,
 } from './lex-string.ts';
 export {
-  ElicitationOptionSchema,
-  ElicitationAnswerSchema,
   ElicitationRecordSchema,
   ElicitationWriteSchema,
-  type ElicitationAnswer,
   type ElicitationRecord,
 } from './elicitation-record.ts';
 
@@ -108,7 +88,6 @@ export const EntityRefSchema = z.object({
   did: lexString({ format: 'did' }).optional(),
   domain: lexString({ maxLength: 253 }).optional(),
 });
-export type EntityRef = z.infer<typeof EntityRefSchema>;
 
 /**
  * Location encodings borrowed from `community.lexicon.location.*` rather than
@@ -117,7 +96,6 @@ export type EntityRef = z.infer<typeof EntityRefSchema>;
  * and should be verified against the source before being tightened.
  */
 export const LocationSchema = z.looseObject({ $type: z.string() });
-export type Location = z.infer<typeof LocationSchema>;
 
 export const VenueRefSchema = z.object({
   entity: EntityRefSchema,
@@ -133,7 +111,6 @@ export const StimulusSchema = z.object({
   acidityPhHundredths: lexInteger().min(100).max(1400).optional(),
   astringencyIndexTenths: lexInteger().min(0).max(100).optional(),
 });
-export type Stimulus = z.infer<typeof StimulusSchema>;
 
 /**
  * `app.cotidal.defs#drinkSlug`: a drink as the open catalog knows it
@@ -153,21 +130,18 @@ export const DrinkRefSchema = z.object({
   recipe: EntityRefSchema.optional(),
   stimulus: StimulusSchema.optional(),
 });
-export type DrinkRef = z.infer<typeof DrinkRefSchema>;
 
 /** Attribution for a person. Carries no score, by design. */
 export const CreditSchema = z.object({
   entity: EntityRefSchema,
   role: z.enum(['maker', 'author', 'adapter']),
 });
-export type Credit = z.infer<typeof CreditSchema>;
 
 export const PriceSchema = z.object({
   /** Minor units (cents), to avoid float rounding. */
   amount: lexInteger().min(0),
   currency: lexString({ minLength: 3, maxLength: 3 }),
 });
-export type Price = z.infer<typeof PriceSchema>;
 
 // ---------------------------------------------------------------------------
 // app.cotidal.palate
@@ -317,7 +291,6 @@ export const RatingSchema = z.object({
    */
   wouldOrderAgain: z.boolean().optional(),
 });
-export type Rating = z.infer<typeof RatingSchema>;
 
 const intensity = lexInteger().min(0).max(100);
 export const PerceivedIntensitiesSchema = z.object({
@@ -408,7 +381,6 @@ export const MenuItemSchema = z.object({
   price: PriceSchema.optional(),
   credits: z.array(CreditSchema).max(10).optional(),
 });
-export type MenuItem = z.infer<typeof MenuItemSchema>;
 
 export const MenuSectionSchema = z.object({
   name: lexString({ maxLength: 200, maxGraphemes: 100 }).optional(),
@@ -502,7 +474,6 @@ export const RecipeRecordSchema = z.object({
   createdAt: datetime(),
   updatedAt: datetime().optional(),
 });
-export type RecipeRecord = z.infer<typeof RecipeRecordSchema>;
 
 export const VenueExternalIdsSchema = z.object({
   osm: lexString({ maxLength: 64 }).optional(),
@@ -558,7 +529,6 @@ export const MakerRecordSchema = z.object({
   venues: z.array(EntityRefSchema).max(50).optional(),
   createdAt: datetime(),
 });
-export type MakerRecord = z.infer<typeof MakerRecordSchema>;
 
 /**
  * Every record this app reads or writes, by collection. `npm run lexicons`

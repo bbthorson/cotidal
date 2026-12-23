@@ -1,6 +1,6 @@
 ---
 import MapPage from '../../layouts/MapPage.astro';
-import { Notice, ScreenHeader, SectionTitle } from '../../components/app/ui';
+import { Field, Notice, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
 import { pour as pourCopy, sharedPours as copy, publicSafety, site } from '../../lib/copy';
 import { accountFor, oauthSession } from '../../lib/atproto/session';
@@ -149,8 +149,7 @@ const formatDate = (iso: string) => {
 
     {account.kind === 'member' && (
       <form method="GET" action={sharedPoursHref} class="space-y-3">
-        <label class="flex flex-col gap-1.5">
-          <span class="label-caps">{copy.barLabel}</span>
+        <Field label={copy.barLabel}>
           <input
             name="bar"
             value={barParam}
@@ -160,7 +159,7 @@ const formatDate = (iso: string) => {
             autocomplete="off"
             class="field min-h-11"
           />
-        </label>
+        </Field>
         <button type="submit" class="btn btn-outline w-full">{copy.barSubmit}</button>
       </form>
     )}

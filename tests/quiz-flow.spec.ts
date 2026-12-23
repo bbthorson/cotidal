@@ -61,14 +61,15 @@ test('Questionnaire: answering options advances questions and supports undo', as
   await expect(page.getByRole('heading', { level: 1 })).toContainText(first.text);
 });
 
-test('Questionnaire: the questions run in the card over the map, and the shoal on the map narrows as they are answered', async ({ page }) => {
+test('Questionnaire: the questions run in the card over the map, and the high ground on the map tightens as they are answered', async ({ page }) => {
   await page.goto('/?quiz=1');
   const map = page.getByRole('group', { name: explore.mapLabel });
-  const shoal = map.locator('ellipse');
+  // The lowest contour of the questions' own ground: the hill's edge.
+  const hill = map.locator('path.stroke-secondary').first();
   await expect(map).toBeVisible();
-  await expect(shoal).toHaveCount(1);
+  await expect(hill).toBeAttached();
   const area = async () => {
-    const box = (await shoal.boundingBox())!;
+    const box = (await hill.boundingBox())!;
     return box.width * box.height;
   };
   const before = await area();
@@ -157,7 +158,7 @@ test('Questionnaire: each answer adds depth: the map draws the ground the answer
   const map = page.getByRole('group', { name: explore.mapLabel });
   const plates = page.getByRole('group', { name: a11y.answerOptions });
   await plates.waitFor();
-  // From the start, the questions' own hill is shaded under the shoal.
+  // From the start, the questions' own hill is shaded.
   await expect(map.locator('mask image').first()).toBeAttached();
   const ground = async () => (await map.locator('mask image').first().getAttribute('href')) ?? '';
   const before = await ground();

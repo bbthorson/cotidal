@@ -10,8 +10,8 @@ import { Reveal } from './Reveal';
 /**
  * The questions and the reveal, as a state of the map's card (`/?quiz=1`,
  * `Explore.tsx`), never a page of their own: two beats over the map. While
- * the questions run, the map draws the ground the answers so far make and the
- * shoal narrowing where they point (`onShoal`); when they finish, the point settles there (`onPoint`)
+ * the questions run, the map draws the ground the answers so far make, which
+ * tightens as they agree (`onBelief`); when they finish, the point settles there (`onPoint`)
  * and the card turns to the reveal on its ink ground. Continue hands the
  * new coordinate to the map (`onDone`), which is already on the drink the
  * reader came from, if any.
@@ -21,7 +21,7 @@ import { Reveal } from './Reveal';
  * nothing there.
  */
 export function QuizCard({
-  onShoal,
+  onBelief,
   onPoint,
   onDone,
   resumeMenu,
@@ -30,7 +30,7 @@ export function QuizCard({
   saveAccountQuiz,
   saving,
 }: {
-  onShoal: (axes: Record<'x' | 'y', AxisBelief> | null) => void;
+  onBelief: (axes: Record<'x' | 'y', AxisBelief> | null) => void;
   /** Once the first question is answered: from then a coordinate arriving from elsewhere no longer answers them. */
   onAnswered: () => void;
   onPoint: (point: { x: number; y: number } | null) => void;
@@ -51,8 +51,8 @@ export function QuizCard({
   const axes = quiz.belief.axes;
 
   useEffect(() => {
-    onShoal(axes ?? null);
-  }, [axes, onShoal]);
+    onBelief(axes ?? null);
+  }, [axes, onBelief]);
   useEffect(() => {
     if (quiz.questionCount > 0) onAnswered();
   }, [quiz.questionCount, onAnswered]);

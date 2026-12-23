@@ -110,7 +110,7 @@ export function MenuView({
               <button
                 type="button"
                 onClick={() => e.chooseDrink(place.drink.name)}
-                className="link-caps flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4"
+                className="link-go flex"
               >
                 {compass.atMenu.about(e.name(place.drink.name))} &rarr;
               </button>
@@ -173,13 +173,13 @@ export function MenuView({
             type="button"
             onClick={() => setEditing((v) => !v)}
             aria-expanded={editing}
-            className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+            className="link-quiet flex"
           >
             {editing ? compass.atMenu.editDone : view.published ? compass.atMenu.missing : compass.atMenu.edit}
           </button>
         )}
         {view.placeHref && (
-          <a href={view.placeHref} className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground">
+          <a href={view.placeHref} className="link-go flex">
             {venuePage.placePageLabel} &rarr;
           </a>
         )}

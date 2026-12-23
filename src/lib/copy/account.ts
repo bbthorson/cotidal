@@ -91,6 +91,8 @@ export const connect = {
   placeholder: 'you.bsky.social',
   handleHelp: 'You can enter your full handle even if it does not appear in the suggestions.',
   suggestionsLabel: 'Matching accounts',
+  /** Beside the button, read before it is tapped: what signing in makes public. */
+  publicNote: 'Your map, answers and ratings are saved as public records in your Bluesky account. Nothing posts to your feed unless you share it.',
   submit: 'Sign in',
   connecting: 'Opening your account…',
   noAccountPrompt: 'New to Bluesky?',
@@ -117,7 +119,7 @@ export const connect = {
     },
     {
       title: 'In your chat assistant',
-      body: 'Ask a chat assistant what to drink, with your coordinate in hand. Later: the pours of the people you follow.',
+      body: 'Connect Claude, or any assistant that supports MCP, and ask it what to drink. It reads your map. Later: the pours of the people you follow.',
     },
   ],
 } as const;
@@ -127,58 +129,59 @@ export const venuesCopy = {
   title: 'A website for your bar, free.',
   subtitle:
     'Sign in with your bar’s Bluesky account, type in your menu and hours, and your site is live. Patrons can also see which of your drinks fit their taste. No approval queue, and no website or domain needed.',
-  todayTitle: 'On the protocol today',
-  today: [
+  getTitle: 'What you get',
+  /** `example` names the made-up bar's page that shows it (`BarPitch.astro`). */
+  get: [
     {
       title: 'A site of your own',
-      description:
-        'Your menu, hours, address and reservations link on one page, with your photo and your color. It is drawn from a record in your bar’s own account, so the details stay yours.',
+      description: 'Your menu, hours, address and reservations link on one page, with your photo and your color.',
+      example: 'site',
+      exampleLabel: 'See an example site',
     },
     {
-      title: 'Domain matched, if you have one',
-      description:
-        'If your bar already has a website, we check that its domain points to your account and say so on your page. Until then, your site says which account published it.',
+      title: 'Your menu on the map',
+      description: 'Someone who has a coordinate sees which of your drinks fit their taste.',
+      example: 'menu',
+      exampleLabel: 'See an example menu',
     },
     {
-      title: 'Menus as snapshots',
-      description:
-        'Each menu is published as a dated snapshot rather than overwritten, so a menu from March stays true about March. Your site shows the current one, and the map shows where each drink on it falls.',
+      title: 'Photos and pours from your patrons',
+      description: 'Show the menu photos they post, with their name. Let them share a pour with your bar alone.',
     },
     {
-      title: 'Photos of your menu, credited',
+      title: 'It stays yours',
       description:
-        'When someone posts a photo of your menu from Cotidal, you can show it on your page with their name beside it. The photo stays theirs.',
-    },
-    {
-      title: 'Pours that name your bar',
-      description:
-        'Every pour a member logs records the bar by name. Claiming your bar never rewrites anyone’s record.',
+        'What you publish is saved, in public, to your bar’s own Bluesky account. If you have a website, we check that its domain points to that account and say so on your site.',
     },
   ],
-  laterTitle: 'Coming next',
-  later: [
-    'Later: address confirmation by mail — a postcard sent to the bar with a one-time code to prove you are at that address.',
-    'Later: what your patrons have logged at your bar, and where their palates sit on the map.',
-    'Later: your menu on your own domain, rendered from your own records.',
-    'Later: syncing the menu from your point-of-sale system.',
-    'Later: for bartenders, a profile that links the specs you wrote and counts where they are poured. Adoption, never a score.',
-  ],
-  examplesTitle: 'Example menus',
-  examplesSubtitle:
-    'Drinks from well-known bars, placed on the map by us to show what a published menu carries. These bars have published nothing here and are not affiliated with Cotidal.',
-  exampleTag: 'Example',
-  examplesSpecs: (n: number) => `On the map (${n})`,
-  publishCta: 'Claim your bar',
+  later: 'Later: a postcard with a one-time code to confirm your address, what your patrons’ tastes add up to, and your site on your own domain.',
+} as const;
+
+/** `/bars` to a claimed bar: a row for each thing it can change (`BarDashboard.astro`). */
+export const barDashboard = {
+  seeSite: 'See your site',
+  change: 'Change',
+  close: 'Close',
+  menuTitle: 'Menu',
+  menuNote: (drinks: number, bespoke: boolean) =>
+    drinks > 0 ? (drinks === 1 ? '1 drink' : `${drinks} drinks`) : bespoke ? 'Bartender’s choice, no printed menu' : 'Nothing on it yet',
+  detailsTitle: 'Name, address, hours and links',
+  detailsNote: 'What people need to find you and book',
+  lookTitle: 'Photo and color',
+  lookNote: (photo: boolean) => (photo ? 'Your photo is at the top of your site' : 'No photo yet'),
+  photosNote: (n: number) => (n === 0 ? 'None on your site yet' : n === 1 ? '1 on your site' : `${n} on your site`),
+  elsewhereNote: 'Link it from Google and OpenStreetMap',
 } as const;
 
 /** Claiming a bar on `/bars` (`#claim`): the self-serve venue claim & menu publisher. */
 export const barPublish = {
+  title: 'Claim your bar',
   allowPublishing: 'Allow venue publishing',
   allowPublishingHint: 'Allow Cotidal to save public venue and menu records before filling out the form.',
   /** For anyone not signed in: claiming is done as the bar's own account. */
   signInToClaim: 'Sign in as your bar to claim it',
-  lede: 'Sign in with your bar’s Bluesky account and fill this in. It is saved, in public, to that account, and becomes your bar’s site.',
-  sampleSite: 'See an example site',
+  /** Over the form, to a signed-in account. */
+  lede: 'Fill this in as your bar. It is saved, in public, to that account, and becomes your bar’s site.',
   publishingAs: 'Publishing as',
   nameLabel: 'Bar name',
   namePlaceholder: 'Attaboy',
@@ -211,6 +214,9 @@ export const barPublish = {
   menuLinesLabel: 'Menu (optional)',
   menuLinesPlaceholder: '## Stirred\nPaper Plane — bourbon, Aperol, Amaro Nonino, lemon $15\nNegroni $14',
   menuLinesHint: 'One drink per line, with its ingredients after a dash and its price at the end. Start a line with ## to name a section.',
+  /** The optional fields, in one row that opens. */
+  detailsTitle: 'Address, hours and links',
+  detailsNote: 'All optional. You can add them later.',
   submit: 'Publish',
   published: 'Saved. Your bar’s site is live.',
   needName: 'Enter your bar’s name first.',
@@ -225,8 +231,6 @@ export const barPublish = {
   changedElsewhere:
     'Your bar’s details changed after you opened this form, so nothing was saved. Publish again to replace them with what is here, or reload the page to see them.',
   detailsUnavailable: 'Your account’s server didn’t answer, so we can’t show what your bar has saved. Try again in a moment.',
-  postcardNote:
-    'Later: a second step will mail a postcard with a one-time code to confirm you are at that address.',
 } as const;
 
 /** `/bars#space` — a claimed bar opening its space, so patrons can share pours with it alone. */
@@ -283,7 +287,6 @@ export const barPhotos = {
 /** `/bars#site` — a claimed bar's site: its address, and its photo and color. */
 export const barLook = {
   title: 'Your bar’s site',
-  addressLabel: 'Your site is at',
   photoLabel: 'A photo of your bar',
   newPhotoLabel: 'A different photo',
   photoHint: 'JPEG, PNG or WebP, up to 15 MB. We make it smaller and remove where it was taken. It is saved to your account, in public.',

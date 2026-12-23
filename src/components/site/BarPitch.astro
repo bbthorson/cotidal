@@ -1,0 +1,30 @@
+---
+import { ScreenHeader } from '../app/ui';
+import { venuesCopy } from '../../lib/copy';
+import { sampleBarHref, sampleMenuHref } from '../../lib/site-nav';
+
+/**
+ * What a bar gets, to anyone who hasn't claimed one: one screen's worth, with
+ * the made-up bar as the example of each thing (`/bars`). Signed in, the claim
+ * form follows it; signed out, the card's button asks for the bar's account.
+ */
+const examples = { site: sampleBarHref, menu: sampleMenuHref };
+---
+
+<ScreenHeader title={venuesCopy.title} line={venuesCopy.subtitle} />
+
+<section class="card-section">
+  <h2 class="section-title">{venuesCopy.getTitle}</h2>
+  <ul>
+    {venuesCopy.get.map((item) => (
+      <li class="menu-row py-4 first:border-t-0">
+        <h3 class="font-serif text-plate font-bold text-foreground">{item.title}</h3>
+        <p class="mt-1 text-ui text-muted-foreground">
+          {item.description}
+          {'example' in item && <> <a class="link-inline" href={examples[item.example]}>{item.exampleLabel}</a></>}
+        </p>
+      </li>
+    ))}
+  </ul>
+  <p class="border-t border-border pt-4 text-meta text-muted-foreground">{venuesCopy.later}</p>
+</section>

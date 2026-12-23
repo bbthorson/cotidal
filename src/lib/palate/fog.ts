@@ -6,8 +6,9 @@ import { DRINK_SD, groundBetween, heightAt, KINDS, settledObservations, SIGNAL_S
 
 /**
  * Fog: where your map is a guess, because nothing you rated is near. It is
- * the terrain's own uncertainty (`Height.sd`) said as a picture, a share of
- * the map, and the next drinks worth asking about, so all three agree. The
+ * the terrain's own uncertainty (`Height.sd`) said as a share of the map and
+ * as the next drinks worth asking about, so the two agree. It is a measure,
+ * not a drawing: the map shows it by how faint the ground is. The
  * questions place a hill but clear nothing: only ratings do.
  */
 
@@ -26,18 +27,6 @@ export const fogOf = (sd: number): number => Math.min(1, Math.max(0, (sd - CLEAR
  */
 export function fogAt(t: Terrain, x: number, y: number): number {
   return Math.min(...KINDS.map((kind) => fogOf(heightAt(t, x, y, kind).sd)));
-}
-
-/** Fog on a grid across the map: `rows[j][i]` is at x = −10 + i·step, y = −10 + j·step, as `sampleTerrain`'s are. */
-export interface SampledFog {
-  step: number;
-  rows: number[][];
-}
-
-/** The fog as the map draws it. Coarser than the ground: it has no lines, and the browser smooths it. */
-export function sampleFog(t: Terrain, step = 1): SampledFog {
-  const at = Array.from({ length: Math.round(20 / step) + 1 }, (_, i) => -10 + i * step);
-  return { step, rows: at.map((y) => at.map((x) => fogAt(t, x, y))) };
 }
 
 /** How much of the map is clear, 0 to 1, measured where there are drinks: empty corners can never be cleared. */

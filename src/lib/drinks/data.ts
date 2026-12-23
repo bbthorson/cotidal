@@ -326,7 +326,3 @@ export const drinkDatabase: Drink[] = [
     styled({ name: "Hard Lemonade", slug: "hard-lemonade", type: "Seltzer", ...plain, tags: ['sweet', 'crushable', 'social'], aliases: ["Spiked Lemonade", "Mike's Hard Lemonade"], profile: { body: 2, residualSugarGpl: 90, structure: 0 } }),
     styled({ name: "Hard Iced Tea", slug: "hard-iced-tea", type: "Seltzer", ...plain, tags: ['sweet', 'crushable', 'comfort'], aliases: ["Spiked Iced Tea", "Twisted Tea"], profile: { body: 2, residualSugarGpl: 65, structure: 1 } }),
 ];
-
-import { QuestionTier, QuestionOption, Question, questions } from '../palate/discovery-questions';
-export type { QuestionTier, QuestionOption, Question };
-export { questions };

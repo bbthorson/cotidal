@@ -11,7 +11,7 @@ import { Loading, Notice } from './ui';
 
 /**
  * Drinks you already know, in the card: a few well-known drinks, chosen for
- * how much fog each would clear. Tap one you have had and score it from
+ * how much of the map each would fill in. Tap one you have had and score it from
  * memory; the map behind clears as you go, and the foot of the card says how
  * much, since on a phone the map has scrolled away. Save keeps them all. A
  * chat's link lists the drinks someone named there instead.
@@ -75,7 +75,7 @@ export function KnownDrinks({
               >
                 <RatingCells value={r.hedonic} disabled={saving} onRate={(n) => state.rate(r.name, n)} />
                 {r.hedonic && (
-                  <button type="button" disabled={saving} onClick={() => state.clear(r.name)} className="link-caps text-muted-foreground hover:text-foreground">
+                  <button type="button" disabled={saving} onClick={() => state.clear(r.name)} className="link-quiet">
                     {copy.clearRating}
                   </button>
                 )}
@@ -85,7 +85,7 @@ export function KnownDrinks({
         ) : (
           <Loading />
         )}
-        <button type="button" disabled={!asked || saving} onClick={state.more} className="link-caps self-start text-secondary hover:underline hover:underline-offset-4">
+        <button type="button" disabled={!asked || saving} onClick={state.more} className="link-go self-start">
           {copy.more}
         </button>
         <p className="text-meta text-muted-foreground">{copy.another}</p>

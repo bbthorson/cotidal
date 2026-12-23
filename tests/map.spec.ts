@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
-import { a11y, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
+import { a11y, axes, chart, quadrants, coldState, compass, explore, mapPage, moved, nav, pour, ratePage, recollection, taste, waitingPick } from '../src/lib/copy';
 
 /**
  * The app is one screen, the map: the search in the header, your map fixed
@@ -74,8 +74,8 @@ test('Map: the server draws the map whole, so it is there before any script runs
   const box = (await map.boundingBox())!;
   expect(box.width).toBeGreaterThan(200);
   expect(Math.abs(box.width - box.height)).toBeLessThan(2);
-  // Every drink is drawn, and the regions are named.
-  await expect(map.getByText(quadrants[0].name)).toBeVisible();
+  // Every drink is drawn, and the axes are named.
+  await expect(map.getByText(axes.rich, { exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -144,9 +144,9 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
   await rating(page).getByRole('group', { name: pour.whereLabel }).getByRole('button', { name: pour.atHome }).click();
   await page.getByRole('radio', { name: /^7:/ }).click();
   await page.getByRole('button', { name: pour.submit }).click();
-  // It says how many drinks went with it and how much fog cleared, and the map draws those drinks.
+  // It says how many drinks went with it and how much of the map filled in, and the map draws those drinks.
   await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(/^\d+ drinks rose$/);
-  await expect(rating(page).getByText(/% of your map is clear, up from 0%/)).toBeVisible();
+  await expect(rating(page).getByText(/% of your map is filled in, up from 0%/)).toBeVisible();
   const most = (await rating(page).getByText(/^Most of all /).textContent())!.replace('Most of all ', '').split(',')[0];
   await expect(theMap(page).getByRole('button', { name: most, exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: moved.back }).click();
@@ -283,7 +283,7 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
   await drinkRating(page).getByRole('radio', { name: /^9:/ }).click();
 
   // No reveal: the drink stays open and says what it did.
-  await expect(drinkRating(page).getByRole('status')).toHaveText(/^Noted\. \d+ drinks rose\. .*% of your map is clear, up from 0%\./);
+  await expect(drinkRating(page).getByRole('status')).toHaveText(/^Noted\. \d+ drinks rose\. .*% of your map is filled in, up from 0%\./);
   await expect(drinkRating(page).getByRole('status')).toContainText(recollection.again);
   await expect(card(page).getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(card(page).getByText(chart.lastPour)).toHaveCount(0);
@@ -303,17 +303,18 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
   await expect(page.getByText(mapPage.ledgerEmpty)).toBeVisible();
 });
 
-test('Map: on a phone the map at rest leaves the regions unnamed, and names them where a region is the subject; from lg it names them', async ({ page }) => {
+test('One map: the same base on every screen, and no region is named on it, not even an open one', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
-  const deep = () => theMap(page).locator('[data-region-names]').getByText(quadrants.find((q) => q.id === 'deep')!.name);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(appPath);
-  await expect(deep()).toBeHidden();
-  await page.goto('/?region=deep');
-  await expect(deep()).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 844 });
-  await page.goto(appPath);
-  await expect(deep()).toBeVisible();
+  for (const path of [appPath, '/?quiz=1&startover=1', '/?drink=negroni', '/drinks/negroni', '/?region=surf', '/?palate=deep.test', '/?venue=174rich.test', '/v/174rich.test', '/bars', '/sign-in', '/?about=1']) {
+    await page.goto(path);
+    const map = page.locator('.map-plane').first();
+    for (const word of Object.values(axes)) await expect(map.getByText(word, { exact: true }), path).toHaveCount(1);
+    for (const q of quadrants) await expect(map.getByText(q.name), path).toHaveCount(0);
+  }
+  // The card still says which one is open.
+  await page.goto('/?region=surf');
+  await expect(card(page).getByRole('heading', { level: 1 })).toHaveText(quadrants.find((q) => q.id === 'surf')!.name);
 });
 
 for (const width of [390, 1280]) {
@@ -372,4 +373,21 @@ test('Map: a search is a filter — the map draws what it finds, and the staples
   await search.fill('');
   await expect(map.getByRole('button', { name: 'Mojito', exact: true })).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
+});
+
+test('Map: a search says a drink is there from your answers only once there are answers', async ({ page }) => {
+  const search = () => page.getByRole('searchbox', { name: compass.searchLabel });
+  const result = () => page.locator('[data-result]').first();
+  await page.goto(appPath);
+  await search().fill('negroni');
+  await expect(result()).toHaveText('Negroni');
+  // A guest who skipped the questions has a coordinate, at the center, and still no answers.
+  await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), { ...profile, x: 0, y: 0 });
+  await page.goto(appPath);
+  await search().fill('negroni');
+  await expect(result()).toHaveText('Negroni');
+  await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), { ...profile, variance: { x: 4, y: 4 } });
+  await page.goto(appPath);
+  await search().fill('negroni');
+  await expect(result()).toContainText(chart.reason([]));
 });

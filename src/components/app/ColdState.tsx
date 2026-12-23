@@ -5,7 +5,7 @@ import { CardScreen, type WayOut } from './CardScreen';
 /**
  * What a screen that needs a coordinate says to someone with none: what it is
  * for, and one thing to do, answer the questions. Signing in to bring one from
- * an account is the first line's; a menu and a pour as a guest are quiet links
+ * an account is the first line's, for a guest; a menu and rating a drink are quiet links
  * (docs/design-system.md, The card's places).
  */
 export function ColdState({
@@ -14,7 +14,8 @@ export function ColdState({
   onQuiz,
   onMenu,
   onSignIn,
-  onGuest,
+  onRate,
+  isMember,
 }: {
   back?: WayOut;
   /** Why a coordinate comes first, where something is waiting on it (a chat's list of drinks). */
@@ -23,13 +24,14 @@ export function ColdState({
   onQuiz?: () => void;
   onMenu?: () => void;
   onSignIn: () => void;
-  onGuest: () => void;
+  /** Rate a drink with no coordinate yet: a guest's stays on the device, a member's is saved. */
+  onRate: () => void;
+  isMember: boolean;
 }) {
-  const quiet = 'link-caps flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4';
   return (
     <CardScreen
       back={back}
-      aside={{ label: coldState.signInCta, onSelect: onSignIn }}
+      aside={isMember ? undefined : { label: coldState.signInCta, onSelect: onSignIn }}
       title={coldState.title}
       line={body}
       action={
@@ -47,14 +49,14 @@ export function ColdState({
       }
     >
       {onMenu && (
-        <button type="button" onClick={onMenu} className={quiet}>
+        <button type="button" onClick={onMenu} className="link-go flex">
           {compass.atMenu.homeTitle} &rarr;
         </button>
       )}
-      <button type="button" onClick={onGuest} className={quiet}>
-        {coldState.guestCta} &rarr;
+      <button type="button" onClick={onRate} className="link-go flex">
+        {isMember ? coldState.memberCta : coldState.guestCta} &rarr;
       </button>
-      <p className="text-meta text-muted-foreground">{coldState.guestNote}</p>
+      {!isMember && <p className="text-meta text-muted-foreground">{coldState.guestNote}</p>}
     </CardScreen>
   );
 }

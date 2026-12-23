@@ -1,7 +1,6 @@
 import { test, expect } from 'vitest';
-import { derivePalateRecord, getDrinkSensoryVector } from '../../src/lib/palate/sensory';
+import { derivePalateRecord } from '../../src/lib/palate/sensory';
 import type { UserProfile } from '../../src/lib/palate/profile';
-import type { Drink } from '../../src/lib/drinks/data';
 
 test('AT Protocol: derivePalateRecord should correctly build structured dynamic state', async () => {
   const profile: UserProfile = {
@@ -32,32 +31,6 @@ test('AT Protocol: derivePalateRecord should correctly build structured dynamic 
   expect(record.aversions.smoke).toBe(true);
   expect(record.aversions.bitter).toBe(false);
   expect(record.aversions.anise).toBe(true);
-});
-
-test('AT Protocol: getDrinkSensoryVector should correctly map drink properties', async () => {
-  const mockDrink = {
-    name: 'Test Negroni',
-    type: 'Cocktail' as const,
-    x: -6,
-    y: -8,
-    hasSmoke: false,
-    hasAnise: false,
-    isBitter: true,
-    tags: ['bold', 'classic', 'complex'] as Drink['tags']
-  };
-
-  const sensory = getDrinkSensoryVector(mockDrink);
-
-  expect(sensory.tastes.bitter).toBe(7.0);
-  expect(sensory.aromas.smoky).toBe(0.0);
-  expect(sensory.aromas.herbaceous).toBe(0.0);
-  
-  // y = -8 -> sweet = 5 + (-4) = 1; umami = 5 - (-4) = 9
-  expect(sensory.tastes.sweet).toBe(1.0);
-  expect(sensory.tastes.umami).toBe(9.0);
-  
-  // x = -6 -> body = 5 - (-3) = 8
-  expect(sensory.textures.body).toBe(8.0);
 });
 
 test('AT Protocol: PourRecordSchema should validate pour records conforming to pour lexicon', async () => {

@@ -17,7 +17,7 @@ a menu, a specimen card, a wine list.
 - **Bold is one move per screen.** On a map page it is the map; on a reading
   page, the title plate.
 - **Mysterious is withholding** how, never what: the front door is the map,
-  regions and axes named, a sample palate gaining ratings on it.
+  its axes named, a sample palate gaining ratings on it.
 
 ## Vocabulary
 
@@ -34,7 +34,7 @@ named rather than explained (`quadrants` in `src/lib/copy/`):
 
 A gloss names only drinks the map places in that region. The names are one
 register (water and motion, as on a chart). They name parts of the map, never
-a person. The ids are URLs (`/?region=<id>`).
+a person, and are said in words, not written on the map. The ids are URLs (`/?region=<id>`).
 
 Chart words carry the brand (*the chart*, *drift*, *reckoned*), but links,
 buttons and navigation use plain words ("Map", "Sign in"), and a chart word
@@ -78,8 +78,7 @@ Tokens and values: `docs/design-system.md`, Token Dictionary. The intent:
 **warm paper**, not obsidian; ink on stock. The ink is forest green, nearly
 subliminal at body size, the difference between a printed menu and a
 laser-printed handout. **Terracotta** against **deep forest** is the tension
-(warm against cool, both muted); sage is the third, used flat and large. Pale
-water (`--shoal`) is where you probably are, and nothing else. There is no
+(warm against cool, both muted); sage is the third, used flat and large. There is no
 dark theme. Light presses rather than glows: `shadow-bar` lifts a sheet,
 `shadow-mcm` is a hard letterpress offset.
 

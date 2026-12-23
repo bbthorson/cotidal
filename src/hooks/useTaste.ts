@@ -4,7 +4,7 @@ import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile } from '@/lib/palate/profile';
 import { lastPourByDrink } from '@/lib/pours/pour-history';
-import { clearPercentOf, sampleFog } from '@/lib/palate/fog';
+import { clearPercentOf } from '@/lib/palate/fog';
 import { recollectionRecord, withRecollections, type Remembered } from '@/lib/pours/recollections';
 import { currentRecollections, settledRatings, tasteRatings } from '@/lib/palate/ratings';
 import type { Side } from '@/lib/palate/compare';
@@ -49,8 +49,6 @@ export function useTaste(
   );
   const terrain = useMemo(() => (terrainStart ? buildTerrain(terrainStart, ratings) : null), [terrainStart, ratings]);
   const ground = useMemo(() => (terrain ? sampleTerrain(terrain, 0.5) : null), [terrain]);
-  // Where nothing you rated is near, so the ground is a guess (`fog.ts`).
-  const fog = useMemo(() => (terrain ? sampleFog(terrain) : null), [terrain]);
   const clearPercent = useMemo(() => (terrain ? clearPercentOf(terrain) : 0), [terrain]);
   // Your taste as one side of a comparison (`compare.ts`): what a drink, or a person, is measured against.
   const side: Side | null = useMemo(
@@ -65,17 +63,27 @@ export function useTaste(
   const recalled = useMemo(() => currentRecollections(recollections), [recollections]);
   const settled = useMemo(() => settledRatings(ratings), [ratings]);
 
-  /** What put a drink where it stands: your ratings near it, or your answers (`chart.reason`). */
+  /**
+   * Whether any questions were answered. A guest who skipped them has a
+   * coordinate too, at the centre until a rating moves it; off the centre with
+   * nothing rated, only answers can have put it there.
+   */
+  const answered = !!start || !!profile?.variance || (!!profile && ratings.length === 0 && (profile.x !== 0 || profile.y !== 0));
+  /**
+   * What put a drink where it stands: your rating of it, your ratings near it,
+   * or your answers (`chart.reason`); null when you have given none of them.
+   */
   const reasonFor = useCallback(
-    (d: PlacedDrink) => {
+    (d: PlacedDrink): string | null => {
       const near = terrain
         ? evidenceAt(terrain, d.x, d.y, kindOf(d))
             .filter((e) => e.drink.name !== d.name)
             .map((e) => ({ name: name(e.drink.name), hedonic: e.hedonic, source: e.source }))
         : [];
-      return chart.reason(near, settled.get(d.name));
+      const rated = settled.get(d.name);
+      return near.length || rated || answered ? chart.reason(near, rated) : null;
     },
-    [terrain, settled, name]
+    [terrain, settled, answered, name]
   );
 
   return {
@@ -102,7 +110,6 @@ export function useTaste(
 
     // The map
     ground,
-    fog,
     clearPercent,
     side,
     lastPour,

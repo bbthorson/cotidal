@@ -94,7 +94,7 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 &
  * Which labels to draw, and on which side: most important first, to the right
  * of the mark if it fits and to the left if not, never over another label or
  * anything in `keepClear`, and never past `bounds`. A label that `yields`
- * also stays off every box in `yieldTo` (the region names, the other drinks'
+ * also stays off every box in `yieldTo` (the axis words, the other drinks'
  * marks). A label that
  * fits nowhere is left out; its drink is still in the card's lists. Drinks
  * can share a point: once one of them is labelled, the others there are not,
@@ -130,7 +130,7 @@ export function placeLabels(
  * The map drawn to scale with its box. The plane is one SVG whose viewBox is
  * the map itself (`PLANE_VIEWBOX`, y flipped so up is sweet), so the server
  * can draw it at any size, and what must stay one size on the screen —
- * marks, labels, region names — is laid over it in percentages
+ * marks and labels — is laid over it in percentages
  * (`planePercent`). Nothing here needs the box's size in pixels except which
  * labels fit (`placeLabels`), which the server answers for `NOMINAL_SIDE`.
  */

@@ -34,3 +34,18 @@ describe('the compare field on your own map', () => {
     expect(followed).not.toHaveBeenCalled();
   });
 });
+
+describe("someone else's map, signed in with one of your own", () => {
+  it('is read on yours, and without that the second person is read on the first', async () => {
+    session.did = SAMPLE_PEOPLE['surf.test'].did;
+    const mine = await load();
+    expect(mine.comparedAs).toEqual({ whose: 'your', who: 'you', other: '@deep.test' });
+    expect(mine.comparison!.from.x).toBeGreaterThan(0);
+    expect(mine.comparison!.at.x).toBeLessThan(0);
+
+    session.did = null;
+    const theirs = await loadPublicMapPage('deep.test', new URL('https://cotidal.example/p/deep.test?with=surf.test'), new Request('https://cotidal.example/'));
+    expect(theirs.comparedAs).toEqual({ whose: '@deep.test’s', who: '@deep.test', other: '@surf.test' });
+    expect(theirs.comparison!.from.x).toBeLessThan(0);
+  });
+});

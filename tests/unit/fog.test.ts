@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { isStaple, staples } from '@/lib/map/drawn';
-import { ASK_AT_ONCE, clearShare, drinksToAsk, fogAt, fogOf, mostTelling, sampleFog } from '@/lib/palate/fog';
+import { ASK_AT_ONCE, clearShare, drinksToAsk, fogAt, fogOf, mostTelling } from '@/lib/palate/fog';
 import type { RatedRecord } from '@/lib/palate/ratings';
 import { buildTerrain, SIGNAL_SD, type TerrainStart } from '@/lib/palate/terrain';
 
@@ -17,7 +17,6 @@ describe('Fog', () => {
     const t = buildTerrain(start, []);
     expect(fogOf(SIGNAL_SD)).toBe(1);
     expect(clearShare(t)).toBe(0);
-    expect(sampleFog(t).rows.flat().every((f) => f === 1)).toBe(true);
   });
 
   test('a pour clears its own ground, a memory less of it, and the far side of the map stays fogged', () => {
@@ -32,13 +31,6 @@ describe('Fog', () => {
 
   test('a drink disliked clears as much as one liked', () => {
     expect(clearShare(buildTerrain(start, [pour('Negroni', 1)]))).toBeCloseTo(clearShare(buildTerrain(start, [pour('Negroni', 9)])));
-  });
-
-  test('the grid is laid out as the ground is: a row per y, from the foot of the map', () => {
-    const t = buildTerrain(start, [pour('Negroni', 9)]);
-    const { step, rows } = sampleFog(t);
-    expect(rows).toHaveLength(20 / step + 1);
-    expect(rows[2][5]).toBe(fogAt(t, -10 + 5 * step, -10 + 2 * step));
   });
 });
 

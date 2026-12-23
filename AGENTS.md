@@ -60,7 +60,8 @@ the server with no directive, so there is one copy of the map.
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **A bar's site** (`/bars/<handle>`, `BarSite.astro`) draws the records
   `/v/<handle>` reads (`readPublicVenue`) as the bar's own page, with its photo
-  and color (`venue-look.ts`). `/bars` publishes them (`publishVenueAndMenu`),
+  and color (`venue-look.ts`). `/bars` is the pitch
+  (`BarPitch`) or, to a claimed bar, its dashboard (`BarDashboard`), which publishes them (`publishVenueAndMenu`),
   opening with what is saved. A bar needs no domain; until one is matched its
   site says so and is `noindex` (`docs/data-model.md`, Venues).
 - **Staged, unwired capability:** venue analytics (`src/lib/drinks/venue-analytics.ts`)
@@ -79,7 +80,7 @@ first, silently.
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
-| What the device keeps | `src/lib/device-store.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never the coordinate) |
+| What the device keeps | `src/lib/device-store.ts`; what a kept value must be, `device-schema.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never the coordinate); `tests/unit/device-store.test.ts` |
 | What an error logs | `src/lib/log.ts` (`logError`) | `npm run lint`: no `console.error` on the server |
 | Icons and share cards | `src/lib/mark.ts`, `src/pages/share/[card].astro`; `npm run images` writes `public/` | `tests/unit/mark.test.ts`, `tests/unit/share.test.ts` |
 
@@ -96,7 +97,8 @@ the app's one screen: the map fixed as the background, never panning or
 zooming (what changes is what is drawn), and one card for everything else.
 Geometry, contours and label placement are plain functions (`map-draw.ts`);
 the map is an SVG in map units with HTML marks over it in percentages, so the
-server draws it whole. The library is always larger than the map: a view
+server draws it whole. There is one map: its base never changes, and only a taste and
+the view's drinks go on it (`docs/design-system.md`, The one map). The library is always larger than the map: a view
 draws the staples or a filter's own drinks, never all of them
 (`drawnDrinks`, `src/lib/map/drawn.ts`). Screen and card behaviour: `docs/design-system.md`.
 
@@ -142,7 +144,7 @@ rating raising or lowering ground around its drink. Two liked areas are two
 hills (`tests/unit/terrain.test.ts`). A rating is partly about the drink
 itself (`DRINK_SD`) and carries less to another kind of drink (`KIN_ACROSS`).
 Recomputed from quiz answers and ratings, never stored. Every height has an
-`sd`, and `fog.ts` is the one reading of it as fog, a share of the map, and
+`sd`, and `fog.ts` is the one reading of it, a share of the map, and
 which drinks to ask about next; `evidenceAt` names the ratings behind it, and
 `ratingEffect` (`rating-effect.ts`) what one rating did, for the message after it. Constants
 are uncalibrated; `LENGTH` stays above placement's 2.9-point error.
@@ -160,7 +162,7 @@ It ranks menus (`scoreDrinks`, `rankMenu`): by height in bands of
 `tests/unit/relevance-score.test.ts`). A row says what put a drink there,
 never a predicted score. `leanings` describes a taste in the axes' words,
 never a region's name. Someone else's taste is read by `taste-reading.ts`;
-comparing with a drink or a person is one function (`compareWith`,
+comparing with a drink, a person or a region is one function (`compareWith`,
 `compare.ts`). Still on the point: the reveal after the questions and the
 region share cards.
 
@@ -310,6 +312,10 @@ its DID when it has one (Level 1).
   server, no browser); pages and routes are Playwright in `tests/*.spec.ts`
   against the preview build. Run the suite as CI does: `npm test`. Against
   `npm run dev`, about a third fails (React 19's dev build on workerd).
+- What someone signed in sees is `tests/practice/` (`npm run test:practice`; to
+  look yourself, `npm run dev:practice`, then sign in as `deep.test` or
+  `174rich.test`): the dev server with a made-up sign-in, never built
+  (`docs/operations.md`, Practice accounts).
 - What the screens look like is `tests/visual/` (`npm run test:visual`, needs
   Docker): screenshots compared pixel for pixel in Playwright's pinned
   image. A change you meant updates them (`-- --update-snapshots`); review
@@ -317,6 +323,8 @@ its DID when it has one (Level 1).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
   model boundaries: the suite passes with no API key, so it can't say a model works; `npm run eval:menu -- --mode photos` and `npm run eval:placing` can.
+- `npm run knip` fails on an unused file, dependency or export. Something only
+  tests use passes it: delete it with its test unless a doc says it is staged.
 - Install scripts are approved by name (`allowScripts` in `package.json`);
   review a new one with `npm install-scripts ls`.
 - Held back on purpose: TypeScript 7 (typescript-eslint and `@astrojs/check`

@@ -14,7 +14,7 @@ import { DrinkRow } from './DrinkRow';
 export function NearList({ nearby, onOpen }: { nearby: Nearby; onOpen: (bar: OsmBar) => void }) {
   const { status, bars, locate } = nearby;
   return (
-    <section aria-label={explore.barsNear} className="mt-6">
+    <section aria-label={explore.barsNear} className="card-section">
       <SectionTitle>{explore.barsNear}</SectionTitle>
       {status === 'ready' ? (
         bars.length === 0 ? (
@@ -33,9 +33,9 @@ export function NearList({ nearby, onOpen }: { nearby: Nearby; onOpen: (bar: Osm
           </ol>
         )
       ) : status === 'locating' ? (
-        <p className="mt-3 font-serif text-ui italic text-muted-foreground motion-safe:animate-pulse">{compass.locating}</p>
+        <p className="font-serif text-ui italic text-muted-foreground motion-safe:animate-pulse">{compass.locating}</p>
       ) : (
-        <div className="mt-3 flex flex-col items-start gap-3">
+        <div className="flex flex-col items-start gap-3">
           {status === 'denied' && <p className="text-meta text-muted-foreground">{compass.denied}</p>}
           {status === 'failed' && <p className="text-meta text-destructive">{compass.failed}</p>}
           {status === 'unlocated' && <p className="text-meta text-destructive">{compass.unlocated}</p>}

@@ -140,11 +140,9 @@ function ExploreContent({
   const layers = resolveMapLayers({
     quizOpen: quiz.open,
     quizGround: quiz.ground,
-    quizShoal: quiz.shoal,
     quizPoint: quiz.point,
     moved,
     ground: e.ground,
-    fog: e.fog,
     askedNames: mode.kind === 'known' ? (e.known.asked ?? []) : null,
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
@@ -209,7 +207,7 @@ function ExploreContent({
     case 'quiz':
       content = (
         <QuizCard
-          onShoal={quiz.setShoal}
+          onBelief={quiz.setBelief}
           onPoint={quiz.setPoint}
           onAnswered={quiz.markAnswered}
           saveAccountQuiz={member ? e.quizSave.submit : undefined}
@@ -219,7 +217,7 @@ function ExploreContent({
             if (!member) e.setProfile(finished);
             if (pickFromMenu && !e.venue) startMenu();
             quiz.closeQuiz();
-            // On to clearing some fog, unless they came for a drink, a region or a menu: then that is next.
+            // On to filling in the map, unless they came for a drink, a region or a menu: then that is next.
             if (!pickFromMenu && !e.venue && !e.selectedDrink && !e.region) e.known.start();
           }}
           onSkip={quiz.closeQuiz}
@@ -252,7 +250,6 @@ function ExploreContent({
           reason={e.reasonFor(mode.drink)}
           lastPour={e.lastPour.get(mode.drink.name)}
           recalled={e.recalled.get(mode.drink.name)}
-          sameSpot={e.sameSpot}
           venue={e.venue}
           back={back}
           onClose={e.closeDrink}
@@ -310,6 +307,9 @@ function ExploreContent({
           initialRegion={initialRegion}
           onOpenRegion={e.openRegion}
           onChooseDrink={e.chooseDrink}
+          cold={e.cold}
+          side={e.side}
+          onQuiz={quiz.openQuiz}
         />
       );
       break;
@@ -349,7 +349,8 @@ function ExploreContent({
           onQuiz={quiz.openQuiz}
           onMenu={startMenu}
           onSignIn={openSignIn}
-          onGuest={() => {
+          isMember={!!member}
+          onRate={() => {
             e.setProfile(neutralProfile);
             // Drinks from a chat are already waiting to be rated.
             if (!e.known.open) e.rate.open();
@@ -399,7 +400,7 @@ function ExploreContent({
       aria-label={overlayCopy.typeLabel}
       data-testid="map-filter-toggle"
       className={cn(
-        'relative flex h-11 w-11 shrink-0 items-center justify-center border border-foreground bg-card transition-colors hover:text-secondary',
+        'link-caps relative shrink-0 justify-center gap-1.5 border border-foreground bg-card px-2.5 hover:text-secondary',
         filtersOpen || overlays.drinkType ? 'text-secondary' : 'text-foreground'
       )}
     >
@@ -408,8 +409,9 @@ function ExploreContent({
         <line x1="7" y1="12" x2="17" y2="12" />
         <line x1="10" y1="17" x2="14" y2="17" />
       </svg>
+      {overlayCopy.typeButton}
       {overlays.drinkType && (
-        <span aria-hidden="true" className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
+        <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
       )}
     </button>
   );
@@ -458,17 +460,13 @@ function ExploreContent({
       map={
         <PalateMap
           ground={layers.ground}
-          fog={layers.fog}
           against={layers.against}
-          shoal={layers.shoal}
           points={layers.points}
           ratings={ratings}
           pins={layers.pins}
           focus={layers.focus}
           emptyBar={layers.emptyBar}
           selected={layers.selected}
-          region={e.region}
-          regionNamesOnPhone={quiz.open || !!e.region}
           named={layers.named}
           hover={e.hover}
           onSelect={chooseDrink}

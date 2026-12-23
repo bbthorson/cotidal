@@ -2,9 +2,7 @@
 import MapPage from '../../layouts/MapPage.astro';
 import PublicMapLinks from '../../components/site/PublicMapLinks.astro';
 import { PalateMap } from '../../components/app/PalateMap';
-import { Recollections } from '@/components/app/Recollections';
-import { PourLedger } from '../../components/app/PourLedger';
-import { TrackFigure } from '../../components/app/TrackFigure';
+import { PourLog } from '../../components/app/PourLog';
 import { Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
 import { site, publicMap, publicSafety, coaster, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
@@ -12,7 +10,7 @@ import { formatCoordinate } from '../../lib/map/coordinates';
 import { accountHref, mapHref, questionsHref } from '../../lib/site-nav';
 import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
-import { Comparison } from '../../components/app/Comparison';
+import { Comparison, NoComparison } from '../../components/app/Comparison';
 import { viewHref } from '../../lib/map/map-url';
 import { publicReportLink } from '../../lib/pages/public-report.server';
 import { quadrantFor } from '../../lib/map/coordinates';
@@ -54,6 +52,7 @@ const {
   reasonFor,
   subjectSide,
   comparison,
+  comparedAs,
   menu,
   compared,
   entryHref,
@@ -99,7 +98,6 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
     selected={viewDrink?.name ?? null}
     focus={compared ? new Set(compared.map((d) => d.name)) : null}
     named={(compared ?? menu).map((d) => d.name)}
-    tide={!subject}
   />
 
   <Fragment slot="action">
@@ -108,7 +106,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
     )}
   </Fragment>
   {result.status === 'ok' && subject && name ? (
-    <article class="space-y-10" data-testid="public-map">
+    <article class="card-stack" data-testid="public-map">
       <ScreenHeader title={publicMap.title(name)}>
         {lean.length > 0 && (
           <p class="mt-2" data-testid="leanings">
@@ -121,9 +119,14 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
             {publicMap.sampleNote}
           </p>
         )}
+        <Readout
+          className="mt-3"
+          cells={[
+            { label: isSelf ? publicMap.you : publicMap.them, value: formatCoordinate(subject.x, subject.y), figure: true },
+            { label: publicMap.poursLabel, value: result.palate.pours ? String(result.palate.pours) : publicMap.quizOnly, figure: true },
+          ]}
+        />
       </ScreenHeader>
-      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
-
       {viewDrink && (
         <section class="border-y border-foreground py-4" data-testid="palate-drink">
           <p class="label-caps">{publicMap.drinkLabel}</p>
@@ -150,51 +153,37 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
         </section>
       )}
 
-      {isSelf && (
-        <section id="yours" class="scroll-mt-4" data-testid="self-pours">
-          <SectionTitle>{explore.yoursTitle}</SectionTitle>
-          {selfStats.length > 0 && <Readout className="border-t-0" cells={selfStats.map((st) => ({ ...st, figure: true }))} />}
-          {selfTrack && selfTrack.length > 1 && (
-            <div class="mt-4 flex flex-col gap-2">
-              <p class="label-caps">{mapPage.upClose}</p>
-              <TrackFigure track={selfTrack} />
-            </div>
-          )}
-          {selfPours.length > 0 && <SectionTitle as="h3" className="mt-6">{mapPage.ledgerTitle}</SectionTitle>}
-          <PourLedger
-            pours={selfPours}
-            register={register}
-            empty={mapPage.ledgerEmpty}
-            track={selfTrack}
-            startLabel={mapPage.started}
-          />
-          <Recollections recollections={selfRecollections} register={register} />
-        </section>
-      )}
-
-      <Readout
-        cells={[
-          { label: isSelf ? publicMap.you : publicMap.them, value: formatCoordinate(subject.x, subject.y), figure: true },
-          { label: publicMap.poursLabel, value: result.palate.pours ? String(result.palate.pours) : publicMap.quizOnly, figure: true },
-        ]}
-      />
-
       {comparison && (
         <section data-testid="overlap">
           <p class="text-meta text-muted-foreground">{publicMap.compareKey(otherWho, otherIsYou)}</p>
           <Comparison
             comparison={comparison}
-            whose={subjectWhose}
-            who={subjectWho}
-            other={otherWho}
+            {...comparedAs}
             pair={(drink) => ({ title: titleFor(drink), href: entryHref(drink) ?? undefined })}
             name={titleOfName}
           />
         </section>
       )}
 
+      {readerHasNoMap && <NoComparison testId="public-map-cta">{session ? publicMap.memberNoPalateBody : publicMap.guestBody}</NoComparison>}
+
+      {isSelf && (
+        <section id="yours" class="scroll-mt-4" data-testid="self-pours">
+          <SectionTitle>{explore.yoursTitle}</SectionTitle>
+          <PourLog
+            pours={selfPours}
+            recollections={selfRecollections}
+            register={register}
+            track={selfTrack}
+            stats={selfStats}
+            startLabel={mapPage.started}
+            under
+          />
+        </section>
+      )}
+
       {menu.length > 0 && (
-        <section class="space-y-3" data-testid="their-menu">
+        <section class="card-section" data-testid="their-menu">
           <h2 class="section-title">{publicMap.menuLabel(isSelf)}</h2>
           <ol>
             {menu.map((drink) => (
@@ -217,7 +206,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
       )}
 
       {isSelf && (
-        <section id="compare" class="scroll-mt-4 space-y-3" data-testid="compare">
+        <section id="compare" class="card-section scroll-mt-4 space-y-3" data-testid="compare">
           <h2 class="section-title">{publicMap.compareTitle}</h2>
           {!lookedForFollows && (
             <form action={canonical ?? '/p'} method="GET">
@@ -283,17 +272,10 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
         </p>
       )}
 
-      {readerHasNoMap && (
-        <section class="space-y-3" data-testid="public-map-cta">
-          <h2 class="font-serif text-plate font-bold text-foreground">{publicMap.guestTitle}</h2>
-          <p class="text-ui text-muted-foreground">
-            {session ? publicMap.memberNoPalateBody : publicMap.guestBody}
-          </p>
-        </section>
-      )}
+      {reportHref && <a class="link-inline text-meta" referrerpolicy="no-referrer" href={reportHref}>{publicSafety.report}</a>}
     </article>
   ) : (
-    <article class="space-y-8" data-testid="public-map-empty">
+    <article data-testid="public-map-empty">
       <ScreenHeader
         title={
           result.status === 'no-palate'

@@ -4,7 +4,7 @@ import type { MenuItem } from '@/lib/drinks/menu-rank';
 import type { Venue } from '@/lib/drinks/open-bar';
 import { usePostPhoto } from '@/hooks/usePostPhoto';
 import { googleMapsHref } from '@/lib/site-nav';
-import { Notice } from './ui';
+import { Field, Notice } from './ui';
 
 const copy = compass.atMenu.post;
 
@@ -43,7 +43,7 @@ export function PostPhoto({ photo, venue, bar, items }: { photo: CompressedPhoto
         type="button"
         onClick={() => p.setOpen(true)}
         data-testid="post-photo"
-        className="link-caps mt-4 flex min-h-11 items-center text-secondary hover:underline hover:underline-offset-4"
+        className="link-go mt-4 flex"
       >
         {copy.open} +
       </button>
@@ -69,10 +69,9 @@ export function PostPhoto({ photo, venue, bar, items }: { photo: CompressedPhoto
       />
       {bar ? (
         <>
-          <label className="flex flex-col gap-1.5">
-            <span className="label-caps">{copy.textLabel}</span>
+          <Field label={copy.textLabel}>
             <textarea value={p.text} onChange={(ev) => p.setText(ev.target.value)} rows={2} maxLength={280} required className="field py-2.5" />
-          </label>
+          </Field>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
             <input type="checkbox" checked={p.credit} onChange={(ev) => p.setCredit(ev.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-secondary" />
             {copy.credit}
@@ -101,7 +100,7 @@ export function PostPhoto({ photo, venue, bar, items }: { photo: CompressedPhoto
         <button type="submit" disabled={!bar || p.posting} className="btn btn-primary px-4">
           {p.posting ? copy.posting : copy.submit}
         </button>
-        <button type="button" onClick={() => p.setOpen(false)} className="link-caps text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={() => p.setOpen(false)} className="link-quiet">
           {copy.cancel}
         </button>
       </div>

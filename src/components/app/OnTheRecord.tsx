@@ -10,7 +10,7 @@ import { SectionTitle } from './ui';
 export function OnTheRecord({ documented, claimed, sources }: Sourced) {
   return (
     <>
-      <section className="pb-12">
+      <section className="card-section">
         <SectionTitle>{copy.documentedLabel}</SectionTitle>
         <ul>
           {documented.map((item) => (
@@ -23,7 +23,7 @@ export function OnTheRecord({ documented, claimed, sources }: Sourced) {
       </section>
 
       {claimed.length > 0 && (
-        <section className="pb-12">
+        <section className="card-section">
           <SectionTitle>{copy.claimedLabel}</SectionTitle>
           <ul>
             {claimed.map((item) => (
@@ -36,7 +36,7 @@ export function OnTheRecord({ documented, claimed, sources }: Sourced) {
         </section>
       )}
 
-      <section className="pb-12">
+      <section className="card-section">
         <SectionTitle>{copy.sourcesLabel}</SectionTitle>
         <ul className="mt-3 space-y-2">
           {sources.map((s) => (

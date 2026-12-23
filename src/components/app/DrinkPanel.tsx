@@ -9,7 +9,7 @@ import { drinkEntryPath, type DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { Side } from '@/lib/palate/compare';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import type { Venue } from '@/lib/drinks/open-bar';
-import { Comparison } from './Comparison';
+import { Comparison, NoComparison } from './Comparison';
 import { DrinkEntry } from './DrinkEntry';
 import { DrinkRating } from './DrinkRating';
 import { Readout } from './ui';
@@ -22,11 +22,10 @@ export interface DrinkPanelProps {
   name: (drinkName: string) => string;
   cold: boolean;
   side: Side | null;
-  reason: string;
+  reason: string | null;
   lastPour: PourRecord | undefined;
   /** What you last said of it from memory. */
   recalled: RecollectionRecord | undefined;
-  sameSpot: Drink[];
   venue: Venue | null;
   /** The screen under this one, by name: where the way out goes. */
   back: string;
@@ -50,8 +49,9 @@ export interface DrinkPanelProps {
 }
 
 /**
- * A drink, opened in the card: draws the `buildDrinkView` view model (position,
- * comparison against your terrain, what you last said of it, neighbours, and actions).
+ * A drink, opened in the card (docs/design-system.md, One order): what it is,
+ * where it sits on your map with what you said of it and a way to rate it,
+ * then `DrinkEntry`. Draws the `buildDrinkView` view model.
  */
 export function DrinkPanel({
   drink,
@@ -63,7 +63,6 @@ export function DrinkPanel({
   reason,
   lastPour,
   recalled,
-  sameSpot,
   venue,
   back,
   onClose,
@@ -81,7 +80,7 @@ export function DrinkPanel({
 }: DrinkPanelProps) {
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
-  const { region, comparison, neighbours, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name });
+  const { region, comparison, neighbours, kind, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name, build: register[drink.name]?.build });
 
   const said = [
     { label: chart.lastPour, line: lastLine },
@@ -92,7 +91,7 @@ export function DrinkPanel({
     <CardScreen
       back={{ label: back, onBack: onClose }}
       title={name(drink.name)}
-      line={cold || !side ? chart.coldDrinkPrompt : undefined}
+      line={kind}
       action={
         cold ? (
           <a
@@ -122,8 +121,9 @@ export function DrinkPanel({
         />
       }
     >
-
-      {comparison && (
+      {cold || !comparison ? (
+        <NoComparison>{chart.coldDrinkPrompt}</NoComparison>
+      ) : (
         <Comparison
           comparison={comparison}
           whose={compareCopy.yours}
@@ -144,19 +144,8 @@ export function DrinkPanel({
         </dl>
       )}
 
-      {sameSpot.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="label-caps">{chart.sameSpot}</span>
-          {sameSpot.map((d) => (
-            <button key={d.name} type="button" onClick={() => onChooseDrink(d.name)} className="chip">
-              {name(d.name)}
-            </button>
-          ))}
-        </div>
-      )}
-
       {cold ? (
-        <button type="button" onClick={() => onRate(drink.name)} className="link-caps flex min-h-11 items-center self-start text-secondary hover:underline hover:underline-offset-4">
+        <button type="button" onClick={() => onRate(drink.name)} className="link-go flex self-start">
           {chart.logThis} &rarr;
         </button>
       ) : (
@@ -176,7 +165,7 @@ export function DrinkPanel({
         </div>
       )}
 
-      {entry?.name === drink.name && <DrinkEntry entry={entry} neighbours={neighbours} onSelect={onChooseDrink} />}
+      <DrinkEntry entry={entry?.name === drink.name ? entry : null} neighbours={neighbours} lead onSelect={onChooseDrink} />
     </CardScreen>
   );
 }

@@ -1,16 +1,14 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
-import { axes, explore, quadrants } from '@/lib/copy';
+import { axes, explore } from '@/lib/copy';
 import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
-import type { SampledFog } from '@/lib/palate/fog';
 import type { MenuPin } from '@/lib/views/bar-view';
 import type { DrinkRating } from '@/lib/palate/ratings';
-import type { QuadrantId } from '@/lib/map/coordinates';
 import { LIKED_AT } from '@/lib/palate/scoring';
 import { cn } from '@/lib/utils';
 import { useSide, useTextMeasure } from '@/hooks/useMapLayout';
-import { Contours, FogLayer, GroundLayer, type Ground } from './PalateMapLayers';
+import { Contours, GroundLayer, type Ground } from './PalateMapLayers';
 
 export type { Ground };
 
@@ -18,26 +16,22 @@ export type { Ground };
 const TICK = 2.5;
 const GRATICULE_REACH = 60;
 
-/** Where each region's name sits, and its quadrant's signs. */
-const REGION_AT: Record<QuadrantId, { x: number; y: number }> = {
-  eddy: { x: -1, y: 1 },
-  surf: { x: 1, y: 1 },
-  deep: { x: -1, y: -1 },
-  'salt-line': { x: 1, y: -1 },
-};
-
 const pct = (x: number, y: number) => {
   const p = planePercent(x, y);
   return { left: `${p.left}%`, top: `${p.top}%` };
 };
 
 /**
- * The map: the plane, your terrain on it (green rising where your answers
- * and ratings are high, a terracotta wash where you rated low, paler wherever
- * nothing you rated supports it), its contour lines, every drink, and your
- * pours with your rating. With a bar open, its menu's drinks are numbered
- * pins and every other drink fades to a speck. It never pans or zooms: what
- * changes is what is drawn on it.
+ * The one map (docs/design-system.md, The one map). Its base is the same on
+ * every screen: the paper, the axes and their words. Two things go on it:
+ *
+ * - **a taste**, if there is one: `ground` (or `frames`, one told in steps),
+ *   and a second one over it as lines (`against`);
+ * - **the drinks this view is about**: the staples, a filter's (`focus`), or
+ *   a bar's numbered pins, with your ratings, and the open one ringed.
+ *
+ * A view that needs to show something else shows it with one of those two,
+ * never with another background. It never pans or zooms.
  *
  * Drawn to scale with its box, so the server draws it whole: the plane is one
  * SVG in map units, and the marks, labels and names are laid over it in
@@ -47,14 +41,12 @@ const pct = (x: number, y: number) => {
  *
  * The same component draws `/`, where a tap selects the nearest mark
  * within reach (a fingertip covers several drinks, so the nearest wins), and
- * the reading pages, where it draws a drink and its neighbours and nothing
- * listens. Every drink is also in a list or the search, which is how a
- * keyboard reaches them. The interactive map also has a single tab stop,
- * arrow-key navigation, and Enter/Space to select a mark.
+ * the reading pages, where nothing listens. Every drink is also in a list or
+ * the search, which is how a keyboard reaches them. The interactive map also
+ * has a single tab stop, arrow-key navigation, and Enter/Space to select a mark.
  */
 export function PalateMap({
   ground = null,
-  fog = null,
   ratings,
   frames,
   pins = null,
@@ -63,22 +55,15 @@ export function PalateMap({
   selected = null,
   hover = null,
   named,
-  region = null,
-  tide = false,
-  regionNamesOnPhone = true,
   onSelect,
   name = (n) => n,
   label = explore.mapLabel,
-  shoal = null,
   points,
   against = null,
   caption,
-  children,
 }: {
   /** Your terrain, or null with no coordinate. */
   ground?: Ground | null;
-  /** Where that terrain is a guess, drawn as fog over it. */
-  fog?: SampledFog | null;
   /** Your latest rating of each drink you have poured, by name. */
   ratings?: ReadonlyMap<string, DrinkRating>;
   /**
@@ -100,32 +85,15 @@ export function PalateMap({
   hover?: string | null;
   /** More drinks to draw and label, after the selected one: a drink page's neighbours, your menu. */
   named?: readonly string[];
-  /** A region washed, as a drink page shows where its drink sits. */
-  region?: QuadrantId | null;
-  /** The tide turning about the centre, on a page that has nothing of yours to draw. */
-  tide?: boolean;
-  /**
-   * The four regions' names on a phone's width. On the app's map at rest they
-   * sit over drinks a phone cannot move them off, so it leaves them out there
-   * and names a region where it is the subject (the questions, an open region).
-   * From `lg` the map is wide enough, and they are always drawn.
-   */
-  regionNamesOnPhone?: boolean;
   /** Listen for taps. Without it the map is a picture. */
   onSelect?: (drinkName: string) => void;
   name?: (drinkName: string) => string;
   /** Its accessible name: "your map" on `/`, the map itself on a page that draws nobody's. */
   label?: string;
   /**
-   * Where the questions' answers point so far: the shoal at their best guess,
-   * one standard deviation across on each axis (`rx`, `ry`), so it narrows as
-   * answers agree and stays wide when they do not.
-   */
-  shoal?: { x: number; y: number; rx: number; ry: number } | null;
-  /**
-   * People as points: the one the questions placed, settling when they
-   * finish; someone's public map, and yours beside it. Terracotta is yours,
-   * forest is someone else's (docs/design-system.md).
+   * The middle of a taste: where the questions placed you, settling when they
+   * finish, and each person at a table. Terracotta is yours, forest is
+   * someone else's.
    */
   points?: readonly { x: number; y: number; label: string; caption?: string; tone: 'yours' | 'theirs' }[];
   /**
@@ -140,8 +108,6 @@ export function PalateMap({
    * the map, so it is drawn on it rather than taking a line of the card.
    */
   caption?: ReactNode;
-  /** More of the plane, drawn over the ground and under the marks (in its viewBox). */
-  children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const side = useSide(box);
@@ -161,12 +127,11 @@ export function PalateMap({
   const activeMark = marks.find((mark) => mark.drink.name === keyboardFocus && (!pins || mark.rank !== undefined || mark.drink.name === selected))
     ?? marks.find((mark) => mark.drink.name === selected)
     ?? marks.find((mark) => !pins || mark.rank !== undefined);
-  const captioned = !!caption;
-  const view: LabelView = { pins, selected, hover, named, name, measure, side, captioned };
+  const view: LabelView = { pins, selected, hover, named, name, measure, side };
   const labels = useMemo(
     () => placeMapLabels(marks, view),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
-    [marks, pins, selected, hover, named, name, measure, side, captioned]
+    [marks, pins, selected, hover, named, name, measure, side]
   );
   const steps = useMemo(
     () =>
@@ -175,7 +140,7 @@ export function PalateMap({
         return { ground: f.ground, marks: rated.filter((m) => m.rated), labels: placeMapLabels(rated, view) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
-    [frames, side, name, measure, captioned]
+    [frames, side, name, measure]
   );
 
   const tap = onSelect
@@ -234,35 +199,13 @@ export function PalateMap({
 
         <rect x={-PLANE_EDGE} y={-PLANE_EDGE} width={2 * PLANE_EDGE} height={2 * PLANE_EDGE} className="fill-card" />
 
-        {region && (
-          <rect
-            x={REGION_AT[region].x < 0 ? -PLANE_EDGE : 0}
-            y={REGION_AT[region].y > 0 ? -PLANE_EDGE : 0}
-            width={PLANE_EDGE}
-            height={PLANE_EDGE}
-            className="fill-shoal"
-          />
-        )}
-
         {ground && <GroundLayer ground={ground} id={maskId} />}
-        {fog && <FogLayer fog={fog} id={maskId} />}
         {against && <Contours ground={against} tone="against" />}
         {steps?.map((f, i) => (
           <g key={i} className="tide-frame" data-last={lastFrame(i)} style={frameStyle(i)}>
             <GroundLayer ground={f.ground} id={`${maskId}f${i}`} />
           </g>
         ))}
-
-        {shoal && (
-          <ellipse
-            style={{ cx: shoal.x, cy: -shoal.y, rx: shoal.rx, ry: shoal.ry }}
-            className="fill-shoal stroke-secondary transition-all duration-500 ease-out motion-reduce:transition-none"
-            strokeDasharray="4 3"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-
-        {children}
 
         {/* Axes and the frame. */}
         <g fill="none">
@@ -279,23 +222,6 @@ export function PalateMap({
         </g>
       </svg>
 
-      {tide && (
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-          <div className="tide-sweep" />
-        </div>
-      )}
-
-      {/* The regions, named like seas: names for parts of the map, not for you. */}
-      <div aria-hidden="true" data-region-names className={cn('pointer-events-none font-serif italic text-muted-foreground', !regionNamesOnPhone && 'max-lg:hidden')}>
-        {quadrants.map((q) => {
-          const s = REGION_AT[q.id];
-          return (
-            <span key={q.id} style={pct(s.x * 5.6, regionNameY(q.id, captioned))} className="map-region-name halo-card absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-subtitle">
-              {q.name}
-            </span>
-          );
-        })}
-      </div>
       <div aria-hidden="true" className="pointer-events-none label-caps">
         <span style={pct(-PLANE_EDGE, 0)} className="halo-card absolute -translate-y-full pb-1 pl-1.5">{axes.rich}</span>
         <span style={pct(PLANE_EDGE, 0)} className="halo-card absolute -translate-x-full -translate-y-full pb-1 pr-1.5">{axes.crisp}</span>
@@ -355,11 +281,25 @@ export function PalateMap({
   );
 }
 
-/**
- * Where a region's name sits, up and down: near the plane's edge, except the
- * lower-left one when a caption takes that corner, which stands clear above it.
- */
-const regionNameY = (id: QuadrantId, captioned: boolean) => REGION_AT[id].y * (captioned && id === 'deep' ? 7.7 : 9.2);
+/** A square around a mark, `r` pixels each way. */
+const around = (m: MapMark, r: number, side: number): Box => {
+  const p = planePercent(m.x, m.y);
+  const cx = (p.left / 100) * side;
+  const cy = (p.top / 100) * side;
+  return { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
+};
+
+/** The marks a name should not cover: a bar's pins when one is open, else every ring. */
+const dotsOf = (marks: readonly MapMark[], pins: readonly MenuPin[] | null, side: number): Box[] =>
+  marks.filter((m) => !pins || m.rank !== undefined).map((m) => around(m, m.rank !== undefined ? 10 : 4, side));
+
+/** Where Rich, Crisp, Sweet and Savory are written. */
+const axisWordBoxes = (side: number): Box[] => [
+  { x0: 0, y0: side / 2 - 20, x1: 44, y1: side / 2 },
+  { x0: side - 50, y0: side / 2 - 20, x1: side, y1: side / 2 },
+  { x0: side / 2, y0: 0, x1: side / 2 + 56, y1: 20 },
+  { x0: side / 2, y0: side - 20, x1: side / 2 + 64, y1: side },
+];
 
 /** How long each of a told palate's frames holds (`.tide-frame` gives each a sixth of the cycle). */
 const FRAME_SECONDS = 5;
@@ -400,8 +340,6 @@ function placeMarks(pins: readonly MenuPin[] | null, ratings: ReadonlyMap<string
 
 interface LabelView {
   pins: readonly MenuPin[] | null;
-  /** A caption sits in the lower-left corner, and the region name there stands clear of it. */
-  captioned: boolean;
   selected: string | null;
   hover: string | null;
   named: readonly string[] | undefined;
@@ -415,9 +353,9 @@ type MapLabel = ReturnType<typeof placeMapLabels>[number];
 /**
  * Which drinks are named, by what matters: the open drink, a bar's pins, your
  * pours, then any drink named only to show what is near, which gives way to
- * the region names, the axis words and the other drinks' marks.
+ * the axis words and the other drinks' marks.
  */
-function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, named, name, measure, side, captioned }: LabelView) {
+function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, named, name, measure, side }: LabelView) {
   const px = (v: number) => ((v + PLANE_EDGE) / (2 * PLANE_EDGE)) * side;
   const py = (v: number) => ((PLANE_EDGE - v) / (2 * PLANE_EDGE)) * side;
   const extra = new Set(named ?? []);
@@ -449,27 +387,10 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
       yields: priority < 100,
     });
   }
-  const names = quadrants.map((q) => {
-    const s = REGION_AT[q.id];
-    const cx = px(s.x * 5.6);
-    const cy = py(regionNameY(q.id, captioned));
-    const half = (q.name.length * 11) / 2;
-    return { x0: cx - half, y0: cy - 15, x1: cx + half, y1: cy + 15 };
-  });
-  const words = [
-    { x0: 0, y0: side / 2 - 20, x1: 44, y1: side / 2 },
-    { x0: side - 50, y0: side / 2 - 20, x1: side, y1: side / 2 },
-    { x0: side / 2, y0: 0, x1: side / 2 + 56, y1: 20 },
-    { x0: side / 2, y0: side - 20, x1: side / 2 + 64, y1: side },
-  ];
-  const dots = marks
-    .filter((m) => !pins || m.rank !== undefined)
-    .map((m): Box => {
-      const r = m.rank !== undefined ? 10 : 4;
-      return { x0: px(m.x) - r, y0: py(m.y) - r, x1: px(m.x) + r, y1: py(m.y) + r };
-    });
+  const words = axisWordBoxes(side);
+  const dots = dotsOf(marks, pins, side);
   // A menu's pins are read by their numbers, so no name covers one; the list has every name.
-  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...names, ...words, ...dots]).map((p) => {
+  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...words, ...dots]).map((p) => {
     const m = marks.find((k) => k.drink.name === p.id)!;
     return {
       ...p,

@@ -1,56 +1,45 @@
 ---
-import { nav, footer } from '../../lib/copy';
-import { destinations, footerListsHome, isCurrent, isVisibleDestination, linkFrom, questionsHref } from '../../lib/site-nav';
+import { footer } from '../../lib/copy';
+import { destinations, isCurrent, isVisibleDestination, linkFrom, questionsHref } from '../../lib/site-nav';
 import type { Account } from '../../lib/atproto/session';
 
 interface Props {
   currentPath?: string;
-  compact?: boolean;
   account?: Account;
-  /** Ask a reader with no coordinate to find theirs, above the links (`MapPage` decides). */
+  /** Ask a reader with no coordinate to find theirs, above the line (`MapPage` decides). */
   findYours?: boolean;
 }
 
-const { currentPath = '/', compact = false, account = { kind: 'unknown' }, findYours = false } = Astro.props;
-
-// The reading pages; the app and the account live in the header (site-nav.ts).
-const links = [
-  ...(footerListsHome(currentPath) ? [{ href: '/', label: nav.home, active: currentPath === '/' || currentPath.startsWith('/?') }] : []),
-  ...destinations
-    .filter((d) => d.footer && isVisibleDestination(d, account.kind))
-    .map((d) => ({ href: linkFrom(currentPath, d.href), label: d.label, active: isCurrent(currentPath, d.match) })),
-];
+/** One line: what it is built on, a word on drinking, and For bars. Everything else is in the header (site-nav.ts). */
+const { currentPath = '/', account = { kind: 'unknown' }, findYours = false } = Astro.props;
+const links = destinations.filter((d) => d.footer && isVisibleDestination(d, account.kind));
 ---
 
-<footer class:list={['border-t border-foreground text-center', compact ? 'pt-3' : 'pt-8']}>
+<footer class="border-t border-foreground pt-3 text-center">
   {findYours && (
     <p class="mb-3 text-meta text-muted-foreground" data-testid="find-yours">
       {footer.findYoursLead}{' '}
-      <a href={questionsHref} class="link-caps whitespace-nowrap text-secondary hover:underline hover:underline-offset-4">{footer.findYoursCta} &rarr;</a>
+      <a href={questionsHref} class="link-go whitespace-nowrap">{footer.findYoursCta} &rarr;</a>
     </p>
   )}
-  <nav
-    aria-label={nav.footer}
-    class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 label-caps"
-  >
-    {links.map((link) => (
-      <a
-        href={link.href}
-        aria-current={link.active ? 'page' : undefined}
-        class:list={[
-          'flex items-center',
-          compact ? 'min-h-9' : 'min-h-11',
-          link.active ? 'font-bold text-foreground' : 'transition-colors hover:underline hover:underline-offset-4',
-        ]}
-      >
-        {link.label}
-      </a>
-    ))}
-  </nav>
-
-  <div class:list={['flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-meta text-muted-foreground', compact ? 'mt-1.5' : 'mt-5']}>
+  <div class="flex flex-wrap items-center justify-center gap-x-1.5 text-meta text-muted-foreground">
     <span>{footer.note}</span>
     <span aria-hidden="true">·</span>
     <span>{footer.drinkResponsibly}</span>
+    {links.map((d) => {
+      const current = isCurrent(currentPath, d.match);
+      return (
+        <>
+          <span aria-hidden="true">·</span>
+          <a
+            href={linkFrom(currentPath, d.href)}
+            aria-current={current ? 'page' : undefined}
+            class:list={['flex min-h-11 items-center', current ? 'font-bold text-foreground' : 'link-inline']}
+          >
+            {d.label}
+          </a>
+        </>
+      );
+    })}
   </div>
 </footer>

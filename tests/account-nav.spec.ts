@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { a11y, account, coldState, compass, nav, taste } from '../src/lib/copy';
+import { barPublish, venuesCopy, a11y, account, coldState, compass, nav, taste } from '../src/lib/copy';
 import { destinations, frontDoorHref, linkFrom } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
@@ -109,10 +109,9 @@ test('Navigation: the header is the drinker\'s app; For Bars is read from the fo
   expect(footer).toContain('href="/bars"');
 });
 
-test('Navigation: the footer lists the public reading pages; the app and the account are in the header', async ({ request }) => {
+test('Navigation: the footer lists For bars alone; the app and the account are in the header', async ({ request }) => {
   const html = await (await request.get('/')).text();
   const footer = html.slice(html.lastIndexOf('<footer'), html.lastIndexOf('</footer>'));
-  // The map is `/`, which the footer links as Home, so it is checked by label.
   for (const d of destinations) {
     expect(footer.includes(d.href === '/' ? `>${d.label}<` : `href="${linkFrom(frontDoorHref, d.href)}"`), d.href).toBe(d.footer && !d.memberOnly);
     // Everything in the footer is a reading page.
@@ -123,11 +122,12 @@ test('Navigation: the footer lists the public reading pages; the app and the acc
   expect(footer).not.toContain(nav.signIn);
 });
 
-test('For bars: one page, the pitch then the claim — a guest is asked to sign in as their bar, not shown the form', async ({ request }) => {
-  const html = await (await request.get('/bars')).text();
-  const claim = html.slice(html.indexOf('data-testid="claim"'));
-  expect(claim).toContain('href="/sign-in"');
-  expect(claim).not.toContain('name="website"');
+test('For bars: a guest gets the pitch and is asked to sign in as their bar, with no form and no dashboard', async ({ page }) => {
+  await page.goto('/bars');
+  await expect(page.getByTestId('card-foot').getByRole('link', { name: barPublish.signInToClaim })).toHaveAttribute('href', '/sign-in');
+  for (const item of venuesCopy.get) await expect(page.getByRole('heading', { name: item.title })).toBeAttached();
+  await expect(page.locator('.map-card form')).toHaveCount(0);
+  await expect(page.getByTestId('bar-edit')).toHaveCount(0);
 });
 
 test('Shared with your bar: a guest is asked to sign in, sees no pours and no form, and nothing is cached', async ({ request }) => {

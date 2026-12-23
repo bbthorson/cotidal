@@ -26,7 +26,7 @@ export interface Question {
   text: string;
   subtitle?: string;     // Sensory subtitle on the ledger card
   /**
-   * `triad`: tap the one you'd send back. `pair`: two options on one axis,
+   * `triad`: pick the one you'd send back. `pair`: two options on one axis,
    * read as a comparison rather than a position (belief-state.ts).
    */
   type?: 'narrative' | 'boolean' | 'image-grid' | 'triad' | 'pair';
@@ -57,7 +57,7 @@ export const questions: Question[] = [
     category: 'palate',
     sectionNumber: '01',
     text: "Which glass do you push away first?",
-    subtitle: "Tap the one you’d send back.",
+    subtitle: "Pick the one you’d send back.",
     type: 'triad',
     primaryAxis: 'y',
     options: [
@@ -87,7 +87,7 @@ export const questions: Question[] = [
     category: 'palate',
     sectionNumber: '01',
     text: "Which flavor would you cross off?",
-    subtitle: "Tap the one you’d send back.",
+    subtitle: "Pick the one you’d send back.",
     type: 'triad',
     primaryAxis: 'x',
     options: [
@@ -120,7 +120,7 @@ export const questions: Question[] = [
     category: 'architecture',
     sectionNumber: '02',
     text: "Which spirit would you push away?",
-    subtitle: "Tap the one you’d send back.",
+    subtitle: "Pick the one you’d send back.",
     type: 'triad',
     primaryAxis: 'x',
     options: [
@@ -153,7 +153,7 @@ export const questions: Question[] = [
     category: 'ritual',
     sectionNumber: '03',
     text: "Which style do you push away?",
-    subtitle: "Tap the one you’d send back.",
+    subtitle: "Pick the one you’d send back.",
     type: 'triad',
     primaryAxis: 'x',
     options: [

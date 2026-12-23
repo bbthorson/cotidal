@@ -570,14 +570,3 @@ export function projectTo2D(state: PalateState): { x: number; y: number } {
   };
 }
 
-/**
- * Computes overall confidence percentage based on the trace of covariance matrix P.
- * Initial trace: 25 + 25 + 16 + 16 + 16 = 98.
- */
-export function getPalateConfidence(state: PalateState): number {
-  const diagP = getDiagonal(state.covariance);
-  const trace = diagP.reduce((sum, v) => sum + v, 0);
-  const maxTrace = 98.0;
-  const progress = (1 - Math.min(maxTrace, trace) / maxTrace) * 100;
-  return Math.round(Math.max(0, Math.min(100, progress)));
-}

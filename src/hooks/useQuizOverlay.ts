@@ -7,33 +7,33 @@ import { takeParam } from '@/lib/utils';
 
 /**
  * The questions, as an overlay state of `/`'s card (`?quiz=1` or `?startover=1`):
- * holds the live shoal/ground as answers come in, the settled reveal point,
+ * holds where the answers point so far and the ground that makes, the settled reveal point,
  * drawn open by the server when it knows they will be (`initialOpen`),
  * and auto-closes if a stored coordinate arrives before the user answers.
  */
 export function useQuizOverlay(profile: UserProfile | null, forgetProfile: () => void, initialOpen = false) {
   const [open, setOpen] = useState(initialOpen);
-  const [shoal, setShoal] = useState<Record<'x' | 'y', AxisBelief> | null>(null);
+  const [belief, setBelief] = useState<Record<'x' | 'y', AxisBelief> | null>(null);
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
   const [answered, setAnswered] = useState(false);
   const startOver = useRef(false);
 
   const ground = useMemo(
     () =>
-      shoal
+      belief
         ? sampleTerrain(
-            buildTerrain({ x: shoal.x.mean, y: shoal.y.mean, variance: { x: shoal.x.variance, y: shoal.y.variance } }, []),
+            buildTerrain({ x: belief.x.mean, y: belief.y.mean, variance: { x: belief.x.variance, y: belief.y.variance } }, []),
             1
           )
         : null,
-    [shoal]
+    [belief]
   );
 
   const markAnswered = useCallback(() => setAnswered(true), []);
   const openQuiz = useCallback(() => setOpen(true), []);
   const closeQuiz = useCallback(() => {
     setOpen(false);
-    setShoal(null);
+    setBelief(null);
     setPoint(null);
     setAnswered(false);
     startOver.current = false;
@@ -56,8 +56,7 @@ export function useQuizOverlay(profile: UserProfile | null, forgetProfile: () =>
 
   return {
     open,
-    shoal,
-    setShoal,
+    setBelief,
     point,
     setPoint,
     ground,

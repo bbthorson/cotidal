@@ -68,15 +68,6 @@ export function formatCoordinate(x: number, y: number): string {
   return `${signed(x)} · ${signed(y)}`;
 }
 
-/** Range −10…10 mapped to 0…100 (%), clamped so a mark never leaves the map. */
-export function toPercent(value: number): number {
-  return Math.max(0, Math.min(100, ((value + 10) / 20) * 100));
-}
-
-export function regionName(x: number, y: number): string {
-  return quadrantFor(x, y).name;
-}
-
 /** Round to one decimal place (avoiding −0). */
 export function roundTenth(value: number): number {
   return Math.round(value * 10) / 10 || 0;

@@ -3,6 +3,7 @@ import { drinkDatabase } from '@/lib/drinks/data';
 import { compass } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import type { MenuCapture } from '@/hooks/useMenuCapture';
+import { Field } from './ui';
 
 /**
  * How a menu gets into the card: a line typed (with the drinks as
@@ -66,7 +67,7 @@ export function MenuEntry({
             type="button"
             onClick={() => setPasting(true)}
             aria-expanded={false}
-            className="link-caps text-secondary hover:underline hover:underline-offset-4"
+            className="link-go"
           >
             {/* "+": it opens here. "→" is for what goes somewhere ("Have a menu? →"). */}
             {compass.atMenu.pasteToggle} +
@@ -76,7 +77,7 @@ export function MenuEntry({
             disabled={capture.scanning}
             onClick={capture.start}
             data-testid="menu-scan-photo"
-            className="link-caps text-secondary hover:underline hover:underline-offset-4 disabled:opacity-50"
+            className="link-go disabled:opacity-50"
           >
             {capture.scanning ? compass.atMenu.scanningPhoto : capture.requiresSignIn ? compass.atMenu.photoNeedsAccount : compass.atMenu.scanPhoto}
           </button>
@@ -99,8 +100,7 @@ export function MenuEntry({
           }}
           className="mt-4 flex flex-col gap-2 border-t border-border pt-4"
         >
-          <label className="flex flex-col gap-1.5">
-            <span className="label-caps">{compass.atMenu.pasteLabel}</span>
+          <Field label={compass.atMenu.pasteLabel}>
             <textarea
               value={pasteText}
               onChange={(ev) => setPasteText(ev.target.value)}
@@ -108,12 +108,12 @@ export function MenuEntry({
               rows={5}
               className="field py-2.5"
             />
-          </label>
+          </Field>
           <div className="flex items-center gap-4">
             <button type="submit" className="btn btn-outline px-4">
               {compass.atMenu.pasteAdd}
             </button>
-            <button type="button" onClick={() => setPasting(false)} className="link-caps text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setPasting(false)} className="link-quiet">
               {compass.atMenu.pasteCancel}
             </button>
           </div>

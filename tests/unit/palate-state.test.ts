@@ -6,7 +6,6 @@ import {
   MAX_POUR_STEP,
   normalizeObservation,
   projectTo2D,
-  getPalateConfidence,
   getDiagonal,
   vibeTagsAfterPour,
   aversionsAfterPour,
@@ -33,7 +32,6 @@ test('PalateState: initializes correctly with expected priors', async () => {
 
   const diag = getDiagonal(state.covariance);
   expect(diag).toEqual([25, 25, 16, 16, 16]);
-  expect(getPalateConfidence(state)).toBe(0);
 });
 
 test('PalateState: biological normalization adjusts for SSS volume and fasting', async () => {
@@ -86,7 +84,6 @@ test('PalateState: EKF updates state and covariance contracts over sequential ta
   const finalDiag = getDiagonal(state.covariance);
   const finalTrace = finalDiag.reduce((a, b) => a + b, 0);
   expect(finalTrace).toBeLessThan(initialTrace);
-  expect(getPalateConfidence(state)).toBeGreaterThan(0);
 
   // 2D projection works cleanly
   const coords = projectTo2D(state);

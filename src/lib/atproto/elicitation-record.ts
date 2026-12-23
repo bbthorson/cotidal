@@ -28,7 +28,6 @@ export const ElicitationAnswerSchema = z
   // so `.shape` still reads and the lexicon checker compares it as an object.
   // It runs only once every field has parsed.
   .refine((a) => a.chosen < a.options.length, { error: 'chosen is not one of the options' });
-export type ElicitationAnswer = z.infer<typeof ElicitationAnswerSchema>;
 
 export const ElicitationRecordSchema = z.object({
   $type: z.literal(ELICITATION_COLLECTION),

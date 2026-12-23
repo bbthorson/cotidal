@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { clearOpenBar, loadOpenBar, loadPick, savePick } from '@/lib/device-store';
 import type { Register } from '@/lib/drinks/register';
-import { drinksAtSameSpot } from '@/lib/drinks/search';
 import { pickFor, rateRequestFor, venueFromSaved, type Venue } from '@/lib/drinks/open-bar';
 import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
@@ -226,7 +225,6 @@ export function useExplore(
     setUp,
     selected,
     selectedDrink,
-    sameSpot: selectedDrink ? drinksAtSameSpot(selectedDrink) : [],
     chooseDrink,
     closeDrink,
     region,

@@ -10,7 +10,7 @@ import { signIn } from '../lib/site-nav';
 import { AUTH_ERROR_MESSAGES, AUTH_ERROR_PARAM, isAuthErrorCode } from '@bbthorson/atproto-cf-auth/client';
 
 /**
- * Signing in, as a page on the map (`MapPage`, the tide turning behind): the
+ * Signing in, as a page on the map (`MapPage`): the
  * form first in the card (progressively enhanced with `<bsky-sign-in>`,
  * working with JavaScript off too), followed by what signing in keeps and
  * whose log it is.
@@ -29,16 +29,16 @@ const error = errorParam
 ---
 
 <MapPage title={`${site.name} — ${sections.connect}`} currentPath={signIn.href} label={sections.connect} eyebrow={sections.connect} asksForCoordinate>
-  <PalateMap slot="map" label={explore.chartLabel} tide />
+  <PalateMap slot="map" label={explore.chartLabel} />
 
   <ScreenHeader title={connect.title} line={connect.lede} />
-  <div class="space-y-12 pt-8">
+  <div class="card-stack pt-8">
     <section class="space-y-5">
       <ConnectForm enabled={enabled} error={error} />
     </section>
 
-    <section>
-      <h2 class="section-title mb-4">{sections.whatItKeeps}</h2>
+    <section class="card-section">
+      <h2 class="section-title">{sections.whatItKeeps}</h2>
       <ol>
         {
           connect.buys.map((b, i) => (
@@ -54,8 +54,8 @@ const error = errorParam
       </ol>
     </section>
 
-    <section>
-      <h2 class="section-title mb-5">{sections.principles}</h2>
+    <section class="card-section">
+      <h2 class="section-title">{sections.principles}</h2>
       <Principles />
     </section>
   </div>

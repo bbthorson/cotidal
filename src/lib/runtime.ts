@@ -109,8 +109,3 @@ export function imagesBinding(): Promise<ImagesBinding | undefined> {
   return bindingWith<ImagesBinding>('IMAGES', 'input');
 }
 
-/** Test seam: forget the resolved environment. */
-export function _resetRuntimeCache(): void {
-  cachedEnv = undefined;
-  resolved = false;
-}

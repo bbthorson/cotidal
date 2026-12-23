@@ -56,10 +56,10 @@ Astro.response.headers.set('Vary', 'Cookie');
   eyebrow={copy.unclaimedEyebrow}
   account={account}
 >
-  <PalateMap slot="map" label={explore.chartLabel} tide />
+  <PalateMap slot="map" label={explore.chartLabel} />
 
   <Fragment slot="action">{bar && <a href={mapBarHref} class="btn btn-primary w-full">{copy.captureOnMap}</a>}</Fragment>
-  <div class="space-y-10">
+  <div class="card-stack">
     {bar ? (
       <>
         <div class="space-y-4">
@@ -75,7 +75,7 @@ Astro.response.headers.set('Vary', 'Cookie');
               <a
                 href={bar.website}
                 rel="noopener noreferrer"
-                class="link-caps text-secondary hover:underline hover:underline-offset-4"
+                class="link-go"
               >
                 {copy.websiteLabel}
               </a>
@@ -84,7 +84,7 @@ Astro.response.headers.set('Vary', 'Cookie');
               <a
                 href={bar.menuUrl}
                 rel="noopener noreferrer"
-                class="link-caps text-secondary hover:underline hover:underline-offset-4"
+                class="link-go"
               >
                 {copy.menuLinkLabel}
               </a>
@@ -92,7 +92,7 @@ Astro.response.headers.set('Vary', 'Cookie');
             {bar.phone && (
               <a
                 href={`tel:${bar.phone.replace(/[^+\d]/g, '')}`}
-                class="link-caps text-secondary hover:underline hover:underline-offset-4"
+                class="link-go"
               >
                 {copy.phoneLabel}
               </a>
@@ -101,7 +101,7 @@ Astro.response.headers.set('Vary', 'Cookie');
         </div>
 
         {hasDetails && (
-          <section class="space-y-3">
+          <section class="card-section space-y-3">
             <SectionTitle>{copy.detailsTitle}</SectionTitle>
             <dl class="divide-y divide-border border-y border-border">
               {bar.address && (
@@ -130,12 +130,12 @@ Astro.response.headers.set('Vary', 'Cookie');
           </section>
         )}
 
-        <section class="space-y-3">
+        <section class="card-section space-y-3">
           <SectionTitle>{copy.sightingsTitle}</SectionTitle>
           <p class="text-meta leading-relaxed text-muted-foreground">{copy.noSightings}</p>
         </section>
 
-        <section class="space-y-3 border-t border-border pt-6">
+        <section class="card-section space-y-3">
           <SectionTitle>{copy.claimBar}</SectionTitle>
           <p class="text-meta leading-relaxed text-muted-foreground">{copy.claimBody}</p>
           <a href={claimHref} class="btn btn-outline inline-flex">

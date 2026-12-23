@@ -4,7 +4,7 @@ import { ScreenHeader } from './ui';
 
 const lineLink =
   // The line is shorter than a finger, so the target reaches past it, mostly down over the title, which takes no taps.
-  'link-caps relative flex min-h-0 h-6 items-center text-muted-foreground after:absolute after:-inset-x-2 after:-top-1 after:-bottom-4 hover:text-foreground disabled:invisible';
+  'link-quiet relative flex min-h-0 h-6 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-4 disabled:invisible';
 
 /** The way out, at the left of the card's first line: it names where it goes. */
 export interface WayOut {

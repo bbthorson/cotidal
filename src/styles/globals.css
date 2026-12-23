@@ -32,6 +32,8 @@
   --spacing-card-panel: 24rem;
   --spacing-card-inset: 1rem;
   --spacing-card-foot: 5rem;
+  /* Between two sections of a card. */
+  --spacing-section: 2rem;
 
   /* The pinned drink card scrolls past this */
   --max-height-card: 24rem;
@@ -108,11 +110,8 @@
   --color-reveal-rule: hsl(var(--reveal-rule));
   --color-reveal-hairline: hsl(var(--reveal-hairline));
   --color-reveal-dim: hsl(var(--reveal-dim));
-  --color-reveal-shoal: hsl(var(--reveal-shoal));
 
   --color-scrim: hsl(var(--scrim));
-  --color-fog: hsl(var(--fog));
-  --color-shoal: hsl(var(--shoal));
 
   --color-chart-axis: hsl(var(--chart-axis));
   --color-chart-ring: hsl(var(--chart-ring));
@@ -240,21 +239,9 @@
     --chart-ring: var(--foreground) / 0.4;
     --chart-cross: var(--card) / 0.7;
 
-    /* Shoal: the pale water a printed chart tints its shallows with. On the
-       chart it is where you probably are (the uncertainty around your dot),
-       and on the questions where your answers point so far. Never a fill
-       for anything else. On the ink ground the same patch is sage, thinly. */
-    --shoal: 156 17% 88%;
-
-    /* Fog: over your map wherever nothing you rated is near, so the ground is
-       a guess. The hairline's tan, for fine strokes and never a tint: the
-       map's paper is `--card` on every screen. */
-    --fog: var(--border);
-
     /* The sheet a printer feeds: white, not the screen's paper. Printing the
        coaster (Settings) lays it on this. */
     --print-sheet: 0 0% 100%;
-    --reveal-shoal: var(--reveal-muted) / 0.12;
 
   }
 }
@@ -288,9 +275,20 @@
     @apply border-reveal-foreground bg-reveal-foreground text-reveal hover:bg-reveal-muted focus-ring-reveal;
   }
 
-  /* A caps link or text button: 44px tall, condensed, wide-set. The colour is the caller's. */
-  .link-caps {
+  /* A caps link or text button: 44px tall, condensed, wide-set. `link-go` leads
+     on (to a page, a form, more) and is forest; `link-quiet` steps back or
+     aside (Cancel, Clear, Not now) and is grey-green. `link-caps` is the shape
+     alone, for the ground where neither ink reads (the reveal, a bar's colour). */
+  .link-caps,
+  .link-go,
+  .link-quiet {
     @apply inline-flex min-h-11 items-center font-condensed text-label uppercase tracking-label transition-colors;
+  }
+  .link-go {
+    @apply text-secondary hover:underline hover:underline-offset-4;
+  }
+  .link-quiet {
+    @apply text-muted-foreground hover:text-foreground;
   }
   /* A link inside a sentence: ink, underlined in grey-green, the underline inks on hover.
      It takes the sentence's face and size. A link standing on its own is `.link-caps`. */
@@ -313,10 +311,38 @@
     @apply border-b border-foreground pb-1.5 font-serif text-heading font-bold;
   }
 
+  /* A section of a card, and the one gap between two (docs/design-system.md,
+     The card's places). Rows sit straight on the title's rule; anything else
+     stands a little off it. `card-stack` is a column of them, with nothing
+     over the first. */
+  .card-section {
+    margin-top: var(--spacing-section);
+  }
+  .card-section > :is(.section-title, .section-head) + :not(ul, ol, dl) {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .card-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-section);
+  }
+  .card-stack > .card-section {
+    margin-top: 0;
+  }
+
   /* A text field. 16px (`text-field`) so iOS does not zoom when it takes focus.
      A caller that marks an error or a stronger edge overrides the border. */
   .field {
     @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-hidden;
+  }
+
+  /* A field with its label over it and its hint under (`Field`, ui.tsx). */
+  .form-field {
+    @apply flex flex-col gap-1.5;
+  }
+  /* Astro wraps the control a page puts in it. */
+  .form-field > astro-static-slot {
+    display: contents;
   }
 
   /* A segmented control: cells in an ink frame, one pressed. The layout (grid
@@ -414,6 +440,10 @@
   }
   .summary-plain::-webkit-details-marker {
     display: none;
+  }
+  /* What says it opens, in the marker's place: points down shut, up open. */
+  details[open] > summary .summary-chevron {
+    transform: rotate(180deg);
   }
 
   /* Body copy for a drink entry. Markdown output carries no classes of its
@@ -671,6 +701,9 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   @media (width >= theme(--breakpoint-lg)) {
     .card-body {
       --card-gutter: calc(var(--spacing) * 5);
+      /* The panel scrolls inside its rule, so its bar is drawn as a rule too. */
+      scrollbar-width: thin;
+      scrollbar-color: hsl(var(--border)) transparent;
     }
   }
 
@@ -686,33 +719,6 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       -1px -1px hsl(var(--card)),
       1px -1px hsl(var(--card)),
       -1px 1px hsl(var(--card));
-  }
-
-  /* The tide turning about the map's zero point, the amphidrome: high water
-     sweeping round anticlockwise, as it does about a northern amphidrome.
-     The one motion on a page with nothing of yours to draw; still for anyone
-     who asks for less motion. */
-  .tide-sweep {
-    position: absolute;
-    inset: -50%;
-    background: conic-gradient(
-      from 0deg,
-      hsl(var(--secondary) / 0) 0deg,
-      hsl(var(--secondary) / 0.08) 50deg,
-      hsl(var(--secondary) / 0.03) 100deg,
-      hsl(var(--secondary) / 0) 150deg
-    );
-    animation: tide-turn 48s linear infinite reverse;
-  }
-  @keyframes tide-turn {
-    to {
-      transform: rotate(1turn);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tide-sweep {
-      animation: none;
-    }
   }
 
   /* A palate told in steps (the front door's sample, `sample-palate.ts`):
@@ -811,19 +817,5 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     left: 0;
     top: 0;
     width: 90mm;
-  }
-}
-
-/* A region's name is set for a map a phone's width; on a smaller one (the
-   questions on an iPhone SE) it steps down so neighbours do not run together.
-   Unlayered, so it outranks the name's own size utility. */
-@container (max-width: 300px) {
-  .map-region-name {
-    font-size: var(--text-ui);
-  }
-}
-@container (max-height: 300px) {
-  .map-region-name {
-    font-size: var(--text-ui);
   }
 }

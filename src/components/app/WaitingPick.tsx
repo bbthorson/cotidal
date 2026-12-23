@@ -90,7 +90,7 @@ export function WaitingPick({
             disabled={submitting}
             onClick={() => setAnother(!another)}
             aria-pressed={another}
-            className="link-caps font-bold text-secondary hover:underline hover:underline-offset-4"
+            className="link-go font-bold"
           >
             {waitingPick.another}
           </button>
@@ -99,7 +99,7 @@ export function WaitingPick({
           type="button"
           disabled={submitting}
           onClick={() => openFull(false)}
-          className="link-caps text-muted-foreground hover:text-foreground"
+          className="link-quiet"
         >
           {waitingPick.whatWasOff}
         </button>
@@ -107,7 +107,7 @@ export function WaitingPick({
           type="button"
           disabled={submitting}
           onClick={() => openFull(true)}
-          className="link-caps text-muted-foreground hover:text-foreground"
+          className="link-quiet"
         >
           {pour.moreDetail}
         </button>
@@ -119,7 +119,7 @@ export function WaitingPick({
             setPick(null);
     setAnother(false);
           }}
-          className="link-caps ml-auto text-muted-foreground hover:text-foreground"
+          className="link-quiet ml-auto"
         >
           {stale ? waitingPick.dismiss : waitingPick.didntHave}
         </button>

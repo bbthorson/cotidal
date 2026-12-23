@@ -1,3 +1,5 @@
+import { derivePalateRecord } from '../palate/sensory';
+import { encodePalate } from './records';
 import { SAMPLE_BAR_DID, SAMPLE_BAR_RECORDS } from './sample-bar';
 import { PALATE_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION, SELF_RKEY } from './vocab';
 
@@ -90,18 +92,21 @@ export function samplePerson(actor: string): { handle: string; person: (typeof S
   return null;
 }
 
+/** Their palate as the app would have written it, whole: a member's own record is refused when a part is missing. */
+function samplePalate({ point, aversions, pours }: SamplePerson) {
+  const { dynamicState, ...palate } = derivePalateRecord({
+    ...point,
+    dislikesSmoke: aversions.smoke,
+    dislikesBitter: aversions.bitter,
+    dislikesAnise: aversions.anise,
+    vibeTags: {},
+  });
+  return encodePalate({ ...palate, dynamicState: { ...dynamicState, eventCount: pours.length, lastUpdate: AT }, createdAt: AT, updatedAt: AT });
+}
+
 /** Their records, as a repository would answer `getRecord`, `listRecords` and `getLatestCommit`. */
 export function sampleRepository(person: (typeof SAMPLE_PEOPLE)[string]) {
-  const palate =
-    person.point === null
-      ? null
-      : {
-          $type: PALATE_COLLECTION,
-          mapCoordinates: { xHundredths: person.point.x * 100, yHundredths: person.point.y * 100 },
-          aversions: (person as SamplePerson).aversions,
-          dynamicState: { eventCount: (person as SamplePerson).pours.length },
-          createdAt: AT,
-        };
+  const palate = person.point === null ? null : samplePalate(person as SamplePerson);
   const rated = ($type: string, ratings: SampleRating[] = []) =>
     ratings.map((r, i) => ({
       $type,

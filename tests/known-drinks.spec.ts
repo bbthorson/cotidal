@@ -5,7 +5,7 @@ import { coldState, compass, explore, known, pour, reveal } from '../src/lib/cop
 
 /**
  * Drinks you already know (`/?known=1`, and after the questions): several
- * rated from memory at once, the fog clearing as they are, and nothing kept
+ * rated from memory at once, the map filling in as they are, and nothing kept
  * until Save. Which drinks are asked is `tests/unit/fog.test.ts`'s business,
  * so these take whatever is listed.
  */
@@ -34,15 +34,15 @@ async function finishQuestions(page: Page) {
   await done.click();
 }
 
-const fogOf = (page: Page) => page.getByRole('group', { name: explore.mapLabel }).locator('[data-fog] mask image').getAttribute('href');
+const groundOf = (page: Page) => page.getByRole('group', { name: explore.mapLabel }).locator('mask image').first().getAttribute('href');
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('guest_recollections') ?? '[]') as { rating: { hedonic: number } }[]);
 
-test('Scores clear the fog as they are given, can be changed, and are kept together on Save', async ({ page }) => {
+test('Scores fill in the map as they are given, can be changed, and are kept together on Save', async ({ page }) => {
   const card = await open(page);
   // Taken off the address, so a reload does not ask again.
   await expect(page).toHaveURL(/\/$/);
   await expect(card.getByRole('status')).toHaveText(known.clearSoFar(0));
-  const thick = await fogOf(page);
+  const before = await groundOf(page);
 
   const rows = card.getByRole('listitem');
   const rate = async (i: number, score: number) => {
@@ -52,7 +52,7 @@ test('Scores clear the fog as they are given, can be changed, and are kept toget
   };
   await rate(0, 8);
   await expect(card.getByRole('status')).not.toHaveText(known.clearSoFar(0));
-  expect(await fogOf(page)).not.toBe(thick);
+  expect(await groundOf(page)).not.toBe(before);
   await rate(1, 2);
   // A slip put right, and one taken back.
   await rate(0, 7);

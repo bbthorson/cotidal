@@ -17,8 +17,8 @@ export function RankedList({
   onChoose,
   onHover,
 }: {
-  /** Each drink's name, what put it there, and optional latest 1–9 rating. */
-  drinks: readonly { name: string; note: string; rating?: number }[];
+  /** Each drink's name, what put it there (null when nothing has), and optional latest 1–9 rating. */
+  drinks: readonly { name: string; note: string | null; rating?: number }[];
   name: (drinkName: string) => string;
   /** The drink shown: the map's, or the one chosen on a menu. */
   selected: string | null | undefined;
@@ -36,7 +36,7 @@ export function RankedList({
           key={d.name}
           rank={i + 1}
           title={d.rating !== undefined ? explore.ratedMark(name(d.name), d.rating) : name(d.name)}
-          note={d.note}
+          note={d.note ?? undefined}
           selected={selected === d.name}
           lead={lead && i === 0}
           onSelect={() => onChoose(d.name)}

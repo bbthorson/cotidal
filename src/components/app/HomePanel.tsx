@@ -58,7 +58,7 @@ export function HomePanel({
       {lead}
 
       {overlays.lens === 'with' && overlays.comparison && overlays.companions[0] && (
-        <section className="mt-4" data-testid="overlay-with-comparison">
+        <div data-testid="overlay-with-comparison">
           <Comparison
             comparison={overlays.comparison}
             whose={compareCopy.yours}
@@ -67,11 +67,11 @@ export function HomePanel({
             pair={(drink) => ({ title: e.name(drink.name) })}
             name={e.name}
           />
-        </section>
+        </div>
       )}
 
       {home.kind === 'table' ? (
-        <section className="mt-4" data-testid="overlay-table-picks">
+        <section className="card-section" data-testid="overlay-table-picks">
           {list(
             home.lists[0],
             contrast && (
@@ -86,9 +86,9 @@ export function HomePanel({
           )}
         </section>
       ) : (
-        <div className="mt-4 space-y-6">
+        <div className="card-stack mt-4">
           {home.lists.map((l) => (
-            <section key={l.title}>{list(l)}</section>
+            <section key={l.title} className="card-section">{list(l)}</section>
           ))}
         </div>
       )}
@@ -99,7 +99,7 @@ export function HomePanel({
           type="button"
           onClick={e.known.start}
           data-testid="open-known"
-          className="link-caps flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+          className="link-go flex"
         >
           {known.link} &rarr;
         </button>

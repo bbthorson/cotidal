@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../app/PalateMap';
 import { Readout, ScreenHeader } from '../app/ui';
+import { NoComparison } from '../app/Comparison';
 import { DrinkEntry } from '../app/DrinkEntry';
 import { drinkEntryData } from '../../lib/drinks/drink-entry.server';
 import { loadRegister } from '../../lib/drinks/register.server';
@@ -23,7 +24,7 @@ import { publicPours } from '../../lib/copy';
 
 /**
  * A drink is a place on the map: the page is the map with the drink marked,
- * its neighbours named and its region washed, the tide turning behind them,
+ * its neighbours named,
  * and the entry in the card (docs/map-first.md, Decided). No
  * terrain is drawn: the page does not know who is reading, and a sample
  * palate behind a drink would read as a verdict on it.
@@ -97,8 +98,6 @@ const recipeJsonLd = {
     label={explore.chartLabel}
     selected={drink?.name ?? null}
     named={neighbours.map((n) => n.name)}
-    region={quadrant?.id ?? null}
-    tide
   />
 
   <Fragment slot="action">
@@ -120,16 +119,8 @@ const recipeJsonLd = {
       }
     </ScreenHeader>
 
-    <!-- Compare to your palate: the card's one action, for a member and a stranger alike -->
-    {
-      drink && (
-        <section class="mt-2 border-y border-foreground py-5">
-          <p class="label-caps text-secondary">{copy.compareLabel}</p>
-          <h2 class="mt-1.5 font-serif text-plate font-bold text-foreground">{copy.compareTitle(d.title)}</h2>
-          <p class="mt-2 text-meta leading-relaxed text-muted-foreground">{copy.compareBody}</p>
-        </section>
-      )
-    }
+    <!-- The card's one action does this, for a member and a stranger alike -->
+    {drink && <NoComparison>{copy.compareBody}</NoComparison>}
 
     <DrinkEntry
       entry={drinkEntryData(entry)}

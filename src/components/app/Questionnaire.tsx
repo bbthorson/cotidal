@@ -24,7 +24,7 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /**
  * One question at a time, in the card over the map: where the answers point
- * so far is the shoal on the map itself (`Questions.tsx`). The site header
+ * so far is the ground on the map itself (`QuizCard.tsx`). The site header
  * steps aside on a phone (`data-focus-mode`, see globals.css) and a focused
  * bar replaces it: back, an honest count, skip. The whole plate is the
  * target; the chosen plate takes the letterpress offset — struck through when
@@ -90,7 +90,7 @@ export function Questionnaire({
       />
 
       <p className="flex items-center gap-2 pb-2 text-meta text-muted-foreground">
-        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-full border border-dashed border-secondary bg-shoal" />
+        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-full border border-dashed border-secondary" />
         {quiz.narrowing}
       </p>
     </div>

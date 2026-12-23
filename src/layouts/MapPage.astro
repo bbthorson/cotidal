@@ -48,7 +48,7 @@ interface Props {
  * (docs/design-system.md, One kind of page). The same `MapScreen` that `/`
  * draws, rendered on the server with no directive.
  *
- * Slots: `map` (a `PalateMap`; without one, the map with the tide turning
+ * Slots: `map` (a `PalateMap`; without one, the map with nothing on it but the usual drinks
  * on it, which may carry a `caption` about what it shows), the card's body, and
  * `action`, its one main button, pinned to the foot (`CardFoot`). The
  * app bar (`AppBar`) is the card's top, carrying the page's name, and the
@@ -67,10 +67,10 @@ const action = Astro.slots.has('action') ? (await Astro.slots.render('action')).
 <AppShell title={title} description={description} image={image} canonical={canonical} useBuildMetadata={useBuildMetadata} noindex={noindex}>
   <MapScreen label={label} rest={rest}>
     <AppBar slot="bar" currentPath={currentPath} account={account} title={eyebrow} back={back} heading={heading} />
-    {hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} tide />}
+    {hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} />}
     <div class="pt-3"><slot /></div>
     <div class:list={['pt-12', action && 'pb-6']}>
-      <SiteFooter currentPath={currentPath} compact account={account} findYours={findYours} />
+      <SiteFooter currentPath={currentPath} account={account} findYours={findYours} />
     </div>
     {action && <CardFoot><Fragment set:html={action} /></CardFoot>}
   </MapScreen>

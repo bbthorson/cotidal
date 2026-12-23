@@ -46,7 +46,7 @@ export function RatePanel({
   if (r.cold) {
     return (
       <section aria-label={ratePage.title} className="flex grow flex-col">
-        <ColdState back={wayOut} onSignIn={openSignIn} onGuest={() => setProfile(neutralProfile)} />
+        <ColdState back={wayOut} isMember={isMember} onSignIn={openSignIn} onRate={() => setProfile(neutralProfile)} />
       </section>
     );
   }

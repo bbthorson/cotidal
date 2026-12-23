@@ -22,13 +22,13 @@ export function StartOver({
     <section
       id="account"
       aria-label={account.title}
-      className={cn('scroll-mt-4', flush ? 'mt-3' : 'mt-10 border-t border-border pt-3')}
+      className={cn('scroll-mt-4', flush ? 'mt-3' : 'card-section border-t border-border pt-3')}
     >
       {!confirming ? (
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="link-caps text-muted-foreground hover:text-foreground"
+          className="link-quiet"
         >
           {account.startOver}
         </button>
@@ -42,7 +42,7 @@ export function StartOver({
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="link-caps text-muted-foreground hover:text-foreground"
+              className="link-quiet"
             >
               {account.startOverCancel}
             </button>

@@ -6,8 +6,6 @@ import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
 import type { MenuPin } from '@/lib/views/bar-view';
 import { NAMED_MOVED } from '@/lib/views/moved-view';
 import type { RateRequest } from '@/lib/pours/pour-draft';
-import type { AxisBelief } from '@/lib/palate/belief-state';
-import type { SampledFog } from '@/lib/palate/fog';
 import type { SampledGround } from '@/lib/palate/overlays';
 
 export interface MapVenueSummary {
@@ -95,10 +93,7 @@ export interface MapPointSpec {
 
 export interface MapLayersView {
   ground: SampledGround | null;
-  /** Where your ground is a guess: over your own map alone, not while it asks or compares. */
-  fog: SampledFog | null;
   against: SampledGround | null;
-  shoal: { x: number; y: number; rx: number; ry: number } | null;
   points: MapPointSpec[] | undefined;
   pins: readonly MenuPin[] | null;
   focus: ReadonlySet<string> | null;
@@ -114,11 +109,9 @@ export interface MapLayersView {
 export function resolveMapLayers(input: {
   quizOpen: boolean;
   quizGround: SampledGround | null;
-  quizShoal: { x: AxisBelief; y: AxisBelief } | null;
   quizPoint: { x: number; y: number } | null;
   moved: PourMoveSummary | null;
   ground: SampledGround | null;
-  fog: SampledFog | null;
   /** The drinks asked about in Drinks you already know, while it has the card. */
   askedNames: readonly string[] | null;
   againstGround: SampledGround | null;
@@ -139,16 +132,6 @@ export function resolveMapLayers(input: {
   homeMenuNames: string[];
 }): MapLayersView {
   const reveal = !!input.moved;
-  const shoal =
-    input.quizShoal && !input.quizPoint
-      ? {
-          x: input.quizShoal.x.mean,
-          y: input.quizShoal.y.mean,
-          rx: Math.sqrt(input.quizShoal.x.variance),
-          ry: Math.sqrt(input.quizShoal.y.variance),
-        }
-      : null;
-
   const points: MapPointSpec[] | undefined = input.quizPoint
     ? [{ ...input.quizPoint, label: chart.youIn(quadrantFor(input.quizPoint.x, input.quizPoint.y).name), tone: 'yours' }]
     : reveal
@@ -174,9 +157,7 @@ export function resolveMapLayers(input: {
 
   return {
     ground: input.quizOpen ? input.quizGround : input.ground,
-    fog: !input.quizOpen && (reveal || !input.againstGround) ? input.fog : null,
     against: !input.quizOpen && !reveal ? input.againstGround : null,
-    shoal,
     points,
     pins,
     focus,
