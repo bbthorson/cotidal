@@ -1,12 +1,6 @@
 import { useMemo } from 'react';
 import { contourPath, groundMasks, PLANE_EDGE } from '@/lib/map/map-draw';
-import type { Height } from '@/lib/palate/terrain';
-
-/** The terrain sampled every `step` points (`sampleTerrain`). */
-export interface Ground {
-  step: number;
-  rows: Height[][];
-}
+import type { SampledGround } from '@/lib/palate/overlays';
 
 /** The contour lines drawn, in rating points: high ground, and the hollow where you rated low. */
 const HIGH = [6.5, 7.5, 8.5] as const;
@@ -36,7 +30,7 @@ function padded<T>(rows: readonly T[][], by: number): T[][] {
 }
 
 /** Your terrain: the three washes through their masks, and the contour lines. */
-export function GroundLayer({ ground, id }: { ground: Ground; id: string }) {
+export function GroundLayer({ ground, id }: { ground: SampledGround; id: string }) {
   // Each sample is the middle of its pixel, so the image reaches half a step past the grid. The outermost samples are
   // repeated past that, so the ground runs to the frame instead of stopping short of it in a pale rim.
   const pad = Math.ceil((PLANE_EDGE - 10) / ground.step);
@@ -52,7 +46,7 @@ export function GroundLayer({ ground, id }: { ground: Ground; id: string }) {
   );
 }
 
-export function Contours({ ground, tone = 'own' }: { ground: Ground; tone?: 'own' | 'against' }) {
+export function Contours({ ground, tone = 'own' }: { ground: SampledGround; tone?: 'own' | 'against' }) {
   const lines = useMemo(() => {
     const rows = ground.rows.map((r) => r.map((h) => h.rating));
     return {

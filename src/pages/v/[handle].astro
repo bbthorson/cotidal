@@ -5,7 +5,7 @@ import MapPage from '../../layouts/MapPage.astro';
 import { ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
 import { PalateMap } from '../../components/app/PalateMap';
-import type { MenuPin } from '../../lib/views/bar-view';
+import { menuMapLayers } from '../../lib/views/map-layers';
 import { readPublicVenue } from '../../lib/atproto/venue-read';
 import { formatCoordinate } from '../../lib/map/coordinates';
 import { barSite, explore, site, venuePage as copy } from '../../lib/copy';
@@ -45,13 +45,8 @@ const title =
     ? `${result.venue.name} — ${site.name}`
     : `${site.name} — ${copy.eyebrow}`;
 
-/** The menu's drinks that are on the map, numbered in the menu's own order. */
-const pins: MenuPin[] = [];
-if (result.status === 'ok' && result.venue.menu) {
-  for (const section of result.venue.menu.sections)
-    for (const item of section.items)
-      if (item.placed && !pins.some((p) => p.drink.name === item.placed!.name)) pins.push({ drink: item.placed, rank: pins.length + 1, lead: false });
-}
+/** The menu's drinks that are on the map, numbered. */
+const layers = menuMapLayers(result.status === 'ok' ? (result.venue.menu?.sections ?? []).flatMap((s) => s.items.map((i) => i.placed)) : []);
 
 const reportHref = result.status === 'ok'
   ? await publicReportLink(Astro.url.origin, venueHref({ handle: null, did: result.actor.did })) : null;
@@ -77,7 +72,7 @@ const formatDate = (iso: string) => {
   noindex={result.status === 'ok' && result.actor.sample}
   asksForCoordinate={result.status === 'ok' && !!result.venue.menu}
 >
-  <PalateMap slot="map" label={explore.chartLabel} pins={pins.length > 0 ? pins : null} />
+  <PalateMap slot="map" label={explore.chartLabel} layers={layers} />
   <Fragment slot="action">
     {result.status === 'ok' && result.venue.menu && <a href={venueMapHref(result.actor)} class="btn btn-primary w-full">{copy.rankForMe}</a>}
   </Fragment>
@@ -139,7 +134,7 @@ const formatDate = (iso: string) => {
                 <ul class="border-t border-border">
                   {section.items.map((item) => (
                     <DrinkRow
-                      rank={item.placed ? pins.find((p) => p.drink.name === item.placed!.name)?.rank : undefined}
+                      rank={item.placed ? layers.pins?.find((p) => p.drink.name === item.placed!.name)?.rank : undefined}
                       title={item.name}
                       figure={item.placed ? formatCoordinate(item.placed.x, item.placed.y) : copy.unplaced}
                       note={[item.description, item.price && showPrice(item.price)].filter(Boolean).join(' · ') || undefined}

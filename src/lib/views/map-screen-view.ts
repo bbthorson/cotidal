@@ -1,22 +1,11 @@
 import { compass, explore, known, quadrants } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
-import { matchDrink } from '@/lib/drinks/search';
-import { capMarks } from '@/lib/map/drawn';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
-import type { MenuPin } from '@/lib/views/bar-view';
-import { NAMED_MOVED } from '@/lib/views/moved-view';
 import type { RateRequest } from '@/lib/pours/pour-draft';
-import type { SampledGround } from '@/lib/palate/overlays';
 
 export interface MapVenueSummary {
   name: string | null;
-}
-
-export interface PourMoveSummary {
-  drinkName: string;
-  /** The other drinks that rose or fell with it, the most moved first. */
-  drinks: readonly Drink[];
 }
 
 export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
@@ -83,90 +72,4 @@ export function screenName(mode: CardMode, name: (drinkName: string) => string, 
     default:
       return explore.backToStart;
   }
-}
-
-export interface MapPointSpec {
-  x: number;
-  y: number;
-  label: string;
-  caption?: string;
-  tone: 'yours' | 'theirs';
-}
-
-export interface MapLayersView {
-  ground: SampledGround | null;
-  against: SampledGround | null;
-  points: MapPointSpec[] | undefined;
-  pins: readonly MenuPin[] | null;
-  /** The pins go over the drinks the map would draw without them, not in their place. */
-  over: boolean;
-  focus: ReadonlySet<string> | null;
-  emptyBar: boolean;
-  selected: string | null;
-  named: string[] | undefined;
-}
-
-/**
- * Pure view model for every layer `PalateMap` draws on `/`, from the active
- * reveal, bar, search, overlays, region, and home list state.
- */
-export function resolveMapLayers(input: {
-  moved: PourMoveSummary | null;
-  ground: SampledGround | null;
-  /** The drinks asked about in Drinks you already know, while it has the card. */
-  askedNames: readonly string[] | null;
-  againstGround: SampledGround | null;
-  companionPoints: MapPointSpec[] | undefined;
-  venueOpen: boolean;
-  /** The open menu's drinks, numbered as the card numbers them (`buildBarView`), and whether it has any lines at all. */
-  menuPins: readonly MenuPin[];
-  menuEmpty: boolean;
-  /** The drinks to try next, numbered as the card numbers them, while they are what the card is about. */
-  homePins: readonly MenuPin[] | null;
-  searchFocus: ReadonlySet<string> | null;
-  searchShown: readonly Drink[];
-  overlayFocus: ReadonlySet<string> | null;
-  comparedNames: string[] | null | undefined;
-  region: QuadrantId | null;
-  regionFocus: ReadonlySet<string> | null;
-  regionShown: readonly Drink[];
-  selected: string | null;
-  cold: boolean;
-  homeMenuNames: string[];
-}): MapLayersView {
-  const reveal = !!input.moved;
-  const points = reveal ? undefined : input.companionPoints;
-
-  // A search shows what it found in place of the numbered drinks.
-  const homePins = reveal || input.searchFocus ? null : input.homePins;
-  const pins = input.venueOpen ? input.menuPins : homePins;
-  // The reveal shows what it moved, in place of the staples; with nothing moved, the map stays as it was.
-  const movedDrinks = input.moved && !input.venueOpen ? input.moved.drinks : [];
-  const movedFocus = movedDrinks.length > 0 ? new Set(capMarks(movedDrinks).map((d) => d.name)) : null;
-  // A bar's menu is all there is; what to try next is numbered on the map as it was.
-  const over = !input.venueOpen && !!homePins;
-  const focus = reveal ? movedFocus : !pins || over ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
-  const selected = input.moved ? (matchDrink(input.moved.drinkName)?.name ?? null) : input.selected;
-  const named =
-    input.venueOpen
-      ? undefined
-      : reveal
-        ? movedDrinks.slice(0, NAMED_MOVED).map((d) => d.name)
-        : input.searchFocus
-          ? input.searchShown.map((d) => d.name)
-          : input.askedNames
-            ? [...input.askedNames]
-            : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
-
-  return {
-    ground: input.ground,
-    against: !reveal ? input.againstGround : null,
-    points,
-    pins,
-    over,
-    focus,
-    emptyBar: input.venueOpen && input.menuEmpty,
-    selected,
-    named,
-  };
 }

@@ -4,13 +4,12 @@ import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore } from '@/lib/copy';
 import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
 import type { MenuPin } from '@/lib/views/bar-view';
+import type { MapLayers } from '@/lib/views/map-layers';
 import type { DrinkRating } from '@/lib/palate/ratings';
 import { LIKED_AT } from '@/lib/palate/scoring';
 import { cn } from '@/lib/utils';
 import { useSide, useTextMeasure } from '@/hooks/useMapLayout';
-import { Contours, GroundLayer, type Ground } from './PalateMapLayers';
-
-export type { Ground };
+import { Contours, GroundLayer } from './PalateMapLayers';
 
 /** The graticule's spacing, and how far past the plane it runs (the screen clips it). */
 const TICK = 2.5;
@@ -47,65 +46,21 @@ const pct = (x: number, y: number) => {
  * has a single tab stop, arrow-key navigation, and Enter/Space to select a mark.
  */
 export function PalateMap({
-  ground = null,
-  ratings,
-  frames,
-  pins = null,
-  over = false,
-  focus = null,
-  emptyBar = false,
-  selected = null,
+  layers = {},
   hover = null,
-  named,
   onSelect,
   name = (n) => n,
   label = explore.mapLabel,
-  points,
-  against = null,
   caption,
 }: {
-  /** Your terrain, or null with no coordinate. */
-  ground?: Ground | null;
-  /** Your latest rating of each drink you have poured, by name. */
-  ratings?: ReadonlyMap<string, DrinkRating>;
-  /**
-   * A palate told in steps, in place of `ground` and `ratings`: each frame's
-   * ground and ratings, shown in turn (`.tide-frame`), the last held for
-   * anyone who asks for less motion. The front door's sample.
-   */
-  frames?: readonly { ground: Ground; ratings: ReadonlyMap<string, DrinkRating> }[];
-  /** The card's list, numbered as it is there: a bar's menu, or what to try next. Null draws no numbers. */
-  pins?: readonly MenuPin[] | null;
-  /** The numbers go over the drinks drawn without them, not in their place: what to try next, not a menu. */
-  over?: boolean;
-  /**
-   * A filter's drinks (a region, `type=`, `lens=explore`), capped by `capMarks`: drawn in place of
-   * the staples. Null draws the staples. Your pours, the open drink and `named` are drawn either way.
-   */
-  focus?: ReadonlySet<string> | null;
-  /** A bar is open and nothing is on its menu yet. */
-  emptyBar?: boolean;
-  selected?: string | null;
+  /** What it draws, decided in `src/lib/views/map-layers.ts`. Absent, the staples. */
+  layers?: MapLayers;
   hover?: string | null;
-  /** More drinks to draw and label, after the selected one: a drink page's neighbours, your menu. */
-  named?: readonly string[];
   /** Listen for taps. Without it the map is a picture. */
   onSelect?: (drinkName: string) => void;
   name?: (drinkName: string) => string;
   /** Its accessible name: "your map" on `/`, the map itself on a page that draws nobody's. */
   label?: string;
-  /**
-   * The middle of a taste: where the questions placed you, settling when they
-   * finish, and each person at a table. Terracotta is yours, forest is
-   * someone else's.
-   */
-  points?: readonly { x: number; y: number; label: string; caption?: string; tone: 'yours' | 'theirs' }[];
-  /**
-   * A second taste over the first, to compare them (`with=`): its high ground
-   * as contour lines in terracotta and nothing else, so the two read apart —
-   * the first as shaded ground, the second as lines over it.
-   */
-  against?: Ground | null;
   /**
    * A line about what the map shows, in its lower-left corner: what your
    * map says about you on `/`, the sample on the front door. It is about
@@ -113,6 +68,7 @@ export function PalateMap({
    */
   caption?: ReactNode;
 }) {
+  const { ground, ratings, frames, against, points, pins = null, over = false, focus = null, emptyBar, selected = null, named } = layers;
   const box = useRef<HTMLDivElement>(null);
   const side = useSide(box);
   const measure = useTextMeasure();

@@ -10,7 +10,8 @@ import type { TableMember } from '@/lib/palate/overlays';
 import { buildBarView, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import { buildHomeList } from '@/lib/views/home-view';
-import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
+import { drinkMapLayers, menuMapLayers, personMapLayers, questionsMapLayers, resolveMapLayers } from '@/lib/views/map-layers';
+import { resolveCardMode } from '@/lib/views/map-screen-view';
 import { buildPourStats } from '@/lib/views/pours-view';
 
 const negroni = drinkDatabase.find((d) => d.name === 'Negroni')!;
@@ -222,6 +223,8 @@ describe('resolveCardMode & resolveMapLayers', () => {
   const layerInput: Parameters<typeof resolveMapLayers>[0] = {
     moved: null,
     ground: null,
+    ratings: new Map(),
+    screen: 'home',
     askedNames: null,
     againstGround: null,
     companionPoints: [],
@@ -270,5 +273,40 @@ describe('resolveCardMode & resolveMapLayers', () => {
     expect(resolveMapLayers(input)).toMatchObject({ pins: homePins, over: true, focus: new Set([negroni.name]), emptyBar: false });
     expect(resolveMapLayers({ ...input, searchFocus: new Set([negroni.name]) })).toMatchObject({ pins: null, focus: new Set([negroni.name]) });
     expect(resolveMapLayers({ ...input, moved: { drinkName: negroni.name, drinks: [] } }).pins).toBeNull();
+  });
+
+  it('keeps what to try next numbered whichever drink is opened from home, and not over another screen', () => {
+    const homePins = [{ drink: manhattan, rank: 1, lead: true }];
+    const input = { ...layerInput, homePins };
+    const { selected: _, ...home } = resolveMapLayers(input);
+    for (const selected of [manhattan.name, negroni.name]) expect(resolveMapLayers({ ...input, selected })).toEqual({ ...home, selected });
+    for (const screen of ['cold', 'region', 'known', 'pours'] as const) expect(resolveMapLayers({ ...input, screen })).toMatchObject({ pins: null, over: false });
+  });
+});
+
+describe("each page's map", () => {
+  const ratings = new Map([[negroni.name, { hedonic: 9, source: 'pour' as const }]]);
+
+  it('the questions: what you have rated all through, then where they put you, or what they moved', () => {
+    const input = { ground: null, ratings, placed: null, effect: null };
+    expect(questionsMapLayers(input)).toMatchObject({ ratings, focus: null, points: undefined });
+    expect(questionsMapLayers({ ...input, placed: { x: 4, y: 4 } }).points).toMatchObject([{ x: 4, y: 4, tone: 'yours' }]);
+    expect(questionsMapLayers({ ...input, effect: { rose: [daiquiri], fell: [manhattan] } })).toMatchObject({ ratings, focus: new Set([daiquiri.name]), named: [daiquiri.name] });
+    expect(questionsMapLayers({ ...input, effect: { rose: [], fell: [manhattan] } }).named).toEqual([manhattan.name]);
+  });
+
+  it("someone's: their menu named over the staples, or the comparison's drinks in place of them", () => {
+    const input = { ground: null, against: null, ratings, selected: negroni, compared: null, menu: [manhattan] };
+    expect(personMapLayers(input)).toMatchObject({ ratings, selected: negroni.name, focus: null, named: [manhattan.name] });
+    expect(personMapLayers({ ...input, compared: [daiquiri] })).toMatchObject({ focus: new Set([daiquiri.name]), named: [daiquiri.name] });
+  });
+
+  it("a drink's, with its neighbours named", () => {
+    expect(drinkMapLayers(negroni, [manhattan])).toEqual({ selected: negroni.name, named: [manhattan.name] });
+  });
+
+  it("a bar's menu: each placed drink once, in the menu's order; with none, the staples", () => {
+    expect(menuMapLayers([manhattan, null, negroni, manhattan]).pins?.map((p) => [p.drink.name, p.rank])).toEqual([[manhattan.name, 1], [negroni.name, 2]]);
+    expect(menuMapLayers([null]).pins).toBeNull();
   });
 });

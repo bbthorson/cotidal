@@ -47,7 +47,7 @@ the server with no directive, so there is one copy of the map.
   `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuestions`, `useRatePour`,
   `useRemember`, `useKnownDrinks`, `usePourForm`, `useAccountOnDevice`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
-  `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
+  `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`, `map-layers.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
   `useExplore` puts the map screen together from `useTaste`, `useSearch` and
   `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
@@ -107,7 +107,8 @@ zooming (what changes is what is drawn), and one card for everything else.
 Geometry, contours and label placement are plain functions (`map-draw.ts`);
 the map is an SVG in map units with HTML marks over it in percentages, so the
 server draws it whole. There is one map: its base never changes, and only a taste and
-the view's drinks go on it (`docs/design-system.md`, The one map). The library is always larger than the map: a view
+the view's drinks go on it (`docs/design-system.md`, The one map). What each page's map draws
+is one function a page in `src/lib/views/map-layers.ts`, passed whole as `PalateMap`'s `layers`; never build it in a page. The library is always larger than the map: a view
 draws the staples or a filter's own drinks, with what to try next numbered over them, never all of them
 (`drawnDrinks`, `src/lib/map/drawn.ts`). Screen and card behaviour: `docs/design-system.md`.
 

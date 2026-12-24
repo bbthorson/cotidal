@@ -3,13 +3,12 @@ import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useDiscoveryQuiz } from '@/hooks/useDiscoveryQuiz';
 import { useQuestions } from '@/hooks/useQuestions';
 import { START_OVER_PARAM } from '@/lib/atproto/paths';
-import { allAnswered, answered as answeredCopy, chart, compass, explore, known, reveal } from '@/lib/copy';
+import { allAnswered, answered as answeredCopy, compass, explore, known, reveal } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
-import { quadrantFor } from '@/lib/map/coordinates';
-import { capMarks } from '@/lib/map/drawn';
 import type { QuestionStep } from '@/lib/palate/question-step';
 import { knownHref, mapHref, newMenuHref, placedHref, questionsHref } from '@/lib/site-nav';
-import { answersView, NAMED_MOVED } from '@/lib/views/moved-view';
+import { questionsMapLayers } from '@/lib/views/map-layers';
+import { answersView } from '@/lib/views/moved-view';
 import { AccountNotice } from './AccountNotice';
 import { CardFoot, CardScreen } from './CardScreen';
 import { MapScreen } from './MapScreen';
@@ -48,9 +47,17 @@ function QuestionsScreen({ register, member, firstQuestion, startOver, tasteExpe
   const q = useQuestions({ did: member?.did ?? null, startOver, expected: tasteExpected });
   const { landed } = q;
   const name = useCallback((n: string) => titleOf(register, n), [register]);
-  const moved = useMemo(() => (landed?.kind === 'more' ? (landed.effect.rose.length > 0 ? landed.effect.rose : landed.effect.fell) : []), [landed]);
-  const focus = useMemo(() => (moved.length > 0 ? new Set(capMarks(moved).map((d) => d.name)) : null), [moved]);
-  const point = landed?.kind === 'first' ? landed.point : null;
+  const { ground, settled } = q;
+  const layers = useMemo(
+    () =>
+      questionsMapLayers({
+        ground,
+        ratings: settled,
+        placed: landed?.kind === 'first' ? landed.point : null,
+        effect: landed?.kind === 'more' ? landed.effect : null,
+      }),
+    [ground, settled, landed]
+  );
 
   let content: ReactNode;
   if (landed?.kind === 'first') {
@@ -100,14 +107,7 @@ function QuestionsScreen({ register, member, firstQuestion, startOver, tasteExpe
       tone={landed ? 'reveal' : 'card'}
       rest="quiz"
       map={
-        <PalateMap
-          ground={q.ground}
-          ratings={q.settled}
-          points={point ? [{ ...point, label: chart.youIn(quadrantFor(point.x, point.y).name), tone: 'yours' }] : undefined}
-          focus={focus}
-          named={moved.slice(0, NAMED_MOVED).map((d) => d.name)}
-          name={name}
-        />
+        <PalateMap layers={layers} name={name} />
       }
     >
       {member && <QuizSaveNotice save={q.quizSave} />}
