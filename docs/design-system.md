@@ -226,7 +226,8 @@ without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
 ## The one map
 
 `PalateMap.tsx` is the same map everywhere, so a drink looks the same on its
-own page and in the app.
+own page and in the app. What each page puts on it is decided in one file,
+`src/lib/views/map-layers.ts`.
 
 - **The base never changes:** the paper, and the axes with their words.
   Regions are not named on it: "The Surf" says no more than crisp and sweet,
@@ -237,7 +238,8 @@ own page and in the app.
   taste is terracotta lines over it.
 - **And the drinks the view is about:** the staples, a filter's own, or a
   bar's numbered pins, with the open one ringed. What to try next is numbered
-  over the staples and what you have rated, so your map is never barer than a stranger's. An open region is its drinks.
+  over the staples and what you have rated, so your map is never barer than a stranger's, and
+  the numbers stay whichever drink you open from home. An open region is its drinks.
 
 Nothing else: no washes, tints or textures for a page, a region or a state. A
 view with something new to show uses the taste or the drinks. Where we are

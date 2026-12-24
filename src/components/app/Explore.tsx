@@ -5,7 +5,8 @@ import type { Register } from '@/lib/drinks/register';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
-import { resolveCardMode, resolveMapLayers, screenName, type CardMode } from '@/lib/views/map-screen-view';
+import { resolveMapLayers } from '@/lib/views/map-layers';
+import { resolveCardMode, screenName, type CardMode } from '@/lib/views/map-screen-view';
 import { rememberedLine } from '@/lib/views/moved-view';
 import { poursHref } from '@/lib/site-nav';
 import { cn } from '@/lib/utils';
@@ -51,8 +52,8 @@ const LONG_MENU = 12;
  * The app, on one screen: your map fixed in place as the background, and one
  * card for everything else. With a coordinate its title is where you are
  * choosing (anywhere, or a bar), and the list under it is the map's pins. State lives in hooks (`useExplore`, `useOverlays`,
- * `useRatePour`, `useCardScroll`); screen and map-layer resolution live in
- * `src/lib/views/map-screen-view.ts`.
+ * `useRatePour`, `useCardScroll`); which screen the card shows is
+ * `src/lib/views/map-screen-view.ts`, and what the map draws `map-layers.ts`.
  */
 function ExploreContent({
   register,
@@ -149,13 +150,10 @@ function ExploreContent({
   /** With no coordinate, home has no places to choose from, but the bar last open is a tap away. */
   const lastBar = e.lastBar ? { name: e.lastBar.name ?? compass.atMenu.homeTitle, onOpen: e.reopenBar } : undefined;
 
-  // The drinks to try next are pinned while the card lists them, and under one opened from there.
-  const listing = mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }) : mode;
-  const homePins = listing.kind === 'home' && (mode.kind === 'home' || home.pins?.some((p) => p.drink.name === e.selected)) ? home.pins : null;
-
   const layers = resolveMapLayers({
     moved,
     ground: e.ground,
+    ratings,
     askedNames: mode.kind === 'known' ? (e.known.asked ?? []) : null,
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
@@ -164,7 +162,8 @@ function ExploreContent({
     menuEmpty: e.items.length === 0,
     searchFocus: e.searchFocus,
     searchShown: e.searchShown,
-    homePins,
+    screen: mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }).kind : mode.kind,
+    homePins: home.pins,
     overlayFocus: overlays.focusDrinks,
     comparedNames: overlays.comparedNames,
     region: e.region,
@@ -629,16 +628,7 @@ function ExploreContent({
           {/* The ground shows which way you lean; this says it to someone who can't see it. */}
           {saysTaste && e.leanings.length > 0 && <p className="sr-only">{taste.sentence(e.leanings)}</p>}
           <PalateMap
-            ground={layers.ground}
-            against={layers.against}
-            points={layers.points}
-            ratings={ratings}
-            pins={layers.pins}
-            over={layers.over}
-            focus={layers.focus}
-            emptyBar={layers.emptyBar}
-            selected={layers.selected}
-            named={layers.named}
+            layers={layers}
             hover={e.hover}
             onSelect={chooseDrink}
             name={e.name}

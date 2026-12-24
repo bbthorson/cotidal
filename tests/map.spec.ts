@@ -378,6 +378,25 @@ test('Rating in the card: what is missing is said under its field, and the field
   await expect(sheet.getByText(pour.needBar)).toHaveCount(0);
 });
 
+test('Map: opening a drink from home adds its ring and leaves the rest of the map as it was, on the list or not', async ({ page }) => {
+  await page.addInitScript(seed, profile);
+  await page.goto(appPath);
+  const map = theMap(page);
+  const numbers = map.getByText(/^[1-6]$/);
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(numbers).toHaveCount(6);
+  const drinks = await map.getByRole('button').count();
+  // One that is not numbered, then one that is.
+  for (const numbered of [false, true]) {
+    const mark = map.getByRole('button').filter(numbered ? { hasText: /^[1-6]$/ } : { hasNotText: /^[1-6]$/ }).first();
+    await mark.focus();
+    await page.keyboard.press('Enter');
+    await expect(map.getByRole('button', { pressed: true })).toHaveCount(1);
+    await expect(numbers).toHaveCount(6);
+    await expect(map.getByRole('button')).toHaveCount(drinks);
+  }
+});
+
 test('Map: a search is a filter — the map draws what it finds, and the numbered list comes back when it is cleared', async ({ page }) => {
   // Smoke is avoided, so the mezcal drinks are off this menu; a search still finds them.
   await page.addInitScript(seed, { ...profile, dislikesSmoke: true });

@@ -12,6 +12,7 @@ import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
 import { Comparison, NoComparison } from '../../components/app/Comparison';
 import { viewHref } from '../../lib/map/map-url';
+import { personMapLayers } from '../../lib/views/map-layers';
 import { publicReportLink } from '../../lib/pages/public-report.server';
 import { quadrantFor } from '../../lib/map/coordinates';
 import { shareImagePath } from '../../lib/share';
@@ -105,12 +106,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
   <PalateMap
     slot="map"
     label={name && subject ? publicMap.plotLabel(publicMap.title(name)) : explore.chartLabel}
-    ground={ground}
-    ratings={settled}
-    against={otherGround}
-    selected={viewDrink?.name ?? null}
-    focus={compared ? new Set(compared.map((d) => d.name)) : null}
-    named={(compared ?? menu).map((d) => d.name)}
+    layers={personMapLayers({ ground, against: otherGround, ratings: settled, selected: viewDrink ?? null, compared, menu })}
   />
 
   <Fragment slot="action">

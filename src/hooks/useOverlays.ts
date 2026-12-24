@@ -64,7 +64,7 @@ export function useOverlays({
     if (res.status !== 'ok') return null;
     const ratings = res.taste?.ratings ?? [];
     const terrain = terrainOf(res.taste?.start ?? null, res.palate, ratings);
-    const ground = sampleTerrain(terrain, 0.5);
+    const ground = sampleTerrain(terrain);
     const peak = peaks(terrain, 1)[0] ?? { x: res.palate.x, y: res.palate.y };
     return {
       actor,

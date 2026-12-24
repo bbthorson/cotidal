@@ -51,7 +51,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
   const other = otherResult?.status === 'ok' ? otherResult : null;
   const otherIsYou = !!session && !!other && other.actor.did === session.did;
   const otherTerrain = other ? groundOf(other) : null;
-  const otherGround = otherTerrain ? sampleTerrain(otherTerrain, 0.5) : null;
+  const otherGround = otherTerrain ? sampleTerrain(otherTerrain) : null;
 
   const readerHasNoMap = !isSelf && (!session || (!withParam && !other));
   const isSample = (result.status === 'ok' || result.status === 'no-palate') && result.actor.sample === true;
@@ -83,7 +83,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
   const register = subject ? await loadRegister() : {};
 
   const taste = result.status === 'ok' ? (result.taste ?? null) : null;
-  const ground = terrain ? sampleTerrain(terrain, 0.5) : null;
+  const ground = terrain ? sampleTerrain(terrain) : null;
   const lean = terrain ? leanings(terrain, 2) : [];
   const settled = settledRatings(taste?.ratings ?? []);
   const rated = hedonicsOf(settled);

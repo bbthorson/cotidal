@@ -53,7 +53,7 @@ export function useTaste(
     [start, profile]
   );
   const terrain = useMemo(() => (terrainStart ? buildTerrain(terrainStart, ratings) : null), [terrainStart, ratings]);
-  const ground = useMemo(() => (terrain ? sampleTerrain(terrain, 0.5) : null), [terrain]);
+  const ground = useMemo(() => (terrain ? sampleTerrain(terrain) : null), [terrain]);
   const clearPercent = useMemo(() => (terrain ? clearPercentOf(terrain) : 0), [terrain]);
   // Your taste as one side of a comparison (`compare.ts`): what a drink, or a person, is measured against.
   const side: Side | null = useMemo(

@@ -115,12 +115,11 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
     setLanded({ kind: 'more', effect: answersEffect(before, side), side });
   }, [adding, did, pours, profile, quiz, quizSave, ratings]);
 
-  // Your own map is drawn as finely here as on `/`; a first visit's one hill needs less.
   const ground = useMemo(() => {
-    if (landed?.kind === 'more') return sampleTerrain(landed.side.terrain, 0.5);
+    if (landed?.kind === 'more') return sampleTerrain(landed.side.terrain);
     if (!axes) return null;
-    return sampleTerrain(buildTerrain({ x: axes.x.mean, y: axes.y.mean, variance: { x: axes.x.variance, y: axes.y.variance } }, ratings), adding ? 0.5 : 1);
-  }, [adding, axes, landed, ratings]);
+    return sampleTerrain(buildTerrain({ x: axes.x.mean, y: axes.y.mean, variance: { x: axes.x.variance, y: axes.y.variance } }, ratings));
+  }, [axes, landed, ratings]);
 
   // On from here once the account has the answers, or this device is keeping them for it.
   const { saving, pending, kept } = quizSave;

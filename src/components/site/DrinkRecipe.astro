@@ -13,6 +13,7 @@ import { site, drinks as copy, explore, share } from '../../lib/copy';
 import { drinkDatabase } from '../../lib/drinks/data';
 import { quadrantFor, regionPath } from '../../lib/map/coordinates';
 import { neighboursOf } from '../../lib/map/map-draw';
+import { drinkMapLayers } from '../../lib/views/map-layers';
 import { drinkMapHref, drinkPagePath, questionsForDrink } from '../../lib/site-nav';
 import { SHARE_IMAGES, shareImagePath } from '../../lib/share';
 import { DEFAULT_SITE_ORIGIN } from '../../lib/pages/sitemap';
@@ -95,8 +96,7 @@ const recipeJsonLd = {
   <PalateMap
     slot="map"
     label={explore.chartLabel}
-    selected={drink?.name ?? null}
-    named={neighbours.map((n) => n.name)}
+    layers={drinkMapLayers(drink ?? null, neighbours)}
   />
 
   <Fragment slot="action">

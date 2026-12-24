@@ -3,7 +3,7 @@ import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../app/PalateMap';
 import type { Account } from '../../lib/atproto/session';
 import { explore, hero, howItWorks, nav, site } from '../../lib/copy';
-import { sampleFrames } from '../../lib/palate/sample-palate';
+import { sampleMapLayers } from '../../lib/views/map-layers';
 import { frontDoorHref, mapHref, mapMenuHref, questionsHref, sampleMenuMapHref, signIn } from '../../lib/site-nav';
 
 /**
@@ -26,11 +26,10 @@ interface Props {
 const { account } = Astro.props;
 const member = account.kind === 'member';
 const canSignIn = account.kind === 'guest' && account.canSignIn;
-const frames = sampleFrames();
 ---
 
 <MapPage title={`${site.name} — ${hero.headline} ${hero.headlineAccent}`} currentPath={frontDoorHref} label={site.name} rest="tall" account={account} asksForCoordinate>
-  <PalateMap slot="map" label={explore.chartLabel} frames={frames}>
+  <PalateMap slot="map" label={explore.chartLabel} layers={sampleMapLayers()}>
     <span slot="caption" class="label-caps">{hero.sampleLabel}</span>
   </PalateMap>
   <a slot="action" href={member ? mapHref : questionsHref} class="btn btn-primary w-full">
