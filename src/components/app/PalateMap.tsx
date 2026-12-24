@@ -1,9 +1,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
-import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore } from '@/lib/copy';
-import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
-import type { MenuPin } from '@/lib/views/bar-view';
+import { PLANE_EDGE, PLANE_VIEWBOX, planePercent } from '@/lib/map/map-draw';
+import { markAt, placeMapLabels, placeMarks, viewMarks, type LabelView, type MapLabel, type MapMark, type MapPin } from '@/lib/map/map-marks';
 import type { MapLayers } from '@/lib/views/map-layers';
 import type { DrinkRating } from '@/lib/palate/ratings';
 import { LIKED_AT } from '@/lib/palate/scoring';
@@ -77,17 +75,10 @@ export function PalateMap({
   /** The pins that are all the map draws. */
   const only = over ? null : pins;
 
-  // The library is larger than the map can show: a view draws its own drinks (`drawnDrinks`).
-  const marks = useMemo(() => {
-    const drawn = drawnDrinks({
-      pins: only?.map((p) => p.drink.name) ?? null,
-      focus,
-      also: only ? [selected, hover] : [selected, hover, ...(named ?? []), ...(pins?.map((p) => p.drink.name) ?? []), ...(ratings?.keys() ?? [])],
-    });
-    const marks = placeMarks(pins, ratings, side).filter((m) => drawn.has(m.drink.name));
-    // The numbered ones are drawn last, so no other drink's ring covers a number.
-    return [...marks.filter((m) => m.rank === undefined), ...marks.filter((m) => m.rank !== undefined)];
-  }, [pins, only, focus, named, selected, hover, ratings, side]);
+  const marks = useMemo(
+    () => viewMarks({ pins, only, focus, named, selected, hover, ratings, side }),
+    [pins, only, focus, named, selected, hover, ratings, side]
+  );
   const [keyboardFocus, setKeyboardFocus] = useState<string | null>(null);
   const activeMark = marks.find((mark) => mark.drink.name === keyboardFocus && (!only || mark.rank !== undefined || mark.drink.name === selected))
     ?? marks.find((mark) => mark.drink.name === selected)
@@ -111,20 +102,9 @@ export function PalateMap({
   const tap = onSelect
     ? (e: React.PointerEvent<HTMLDivElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
-        const toPx = rect.width / (2 * PLANE_EDGE);
-        const px = e.clientX - rect.left;
-        const py = e.clientY - rect.top;
-        let best: MapMark | null = null;
-        let bestD = Infinity;
-        for (const m of marks) {
-          if (only && m.rank === undefined) continue;
-          const d = Math.hypot((m.x + PLANE_EDGE) * toPx - px, (PLANE_EDGE - m.y) * toPx - py);
-          if (d < TAP_REACH && d < bestD) {
-            best = m;
-            bestD = d;
-          }
-        }
-        if (best) onSelect(best.drink.name);
+        const taps = only ? marks.filter((m) => m.rank !== undefined) : marks;
+        const drinkName = markAt(taps, e.clientX - rect.left, e.clientY - rect.top, rect.width);
+        if (drinkName) onSelect(drinkName);
       }
     : undefined;
 
@@ -247,134 +227,8 @@ export function PalateMap({
   );
 }
 
-/** How far from a mark a tap still finds it, in pixels: a finger's 44 across. The nearest wins. */
-const TAP_REACH = 22;
-
-/** A square around a mark, `r` pixels each way. */
-const around = (m: MapMark, r: number, side: number): Box => {
-  const p = planePercent(m.x, m.y);
-  const cx = (p.left / 100) * side;
-  const cy = (p.top / 100) * side;
-  return { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
-};
-
-/** The marks a name should not cover. */
-const dotsOf = (marks: readonly MapMark[], side: number): Box[] =>
-  marks.map((m) => around(m, m.rank !== undefined ? 10 : 4, side));
-
-/** Where Rich, Crisp, Sweet and Savory are written. */
-const axisWordBoxes = (side: number): Box[] => [
-  { x0: 0, y0: side / 2 - 20, x1: 44, y1: side / 2 },
-  { x0: side - 50, y0: side / 2 - 20, x1: side, y1: side / 2 },
-  { x0: side / 2, y0: 0, x1: side / 2 + 56, y1: 20 },
-  { x0: side / 2, y0: side - 20, x1: side / 2 + 64, y1: side },
-];
-
 /** How long each of a told palate's frames holds (`.tide-frame` gives each a sixth of the cycle). */
 const FRAME_SECONDS = 5;
-
-interface MapMark {
-  drink: PlacedDrink;
-  x: number;
-  y: number;
-  rank: number | undefined;
-  /** The best match on a ranked menu. */
-  lead: boolean;
-  /** Your rating of it, and whether it was poured or remembered. */
-  rated: DrinkRating | undefined;
-}
-
-/** Every drink where it is drawn, a bar's own pins with the library's: at its coordinate, or fanned out where a bar's pins share one. */
-function placeMarks(pins: readonly MenuPin[] | null, ratings: ReadonlyMap<string, DrinkRating> | undefined, side: number): MapMark[] {
-  const seen = new Map<string, number>();
-  const pinned = new Map(pins?.map((p) => [p.drink.name, p]) ?? []);
-  const own = pins?.flatMap((p) => (p.drink.estimate ? [p.drink] : [])) ?? [];
-  return [...drinkDatabase, ...own].map((d: PlacedDrink) => {
-    const { rank, lead = false } = pinned.get(d.name) ?? {};
-    // Pins sharing a coordinate fan out, so each number can be read: 13px, as a share of the plane.
-    let { x, y } = d;
-    if (rank !== undefined) {
-      const key = `${d.x},${d.y}`;
-      const n = seen.get(key) ?? 0;
-      seen.set(key, n + 1);
-      if (n) {
-        const reach = (13 / side) * 2 * PLANE_EDGE;
-        x += Math.cos(n * 2.1) * reach;
-        y -= Math.sin(n * 2.1) * reach;
-      }
-    }
-    return { drink: d, x, y, rank, lead, rated: ratings?.get(d.name) };
-  });
-}
-
-interface LabelView {
-  /** The pins that are all the map draws; their numbers and the open drink are all it names. */
-  only: readonly MenuPin[] | null;
-  selected: string | null;
-  hover: string | null;
-  named: readonly string[] | undefined;
-  name: (drinkName: string) => string;
-  measure: (text: string) => number;
-  side: number;
-}
-
-type MapLabel = ReturnType<typeof placeMapLabels>[number];
-
-/**
- * Which drinks are named, by what matters: the open drink, the numbered ones, your
- * pours, then any drink named only to show what is near, which gives way to
- * the axis words and the other drinks' marks.
- */
-function placeMapLabels(marks: readonly MapMark[], { only, selected, hover, named, name, measure, side }: LabelView) {
-  const px = (v: number) => ((v + PLANE_EDGE) / (2 * PLANE_EDGE)) * side;
-  const py = (v: number) => ((PLANE_EDGE - v) / (2 * PLANE_EDGE)) * side;
-  const extra = new Set(named ?? []);
-  const wants: LabelWant[] = [];
-  const texts = new Map<string, string>();
-  for (const m of marks) {
-    const isSel = m.drink.name === selected || m.drink.name === hover;
-    if (only && m.rank === undefined && !isSel) continue;
-    const text = m.rated && m.rank === undefined ? explore.ratedMark(name(m.drink.name), m.rated.hedonic) : name(m.drink.name);
-    const priority = isSel
-      ? 1000
-      : m.rank !== undefined
-        ? 500 - m.rank
-        : m.rated
-          ? 100 + m.rated.hedonic
-          : extra.has(m.drink.name)
-            ? 50
-            : 0;
-    if (priority <= 0) continue;
-    texts.set(m.drink.name, text);
-    wants.push({
-      id: m.drink.name,
-      x: px(m.x),
-      y: py(m.y),
-      width: measure(text),
-      height: 16,
-      offset: m.rank !== undefined ? 14 : 8,
-      priority,
-      // Numbered over the other drinks, a name gives way to them, but the first keeps its own.
-      yields: priority < 100 || (!only && !isSel && m.rank !== undefined && !m.lead),
-    });
-  }
-  const words = axisWordBoxes(side);
-  const dots = dotsOf(marks, side);
-  const numbers = dotsOf(marks.filter((m) => m.rank !== undefined), side);
-  // A menu's pins are read by their numbers, so no name covers one; the list has every name.
-  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, numbers, [...words, ...dots]).map((p) => {
-    const m = marks.find((k) => k.drink.name === p.id)!;
-    return {
-      ...p,
-      mark: m,
-      offset: m.rank !== undefined ? 14 : 8,
-      text: texts.get(p.id)!,
-      rated: m.rank === undefined ? m.rated?.source : undefined,
-      pinned: m.rank !== undefined,
-      first: m.lead,
-    };
-  });
-}
 
 /**
  * A rated drink's mark. A pour is drawn firmly: filled when liked, a heavy
@@ -397,7 +251,7 @@ function Mark({
   onKeyboardFocus,
 }: {
   m: MapMark;
-  only: readonly MenuPin[] | null;
+  only: readonly MapPin[] | null;
   selected: string | null;
   hover: string | null;
   name: (drinkName: string) => string;
