@@ -106,7 +106,7 @@ the `@theme` in `globals.css` **and** `FONT_SIZES` in `src/lib/utils.ts`.
 A 2D plane: `x` Rich −10 → Crisp +10, `y` Savory −10 → Sweet +10. `/` is
 the app's one screen: the map fixed as the background, never panning or
 zooming (what changes is what is drawn), and one card for everything else.
-Geometry, contours and label placement are plain functions (`map-draw.ts`);
+Geometry, contours and label placement are plain functions (`map-draw.ts`), as are which marks a view draws, names and finds under a tap (`map-marks.ts`);
 the map is an SVG in map units with HTML marks over it in percentages, so the
 server draws it whole. There is one map: its base never changes, and only a taste and
 the view's drinks go on it (`docs/design-system.md`, The one map). What each page's map draws
@@ -250,7 +250,7 @@ on the map (`/?region=<id>`, `RegionPanel`), not a page.
 ### AT Protocol — `src/lib/atproto/`
 
 `lexicons/*.json` are authoritative; `records.ts` is their Zod. Sign-in is
-`auth.ts`, writes `publish.ts`, bar claiming `venue-verify.ts` /
+`auth.ts`; a member's own records are read and written in one file a kind (`palate-repo.ts`, `pour-repo.ts`, `recollection-repo.ts`, `elicitation-repo.ts`); bar claiming `venue-verify.ts` /
 `venue-publish.ts` / `venue-read.ts`, whose domain is checked to resolve to
 its DID when it has one (Level 1).
 
@@ -291,7 +291,7 @@ its DID when it has one (Level 1).
   `lexInteger()` not `.int()`. `npm run lexicons` compares them field by
   field and parses with `parseLexiconDoc`;
   `tests/unit/lexicon-conformance.test.ts` runs both validators.
-- **Every feed post goes through `createFeedPost`** (`publish.ts`). A menu
+- **Every feed post goes through `createFeedPost`** (`feed-post.ts`). A menu
   photo is such a post with one more field, `app.cotidal.menuPhoto`
   (`menu-photo.server.ts`), and a bar shows it by reference
   (`venue-photos.server.ts`; `docs/map-first.md`, Where a bar's menu comes from).
@@ -308,7 +308,7 @@ its DID when it has one (Level 1).
   (`readPour`), not cast (`tests/unit/log-pour.test.ts`). Written
   vocabularies (`DEVIATIONS`, `CATA`) are `knownValues` ids; their words are
   in `copy/`.
-- **Deleting is `removeRecords`**, for one rating off the log (`handleRemovePost`)
+- **Deleting is `removeRecords`** (`remove-records.ts`), for one rating off the log (`handleRemovePost`)
   or a reset (`/reset`, `handleResetPost`; a guest's is `/?pours=reset`,
   `resetGuest`). A pour takes what it did to the palate with it (`withoutPours`);
   when the track doesn't add up, the coordinate stays.

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { publishRecollections } from '@/lib/atproto/publish';
+import { publishRecollections } from '@/lib/atproto/recollection-repo';
 import { apiErrors } from '@/lib/copy';
 import { buildRecollections } from '@/lib/pours/recollections.server';
 import { accountSession, accountWriteFailed, fail, readJson, respond } from './_shared';

@@ -538,7 +538,7 @@ accounts (`atproto-cf-auth:recent-accounts`).
 
 ## The map (`/`, `Explore.tsx`)
 
-**The map** (`PalateMap.tsx`, `map-draw.ts`): [the one map](#the-one-map), framed on a ruled
+**The map** (`PalateMap.tsx`, `map-marks.ts`, `map-draw.ts`): [the one map](#the-one-map), framed on a ruled
 ground running to the window's edges; **your terrain** as a
 wash (sage to forest where high, terracotta where you rated low, paler where
 nothing supports it) with dashed contours; the drinks the view draws as rings

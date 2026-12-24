@@ -60,7 +60,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: Showing<V>): C
  * A screen by its own title, for the way out of whatever is open over it: a
  * drink opened from a bar's menu goes back to that bar, by name.
  */
-export function screenName(mode: CardMode, name: (drinkName: string) => string, bar: string | null): string {
+function screenName(mode: CardMode, name: (drinkName: string) => string, bar: string | null): string {
   switch (mode.kind) {
     case 'drink':
       return name(mode.drink.name);

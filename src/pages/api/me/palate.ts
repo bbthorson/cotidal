@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { publishPalateProfile } from '@/lib/atproto/publish';
+import { publishPalateProfile } from '@/lib/atproto/palate-repo';
 import { apiErrors } from '@/lib/copy';
 import type { UserProfile } from '@/lib/palate/profile';
 import { accountSession, accountWriteFailed, fail, readJson, respond } from './_shared';

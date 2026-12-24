@@ -13,7 +13,9 @@ import {
   type Palate,
   type PourRecord,
 } from '@/lib/atproto/records';
-import { getPalateProfile, postToFeed, publishBarPour, publishPour, publishRawPalateRecord } from '@/lib/atproto/publish';
+import { postToFeed } from '@/lib/atproto/feed-post';
+import { getPalateProfile, publishRawPalateRecord } from '@/lib/atproto/palate-repo';
+import { publishBarPour, publishPour } from '@/lib/atproto/pour-repo';
 import { candidateBarSpace, pourBelongsInBarSpace } from '@/lib/atproto/spaces';
 import { canShareWithBar } from '@/lib/atproto/space-grants';
 import { isValidDid } from '@atproto/syntax';

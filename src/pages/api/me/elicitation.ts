@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { isValidTid } from '@atproto/syntax';
-import { publishElicitation } from '@/lib/atproto/publish';
+import { publishElicitation } from '@/lib/atproto/elicitation-repo';
 import { ElicitationWriteSchema } from '@/lib/atproto/records';
 import { apiErrors } from '@/lib/copy';
 import { accountSession, accountWriteFailed, fail, readJson, respond } from './_shared';

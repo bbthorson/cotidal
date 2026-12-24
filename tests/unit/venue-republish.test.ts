@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuLinesOf, publishVenueAndMenu, readOwnBar, type PublishVenueInput } from '@/lib/atproto/venue-publish';
-import { savedValues } from '@/lib/pages/bars.server';
+import { savedValues } from '@/lib/pages/bars-claim.server';
 
 /**
  * A bar saving its form again, against a repository kept in memory: only what

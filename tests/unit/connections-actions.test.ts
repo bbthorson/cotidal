@@ -16,7 +16,8 @@ const fakes = vi.hoisted(() => ({
 vi.mock('@/lib/atproto/auth', () => ({ getAuth: async () => ({ handle: fakes.authHandle }) }));
 vi.mock('@/lib/atproto/session', () => ({ oauthSession: fakes.oauthSession }));
 vi.mock('@/lib/atproto/consent', () => ({ canPostToFeed: fakes.canPost, beginConsent: fakes.beginConsent, FEED_SCOPES: [] }));
-vi.mock('@/lib/atproto/publish', () => ({ getPalateProfile: fakes.getPalate, shareToFeed: fakes.share }));
+vi.mock('@/lib/atproto/feed-post', () => ({ shareToFeed: fakes.share }));
+vi.mock('@/lib/atproto/palate-repo', () => ({ getPalateProfile: fakes.getPalate }));
 vi.mock('@/lib/mcp/authorize-context.server', () => ({ authorizeContext: async () => ({ oauth: {} }) }));
 vi.mock('@/lib/connections/assistants.server', () => ({ listAssistants: fakes.listAssistants, disconnectAssistant: fakes.disconnect }));
 vi.mock('@/lib/drinks/register.server', () => ({ loadRegister: async () => ({}) }));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { publishElicitation, publishPalateProfile } from '@/lib/atproto/publish';
+import { publishElicitation } from '@/lib/atproto/elicitation-repo';
+import { publishPalateProfile } from '@/lib/atproto/palate-repo';
 import { createInitialBelief, answerQuestion, beliefToProfile, isComplete } from '@/lib/palate/belief-state';
 import { selectNextQuestion } from '@/lib/palate/question-selector';
 import { toElicitationRecord } from '@/lib/palate/elicitation';

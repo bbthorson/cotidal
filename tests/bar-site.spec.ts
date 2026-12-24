@@ -34,13 +34,14 @@ test('Find my drink asks a stranger the questions, and shows everyone else the m
   await page.getByRole('link', { name: 'Find my drink' }).click();
   await expect(page).toHaveURL(/\/questions\?venue=174rich\.test/);
   await expect(page.getByRole('group', { name: 'Answer options' })).toBeVisible();
+  // Left first: a coordinate the questions find as they start sends the page on by itself.
+  await page.goto(path);
   // A coordinate on the device, as well as the mark that says so: the app drops a mark with nothing behind it.
   await page.evaluate(
     (p) => localStorage.setItem('user_profile', JSON.stringify(p)),
     { x: 4, y: -2, vibeTags: {}, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false }
   );
   await page.context().addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
-  await page.goto(path);
   await page.getByRole('link', { name: 'Find my drink' }).click();
   await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
   await expect(page.getByText('Beaujolais').first()).toBeVisible();
@@ -76,6 +77,7 @@ test('Find my drink: the map on top draws the bar\'s drinks before any questions
 
   // The bar's own menu is read, not edited: something missing can be added, and only that taken off again.
   await expect(page.getByLabel(compass.atMenu.addLabel)).toHaveCount(0);
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.getByRole('button', { name: compass.atMenu.missing }).click();
   await page.getByLabel(compass.atMenu.addLabel).fill('Negroni');
   await page.getByLabel(compass.atMenu.addLabel).press('Enter');
