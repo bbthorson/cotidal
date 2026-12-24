@@ -18,7 +18,7 @@ async function finishQuiz(page: Page) {
 test('Menu-first: guest pastes before taking the quiz and returns to the same menu', async ({ page }) => {
   await page.setViewportSize(viewport);
   const nearRequests: string[] = [];
-  page.on('request', r => { if (/overpass|\/api\/nearby/i.test(r.url())) nearRequests.push(r.url()); });
+  page.on('request', r => { if (/\/api\/nearby/i.test(r.url())) nearRequests.push(r.url()); });
   await page.goto('/?q=');
   // Up, not just painted: the page shows before the island answers.
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);

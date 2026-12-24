@@ -105,7 +105,7 @@ Geometry, contours and label placement are plain functions (`map-draw.ts`);
 the map is an SVG in map units with HTML marks over it in percentages, so the
 server draws it whole. There is one map: its base never changes, and only a taste and
 the view's drinks go on it (`docs/design-system.md`, The one map). The library is always larger than the map: a view
-draws the staples or a filter's own drinks, never all of them
+draws the staples or a filter's own drinks, with what to try next numbered over them, never all of them
 (`drawnDrinks`, `src/lib/map/drawn.ts`). Screen and card behaviour: `docs/design-system.md`.
 
 **The address** (`src/lib/map/map-url.ts`): the path picks the card, the
@@ -139,7 +139,7 @@ not have is a `PlacedDrink` with an `estimate`, made only by `placeHouse`
 style; it is ranked with the rest, held to less by `drinkHeight`, and always
 said to be an estimate. A model may only name drinks of ours it tastes like
 (`/api/menu/read`), never a coordinate: `docs/generation.md`, Placing any drink. Bars near you come from
-OpenStreetMap (`src/lib/drinks/osm.ts`, `useNearby`). "Pick this" saves a
+OpenStreetMap through our server (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`, `useNearby`). The one outside API the browser calls itself is Bluesky's handle search. "Pick this" saves a
 `DrinkPick` on the device.
 
 ### Terrain — `src/lib/palate/terrain.ts`

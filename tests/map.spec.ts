@@ -151,10 +151,10 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
 
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   await expect(rating(page)).toHaveCount(0);
-  // Tried now, it is no longer one to try next, in the card or on the map.
+  // Tried now, it is no longer one to try next, and the map has it with its rating.
   await expect(page.getByTestId('home-list')).toBeVisible();
-  await expect(page.getByTestId('home-list')).toBeVisible();
-  await expect(theMap(page).getByRole('button', { name: /^Negroni/ })).toHaveCount(0);
+  await expect(page.getByTestId('home-list').getByText('Negroni', { exact: true })).toHaveCount(0);
+  await expect(theMap(page).getByRole('button', { name: /^Negroni\b.*7/ })).toHaveCount(1);
   // Opening Your pours shows the ledger, and it persists across reloads.
   await page.goto(poursPath);
   await expect(page.locator('ol').filter({ hasText: '7 of 9' })).toContainText('Negroni');
@@ -299,7 +299,7 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
 test('One map: the same base on every screen, and no region is named on it, not even an open one', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of [appPath, '/questions?startover=1', '/?drink=negroni', '/drinks/negroni', '/?region=surf', '/?palate=deep.test', '/?venue=174rich.test', '/v/174rich.test', '/bars', '/sign-in', '/?about=1']) {
+  for (const path of [appPath, '/questions?startover=1', '/?drink=negroni', '/drinks/negroni', '/?region=surf', '/?palate=deep.test', '/?venue=174rich.test', '/v/174rich.test', '/bars', '/?about=1']) {
     await page.goto(path);
     const map = page.locator('.map-plane').first();
     for (const word of Object.values(axes)) await expect(map.getByText(word, { exact: true }), path).toHaveCount(1);
@@ -350,9 +350,12 @@ test('Map: a search is a filter — the map draws what it finds, and the numbere
   await page.addInitScript(seed, { ...profile, dislikesSmoke: true });
   await page.goto(appPath);
   const map = theMap(page);
-  // Unfiltered, the drinks the card lists, and no others.
+  // Unfiltered, the drinks the card lists, numbered over the staples.
+  const numbers = map.getByText(/^[1-6]$/);
+  const mojito = map.getByRole('button', { name: 'Mojito', exact: true });
   await expect(page.getByTestId('home-list')).toBeVisible();
-  await expect(map.getByRole('button')).toHaveCount(6);
+  await expect(numbers).toHaveCount(6);
+  await expect(mojito).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
   // By what is in them: every mezcal drink, and nothing else.
   const search = await openSearch(page);
@@ -360,11 +363,14 @@ test('Map: a search is a filter — the map draws what it finds, and the numbere
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Paloma', exact: true })).toHaveCount(1);
   await expect(card(page).getByRole('button', { name: /^Mezcal Negroni/ })).toHaveCount(1);
+  await expect(numbers).toHaveCount(0);
+  await expect(mojito).toHaveCount(0);
   // Found nothing: the map is left as it was.
   await search.fill('zzzz');
-  await expect(map.getByRole('button')).toHaveCount(6);
+  await expect(numbers).toHaveCount(6);
   await search.fill('');
-  await expect(map.getByRole('button')).toHaveCount(6);
+  await expect(numbers).toHaveCount(6);
+  await expect(mojito).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
 });
 

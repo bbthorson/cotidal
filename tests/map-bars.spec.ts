@@ -12,10 +12,10 @@ import { GEO_TYPE } from '../src/lib/atproto/location';
 
 const profile = { x: 4, y: -2, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
 const here = { latitude: 40.722349, longitude: -73.988312 };
-const overpass = {
-  elements: [
-    { type: 'node', id: 1, lat: 40.7224, lon: -73.9883, tags: { amenity: 'bar', name: 'Attaboy' } },
-    { type: 'node', id: 2, lat: 40.7236, lon: -73.9872, tags: { amenity: 'pub', name: 'The Corner Pub' } },
+const nearby = {
+  bars: [
+    { id: 'node/1', kind: 'bar', name: 'Attaboy', lat: 40.7224, lon: -73.9883, distance: 50 },
+    { id: 'node/2', kind: 'pub', name: 'The Corner Pub', lat: 40.7236, lon: -73.9872, distance: 200 },
   ],
 };
 const seedOnce = (p: typeof profile) => {
@@ -125,7 +125,9 @@ test('What to try next is numbered in the card as on the map, and a phone shows 
   await page.goto(appPath);
   const rows = page.getByTestId('home-list').getByRole('listitem');
   await expect(rows).toHaveCount(6);
-  await expect(theMap(page).getByRole('button')).toHaveCount(6);
+  // Numbered over the drinks a stranger's map has, not in place of them.
+  await expect(theMap(page).getByText(/^[1-6]$/)).toHaveCount(6);
+  expect(await theMap(page).getByRole('button').count()).toBeGreaterThan(40);
   const foot = (await page.getByTestId('card-foot').boundingBox())!;
   const fourth = (await rows.nth(3).boundingBox())!;
   expect(fourth.y + fourth.height).toBeLessThanOrEqual(foot.y + 1);
@@ -224,13 +226,17 @@ test('A drink is found by another name it goes by', async ({ page }) => {
 
 test('Bars near you: nothing is sent until asked', async ({ page }) => {
   let asked = false;
-  await page.route('https://overpass-api.de/**', (r) => ((asked = true), r.abort()));
+  await page.route('**/api/nearby', (r) => ((asked = true), r.abort()));
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
   await openPlaces(page);
   await expect(page.getByRole('button', { name: compass.showNear })).toBeVisible();
   await expect(page.getByText(compass.nearNote)).toBeVisible();
   expect(asked).toBe(false);
+});
+
+test('Bars near you: the API refuses what is not a point', async ({ request }) => {
+  for (const data of [{}, { lat: 95, lon: 0 }, { lat: '40', lon: 0 }]) expect((await request.post('/api/nearby', { data })).status()).toBe(400);
 });
 
 test('Bars near you: a device that cannot find itself is not told location is off, and can try again', async ({ page }) => {
@@ -248,12 +254,10 @@ test('Bars near you: a device that cannot find itself is not told location is of
   await expect(page.getByRole('button', { name: compass.retry })).toBeVisible();
 });
 
-test('Bars near you: Overpass giving up reads as no answer, not as no bars', async ({ browser }) => {
+test('Bars near you: a search that fails reads as no answer, not as no bars', async ({ browser }) => {
   const context = await browser.newContext({ permissions: ['geolocation'], geolocation: here });
   const page = await context.newPage();
-  await page.route('https://overpass-api.de/**', (r) =>
-    r.fulfill({ json: { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 26 seconds.' } })
-  );
+  await page.route('**/api/nearby', (r) => r.fulfill({ status: 502, json: { error: 'x' } }));
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
   await openPlaces(page);
@@ -266,9 +270,11 @@ test('Bars near you, then a pick there, then a pour that says where the bar is',
   const context = await browser.newContext({ permissions: ['geolocation'], geolocation: here });
   const page = await context.newPage();
   let sent = '';
-  await page.route('https://overpass-api.de/**', (r) => {
-    sent = decodeURIComponent(r.request().postData() ?? '');
-    return r.fulfill({ json: overpass });
+  const elsewhere: string[] = [];
+  page.on('request', (r) => { if (/openstreetmap|komoot/.test(r.url())) elsewhere.push(r.url()); });
+  await page.route('**/api/nearby', (r) => {
+    sent = r.request().postData() ?? '';
+    return r.fulfill({ json: nearby });
   });
   await page.addInitScript(seedOnce, profile);
 
@@ -277,8 +283,9 @@ test('Bars near you, then a pick there, then a pour that says where the bar is',
   await openPlaces(page);
   const near = card(page).getByRole('region', { name: explore.barsNear });
   await expect(near.getByRole('button', { name: /Attaboy/ })).toBeVisible();
-  expect(sent).toContain('40.722,-73.988');
-  expect(sent).not.toContain('40.722349');
+  expect(JSON.parse(sent)).toEqual({ lat: 40.722, lon: -73.988 });
+  // The browser asks only us.
+  expect(elsewhere).toEqual([]);
 
   // A bar opens as a filter on the map, carrying where it is; its name needs no typing.
   await near.getByRole('button', { name: /Attaboy/ }).click();

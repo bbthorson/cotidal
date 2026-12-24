@@ -24,6 +24,7 @@ describe('page templates', () => {
       'src/pages/mcp.astro',
       'src/pages/oauth/authorize.astro',
       'src/pages/reset.astro',
+      'src/pages/sign-in.astro',
       'src/pages/sign-out.astro',
     ]);
   });

@@ -70,7 +70,8 @@ const action = Astro.slots.has('action') ? (await Astro.slots.render('action')).
   <MapScreen label={label} rest={rest} plain={plain}>
     <AppBar slot="bar" currentPath={currentPath} account={account} title={eyebrow} back={back} heading={heading} />
     {!plain && (hasMap ? <Fragment slot="map"><slot name="map" /></Fragment> : <PalateMap slot="map" label={explore.chartLabel} />)}
-    <div class="pt-3"><slot /></div>
+    {/* It takes the room there is, so the footer is at the bottom of a page with little on it. */}
+    <div class="grow pt-3"><slot /></div>
     <div class:list={['pt-12', action && 'pb-6']}>
       <SiteFooter currentPath={currentPath} findYours={findYours} />
     </div>

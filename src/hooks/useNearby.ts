@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { barsNear, type OsmBar } from '@/lib/drinks/osm';
+import { nearbyBars } from '@/lib/api-client';
+import type { OsmBar } from '@/lib/drinks/osm';
 
 /**
  * `denied` is the reader's no, and only that; `unlocated` is the device not
- * finding itself in time, which a retry can fix; `failed` is OpenStreetMap.
+ * finding itself in time, which a retry can fix; `failed` is the search not answering.
  */
 export type NearbyStatus = 'idle' | 'locating' | 'ready' | 'denied' | 'unlocated' | 'failed';
 
@@ -11,7 +12,7 @@ export type NearbyStatus = 'idle' | 'locating' | 'ready' | 'denied' | 'unlocated
  * Bars near you, from OpenStreetMap. Nothing is asked for until the reader
  * asks — unless the browser already holds their yes for this site, in which
  * case the map opens on its own. The point leaves the device rounded
- * (`barsNear`), and only to OpenStreetMap.
+ * (`nearbyBars`), through our server to the search, and is kept nowhere.
  */
 export function useNearby() {
   const [status, setStatus] = useState<NearbyStatus>('idle');
@@ -26,15 +27,12 @@ export function useNearby() {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const point = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        try {
-          setBars(await barsNear(point));
-          setYou(point);
-          setSearch((n) => n + 1);
-          setStatus('ready');
-        } catch (e) {
-          console.error('Bars near you:', e);
-          setStatus('failed');
-        }
+        const found = await nearbyBars(point);
+        if (!found) return setStatus('failed');
+        setBars(found);
+        setYou(point);
+        setSearch((n) => n + 1);
+        setStatus('ready');
       },
       (err) => setStatus(err.code === err.PERMISSION_DENIED ? 'denied' : 'unlocated'),
       { timeout: 20_000, maximumAge: 5 * 60_000 }

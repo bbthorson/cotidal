@@ -6,7 +6,7 @@ import type { Comparison } from '../palate/compare';
  * show and still be read, and always will: what a view draws is chosen, never
  * everything. With nothing to filter by, the map draws the staples; a filter
  * (a bar's menu, a region, a type, the edge of what you know) draws its own
- * drinks instead; and the drinks a view is about (the open one, your pours, a
+ * drinks instead; what to try next is numbered over either; and the drinks a view is about (the open one, your pours, a
  * drink's neighbours, your menu) are drawn whatever the filter.
  * (docs/map-first.md, What the map draws.)
  */

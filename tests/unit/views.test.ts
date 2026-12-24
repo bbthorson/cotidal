@@ -259,14 +259,15 @@ describe('resolveCardMode & resolveMapLayers', () => {
       { drink: manhattan, rank: 1, lead: true },
       { drink: negroni, rank: 2, lead: false },
     ]);
-    expect(layers.emptyBar).toBe(false);
+    // A menu is all there is.
+    expect(layers).toMatchObject({ over: false, focus: null, emptyBar: false });
     expect(layers.named).toBeUndefined();
   });
 
   it('pins what to try next, as numbered in the card, until a search or a reveal has the map', () => {
     const homePins = [{ drink: manhattan, rank: 1, lead: true }];
     const input = { ...layerInput, homePins, overlayFocus: new Set([negroni.name]) };
-    expect(resolveMapLayers(input)).toMatchObject({ pins: homePins, focus: null, emptyBar: false });
+    expect(resolveMapLayers(input)).toMatchObject({ pins: homePins, over: true, focus: new Set([negroni.name]), emptyBar: false });
     expect(resolveMapLayers({ ...input, searchFocus: new Set([negroni.name]) })).toMatchObject({ pins: null, focus: new Set([negroni.name]) });
     expect(resolveMapLayers({ ...input, moved: { drinkName: negroni.name, drinks: [] } }).pins).toBeNull();
   });

@@ -5,6 +5,7 @@ import { apiErrors } from '@/lib/copy';
 import type { Remembered } from '@/lib/pours/recollections';
 import { readPhotoOcrOutcome, type PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
 import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
+import { measuredFrom, roundPoint, type OsmBar } from '@/lib/drinks/osm';
 import { clearPendingAnswers, loadPendingAnswers, saveLastQuiz, savePendingAnswers } from '@/lib/device-store';
 
 export interface LogDrinkOptions {
@@ -91,6 +92,28 @@ export async function nextQuestion(answers: readonly GivenAnswer[], earlier: num
     });
     const step = res.ok ? await res.json() : null;
     return step?.axes && (step.question || step.result) ? step : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Longer than the server's own two tries. */
+const NEARBY_WAIT_MS = 12_000;
+
+/**
+ * Bars near a point (`/api/nearby`), nearest first, or `null` when there was no
+ * answer. The point leaves rounded; the distances are from the true one.
+ */
+export async function nearbyBars(point: { lat: number; lon: number }): Promise<OsmBar[] | null> {
+  try {
+    const res = await fetch('/api/nearby', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(roundPoint(point)),
+      signal: AbortSignal.timeout(NEARBY_WAIT_MS),
+    });
+    const data = res.ok ? await res.json() : null;
+    return Array.isArray(data?.bars) ? measuredFrom(data.bars, point) : null;
   } catch {
     return null;
   }

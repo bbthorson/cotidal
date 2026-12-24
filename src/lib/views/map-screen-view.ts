@@ -98,6 +98,8 @@ export interface MapLayersView {
   against: SampledGround | null;
   points: MapPointSpec[] | undefined;
   pins: readonly MenuPin[] | null;
+  /** The pins go over the drinks the map would draw without them, not in their place. */
+  over: boolean;
   focus: ReadonlySet<string> | null;
   emptyBar: boolean;
   selected: string | null;
@@ -141,7 +143,9 @@ export function resolveMapLayers(input: {
   // The reveal shows what it moved, in place of the staples; with nothing moved, the map stays as it was.
   const movedDrinks = input.moved && !input.venueOpen ? input.moved.drinks : [];
   const movedFocus = movedDrinks.length > 0 ? new Set(capMarks(movedDrinks).map((d) => d.name)) : null;
-  const focus = reveal ? movedFocus : !pins ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
+  // A bar's menu is all there is; what to try next is numbered on the map as it was.
+  const over = !input.venueOpen && !!homePins;
+  const focus = reveal ? movedFocus : !pins || over ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
   const selected = input.moved ? (matchDrink(input.moved.drinkName)?.name ?? null) : input.selected;
   const named =
     input.venueOpen
@@ -159,6 +163,7 @@ export function resolveMapLayers(input: {
     against: !reveal ? input.againstGround : null,
     points,
     pins,
+    over,
     focus,
     emptyBar: input.venueOpen && input.menuEmpty,
     selected,

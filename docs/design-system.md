@@ -235,9 +235,9 @@ own page and in the app.
 - **A taste goes on it**, if there is one: shaded ground with contour lines,
   yours, someone's, the sample's, or what the questions make so far. A second
   taste is terracotta lines over it.
-- **And the drinks the view is about:** the staples, a filter's own, or the
-  numbered pins of the list in the card (a bar's, or what to try next), with
-  the open one ringed. An open region is its drinks.
+- **And the drinks the view is about:** the staples, a filter's own, or a
+  bar's numbered pins, with the open one ringed. What to try next is numbered
+  over the staples and what you have rated, so your map is never barer than a stranger's. An open region is its drinks.
 
 Nothing else: no washes, tints or textures for a page, a region or a state. A
 view with something new to show uses the taste or the drinks. Where we are
@@ -256,13 +256,14 @@ that is none of them:
 |---|---|
 | **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating |
 | **The questions** (`questions.astro`, one island) | `/questions` |
-| **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, the For bars pitch, Sign in, not found |
-| **A plain page** (`PlainPage.astro`, no script) | Settings and forms: Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
+| **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, the For bars pitch, not found |
+| **A plain page** (`PlainPage.astro`, no script) | Settings and forms: Sign in, Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
 | **A bar's site** (`BarSite.astro`) | `/bars/<handle>` |
 
 A plain page is a page on the map without the map, for when the map would say
 nothing about it. Its bar, card, places and button are the same; the card starts
-under the bar on a phone, and from `lg` it is centered, `card-page` wide.
+under the bar on a phone, and from `lg` it is centered, `card-page` wide. On any
+page the footer keeps to the bottom, however little is above it.
 
 What is drawn to be photographed, not visited, is on `Base` alone: the share
 cards and the coaster preview.
@@ -577,12 +578,12 @@ still finds (`searchLibrary`). While it finds drinks the map draws them,
 named, in place of the staples; finding none leaves the map as it was. With a
 bar open the box searches its menu.
 
-**Bars near you** come from OpenStreetMap's Overpass API
-(`src/lib/drinks/osm.ts`): bars, pubs, beer gardens and clubs within about
+**Bars near you** come from OpenStreetMap, searched by Photon, which our
+server asks (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`): bars, pubs, beer gardens and clubs within about
 1.2 km, listed among the [places](#a-place-is-the-title). Nothing is
 asked until **Show bars near me** (unless the browser already allows it). The
-point leaves rounded to about 100 m, only to OpenStreetMap, and Cotidal keeps
-none; the list says so.
+point leaves the device rounded to about 100 m, goes on to Photon without who
+asked, and is not kept or logged; the list says so.
 
 ## The return (designed, not built)
 

@@ -3,7 +3,8 @@ import MapPage from '../../../../layouts/MapPage.astro';
 import { ScreenHeader, SectionTitle } from '../../../../components/app/ui';
 import { PalateMap } from '../../../../components/app/PalateMap';
 import { accountFor } from '../../../../lib/atproto/session';
-import { fetchOsmBar, parseOsmParams } from '../../../../lib/drinks/osm';
+import { parseOsmParams } from '../../../../lib/drinks/osm';
+import { fetchOsmBar } from '../../../../lib/drinks/osm.server';
 import { explore, site, venuePage as copy } from '../../../../lib/copy';
 import { barsHref, mapHref } from '../../../../lib/site-nav';
 
