@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Lexicons } from '@atproto/lexicon';
-import { formatDistance, measuredFrom, osmPlaceHref, parseNominatim, parseOsmParams, parsePhoton, roundPoint } from '../../src/lib/drinks/osm';
+import { formatDistance, measuredFrom, osmPlaceHref, parseBarsNear, parseOsmParams, parsePlace, roundPoint } from '../../src/lib/drinks/osm';
 import { barsNear, fetchOsmBar } from '../../src/lib/drinks/osm.server';
 import { GEO_TYPE, geoLocation, readGeo } from '../../src/lib/atproto/location';
 import { draftPath, parseDraft } from '../../src/lib/pours/pour-draft';
@@ -10,37 +10,37 @@ import { POUR_COLLECTION } from '../../src/lib/atproto/records';
 
 const here = { lat: 40.7223, lon: -73.9883 };
 
-const feature = (properties: object, coordinates: unknown = [-73.9883, 40.7224]) => ({ type: 'Feature', properties: { osm_type: 'N', osm_id: 1, osm_value: 'bar', name: 'Attaboy', ...properties }, geometry: { type: 'Point', coordinates } });
+const place = (of: object = {}) => ({ osm_type: 'node', osm_id: 1, type: 'bar', name: 'Attaboy', lat: '40.7224', lon: '-73.9883', ...of });
 const answers = (json: unknown, status = 200) => (async () => new Response(JSON.stringify(json), { status })) as unknown as typeof fetch;
 
-test('Photon: only named drinking places with a real point, nearest first', () => {
-  const bars = parsePhoton(
-    {
-      features: [
-        feature({ osm_type: 'W', osm_id: 2, osm_value: 'pub', name: 'Far Pub' }, [-73.98, 40.73]),
-        feature({ housenumber: '134', street: 'Eldridge Street', city: 'New York', state: 'NY', postcode: '10002' }),
-        feature({ osm_id: 3, name: undefined }),
-        feature({ osm_id: 4, osm_value: 'cafe' }),
-        feature({ osm_id: 5 }, ['x', 1]),
-        feature({ osm_id: 6 }, [-73, 95]),
-        feature({ osm_id: 7, osm_type: 'R' }),
-        null,
-      ],
-    },
-    here
+test('Bars near a point: only named drinking places with a real point, within reach, nearest first', () => {
+  const bars = parseBarsNear(
+    [
+      place({ osm_type: 'way', osm_id: 2, type: 'pub', name: 'Far Pub', lat: '40.73', lon: '-73.985' }),
+      place({ address: { house_number: '134', road: 'Eldridge Street', city: 'New York', state: 'New York', postcode: '10002' } }),
+      place({ osm_id: 3, name: '' }),
+      place({ osm_id: 4, type: 'cafe' }),
+      place({ osm_id: 5, lat: 'x' }),
+      place({ osm_id: 6, lat: '95' }),
+      place({ osm_id: 7, osm_type: 'relation' }),
+      place({ osm_id: 8, lat: '40.75' }),
+      null,
+    ],
+    here,
+    1200
   );
   expect(bars?.map((b) => [b.id, b.kind])).toEqual([['node/1', 'bar'], ['way/2', 'pub']]);
-  expect(bars?.[0].address?.formatted).toBe('134 Eldridge Street, New York, NY 10002');
+  expect(bars?.[0].address?.formatted).toBe('134 Eldridge Street, New York, New York 10002');
   expect(bars![0].distance).toBeLessThan(50);
 });
 
-test('Photon: no answer is not an empty street', () => {
-  expect(parsePhoton({ features: [] }, here)).toEqual([]);
-  for (const json of ['not json', null, {}, { message: 'busy' }]) expect(parsePhoton(json, here)).toBeNull();
+test('Bars near a point: no answer is not an empty street', () => {
+  expect(parseBarsNear([], here, 1200)).toEqual([]);
+  for (const json of ['not json', null, {}, { error: 'busy' }]) expect(parseBarsNear(json, here, 1200)).toBeNull();
 });
 
 test('Nominatim: one place with what it says about itself, and only safe links', async () => {
-  const place = {
+  const blondeau = {
     osm_type: 'way',
     osm_id: 555,
     lat: '40.721',
@@ -50,7 +50,7 @@ test('Nominatim: one place with what it says about itself, and only safe links',
     address: { house_number: '80', road: 'Wythe Ave', city: 'Brooklyn', state: 'New York', postcode: '11249' },
     extratags: { opening_hours: 'Mo-Su 17:00-02:00', website: 'www.example.com', 'website:menu': 'javascript:alert(1)', outdoor_seating: 'yes', 'ref:foursquare': '5a1b2c3d4e5f6a7b8c9d0e1f' },
   };
-  const bar = parseNominatim([place]);
+  const bar = parsePlace([blondeau]);
   expect(bar).toMatchObject({
     id: 'way/555',
     name: 'Bar Blondeau',
@@ -64,7 +64,7 @@ test('Nominatim: one place with what it says about itself, and only safe links',
   });
   expect(bar?.menuUrl).toBeUndefined();
 
-  expect((await fetchOsmBar('way', 555, answers([place]))).status).toBe('ok');
+  expect((await fetchOsmBar('way', 555, answers([blondeau]))).status).toBe('ok');
   expect((await fetchOsmBar('node', 1, answers([]))).status).toBe('not-found');
   expect((await fetchOsmBar('node', 1, answers({ error: 'blocked' }, 403))).status).toBe('unavailable');
 });
@@ -84,12 +84,12 @@ test('Bars near a point: rounded to about 100 m, asked again when dropped, not w
   const dropsOnce = (async (url: URL) => {
     asked.push(String(url));
     if (asked.length === 1) throw new TypeError('reset');
-    return new Response(JSON.stringify({ features: [feature({})] }));
+    return new Response(JSON.stringify([place()]));
   }) as unknown as typeof fetch;
   const bars = await barsNear({ lat: 40.722349, lon: -73.988312 }, dropsOnce);
   expect(bars).toHaveLength(1);
   expect(asked).toHaveLength(2);
-  expect(asked[0]).toContain('lat=40.722&lon=-73.988&');
+  expect(asked[0]).toContain('+40.722%2C-73.988&');
 
   let refusals = 0;
   const refuses = (async () => (refusals++, new Response('{}', { status: 429 }))) as unknown as typeof fetch;

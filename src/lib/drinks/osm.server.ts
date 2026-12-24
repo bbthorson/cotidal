@@ -1,20 +1,21 @@
 import { logError } from '@/lib/log';
-import { KINDS, parseNominatim, parsePhoton, roundPoint, type OsmBar, type OsmElementType } from './osm';
+import { parseBarsNear, parsePlace, roundPoint, type OsmBar, type OsmElementType } from './osm';
 
 /**
- * Asking OpenStreetMap, from our server: Photon for the bars near a point
- * (`/api/nearby`), Nominatim for one place (`/v/osm/<type>/<id>`). Both are
- * free, need no key, and ask a client to say what it is.
+ * Asking OpenStreetMap, from our server, through Nominatim, its own search:
+ * the bars near a point (`/api/nearby`) and one place (`/v/osm/<type>/<id>`).
+ * It is free, needs no key, asks a client to say what it is, and allows one
+ * request a second in all: more visitors than that need a search of our own.
  */
 
-const PHOTON_URL = 'https://photon.komoot.io/reverse';
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/lookup';
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 const CLIENT = 'drinks-map/1.0';
 
-const RADIUS_KM = 1.2;
-const LIMIT = 50;
-/** One answer takes under a second. A connection that hangs is dropped, and asked once more. */
-const TRY_MS = 4_000;
+const RADIUS_M = 1200;
+/** The most it gives. */
+const LIMIT = 40;
+/** A search takes up to three seconds in a dense city. */
+const TRY_MS = 6_000;
 const TRIES = 2;
 
 type Fetch = typeof fetch;
@@ -35,18 +36,13 @@ async function ask(url: URL, what: string, fetchFn: Fetch): Promise<unknown> {
   return null;
 }
 
-/** Named bars near a point, nearest first, or `null` when Photon did not answer. The point is rounded here too, whoever sent it. */
+/** Named bars near a point, nearest first, or `null` when there was no answer. The point is rounded here too, whoever sent it. */
 export async function barsNear(point: { lat: number; lon: number }, fetchFn: Fetch = fetch): Promise<OsmBar[] | null> {
   const at = roundPoint(point);
-  const url = new URL(PHOTON_URL);
-  url.search = new URLSearchParams([
-    ['lat', String(at.lat)],
-    ['lon', String(at.lon)],
-    ['radius', String(RADIUS_KM)],
-    ['limit', String(LIMIT)],
-    ...KINDS.map((kind) => ['osm_tag', `amenity:${kind}`]),
-  ]).toString();
-  return parsePhoton(await ask(url, 'Photon: bars near a point', fetchFn), at);
+  const url = new URL('/search', NOMINATIM_URL);
+  // `[bar]` is a kind of place, pubs among them, and with a point the nearest come first.
+  url.search = new URLSearchParams({ q: `[bar] ${at.lat},${at.lon}`, format: 'jsonv2', addressdetails: '1', limit: String(LIMIT) }).toString();
+  return parseBarsNear(await ask(url, 'Nominatim: bars near a point', fetchFn), at, RADIUS_M);
 }
 
 export type OsmBarResult =
@@ -56,7 +52,7 @@ export type OsmBarResult =
 
 /** One OpenStreetMap place by element type and id. */
 export async function fetchOsmBar(type: OsmElementType, id: number, fetchFn: Fetch = fetch): Promise<OsmBarResult> {
-  const url = new URL(NOMINATIM_URL);
+  const url = new URL('/lookup', NOMINATIM_URL);
   url.search = new URLSearchParams({
     osm_ids: `${type === 'node' ? 'N' : 'W'}${id}`,
     format: 'jsonv2',
@@ -65,6 +61,6 @@ export async function fetchOsmBar(type: OsmElementType, id: number, fetchFn: Fet
   }).toString();
   const json = await ask(url, 'Nominatim: one place', fetchFn);
   if (!Array.isArray(json)) return { status: 'unavailable' };
-  const bar = parseNominatim(json);
+  const bar = parsePlace(json);
   return bar ? { status: 'ok', bar } : { status: 'not-found' };
 }

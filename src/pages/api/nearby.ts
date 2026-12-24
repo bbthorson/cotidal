@@ -7,7 +7,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 /**
  * Bars near a point, for anyone. The device rounds the point before sending
  * it, in the body, never the address, which a log can hold; it goes on to
- * Photon without who asked, and nothing sent is kept or logged.
+ * OpenStreetMap without who asked, and nothing sent is kept or logged.
  */
 
 const InputSchema = z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) });
