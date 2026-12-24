@@ -78,7 +78,8 @@ test('Overlays: comparing with someone draws the comparison\'s drinks and the ta
   await page.getByRole('button', { name: copy.remove('@surf.test') }).click();
   await page.getByRole('button', { name: copy.peopleDone }).click();
   await expect(page.getByTestId('home-list').getByRole('listitem')).toHaveCount(6);
-  await expect(page.locator('.map-region [data-map-control]')).toHaveCount(6);
+  await expect(page.locator('.map-region').getByText(/^[1-6]$/)).toHaveCount(6);
+  await expect(drawn('Mojito')).toHaveCount(1);
 });
 
 test('Overlays: a type filter narrows what to try next, in the card and on the map', async ({ page }) => {
@@ -96,7 +97,7 @@ test('Overlays: a type filter narrows what to try next, in the card and on the m
   await expect(page).toHaveURL(/type=wine/);
   await expect(list.getByRole('listitem')).toHaveCount(6);
   const pins = page.locator('.map-region [data-map-control]');
-  await expect(pins).toHaveCount(6);
+  await expect(page.locator('.map-region').getByText(/^[1-6]$/)).toHaveCount(6);
   // A mark is named by its entry's title, so the entries say which names are wines.
   const titleOf = (slug: string) => /^title: *["']?(.*?)["']?$/m.exec(readFileSync(`src/content/drinks/${slug}.md`, 'utf8'))?.[1];
   const wines = drinkDatabase.filter((d) => d.type === 'Wine').flatMap((d) => [d.name, existsSync(`src/content/drinks/${d.slug}.md`) ? titleOf(d.slug) : undefined]);

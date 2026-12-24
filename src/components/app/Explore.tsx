@@ -601,6 +601,7 @@ function ExploreContent({
             points={layers.points}
             ratings={ratings}
             pins={layers.pins}
+            over={layers.over}
             focus={layers.focus}
             emptyBar={layers.emptyBar}
             selected={layers.selected}

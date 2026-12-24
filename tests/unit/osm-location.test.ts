@@ -1,18 +1,8 @@
 import { test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Lexicons } from '@atproto/lexicon';
-import {
-  fetchOsmBar,
-  formatDistance,
-  osmPlaceHref,
-  overpassElementQuery,
-  overpassFailure,
-  overpassQuery,
-  parseOsmParams,
-  parseOverpass,
-  parseOverpassElement,
-  roundPoint,
-} from '../../src/lib/drinks/osm';
+import { formatDistance, measuredFrom, osmPlaceHref, parseNominatim, parseOsmParams, parsePhoton, roundPoint } from '../../src/lib/drinks/osm';
+import { barsNear, fetchOsmBar } from '../../src/lib/drinks/osm.server';
 import { GEO_TYPE, geoLocation, readGeo } from '../../src/lib/atproto/location';
 import { draftPath, parseDraft } from '../../src/lib/pours/pour-draft';
 import { buildPour } from '../../src/lib/pours/pours.server';
@@ -20,153 +10,94 @@ import { POUR_COLLECTION } from '../../src/lib/atproto/records';
 
 const here = { lat: 40.7223, lon: -73.9883 };
 
-test('OSM: only named places to drink, with a point, nearest first', () => {
-  const bars = parseOverpass(
+const feature = (properties: object, coordinates: unknown = [-73.9883, 40.7224]) => ({ type: 'Feature', properties: { osm_type: 'N', osm_id: 1, osm_value: 'bar', name: 'Attaboy', ...properties }, geometry: { type: 'Point', coordinates } });
+const answers = (json: unknown, status = 200) => (async () => new Response(JSON.stringify(json), { status })) as unknown as typeof fetch;
+
+test('Photon: only named drinking places with a real point, nearest first', () => {
+  const bars = parsePhoton(
     {
-      elements: [
-        { type: 'node', id: 2, lat: 40.7230, lon: -73.9880, tags: { amenity: 'pub', name: 'Far Pub' } },
-        { type: 'node', id: 1, lat: 40.7224, lon: -73.9883, tags: { amenity: 'bar', name: ' Attaboy ' } },
-        { type: 'way', id: 3, center: { lat: 40.7226, lon: -73.9886 }, tags: { amenity: 'biergarten', name: 'Garden' } },
-        { type: 'node', id: 4, lat: 40.7224, lon: -73.9883, tags: { amenity: 'bar' } }, // no name
-        { type: 'node', id: 5, lat: 40.7224, lon: -73.9883, tags: { amenity: 'cafe', name: 'Café' } }, // not a bar
-        { type: 'node', id: 6, lat: 'x', lon: -73.9, tags: { amenity: 'bar', name: 'Bad point' } },
-        { type: 'relation', id: 7, tags: { amenity: 'bar', name: 'Relation' } },
+      features: [
+        feature({ osm_type: 'W', osm_id: 2, osm_value: 'pub', name: 'Far Pub' }, [-73.98, 40.73]),
+        feature({ housenumber: '134', street: 'Eldridge Street', city: 'New York', state: 'NY', postcode: '10002' }),
+        feature({ osm_id: 3, name: undefined }),
+        feature({ osm_id: 4, osm_value: 'cafe' }),
+        feature({ osm_id: 5 }, ['x', 1]),
+        feature({ osm_id: 6 }, [-73, 95]),
+        feature({ osm_id: 7, osm_type: 'R' }),
+        null,
       ],
     },
     here
   );
-  expect(bars.map((b) => b.name)).toEqual(['Attaboy', 'Garden', 'Far Pub']);
-  expect(bars[0]).toMatchObject({ id: 'node/1', kind: 'bar' });
-  expect(bars[1].id).toBe('way/3');
-  expect(bars[0].distance).toBeLessThan(bars[2].distance);
-  expect(parseOverpass('not json', here)).toEqual([]);
+  expect(bars?.map((b) => [b.id, b.kind])).toEqual([['node/1', 'bar'], ['way/2', 'pub']]);
+  expect(bars?.[0].address?.formatted).toBe('134 Eldridge Street, New York, NY 10002');
+  expect(bars![0].distance).toBeLessThan(50);
 });
 
-test('OSM: retains address, hours, website, menu, phone, outdoor seating, and fsq id while dropping unsafe URLs', () => {
-  const bars = parseOverpass(
-    {
-      elements: [
-        {
-          type: 'node',
-          id: 991,
-          lat: 40.7245,
-          lon: -73.9472,
-          tags: {
-            amenity: 'bar',
-            name: 'Diamond Lil',
-            'addr:housenumber': '179',
-            'addr:street': 'Nassau Ave',
-            'addr:city': 'Brooklyn',
-            'addr:state': 'NY',
-            'addr:postcode': '11222',
-            opening_hours: 'Mo-Su 17:00-02:00',
-            'contact:website': 'https://diamondlilbar.com',
-            'website:menu': 'https://diamondlilbar.com/DiamondLil-Menu.pdf',
-            'contact:phone': '+1 718-555-0199',
-            outdoor_seating: 'patio',
-            'ref:foursquare': '5a1b2c3d4e5f6a7b8c9d0e1f',
-          },
-        },
-        {
-          type: 'node',
-          id: 992,
-          lat: 40.7246,
-          lon: -73.9473,
-          tags: {
-            amenity: 'bar',
-            name: 'Unsafe Link Bar',
-            website: 'javascript:alert(1)',
-            outdoor_seating: 'no',
-          },
-        },
-      ],
-    },
-    here
-  );
+test('Photon: no answer is not an empty street', () => {
+  expect(parsePhoton({ features: [] }, here)).toEqual([]);
+  for (const json of ['not json', null, {}, { message: 'busy' }]) expect(parsePhoton(json, here)).toBeNull();
+});
 
-  const diamondLil = bars.find((b) => b.id === 'node/991');
-  const unsafe = bars.find((b) => b.id === 'node/992');
-
-  expect(diamondLil).toMatchObject({
-    id: 'node/991',
-    name: 'Diamond Lil',
-    address: {
-      street: '179 Nassau Ave',
-      city: 'Brooklyn',
-      state: 'NY',
-      postcode: '11222',
-      formatted: '179 Nassau Ave, Brooklyn, NY 11222',
-    },
+test('Nominatim: one place with what it says about itself, and only safe links', async () => {
+  const place = {
+    osm_type: 'way',
+    osm_id: 555,
+    lat: '40.721',
+    lon: '-73.957',
+    type: 'bar',
+    name: 'Bar Blondeau',
+    address: { house_number: '80', road: 'Wythe Ave', city: 'Brooklyn', state: 'New York', postcode: '11249' },
+    extratags: { opening_hours: 'Mo-Su 17:00-02:00', website: 'www.example.com', 'website:menu': 'javascript:alert(1)', outdoor_seating: 'yes', 'ref:foursquare': '5a1b2c3d4e5f6a7b8c9d0e1f' },
+  };
+  const bar = parseNominatim([place]);
+  expect(bar).toMatchObject({
+    id: 'way/555',
+    name: 'Bar Blondeau',
+    lat: 40.721,
+    distance: 0,
+    address: { formatted: '80 Wythe Ave, Brooklyn, New York 11249' },
     openingHours: 'Mo-Su 17:00-02:00',
-    website: 'https://diamondlilbar.com/',
-    menuUrl: 'https://diamondlilbar.com/DiamondLil-Menu.pdf',
-    phone: '+1 718-555-0199',
+    website: 'https://www.example.com/',
     outdoorSeating: true,
     fsqId: '5a1b2c3d4e5f6a7b8c9d0e1f',
   });
-  expect(unsafe?.website).toBeUndefined();
-  expect(unsafe?.outdoorSeating).toBe(false);
+  expect(bar?.menuUrl).toBeUndefined();
+
+  expect((await fetchOsmBar('way', 555, answers([place]))).status).toBe('ok');
+  expect((await fetchOsmBar('node', 1, answers([]))).status).toBe('not-found');
+  expect((await fetchOsmBar('node', 1, answers({ error: 'blocked' }, 403))).status).toBe('unavailable');
 });
 
-test('OSM: validates route params, builds element queries, and parses single-place responses', async () => {
+test('OSM: route params', () => {
   expect(parseOsmParams('node', '12345')).toEqual({ type: 'node', id: 12345 });
   expect(parseOsmParams('way', '98765')).toEqual({ type: 'way', id: 98765 });
   expect(parseOsmParams('relation', '123')).toBeNull();
   expect(parseOsmParams('node', 'abc')).toBeNull();
   expect(osmPlaceHref('node/12345')).toBe('/v/osm/node/12345');
   expect(osmPlaceHref('relation/123')).toBeNull();
-  expect(overpassElementQuery('node', 12345)).toContain('node(12345)');
-
-  const single = parseOverpassElement({
-    elements: [
-      {
-        type: 'way',
-        id: 555,
-        center: { lat: 40.721, lon: -73.957 },
-        tags: { amenity: 'bar', name: 'Bar Blondeau', 'addr:full': '80 Wythe Ave 6th Fl, Brooklyn, NY' },
-      },
-    ],
-  });
-  expect(single).toMatchObject({
-    id: 'way/555',
-    name: 'Bar Blondeau',
-    distance: 0,
-    address: { formatted: '80 Wythe Ave 6th Fl, Brooklyn, NY' },
-  });
-
-  const okRes = await fetchOsmBar('way', 555, {
-    fetch: async () =>
-      new Response(
-        JSON.stringify({
-          elements: [
-            { type: 'way', id: 555, center: { lat: 40.721, lon: -73.957 }, tags: { amenity: 'bar', name: 'Bar Blondeau' } },
-          ],
-        }),
-        { status: 200 }
-      ),
-  });
-  expect(okRes.status).toBe('ok');
-  if (okRes.status === 'ok') expect(okRes.bar.name).toBe('Bar Blondeau');
-
-  const missing = await fetchOsmBar('node', 1, {
-    fetch: async () => new Response(JSON.stringify({ elements: [] }), { status: 200 }),
-  });
-  expect(missing.status).toBe('not-found');
 });
 
-test('OSM: a query Overpass gave up on is a failure, not an empty street', () => {
-  const gaveUp = { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 26 seconds.' };
-  expect(overpassFailure(gaveUp)).toMatch(/timed out/);
-  expect(overpassFailure({ elements: [] })).toBeNull();
-  expect(overpassFailure({ elements: [], remark: 'nothing to see' })).toBeNull();
-  expect(overpassFailure('not json')).toBeNull();
-});
-
-test('OSM: the point is rounded to about 100 m before it leaves the device', () => {
+test('Bars near a point: rounded to about 100 m, asked again when dropped, not when refused', async () => {
   expect(roundPoint({ lat: 40.722349, lon: -73.988312 })).toEqual({ lat: 40.722, lon: -73.988 });
-  const q = overpassQuery(roundPoint({ lat: 40.722349, lon: -73.988312 }), 1200);
-  expect(q).toContain('around:1200,40.722,-73.988');
-  expect(q).not.toContain('40.722349');
+  const asked: string[] = [];
+  const dropsOnce = (async (url: URL) => {
+    asked.push(String(url));
+    if (asked.length === 1) throw new TypeError('reset');
+    return new Response(JSON.stringify({ features: [feature({})] }));
+  }) as unknown as typeof fetch;
+  const bars = await barsNear({ lat: 40.722349, lon: -73.988312 }, dropsOnce);
+  expect(bars).toHaveLength(1);
+  expect(asked).toHaveLength(2);
+  expect(asked[0]).toContain('lat=40.722&lon=-73.988&');
+
+  let refusals = 0;
+  const refuses = (async () => (refusals++, new Response('{}', { status: 429 }))) as unknown as typeof fetch;
+  expect(await barsNear(here, refuses)).toBeNull();
+  expect(refusals).toBe(1);
+
+  // The device measures from where it really is.
+  expect(measuredFrom(bars!, { lat: 40.7224, lon: -73.9883 })[0].distance).toBeLessThan(1);
   expect(formatDistance(123)).toBe('120 m');
   expect(formatDistance(1430)).toBe('1.4 km');
 });

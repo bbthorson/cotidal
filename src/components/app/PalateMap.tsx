@@ -28,7 +28,8 @@ const pct = (x: number, y: number) => {
  * - **a taste**, if there is one: `ground` (or `frames`, one told in steps),
  *   and a second one over it as lines (`against`);
  * - **the drinks this view is about**: the staples, a filter's (`focus`), or
- *   the numbered pins of the card's list, with your ratings, and the open one ringed.
+ *   a bar's numbered pins alone, with the open one ringed. What to try next is
+ *   numbered `over` the others, and your ratings are among them.
  *
  * A view that needs to show something else shows it with these,
  * never with another background. It never pans or zooms.
@@ -50,6 +51,7 @@ export function PalateMap({
   ratings,
   frames,
   pins = null,
+  over = false,
   focus = null,
   emptyBar = false,
   selected = null,
@@ -74,6 +76,8 @@ export function PalateMap({
   frames?: readonly { ground: Ground; ratings: ReadonlyMap<string, DrinkRating> }[];
   /** The card's list, numbered as it is there: a bar's menu, or what to try next. Null draws no numbers. */
   pins?: readonly MenuPin[] | null;
+  /** The numbers go over the drinks drawn without them, not in their place: what to try next, not a menu. */
+  over?: boolean;
   /**
    * A filter's drinks (a region, `type=`, `lens=explore`), capped by `capMarks`: drawn in place of
    * the staples. Null draws the staples. Your pours, the open drink and `named` are drawn either way.
@@ -114,24 +118,27 @@ export function PalateMap({
   const measure = useTextMeasure();
   const maskId = `ground${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
+  /** The pins that are all the map draws. */
+  const only = over ? null : pins;
+
   // The library is larger than the map can show: a view draws its own drinks (`drawnDrinks`).
   const marks = useMemo(() => {
     const drawn = drawnDrinks({
-      pins: pins?.map((p) => p.drink.name) ?? null,
+      pins: only?.map((p) => p.drink.name) ?? null,
       focus,
-      also: pins ? [selected, hover] : [selected, hover, ...(named ?? []), ...(ratings?.keys() ?? [])],
+      also: only ? [selected, hover] : [selected, hover, ...(named ?? []), ...(pins?.map((p) => p.drink.name) ?? []), ...(ratings?.keys() ?? [])],
     });
     return placeMarks(pins, ratings, side).filter((m) => drawn.has(m.drink.name));
-  }, [pins, focus, named, selected, hover, ratings, side]);
+  }, [pins, only, focus, named, selected, hover, ratings, side]);
   const [keyboardFocus, setKeyboardFocus] = useState<string | null>(null);
-  const activeMark = marks.find((mark) => mark.drink.name === keyboardFocus && (!pins || mark.rank !== undefined || mark.drink.name === selected))
+  const activeMark = marks.find((mark) => mark.drink.name === keyboardFocus && (!only || mark.rank !== undefined || mark.drink.name === selected))
     ?? marks.find((mark) => mark.drink.name === selected)
-    ?? marks.find((mark) => !pins || mark.rank !== undefined);
-  const view: LabelView = { pins, selected, hover, named, name, measure, side };
+    ?? marks.find((mark) => (pins ? mark.rank !== undefined : true));
+  const view: LabelView = { only, selected, hover, named, name, measure, side };
   const labels = useMemo(
     () => placeMapLabels(marks, view),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
-    [marks, pins, selected, hover, named, name, measure, side]
+    [marks, only, selected, hover, named, name, measure, side]
   );
   const steps = useMemo(
     () =>
@@ -152,7 +159,7 @@ export function PalateMap({
         let best: MapMark | null = null;
         let bestD = Infinity;
         for (const m of marks) {
-          if (pins && m.rank === undefined) continue;
+          if (only && m.rank === undefined) continue;
           const d = Math.hypot((m.x + PLANE_EDGE) * toPx - px, (PLANE_EDGE - m.y) * toPx - py);
           if (d < (m.rank !== undefined ? 20 : 16) && d < bestD) {
             best = m;
@@ -232,7 +239,7 @@ export function PalateMap({
       {/* The drinks. */}
       <div className={cn(!onSelect && 'pointer-events-none')} aria-hidden={onSelect ? undefined : true}>
         {marks.map((m) => (
-          <Mark key={m.drink.name} m={m} pins={pins} selected={selected} hover={hover} name={name} listening={!!onSelect} onActivate={onSelect} tabStop={activeMark === m} onKeyboardFocus={setKeyboardFocus} />
+          <Mark key={m.drink.name} m={m} only={only} selected={selected} hover={hover} name={name} listening={!!onSelect} onActivate={onSelect} tabStop={activeMark === m} onKeyboardFocus={setKeyboardFocus} />
         ))}
       </div>
 
@@ -273,7 +280,7 @@ export function PalateMap({
       {steps?.map((f, i) => (
         <div key={i} aria-hidden="true" className="tide-frame pointer-events-none" data-last={lastFrame(i)} style={frameStyle(i)}>
           {f.marks.map((m) => (
-            <Mark key={m.drink.name} m={m} pins={null} selected={null} hover={null} name={name} listening={false} />
+            <Mark key={m.drink.name} m={m} only={null} selected={null} hover={null} name={name} listening={false} />
           ))}
           <Labels labels={f.labels} />
         </div>
@@ -290,9 +297,9 @@ const around = (m: MapMark, r: number, side: number): Box => {
   return { x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
 };
 
-/** The marks a name should not cover: a bar's pins when one is open, else every ring. */
-const dotsOf = (marks: readonly MapMark[], pins: readonly MenuPin[] | null, side: number): Box[] =>
-  marks.filter((m) => !pins || m.rank !== undefined).map((m) => around(m, m.rank !== undefined ? 10 : 4, side));
+/** The marks a name should not cover. */
+const dotsOf = (marks: readonly MapMark[], side: number): Box[] =>
+  marks.map((m) => around(m, m.rank !== undefined ? 10 : 4, side));
 
 /** Where Rich, Crisp, Sweet and Savory are written. */
 const axisWordBoxes = (side: number): Box[] => [
@@ -340,7 +347,8 @@ function placeMarks(pins: readonly MenuPin[] | null, ratings: ReadonlyMap<string
 }
 
 interface LabelView {
-  pins: readonly MenuPin[] | null;
+  /** The pins that are all the map draws; their numbers and the open drink are all it names. */
+  only: readonly MenuPin[] | null;
   selected: string | null;
   hover: string | null;
   named: readonly string[] | undefined;
@@ -356,7 +364,7 @@ type MapLabel = ReturnType<typeof placeMapLabels>[number];
  * pours, then any drink named only to show what is near, which gives way to
  * the axis words and the other drinks' marks.
  */
-function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, named, name, measure, side }: LabelView) {
+function placeMapLabels(marks: readonly MapMark[], { only, selected, hover, named, name, measure, side }: LabelView) {
   const px = (v: number) => ((v + PLANE_EDGE) / (2 * PLANE_EDGE)) * side;
   const py = (v: number) => ((PLANE_EDGE - v) / (2 * PLANE_EDGE)) * side;
   const extra = new Set(named ?? []);
@@ -364,8 +372,8 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
   const texts = new Map<string, string>();
   for (const m of marks) {
     const isSel = m.drink.name === selected || m.drink.name === hover;
-    if (pins && m.rank === undefined && !isSel) continue;
-    const text = m.rated && !pins ? explore.ratedMark(name(m.drink.name), m.rated.hedonic) : name(m.drink.name);
+    if (only && m.rank === undefined && !isSel) continue;
+    const text = m.rated && m.rank === undefined ? explore.ratedMark(name(m.drink.name), m.rated.hedonic) : name(m.drink.name);
     const priority = isSel
       ? 1000
       : m.rank !== undefined
@@ -389,16 +397,17 @@ function placeMapLabels(marks: readonly MapMark[], { pins, selected, hover, name
     });
   }
   const words = axisWordBoxes(side);
-  const dots = dotsOf(marks, pins, side);
+  const dots = dotsOf(marks, side);
+  const numbers = dotsOf(marks.filter((m) => m.rank !== undefined), side);
   // A menu's pins are read by their numbers, so no name covers one; the list has every name.
-  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, pins ? dots : [], [...words, ...dots]).map((p) => {
+  return placeLabels(wants, { x0: 0, y0: 0, x1: side, y1: side }, numbers, [...words, ...dots]).map((p) => {
     const m = marks.find((k) => k.drink.name === p.id)!;
     return {
       ...p,
       mark: m,
       offset: m.rank !== undefined ? 14 : 8,
       text: texts.get(p.id)!,
-      rated: !pins ? m.rated?.source : undefined,
+      rated: m.rank === undefined ? m.rated?.source : undefined,
       pinned: m.rank !== undefined,
       first: m.lead,
     };
@@ -416,7 +425,7 @@ const ratedMarkClass = ({ hedonic, source }: DrinkRating) =>
 /** One drink on the map: a ring, your rating of it, or a bar's numbered pin. */
 function Mark({
   m,
-  pins,
+  only,
   selected,
   hover,
   name,
@@ -426,7 +435,7 @@ function Mark({
   onKeyboardFocus,
 }: {
   m: MapMark;
-  pins: readonly MenuPin[] | null;
+  only: readonly MenuPin[] | null;
   selected: string | null;
   hover: string | null;
   name: (drinkName: string) => string;
@@ -438,7 +447,7 @@ function Mark({
   const isSel = m.drink.name === selected;
   const isHover = m.drink.name === hover;
   const at = pct(m.x, m.y);
-  if (pins && m.rank === undefined && !isSel) {
+  if (only && m.rank === undefined && !isSel) {
     return <span style={at} className="absolute h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-border" />;
   }
   const label = m.rated ? explore.ratedMarkLabel(name(m.drink.name), m.rated) : name(m.drink.name);

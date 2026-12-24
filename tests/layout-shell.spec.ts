@@ -10,7 +10,7 @@ import { appPath } from './app-path';
  */
 const routes = ['/', '/drinks/20th-century', '/?region=deep', '/bars', '/mcp', '/sign-in', appPath];
 /** Settings and forms: the card with no map (`PlainPage`). */
-const plain = ['/mcp'];
+const plain = ['/mcp', '/sign-in'];
 
 test('Layout: every page is the map and its card, or the card alone, with the app bar in the same place', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -40,4 +40,14 @@ test('Layout: one main landmark on every route, and one site footer on every rou
     // The sign-in page is where the one link goes, so it has none.
     await expect(page.getByRole('navigation', { name: 'Main navigation' }), route).toHaveCount(route === '/sign-in' ? 0 : 1);
   }
+});
+
+test('Layout: a page with little on it has its footer at the bottom of the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 1400 });
+  // Not found is on the map, and says little.
+  await page.goto('/nowhere');
+  const [card, footer] = [(await page.locator('.map-card').boundingBox())!, (await page.locator('footer').boundingBox())!];
+  const text = (await page.locator('.map-card h1').first().boundingBox())!;
+  expect(footer.y - text.y).toBeGreaterThan(500);
+  expect(card.y + card.height - (footer.y + footer.height)).toBeLessThan(120);
 });

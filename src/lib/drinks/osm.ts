@@ -1,20 +1,11 @@
 /**
- * Bars near a point, from OpenStreetMap through the Overpass API.
- *
- * OpenStreetMap is an open map anyone can query without a key, so Compass can
- * show what is around you before Cotidal knows any bar itself. What it costs
- * is a request to a third party carrying where you are, so the point is
- * rounded first (`ROUND`, about 100 m) and nothing about the request is kept.
- * Nothing here runs until the reader asks for bars near them.
- *
- * The answer is parsed down to what the map draws — `parseOverpass` is pure,
- * so it is tested without the network.
+ * What a bar from OpenStreetMap is, and how the two searches of it we use are
+ * read: Photon for the bars near a point, Nominatim for one place. Pure, and
+ * all the browser loads: only the server asks them (`osm.server.ts`).
  */
 
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-
 /** What OpenStreetMap tags a place to drink as. */
-const KINDS = ['bar', 'pub', 'biergarten', 'nightclub'] as const;
+export const KINDS = ['bar', 'pub', 'biergarten', 'nightclub'] as const;
 export type BarKind = (typeof KINDS)[number];
 export type OsmElementType = 'node' | 'way';
 
@@ -64,21 +55,6 @@ export function metresBetween(a: { lat: number; lon: number }, b: { lat: number;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-/** How long Overpass may spend on the query, in seconds; the request waits a little longer. */
-const QUERY_TIMEOUT_S = 25;
-
-/** The Overpass QL for named drinking places within `radius` metres. */
-export function overpassQuery(at: { lat: number; lon: number }, radius: number): string {
-  const kinds = KINDS.join('|');
-  const around = `(around:${radius},${at.lat},${at.lon})`;
-  return `[out:json][timeout:${QUERY_TIMEOUT_S}];(node["amenity"~"^(${kinds})$"]["name"]${around};way["amenity"~"^(${kinds})$"]["name"]${around};);out center 80;`;
-}
-
-/** Overpass QL for fetching one specific OSM node or way by id. */
-export function overpassElementQuery(type: OsmElementType, id: number): string {
-  return `[out:json][timeout:15];${type}(${id});out center 1;`;
-}
-
 /** Validate route params for `/v/osm/<type>/<id>`. */
 export function parseOsmParams(
   type: string | undefined,
@@ -98,12 +74,12 @@ export function osmPlaceHref(osmId: string): string | null {
   return parsed ? `/v/osm/${parsed.type}/${parsed.id}` : null;
 }
 
-interface OverpassElement {
+/** A place as OpenStreetMap has it: what both answers are turned into before anything is read. */
+interface OsmElement {
   type?: unknown;
   id?: unknown;
   lat?: unknown;
   lon?: unknown;
-  center?: { lat?: unknown; lon?: unknown };
   tags?: Record<string, unknown>;
 }
 
@@ -165,13 +141,12 @@ function parseFsqId(tags: Record<string, unknown> | undefined): string | undefin
 }
 
 function parseElement(
-  el: OverpassElement,
+  el: OsmElement,
   from: { lat: number; lon: number } | null,
   requireDrinkingAmenity: boolean
 ): OsmBar | null {
   if ((el.type !== 'node' && el.type !== 'way') || !isNum(el.id)) return null;
-  const lat = isNum(el.lat) ? el.lat : el.center?.lat;
-  const lon = isNum(el.lon) ? el.lon : el.center?.lon;
+  const { lat, lon } = el;
   if (!isNum(lat) || !isNum(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
 
   const tags = el.tags;
@@ -208,96 +183,74 @@ function parseElement(
   };
 }
 
-/**
- * Overpass reports a query it gave up on (timed out, out of memory) as a 200
- * with a `remark` and whatever elements it had — usually none. Read as an
- * answer, that would say "no bars here" when the truth is "no answer".
- */
-export function overpassFailure(json: unknown): string | null {
-  const remark = (json as { remark?: unknown })?.remark;
-  return typeof remark === 'string' && /error/i.test(remark) ? remark : null;
-}
+const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
 /**
- * Overpass's answer, parsed down to named bars with a point, nearest first.
- * Anything malformed is dropped rather than trusted: this is a third party's
- * response, drawn on our page.
+ * Photon's answer, down to named bars with a point, nearest first, or `null`
+ * when it is not an answer: "no bars here" is never said for "no answer".
+ * Anything malformed is dropped: this is a third party's response, drawn on
+ * our page.
  */
-export function parseOverpass(json: unknown, from: { lat: number; lon: number }, limit = 50): OsmBar[] {
-  const elements = (json as { elements?: unknown })?.elements;
-  if (!Array.isArray(elements)) return [];
-  const bars: OsmBar[] = [];
-  for (const el of elements as OverpassElement[]) {
-    const parsed = parseElement(el, from, true);
-    if (parsed) bars.push(parsed);
-  }
-  return bars.sort((a, b) => a.distance - b.distance).slice(0, limit);
+export function parsePhoton(json: unknown, from: { lat: number; lon: number }): OsmBar[] | null {
+  const { features } = record(json);
+  if (!Array.isArray(features)) return null;
+  const bars = features.flatMap((feature) => {
+    const p = record(record(feature).properties);
+    const at = record(record(feature).geometry).coordinates;
+    const bar = parseElement(
+      {
+        type: p.osm_type === 'N' ? 'node' : p.osm_type === 'W' ? 'way' : null,
+        id: p.osm_id,
+        lon: Array.isArray(at) ? at[0] : null,
+        lat: Array.isArray(at) ? at[1] : null,
+        tags: {
+          name: p.name,
+          amenity: p.osm_value,
+          'addr:housenumber': p.housenumber,
+          'addr:street': p.street,
+          'addr:city': p.city,
+          'addr:state': p.state,
+          'addr:postcode': p.postcode,
+        },
+      },
+      from,
+      true
+    );
+    return bar ? [bar] : [];
+  });
+  return byDistance(bars);
 }
 
-/** Parse a single-element Overpass response for `/v/osm/<type>/<id>`. */
-export function parseOverpassElement(json: unknown): OsmBar | null {
-  const elements = (json as { elements?: unknown })?.elements;
-  if (!Array.isArray(elements) || elements.length === 0) return null;
-  return parseElement(elements[0] as OverpassElement, null, false);
-}
+/** The same bars measured from `from`: the device's own point, which it never sends. */
+export const measuredFrom = (bars: readonly OsmBar[], from: { lat: number; lon: number }): OsmBar[] =>
+  byDistance(bars.map((bar) => ({ ...bar, distance: metresBetween(from, bar) })));
 
-export type OsmBarResult =
-  | { status: 'ok'; bar: OsmBar }
-  | { status: 'not-found' }
-  | { status: 'unavailable' };
+const byDistance = (bars: readonly OsmBar[]) => [...bars].sort((a, b) => a.distance - b.distance);
 
-/** Fetch one OpenStreetMap place by element type and id. */
-export async function fetchOsmBar(
-  type: OsmElementType,
-  id: number,
-  options: { timeoutMs?: number; fetch?: typeof fetch } = {}
-): Promise<OsmBarResult> {
-  const { timeoutMs = 15_000, fetch: fetchFn = fetch } = options;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetchFn(OVERPASS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ data: overpassElementQuery(type, id) }),
-      signal: controller.signal,
-    });
-    if (!res.ok) return { status: 'unavailable' };
-    const json: unknown = await res.json();
-    if (overpassFailure(json)) return { status: 'unavailable' };
-    const bar = parseOverpassElement(json);
-    return bar ? { status: 'ok', bar } : { status: 'not-found' };
-  } catch {
-    return { status: 'unavailable' };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Named bars within `radius` metres of a point, rounded before it leaves the device. */
-export async function barsNear(
-  point: { lat: number; lon: number },
-  { radius = 1200, timeoutMs = (QUERY_TIMEOUT_S + 5) * 1000 }: { radius?: number; timeoutMs?: number } = {}
-): Promise<OsmBar[]> {
-  const at = roundPoint(point);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(OVERPASS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ data: overpassQuery(at, radius) }),
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`Overpass answered ${res.status}`);
-    const json: unknown = await res.json();
-    const failure = overpassFailure(json);
-    if (failure) throw new Error(`Overpass gave up: ${failure}`);
-    // Distances from the true point: it never left the device.
-    return parseOverpass(json, point);
-  } finally {
-    clearTimeout(timer);
-  }
+/** Nominatim's answer for one place, for `/v/osm/<type>/<id>`. */
+export function parseNominatim(json: unknown): OsmBar | null {
+  const place = record(Array.isArray(json) ? json[0] : null);
+  const address = record(place.address);
+  return parseElement(
+    {
+      type: place.osm_type,
+      id: place.osm_id,
+      lat: Number(place.lat ?? NaN),
+      lon: Number(place.lon ?? NaN),
+      tags: {
+        ...record(place.extratags),
+        name: place.name,
+        amenity: place.type,
+        'addr:housenumber': address.house_number,
+        'addr:street': address.road,
+        'addr:city': address.city ?? address.town ?? address.village,
+        'addr:state': address.state,
+        'addr:postcode': address.postcode,
+      },
+    },
+    null,
+    false
+  );
 }
 
 /** "120 m", "1.4 km". */

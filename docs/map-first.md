@@ -50,6 +50,8 @@ by one function (`drawnDrinks`, `src/lib/map/drawn.ts`;
   on `/?palate=…&with=…` alike). One that holds more than
   `MAX_MARKS` keeps its staples first, then its highest on your ground
   (`capMarks`).
+- **What to try next** is numbered over whatever would be drawn without it: the
+  staples, or a filter's drinks.
 - **A bar's menu** draws its pins and nothing else.
 - **Always, whatever the filter:** the open drink, your pours, and the drinks
   a view names (a drink's neighbours, your menu).
