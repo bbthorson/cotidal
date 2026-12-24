@@ -395,7 +395,7 @@ export const venuePage = {
   fsqTag: 'Foursquare linked',
   bespokeTag: 'Bespoke · no menu',
   sharedPoursTag: 'Takes shared pours',
-  placePageLabel: 'Place page',
+  placePageLabel: 'About this bar',
   menuTitle: 'Current menu',
   photosTitle: 'Menu photos',
   photoBy: 'Photo by',

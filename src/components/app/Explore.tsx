@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
+import { compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -17,6 +17,7 @@ import { useOverlays } from '@/hooks/useOverlays';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useCardScroll } from '@/hooks/useCardScroll';
+import { AccountNotice } from './AccountNotice';
 import { CardFind, CardScreen, type Place } from './CardScreen';
 import { ColdState, coldPlaces } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
@@ -174,8 +175,11 @@ function ExploreContent({
     homeMenuNames: home.drinks.map((d) => d.name),
   });
 
+  // A bar opened with no menu is a form to fill in, and its map has nothing on it: the card comes up over it, and stays as drinks go in.
+  const [arrived, setArrived] = useState({ key: mode.key, bare: false });
+  if (arrived.key !== mode.key) setArrived({ key: mode.key, bare: mode.kind === 'venue' && !e.cold && e.items.length === 0 });
   // A chat's list opens on its first drink's scores, which on a phone the map would push out of sight.
-  const cardUp = !moved && (e.up || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
+  const cardUp = !moved && (e.up || arrived.bare || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
   useCardScroll(mode.key, cardUp, card, body);
 
   const closeRate = () => {
@@ -519,12 +523,7 @@ function ExploreContent({
   /** Anything about the account that needs saying, whatever is open. */
   const notices = (
     <>
-      {member && e.accountIssue && (
-        <div className="pt-3 text-meta">
-          <p role="status">{e.accountIssue === 'signed-out' ? accountRead.signedOut : apiErrors.accountUnavailable}</p>
-          <button type="button" className="mt-1 min-h-11 underline" onClick={e.retryAccountRead}>{accountRead.retry}</button>
-        </div>
-      )}
+      {member && e.accountIssue && <AccountNotice issue={e.accountIssue} onRetry={e.retryAccountRead} />}
       {member && <QuizSaveNotice save={e.quizSave} />}
     </>
   );

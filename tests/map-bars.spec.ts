@@ -128,6 +128,9 @@ test('What to try next is numbered in the card as on the map, and a phone shows 
   // Numbered over the drinks a stranger's map has, not in place of them.
   await expect(theMap(page).getByText(/^[1-6]$/)).toHaveCount(6);
   expect(await theMap(page).getByRole('button').count()).toBeGreaterThan(40);
+  // Drawn last, so no ring covers a number.
+  const drawn = await theMap(page).getByRole('button').allTextContents();
+  expect(drawn.slice(-6).map((t) => t.trim()).sort()).toEqual(['1', '2', '3', '4', '5', '6']);
   const foot = (await page.getByTestId('card-foot').boundingBox())!;
   const fourth = (await rows.nth(3).boundingBox())!;
   expect(fourth.y + fourth.height).toBeLessThanOrEqual(foot.y + 1);
@@ -233,6 +236,27 @@ test('Bars near you: nothing is sent until asked', async ({ page }) => {
   await expect(page.getByRole('button', { name: compass.showNear })).toBeVisible();
   await expect(page.getByText(compass.nearNote)).toBeVisible();
   expect(asked).toBe(false);
+});
+
+test('A bar with no menu, on a phone: the card comes up over its empty map and stays as drinks go in, and the bar is listed once', async ({ browser }) => {
+  const context = await browser.newContext({ permissions: ['geolocation'], geolocation: here, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.route('**/api/nearby', (r) => r.fulfill({ json: nearby }));
+  await page.addInitScript(seedOnce, profile);
+  await page.goto(appPath);
+  await (await openPlaces(page)).getByRole('button', { name: /^Attaboy/ }).click();
+  const top = async () => (await card(page).boundingBox())!.y;
+  await expect.poll(top).toBeLessThan(100);
+  const add = page.getByLabel(compass.atMenu.addLabel);
+  await add.fill('Negroni');
+  await add.press('Enter');
+  await expect(page.getByTestId('menu-list')).toBeVisible();
+  expect(await top()).toBeLessThan(100);
+
+  const list = await openPlaces(page);
+  await expect(list.getByRole('button', { name: /^The Corner Pub/ })).toBeVisible();
+  await expect(list.getByRole('button', { name: /^Attaboy/ })).toHaveCount(1);
+  await context.close();
 });
 
 test('Bars near you: the API refuses what is not a point', async ({ request }) => {

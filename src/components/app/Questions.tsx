@@ -3,13 +3,14 @@ import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useDiscoveryQuiz } from '@/hooks/useDiscoveryQuiz';
 import { useQuestions } from '@/hooks/useQuestions';
 import { START_OVER_PARAM } from '@/lib/atproto/paths';
-import { accountRead, allAnswered, answered as answeredCopy, apiErrors, chart, compass, explore, known, reveal } from '@/lib/copy';
+import { allAnswered, answered as answeredCopy, chart, compass, explore, known, reveal } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import type { QuestionStep } from '@/lib/palate/question-step';
 import { knownHref, mapHref, newMenuHref, questionsHref } from '@/lib/site-nav';
 import { answersView, NAMED_MOVED } from '@/lib/views/moved-view';
+import { AccountNotice } from './AccountNotice';
 import { CardFoot, CardLine, CardScreen } from './CardScreen';
 import { MapScreen } from './MapScreen';
 import { PalateMap } from './PalateMap';
@@ -73,12 +74,7 @@ function QuestionsScreen({ register, member, firstQuestion, startOver, tasteExpe
   } else if (landed) {
     content = <MoreAnswered {...answersView(landed.effect, name)} busy={q.leaving} onMap={() => q.leave(mapHref)} onMore={() => q.leave(questionsHref)} />;
   } else if (q.state === 'trouble') {
-    content = (
-      <div className="pt-3 text-meta">
-        <p role="status">{q.accountIssue === 'signed-out' ? accountRead.signedOut : apiErrors.accountUnavailable}</p>
-        <button type="button" className="mt-1 min-h-11 underline" onClick={q.retryAccountRead}>{accountRead.retry}</button>
-      </div>
-    );
+    content = <AccountNotice issue={q.accountIssue ?? 'unavailable'} onRetry={q.retryAccountRead} />;
   } else if (q.state === 'reading') {
     content = <Loading />;
   } else {

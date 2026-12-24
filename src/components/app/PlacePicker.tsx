@@ -29,6 +29,7 @@ export function PlacePicker({
     ? { name: e.barName, drinks: e.items.length, published: !!venue.published }
     : lastBar && { name: lastBar.name, drinks: lastBar.drinks, published: !!lastBar.published };
   const yours = e.barHits.filter((b) => b.name.toLowerCase() !== current?.name?.toLowerCase());
+  const listed = [current?.name ?? '', ...yours.map((b) => b.name)];
   const go = (to: () => void) => () => {
     to();
     onClose();
@@ -58,7 +59,7 @@ export function PlacePicker({
             </ol>
           </section>
         )}
-        <NearList nearby={e.nearby} onOpen={(b) => go(() => e.openBar({ name: b.name, at: { lat: b.lat, lon: b.lon }, osmId: b.id }))()} />
+        <NearList nearby={e.nearby} listed={listed} onOpen={(b) => go(() => e.openBar({ name: b.name, at: { lat: b.lat, lon: b.lon }, osmId: b.id }))()} />
       </div>
     </CardScreen>
   );

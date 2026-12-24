@@ -344,7 +344,7 @@ A list is about a place, and its title says which: **Anywhere**, a bar's name,
 or **This menu** with none named (`PlaceHeader`, the `place` prop of
 `CardScreen`). Tapped, it opens the places in the same card (`PlacePicker`):
 anywhere, the bar you were last at, your bars and bars near you, each saying
-whether it has a menu before you choose it. So home and a bar are one screen,
+whether it has a menu before you choose it, and none listed twice. So home and a bar are one screen,
 and neither has a way out: the title is it.
 
 - **The title takes one line.** The search and the filter are icons in it, and

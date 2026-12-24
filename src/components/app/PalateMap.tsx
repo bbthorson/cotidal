@@ -128,7 +128,9 @@ export function PalateMap({
       focus,
       also: only ? [selected, hover] : [selected, hover, ...(named ?? []), ...(pins?.map((p) => p.drink.name) ?? []), ...(ratings?.keys() ?? [])],
     });
-    return placeMarks(pins, ratings, side).filter((m) => drawn.has(m.drink.name));
+    const marks = placeMarks(pins, ratings, side).filter((m) => drawn.has(m.drink.name));
+    // The numbered ones are drawn last, so no other drink's ring covers a number.
+    return [...marks.filter((m) => m.rank === undefined), ...marks.filter((m) => m.rank !== undefined)];
   }, [pins, only, focus, named, selected, hover, ratings, side]);
   const [keyboardFocus, setKeyboardFocus] = useState<string | null>(null);
   const activeMark = marks.find((mark) => mark.drink.name === keyboardFocus && (!only || mark.rank !== undefined || mark.drink.name === selected))
@@ -360,7 +362,7 @@ interface LabelView {
 type MapLabel = ReturnType<typeof placeMapLabels>[number];
 
 /**
- * Which drinks are named, by what matters: the open drink, a bar's pins, your
+ * Which drinks are named, by what matters: the open drink, the numbered ones, your
  * pours, then any drink named only to show what is near, which gives way to
  * the axis words and the other drinks' marks.
  */
@@ -393,7 +395,8 @@ function placeMapLabels(marks: readonly MapMark[], { only, selected, hover, name
       height: 16,
       offset: m.rank !== undefined ? 14 : 8,
       priority,
-      yields: priority < 100,
+      // Numbered over the other drinks, a name gives way to them, but the first keeps its own.
+      yields: priority < 100 || (!only && !isSel && m.rank !== undefined && !m.lead),
     });
   }
   const words = axisWordBoxes(side);

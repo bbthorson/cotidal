@@ -156,7 +156,7 @@ patron's photo as pins for anyone else.
 
 | State | What exists | On the map |
 |---|---|---|
-| No known menu | Nothing | Empty, and Photograph the menu |
+| No known menu | Nothing | Empty, so on a phone the card comes up over it, with ways to add the menu |
 | From patrons' photos | Posts carrying `app.cotidal.menuPhoto`: the photo, the bar, the drinks read off it | Planned: pins, not confirmed |
 | Confirmed | The venue's own `app.cotidal.menu`, signed by the DID its domain proves | Pins, confirmed |
 

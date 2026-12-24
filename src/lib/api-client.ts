@@ -58,9 +58,20 @@ async function readAccount<T extends { pours: PourRecord[] }>(url: string, compl
   return { status: 'unavailable' };
 }
 
-/** A signed-in member's palate, recent pours, latest quiz and recollections in one request. */
-export const getMemberSnapshot = (limit = 50) => readAccount<MemberSnapshot>(`/api/me?limit=${limit}`, (data) =>
-  'profile' in data && 'quiz' in data && Array.isArray(data.recollections));
+/** How long to wait before each quiet second try. A session read just after it is written can miss, and then not. */
+const READ_AGAIN_MS = [1000, 3000];
+
+/** A signed-in member's palate, recent pours, latest quiz and recollections in one request, asked again before it is said to have failed. */
+export async function getMemberSnapshot(limit = 50): Promise<AccountRead<MemberSnapshot>> {
+  const read = () => readAccount<MemberSnapshot>(`/api/me?limit=${limit}`, (data) => 'profile' in data && 'quiz' in data && Array.isArray(data.recollections));
+  let snapshot = await read();
+  for (const wait of READ_AGAIN_MS) {
+    if (snapshot.status !== 'unavailable') break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    snapshot = await read();
+  }
+  return snapshot;
+}
 
 export const getConnectedPours = (limit = 50) => readAccount<{ pours: PourRecord[] }>(`/api/me/pours?limit=${limit}`, () => true);
 
