@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, openSearch } from './app-path';
 import { questions } from '../src/lib/palate/discovery-questions';
-import { a11y, quadrants, chart, compass, explore, known, reveal as revealCopy } from '../src/lib/copy';
+import { a11y, quadrants, explore, known, reveal as revealCopy } from '../src/lib/copy';
 
 /**
  * Questionnaire flow contract:
@@ -22,6 +22,9 @@ test('Questionnaire: opens directly with calibration question and selectable opt
   await expect(page.getByRole('heading', { level: 1 })).toContainText(first.text);
   for (const option of first.options) await expect(page.getByText(option.text, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /skip/i })).toBeVisible();
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  // The address stays theirs, so a reload is still them.
+  await expect(page).toHaveURL(/\?quiz=1$/);
   // The count is honest about the selector being adaptive.
   await expect(page.getByText(/of about 8/)).toBeVisible();
 });
@@ -40,7 +43,7 @@ test('Questionnaire: someone who already has a coordinate goes straight on to th
   );
   await page.goto('/?quiz=1');
   await expect(page).toHaveURL(/\/(\?q=)?$/);
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   // From a drink's page the same link goes on to that drink on the map.
   await page.goto('/?drink=negroni&quiz=1');
   await expect(page).toHaveURL(/\/\?drink=negroni$/);
@@ -108,8 +111,8 @@ test('Questionnaire: finishing the questions reveals a region before the menu', 
 
   // After that, the map: your terrain, your menu, and a search over drinks and bars in the header.
   await expect(page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`)).toBeVisible();
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: compass.searchLabel })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(await openSearch(page)).toBeVisible();
 });
 
 test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
@@ -120,7 +123,7 @@ test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
   );
   await page.reload();
 
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   // The occasion tabs are gone; the menu ranks on your terrain, with taste only sorting drinks that stand level.
   await expect(page.getByRole('group', { name: 'Occasion' })).toHaveCount(0);
   for (const label of ['Usual', 'Night out', 'Impress', 'Holiday']) {
@@ -129,7 +132,7 @@ test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
 
   // Each drink says what put it there — with nothing rated, where your answers put you —
   // never a predicted score, and no distance that the order would not follow.
-  expect(await page.getByText(chart.reason([]), { exact: true }).count()).toBeGreaterThan(1);
+  await expect(page.getByTestId('home-list').getByRole('listitem').first()).toContainText(/right around your taste/i);
   await expect(page.getByLabel(/ away$/)).toHaveCount(0);
 
   // The map is drawn behind the card.
@@ -143,6 +146,8 @@ test('Questionnaire: on an iPhone, a question and every one of its plates fit on
     await page.goto('/?quiz=1');
     const plates = page.getByRole('group', { name: a11y.answerOptions });
     await plates.waitFor();
+    // The app bar is where it is on every page.
+    expect((await page.locator('.map-top-bar').boundingBox())!.y).toBe(0);
     for (let i = 0; i < 6; i++) {
       if (!(await plates.isVisible())) break;
       const last = (await plates.getByRole('button').last().boundingBox())!;

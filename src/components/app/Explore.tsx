@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
@@ -12,23 +12,22 @@ import { poursHref } from '@/lib/site-nav';
 import { cn } from '@/lib/utils';
 import { useExplore } from '@/hooks/useExplore';
 import { useBarView } from '@/hooks/useBarView';
-import { useHomeLists } from '@/hooks/useHomeLists';
+import { useHomeList } from '@/hooks/useHomeList';
 import { useOverlays } from '@/hooks/useOverlays';
 import { useQuizOverlay } from '@/hooks/useQuizOverlay';
 import { useRatePour } from '@/hooks/useRatePour';
+import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useCardScroll } from '@/hooks/useCardScroll';
-import { AtprotoProvider, useAtprotoContext } from './AtprotoProvider';
-import { AreaControl } from './AreaControl';
-import { BarPicker } from './BarPicker';
-import { CardFind, CardScreen } from './CardScreen';
+import { CardFind, CardScreen, type Place } from './CardScreen';
 import { ColdState, coldPlaces } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
-import { HomePanel, HomeSection } from './HomePanel';
+import { HomePanel, TablePicks } from './HomePanel';
 import { KnownDrinks } from './KnownDrinks';
 import { MapScreen } from './MapScreen';
 import { MenuView } from './MenuView';
 import { PalateMap } from './PalateMap';
 import { People } from './People';
+import { PlacePicker } from './PlacePicker';
 import { QuizCard } from './QuizCard';
 import { RatePanel } from './RatePanel';
 import { RegionPanel } from './RegionPanel';
@@ -42,19 +41,22 @@ import type { PoursScreen } from '@/lib/map/map-url';
 import { Loading } from './ui';
 import type { Venue } from '@/lib/drinks/open-bar';
 
-/** The screens that are a list to find something in, and those of them whose list an area narrows (a region has its own four). */
+/** The screens that are a list to find something in, and those of them whose title is the place it is for. */
 const LISTS: ReadonlySet<CardMode['kind']> = new Set(['waiting', 'cold', 'home', 'venue', 'region', 'known']);
-const WITH_AREA: ReadonlySet<CardMode['kind']> = new Set(['waiting', 'cold', 'home', 'venue']);
+const PLACES: ReadonlySet<CardMode['kind']> = new Set(['waiting', 'home', 'venue']);
+/** A menu longer than this is worth searching; a shorter one is read. */
+const LONG_MENU = 12;
 
 /**
  * The app, on one screen: your map fixed in place as the background, and one
- * card for everything else, with the search and the coordinates under the
- * title of any list. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
+ * card for everything else. With a coordinate its title is where you are
+ * choosing (anywhere, or a bar), and the list under it is the map's pins. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
  * `useRatePour`, `useCardScroll`); screen and map-layer resolution live in
  * `src/lib/views/map-screen-view.ts`.
  */
 function ExploreContent({
   register,
+  signInEnabled,
   member,
   publicFeedDrink,
   initialQuery,
@@ -69,6 +71,7 @@ function ExploreContent({
   barAccount,
 }: {
   register: Register;
+  signInEnabled: boolean;
   member: { did: string; handle: string | null } | null;
   publicFeedDrink?: string;
   initialQuery: string;
@@ -83,7 +86,6 @@ function ExploreContent({
   barAccount?: ReactNode;
 }) {
   const e = useExplore(register, member, initialQuery, initialEntry?.name ?? initialDrink, initialRegion?.id ?? null, initialVenue, tasteExpected, initialPours);
-  const { isEnabled, openSignIn } = useAtprotoContext();
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
 
@@ -122,7 +124,7 @@ function ExploreContent({
     myLabel: member?.handle ? `@${member.handle}` : compareCopy.you,
   });
 
-  const home = useHomeLists(e, overlays);
+  const home = useHomeList(e, overlays);
   const barView = useBarView(e, overlays, scores, register);
 
   const showing = {
@@ -137,6 +139,7 @@ function ExploreContent({
     poursOpen: e.poursOpen,
     waiting: e.waiting,
     cold: e.cold,
+    hasRated: e.settled.size > 0,
   };
   const mode = resolveCardMode(showing);
   /** The screen under the one that is open, by name: where its way out goes. */
@@ -147,11 +150,12 @@ function ExploreContent({
   );
   /** Your pours open over any of them but a drink. */
   const under = screenName(resolveCardMode({ ...showing, poursOpen: null }), e.name, e.barName);
-  /** Home is under nothing, but the bar last open is a tap away. */
+  /** With no coordinate, home has no places to choose from, but the bar last open is a tap away. */
   const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
 
-  // The circle belongs to the lists it narrows, and stays under a drink opened from one.
-  const areaShown = !reveal && WITH_AREA.has((mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }) : mode).kind);
+  // The drinks to try next are pinned while the card lists them, and under one opened from there.
+  const listing = mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }) : mode;
+  const homePins = listing.kind === 'home' && (mode.kind === 'home' || home.pins?.some((p) => p.drink.name === e.selected)) ? home.pins : null;
 
   const layers = resolveMapLayers({
     quizOpen: quiz.open,
@@ -167,14 +171,15 @@ function ExploreContent({
     menuEmpty: e.items.length === 0,
     searchFocus: e.searchFocus,
     searchShown: e.searchShown,
-    overlayFocus: (areaShown ? home.near : null) ?? overlays.focusDrinks,
+    homePins,
+    overlayFocus: overlays.focusDrinks,
     comparedNames: overlays.comparedNames,
     region: e.region,
     regionFocus: e.regionFocus,
     regionShown: e.regionShown,
     selected: mode.kind === 'venue' ? (barView?.open ?? null) : e.selected,
     cold: e.cold,
-    homeMenuNames: home.menu.map((d) => d.name),
+    homeMenuNames: home.drinks.map((d) => d.name),
   });
 
   // A chat's list opens on its first drink's scores, which on a phone the map would push out of sight.
@@ -193,6 +198,7 @@ function ExploreContent({
   };
 
   const chooseDrink = (drinkName: string) => {
+    setPlacesOpen(false);
     // On an open bar's menu, a drink opens there, in its row; its own card is a tap further.
     if (barView?.pins.some((pin) => pin.drink.name === drinkName)) {
       if (e.selected) e.closeDrink();
@@ -214,7 +220,39 @@ function ExploreContent({
     e.openPours();
   };
 
-  const startMenu = () => e.openBar({ name: null });
+  const [placesOpen, setPlacesOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  /** The next empty menu opens with the camera. */
+  const [scan, setScan] = useState(false);
+
+  const startMenu = (withScan = false) => {
+    setScan(withScan);
+    setPlacesOpen(false);
+    e.openBar({ name: null });
+  };
+  /** The way to a menu: a member's opens the camera with it, and a guest, who can't scan, adds one. */
+  const newMenu = (
+    <button type="button" onClick={() => startMenu(e.isMember)} className="btn btn-primary w-full">
+      {e.isMember ? compass.atMenu.scan : compass.atMenu.start}
+    </button>
+  );
+
+  // The list of places takes the screen's place, title and all: focus stays on the title.
+  const placeButton = useRef<HTMLButtonElement>(null);
+  const toggled = useRef(false);
+  useEffect(() => {
+    if (toggled.current) placeButton.current?.focus({ preventScroll: true });
+    toggled.current = false;
+  }, [placesOpen]);
+  const place: Place = {
+    open: placesOpen,
+    onToggle: () => {
+      toggled.current = true;
+      setPlacesOpen(!placesOpen);
+    },
+    buttonRef: placeButton,
+  };
 
   // How the open drink's rating from memory went, when that was the last thing tapped.
   const memory = e.selectedDrink && e.memory.last?.ratings.some((r) => r.drinkName === e.selectedDrink?.name) ? e.memory.last : null;
@@ -234,6 +272,8 @@ function ExploreContent({
             if (!member) e.setProfile(finished);
             if (pickFromMenu && !e.venue) startMenu();
             quiz.closeQuiz();
+            // The questions may have been asked from an address that holds your pours: they are done with.
+            if (e.poursOpen) e.leavePours();
             // On to filling in the map, unless they came for a drink, a region or a menu: then that is next.
             if (!pickFromMenu && !e.venue && !e.selectedDrink && !e.region) e.known.start();
           }}
@@ -301,16 +341,13 @@ function ExploreContent({
           register={register}
           e={e}
           isMember={e.isMember}
-          signInEnabled={isEnabled}
-          onSignIn={openSignIn}
+          signInEnabled={signInEnabled}
           onQuiz={quiz.openQuiz}
-          onBack={() => {
-            e.leaveBar();
-            e.setQuery('');
-          }}
+          place={place}
+          scan={scan && !mode.venue.name}
         />
       ) : (
-        <CardScreen back={{ label: explore.backToStart, onBack: e.leaveBar }} title={e.barName ?? compass.atMenu.homeTitle}>
+        <CardScreen place={place} title={e.barName ?? compass.atMenu.homeTitle}>
           <Loading />
         </CardScreen>
       );
@@ -339,9 +376,8 @@ function ExploreContent({
         <YourPours
           onClose={e.closePours}
           back={under}
-          action={e.cold ? coldPlaces({ onQuiz: quiz.openQuiz, onSignIn: openSignIn, isMember: !!member }).action : undefined}
-          signInEnabled={isEnabled}
-          onSignIn={openSignIn}
+          action={e.cold ? coldPlaces({ onQuiz: quiz.openQuiz }).action : undefined}
+          signInEnabled={signInEnabled}
           register={e.register}
           pours={e.pours}
           history={e.history}
@@ -374,37 +410,35 @@ function ExploreContent({
       const cold = mode.kind === 'cold';
       content = (
         <CardScreen
-          back={lastBar}
           {...(cold
-            ? coldPlaces({
-                body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
-                onQuiz: quiz.openQuiz,
-                onSignIn: openSignIn,
-                isMember: !!member,
-              })
+            ? {
+                ...coldPlaces({
+                  body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
+                  onQuiz: quiz.openQuiz,
+                }),
+                back: lastBar,
+              }
             : {
                 title: explore.heading,
                 line: home.line ?? undefined,
-                action: (
-                  <button type="button" onClick={startMenu} className="btn btn-primary w-full">
-                    {compass.atMenu.homeTitle}
-                  </button>
-                ),
+                place,
+                action: newMenu,
               })}
         >
           {mode.kind === 'waiting' && <Loading />}
           {cold && (
             <>
-              {(overlays.area || home.line) && (
-                <section className="card-section mb-4">
-                  <HomeSection list={home.lists[0]} e={e}>
-                    {home.line && <p className="text-meta text-muted-foreground">{home.line}</p>}
-                  </HomeSection>
-                </section>
+              {home.line && (
+                <div className="mb-4">
+                  <TablePicks home={home} e={e}>
+                    <p className="text-meta text-muted-foreground">{home.line}</p>
+                  </TablePicks>
+                </div>
               )}
               <ColdState
-                onMenu={startMenu}
+                onMenu={() => startMenu()}
                 isMember={!!member}
+                onPours={!member && e.settled.size > 0 ? showPours : undefined}
                 onRate={() => {
                   e.setProfile(neutralProfile);
                   // Drinks from a chat are already waiting to be rated.
@@ -418,8 +452,8 @@ function ExploreContent({
               e={e}
               overlays={overlays}
               home={home}
+              onPours={member ? undefined : showPours}
               lead={
-                <>
                   <WaitingPick
                     displayName={e.name}
                     isMember={e.isMember}
@@ -429,8 +463,6 @@ function ExploreContent({
                     onQuickRate={(entry, opts) => void ratePour.submit(entry, opts)}
                     onOpenDetail={(draft, openDetail) => e.rate.open({ drink: draft.drink, draft, openDetail })}
                   />
-                  <BarPicker e={e} />
-                </>
               }
             />
           )}
@@ -440,17 +472,27 @@ function ExploreContent({
     }
   }
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [areaOpen, setAreaOpen] = useState(false);
+  /** A place's title is a button, and its search and filter are beside it, so the list starts right under. */
+  const atPlace = PLACES.has(mode.kind);
+  if (placesOpen && atPlace) {
+    content = (
+      <PlacePicker
+        e={e}
+        title={e.venue ? (e.barName ?? compass.atMenu.homeTitle) : explore.heading}
+        place={place}
+        action={newMenu}
+        onClose={() => {
+          toggled.current = true;
+          setPlacesOpen(false);
+        }}
+      />
+    );
+  }
+
   /** A list to find something in has the search; one drink, your pours, the questions, rating and a reveal don't. */
   const searchShown = LISTS.has(mode.kind);
   /** The filter narrows what the map draws on every screen that shows the search, so its row stays wherever the search does. */
   const showFilterBar = searchShown && (filtersOpen || overlays.drinkType !== null);
-
-  const openArea = (open: boolean) => {
-    setAreaOpen(open);
-    if (open && !overlays.area) overlays.startArea();
-  };
 
   const filterTrigger = (
     <button
@@ -460,7 +502,8 @@ function ExploreContent({
       aria-label={overlayCopy.typeLabel}
       data-testid="map-filter-toggle"
       className={cn(
-        'link-caps relative shrink-0 justify-center gap-1.5 border border-foreground bg-card px-2.5 hover:text-secondary',
+        'link-caps relative shrink-0 justify-center gap-1.5 hover:text-secondary',
+        atPlace ? 'min-w-11' : 'border border-foreground bg-card px-2.5',
         filtersOpen || overlays.drinkType ? 'text-secondary' : 'text-foreground'
       )}
     >
@@ -469,9 +512,9 @@ function ExploreContent({
         <line x1="7" y1="12" x2="17" y2="12" />
         <line x1="10" y1="17" x2="14" y2="17" />
       </svg>
-      {overlayCopy.typeButton}
+      {!atPlace && overlayCopy.typeButton}
       {overlays.drinkType && (
-        <span aria-hidden="true" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
+        <span aria-hidden="true" className={cn('absolute h-2 w-2 rounded-full bg-primary', atPlace ? 'right-1.5 top-2' : 'right-1 top-1')} />
       )}
     </button>
   );
@@ -532,16 +575,45 @@ function ExploreContent({
   const noticed = member && (!!e.accountIssue || e.quizSave.saving || e.quizSave.saved || !!e.quizSave.pending);
   /** The questions and the reveals lay themselves out, so there the notices go first; every other screen has them under its title. */
   const placed = mode.kind !== 'quiz' && !reveal;
-  const find = placed && (searchShown || noticed) && (
+  const searching = searchOpen || !!e.query;
+  /** An empty menu has nothing to find, and a short one is read rather than searched. */
+  const canSearch = !e.venue || e.placed.length > LONG_MENU;
+  const search = <SearchBox e={{ ...e, chooseDrink }} focus={searchOpen} onDone={() => setSearchOpen(false)} />;
+  const tools = atPlace && !(e.venue && e.items.length === 0) && (
     <>
-      {searchShown && (
+      {canSearch && (
+        <button
+          type="button"
+          onClick={() => {
+            setSearchOpen(!searching);
+            e.setQuery('');
+          }}
+          aria-expanded={searching}
+          aria-label={explore.search}
+          data-testid="search-toggle"
+          className={cn('link-caps min-w-11 shrink-0 justify-center hover:text-secondary', searching ? 'text-secondary' : 'text-foreground')}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4.5 4.5" />
+          </svg>
+        </button>
+      )}
+      {filterTrigger}
+    </>
+  );
+  const boxShown = searchShown && (!atPlace || (canSearch && searching));
+  const found = placed && (boxShown || filterBar || noticed) && (
+    <>
+      {(boxShown || filterBar) && (
         <div>
-          <div className="flex items-start gap-2">
-            <SearchBox e={{ ...e, chooseDrink }} />
-            {filterTrigger}
-          </div>
+          {boxShown && (
+            <div className="flex items-start gap-2">
+              {search}
+              {!atPlace && filterTrigger}
+            </div>
+          )}
           {filterBar}
-          {WITH_AREA.has(mode.kind) && <AreaControl area={overlays.area} open={areaOpen && !!overlays.area} onOpen={openArea} onChange={overlays.setArea} />}
         </div>
       )}
       {notices}
@@ -571,7 +643,6 @@ function ExploreContent({
           <PalateMap
             ground={layers.ground}
             against={layers.against}
-            area={areaShown ? overlays.area : null}
             points={layers.points}
             ratings={ratings}
             pins={layers.pins}
@@ -588,7 +659,7 @@ function ExploreContent({
       }
     >
       {!placed && notices}
-      <CardFind.Provider value={find}>{content}</CardFind.Provider>
+      <CardFind.Provider value={{ tools, under: found }}>{content}</CardFind.Provider>
     </MapScreen>
   );
 }
@@ -634,23 +705,23 @@ export default function Explore({
   bar?: ReactNode;
   barAccount?: ReactNode;
 }) {
+  useAccountOnDevice(signInEnabled, member);
   return (
-    <AtprotoProvider enabled={signInEnabled} member={member}>
-      <ExploreContent
-        register={register}
-        member={member}
-        publicFeedDrink={publicFeedDrink}
-        initialQuery={initialQuery}
-        initialEntry={initialEntry}
-        initialDrink={initialDrink}
-        initialRegion={initialRegion}
-        initialVenue={initialVenue}
-        initialQuiz={initialQuiz}
-        tasteExpected={tasteExpected}
-        initialPours={initialPours}
-        bar={bar}
-        barAccount={barAccount}
-      />
-    </AtprotoProvider>
+    <ExploreContent
+      signInEnabled={signInEnabled}
+      register={register}
+      member={member}
+      publicFeedDrink={publicFeedDrink}
+      initialQuery={initialQuery}
+      initialEntry={initialEntry}
+      initialDrink={initialDrink}
+      initialRegion={initialRegion}
+      initialVenue={initialVenue}
+      initialQuiz={initialQuiz}
+      tasteExpected={tasteExpected}
+      initialPours={initialPours}
+      bar={bar}
+      barAccount={barAccount}
+    />
   );
 }

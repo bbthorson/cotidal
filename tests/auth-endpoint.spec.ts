@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { AUTH_ERROR_MESSAGES } from '@bbthorson/atproto-cf-auth/client';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { connect } from '../src/lib/copy';
@@ -79,33 +80,11 @@ test('Auth: the sign-in page’s form is offered exactly when the server will si
   expect(html.includes(connect.disabled)).toBe(!enabled);
 });
 
-test('Auth: the sign-in sheet on every app page agrees with the server', async ({ page, request }) => {
-  const enabled = await serverSignInEnabled(request);
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      'atproto-cf-auth:recent-accounts',
-      JSON.stringify([
-        {
-          did: 'did:plc:alice123',
-          handle: 'alice.bsky.social',
-          displayName: 'Alice',
-          lastUsedAt: '2026-11-24T00:00:00.000Z',
-        },
-      ])
-    );
-  });
-  for (const path of ['/']) {
-    await page.goto(`${path}?signin=1`);
-    const dialog = page.getByRole('dialog');
-    await expect(dialog, path).toBeVisible();
-    if (enabled) {
-      await expect(dialog.getByPlaceholder(connect.placeholder), path).toBeVisible();
-      await expect(dialog.getByRole('button', { name: connect.createAccount }), path).toBeVisible();
-      await expect(dialog.getByRole('button', { name: /Continue as Alice/ }), path).toBeVisible();
-    } else {
-      await expect(dialog.getByText(connect.disabled), path).toBeVisible();
-    }
-  }
+test('Auth: a sign-in that failed at Bluesky lands on the sign-in page, with the reason', async ({ page }) => {
+  // It comes back to where it started, which is the map.
+  await page.goto('/?auth_error=callback_failed');
+  expect(new URL(page.url()).pathname).toBe('/sign-in');
+  await expect(page.getByRole('alert')).toContainText(AUTH_ERROR_MESSAGES.callback_failed);
 });
 
 test('Auth: no browser code decides for itself whether sign-in is on', () => {

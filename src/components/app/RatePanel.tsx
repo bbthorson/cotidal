@@ -6,7 +6,6 @@ import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { RateRequest } from '@/lib/pours/pour-draft';
 import { movedView } from '@/lib/views/moved-view';
 import type { RatePourState } from '@/hooks/useRatePour';
-import { useAtprotoContext } from './AtprotoProvider';
 import { ColdState, coldPlaces } from './ColdState';
 import { Moved } from './Moved';
 import { PourForm } from './PourForm';
@@ -45,13 +44,12 @@ export function RatePanel({
   publicFeedDrink?: string;
   setProfile: (profile: UserProfile) => void;
 }) {
-  const { openSignIn } = useAtprotoContext();
   const wayOut = { label: back, onBack: onClose };
 
   if (r.cold) {
     return (
       <section aria-label={ratePage.title} className="flex grow flex-col">
-        <CardScreen back={wayOut} {...coldPlaces({ isMember, onSignIn: openSignIn })}>
+        <CardScreen back={wayOut} {...coldPlaces()}>
           <ColdState isMember={isMember} onRate={() => setProfile(neutralProfile)} />
         </CardScreen>
       </section>

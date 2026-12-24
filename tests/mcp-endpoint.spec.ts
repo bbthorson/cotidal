@@ -159,7 +159,7 @@ test('MCP menu and browser handoff agree for the same fixture palate', async ({ 
   expect(url.searchParams.has('palate')).toBe(false);
   await page.goto(url.pathname + url.search);
   await expect(page.getByRole('heading', { name: 'Tidewater', exact: true })).toBeVisible();
-  const first = page.getByRole('button', { name: /Daiquiri.*You gave it 9/ });
+  const first = page.getByTestId('menu-list').getByRole('button', { name: /Daiquiri · 9/ });
   const house = page.getByTestId('menu-list').getByRole('button', { name: /Paper Tiger.*Has bitterness/ });
   const second = page.getByRole('button', { name: /Negroni.*Has bitterness/ });
   await expect(first).toBeVisible();

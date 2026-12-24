@@ -1,4 +1,5 @@
-import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ComponentProps, type ReactNode, type Ref } from 'react';
+import { places } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { ScreenHeader } from './ui';
 
@@ -65,18 +66,56 @@ export function CardFoot({ tone = 'card', children }: { tone?: 'card' | 'reveal'
 }
 
 /**
- * What goes under every screen's title on `/`, whichever screen it is: the
- * search and the coordinates over a list, and anything gone wrong with the
- * account. `Explore` says what; `CardScreen` says where.
+ * What finds things in a screen's list, from `Explore`: `tools` are the
+ * buttons at the right of a place's title, and `under` goes below any title
+ * (the search and the filter out, and anything gone wrong with the account).
  */
-export const CardFind = createContext<ReactNode>(null);
+export const CardFind = createContext<{ tools?: ReactNode; under?: ReactNode }>({});
+
+/** A title that is a place: tapping it opens and shuts the list of places (`PlacePicker`). */
+export interface Place {
+  open: boolean;
+  onToggle: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
+}
+
+/** The title of a screen about a place, and its tools, on one line with the list ruled off under it. */
+function PlaceHeader({ title, line, place, tools }: { title: string; line?: string; place: Place; tools?: ReactNode }) {
+  const hint = useId();
+  return (
+    <>
+      <div data-place-row className="flex min-h-13 items-center gap-1 border-b border-foreground">
+        <h1 className="min-w-0 flex-1 font-serif text-title font-bold text-foreground">
+          <button
+            ref={place.buttonRef}
+            type="button"
+            onClick={place.onToggle}
+            aria-expanded={place.open}
+            aria-describedby={hint}
+            data-testid="place-title"
+            className="flex min-h-11 max-w-full items-center gap-1.5 text-left focus-ring-inset"
+          >
+            <span className="truncate">{title}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('mt-1 h-5 w-5 shrink-0', place.open && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </h1>
+        <span id={hint} hidden>{places.change}</span>
+        {tools}
+      </div>
+      {line && <p className="border-b border-border py-2 text-ui text-muted-foreground">{line}</p>}
+    </>
+  );
+}
 
 /**
  * Every screen the card holds on `/`: the first line, the title and at most
- * one line under it, the search and the coordinates, what the screen is about,
- * and its one main button, each
- * in its own place (docs/design-system.md, The card's places). A screen fills
- * the places; it never lays them out (`tests/card-places.spec.ts`).
+ * one line under it, the search, what the screen is about, and its one main
+ * button, each in its own place (docs/design-system.md, The card's places). A
+ * screen about a place (`place`) opens on its title instead, with the search
+ * and the filter beside it, so its list starts as high as it can. A screen
+ * fills the places; it never lays them out (`tests/card-places.spec.ts`).
  */
 export function CardScreen({
   back,
@@ -84,26 +123,34 @@ export function CardScreen({
   title,
   line,
   titleRef,
+  place,
   header,
   action,
   children,
 }: Pick<ComponentProps<typeof ScreenHeader>, 'title' | 'line' | 'titleRef'> & {
   back?: WayOut;
   aside?: Aside;
+  place?: Place;
   /** Under the title and part of it: a drink's coordinate and region. */
   header?: ReactNode;
   /** The screen's one main button, and at most a word on it. */
   action?: ReactNode;
   children?: ReactNode;
 }) {
-  const find = useContext(CardFind);
+  const { tools, under } = useContext(CardFind);
   return (
     <div className="flex grow flex-col">
-      <CardLine back={back} aside={aside} className="mt-1.5" />
-      <ScreenHeader title={title} line={line} titleRef={titleRef}>
-        {header}
-      </ScreenHeader>
-      {find && <div className="pb-4">{find}</div>}
+      {place ? (
+        <PlaceHeader title={title} line={line} place={place} tools={place.open ? undefined : tools} />
+      ) : (
+        <>
+          <CardLine back={back} aside={aside} className="mt-1.5" />
+          <ScreenHeader title={title} line={line} titleRef={titleRef}>
+            {header}
+          </ScreenHeader>
+        </>
+      )}
+      {under && !place?.open && <div className={cn('pb-4', place && 'pt-2')}>{under}</div>}
       <div className={cn('flex grow flex-col', action && 'pb-6')}>{children}</div>
       {action && <CardFoot>{action}</CardFoot>}
     </div>

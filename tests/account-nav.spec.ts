@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath, poursPath } from './app-path';
 import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
-import { barPublish, venuesCopy, a11y, account, coldState, compass, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
+import { barPublish, venuesCopy, a11y, account, coldState, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
 import { guestResetHref } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
 
@@ -21,25 +21,20 @@ test('Header: a server-rendered page says Sign in to a guest', async ({ request 
   expect(header).not.toContain('/logout');
 });
 
-test('Header: every page gets brand left and an account icon menu right', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('Header: signed out, the bar has one link, Sign in, and no menu to open', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
   for (const path of ['/', appPath, '/drinks/negroni']) {
     await page.goto(path);
-    await expect(page.locator('header summary'), path).toBeVisible();
+    const header = page.locator('header');
+    await expect(header.locator('summary'), path).toHaveCount(0);
+    const links = header.getByRole('navigation', { name: a11y.mainNav }).getByRole('link');
+    await expect(links, path).toHaveText([nav.signIn]);
+    await expect(links, path).toHaveAttribute('href', '/sign-in');
+    await expect(links, path).toBeInViewport({ ratio: 1 });
   }
-  await page.locator('header summary').click();
-  const menuNav = page.getByRole('navigation', { name: a11y.mainNav });
-  await expect(menuNav.getByRole('link')).toHaveText([explore.yoursTitle, nav.howItWorks, nav.signIn]);
-});
-
-test('Header: on an app page, Sign in opens the sheet there instead of leaving', async ({ request }) => {
-  // The app is `/`; the sheet opens there, wherever the app was reached from.
-  const html = await (await request.get(appPath)).text();
-  const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  expect(header).toContain('href="/?signin=1"');
-  // The front door ships no script, so its Sign in is the plain form.
-  const front = await (await request.get('/')).text();
-  expect(front.slice(front.indexOf('<header'), front.indexOf('</header>'))).toContain('href="/sign-in"');
+  // The page it opens doesn't link to itself.
+  await page.goto('/sign-in');
+  await expect(page.locator('header').getByRole('navigation')).toHaveCount(0);
 });
 
 test('Header: a prerendered page cannot know who is reading, and says Account', async ({ request }) => {
@@ -207,21 +202,20 @@ test('Shared with your bar: a guest is asked to sign in, sees no pours and no fo
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
-  test(`Header: the bar has the people button and the menu, and the filter sits beside the search in the card at ${viewport.width}px`, async ({ page }) => {
+  test(`Header: the bar has the people button and Sign in, and the search and the filter sit beside the title of the card at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
     await page.goto(appPath);
     // Up, not just painted: the page shows before the island answers.
     await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
     const header = page.locator('header');
-    const menu = header.locator('summary');
+    const menu = header.getByRole('link', { name: nav.signIn });
     await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
-    await expect(menu).toHaveAccessibleName(a11y.accountMenu);
     const [m, p] = [(await menu.boundingBox())!, (await header.getByTestId('people-button').boundingBox())!];
     expect(p.x + p.width).toBeLessThanOrEqual(m.x);
     expect(viewport.width - (m.x + m.width)).toBeLessThanOrEqual(20);
 
-    const search = page.getByRole('searchbox', { name: compass.searchLabel });
+    const search = page.getByTestId('search-toggle');
     const filter = page.getByTestId('map-filter-toggle');
     const [s, f] = [(await search.boundingBox())!, (await filter.boundingBox())!];
     expect(f.x).toBeGreaterThan(s.x + s.width - 1);
@@ -232,30 +226,18 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 
     await expect(page.getByTestId('map-filter-bar')).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(filter).toHaveAttribute('aria-expanded', 'false');
-    await menu.click();
-    const dropdown = (await header.getByRole('navigation', { name: a11y.mainNav }).boundingBox())!;
-    expect(dropdown.x + dropdown.width).toBeLessThanOrEqual(viewport.width);
   });
 }
 
-test('Header: a stranger can look around the map with no questions, How it works goes to the guide, and a drink back link opens that drink on the map', async ({ page, request }) => {
+test('Header: a stranger can look around the map with no questions, and a drink back link opens that drink on the map', async ({ page, request }) => {
   await page.goto('/');
   const header = page.locator('header');
   await expect(header.getByTestId('map-filter-toggle')).toHaveCount(0);
   await expect(header.getByRole('link', { name: 'Cotidal' })).toHaveAttribute('href', '/');
-  await header.locator('summary').click();
-  await expect(header.getByRole('link', { name: nav.signIn })).toHaveAttribute('href', '/sign-in');
-  await header.locator('summary').click();
   await page.getByRole('link', { name: hero.lookAround }).click();
   await expect(page).toHaveURL(/\/\?q=$/);
   await expect(page.locator('#map-search')).toBeVisible();
-  await header.locator('summary').click();
-  await header.getByRole('link', { name: nav.howItWorks }).click();
-  await expect(page).toHaveURL(/\/\?about=1#how-it-works$/);
-  await expect(page.getByTestId('how-it-works')).toBeVisible();
   await page.goto('/drinks/negroni');
-  await header.locator('summary').click();
-  await expect(header.getByRole('link', { name: nav.signIn, exact: true })).toHaveAttribute('href', '/sign-in');
   const guestConnections = await request.get('/connections', { maxRedirects: 0 });
   expect(guestConnections.status()).toBe(303);
   expect(guestConnections.headers()['location']).toBe('/sign-in');
@@ -277,21 +259,33 @@ test('Connections is protected for guests on both its read and action paths', as
   expect(post.headers()['location']).toBe('/sign-in');
 });
 
-test('Your pours: in every page’s menu, and with nothing rated the page says how to start', async ({ page }) => {
-  for (const path of ['/', appPath, '/drinks/negroni']) {
-    await page.goto(path);
-    await page.locator('header summary').click();
-    await expect(page.locator('header').getByRole('link', { name: explore.yoursTitle }), path).toHaveAttribute('href', poursPath);
-  }
-  await page.locator('header').getByRole('link', { name: explore.yoursTitle }).click();
+test('Your pours: a guest gets to them from the foot of the list, and to How it works from there', async ({ page }) => {
+  await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
+  await page.goto(appPath, { waitUntil: 'networkidle' });
   const card = page.getByRole('region', { name: explore.cardLabel });
+  await card.getByTestId('open-pours').click();
   await expect(card.getByRole('heading', { name: explore.yoursTitle, level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/pours=1/);
   await expect(card.getByText(mapPage.ledgerEmpty)).toBeVisible();
-  await expect(card.getByRole('link', { name: coldState.quizCta })).toBeVisible();
+  await expect(card.getByRole('button', { name: reset.title })).toBeVisible();
+  await card.getByRole('link', { name: nav.howItWorks }).click();
+  await expect(page).toHaveURL(/\/\?about=1#how-it-works$/);
+  await expect(page.getByTestId('how-it-works')).toBeVisible();
+});
 
-  // The way out goes to the map, and the address with it.
-  await page.waitForLoadState('networkidle');
-  await card.locator('[data-way-out]').click();
-  await expect(card.getByRole('heading', { name: coldState.title })).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+test('Your pours: with no coordinate and nothing rated, the address asks for a coordinate instead', async ({ page }) => {
+  await page.goto(poursPath, { waitUntil: 'networkidle' });
+  const card = page.getByRole('region', { name: explore.cardLabel });
+  await expect(card.getByRole('heading', { level: 1 })).toHaveText(coldState.title);
+  await expect(card.getByRole('link', { name: coldState.quizCta })).toBeVisible();
+  await expect(card.getByRole('button', { name: explore.yoursTitle })).toHaveCount(0);
+
+  // Pours outlive a coordinate cleared to start over, so they still show, and the cold state leads to them.
+  await page.evaluate(() =>
+    localStorage.setItem('guest_pours', JSON.stringify([{ $type: 'app.cotidal.pour', drink: { name: 'Manhattan' }, rating: { hedonic: 8 }, createdAt: '2026-11-02T00:00:00.000Z' }]))
+  );
+  await page.goto(appPath, { waitUntil: 'networkidle' });
+  await card.getByRole('button', { name: explore.yoursTitle }).click();
+  await expect(card.getByRole('heading', { level: 1 })).toHaveText(explore.yoursTitle);
+  await expect(card.getByText('Manhattan').first()).toBeVisible();
 });

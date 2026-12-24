@@ -2,7 +2,6 @@ import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { drinkDatabase, type PlacedDrink } from '@/lib/drinks/data';
 import { drawnDrinks } from '@/lib/map/drawn';
 import { axes, explore } from '@/lib/copy';
-import type { Area } from '@/lib/map/area';
 import { PLANE_EDGE, PLANE_VIEWBOX, placeLabels, planePercent, type Box, type LabelWant } from '@/lib/map/map-draw';
 import type { MenuPin } from '@/lib/views/bar-view';
 import type { DrinkRating } from '@/lib/palate/ratings';
@@ -29,10 +28,9 @@ const pct = (x: number, y: number) => {
  * - **a taste**, if there is one: `ground` (or `frames`, one told in steps),
  *   and a second one over it as lines (`against`);
  * - **the drinks this view is about**: the staples, a filter's (`focus`), or
- *   a bar's numbered pins, with your ratings, and the open one ringed.
+ *   the numbered pins of the card's list, with your ratings, and the open one ringed.
  *
- * And a circle round the part of it the list is about, when someone chose one
- * (`area`). A view that needs to show something else shows it with these,
+ * A view that needs to show something else shows it with these,
  * never with another background. It never pans or zooms.
  *
  * Drawn to scale with its box, so the server draws it whole: the plane is one
@@ -62,7 +60,6 @@ export function PalateMap({
   label = explore.mapLabel,
   points,
   against = null,
-  area = null,
   caption,
 }: {
   /** Your terrain, or null with no coordinate. */
@@ -75,7 +72,7 @@ export function PalateMap({
    * anyone who asks for less motion. The front door's sample.
    */
   frames?: readonly { ground: Ground; ratings: ReadonlyMap<string, DrinkRating> }[];
-  /** A bar's menu, placed: null when no bar is open. */
+  /** The card's list, numbered as it is there: a bar's menu, or what to try next. Null draws no numbers. */
   pins?: readonly MenuPin[] | null;
   /**
    * A filter's drinks (a region, `type=`, `lens=explore`), capped by `capMarks`: drawn in place of
@@ -105,8 +102,6 @@ export function PalateMap({
    * the first as shaded ground, the second as lines over it.
    */
   against?: Ground | null;
-  /** The part of the map the list in the card is about, circled. */
-  area?: Area | null;
   /**
    * A line about what the map shows, in its lower-left corner: what your
    * map says about you on `/`, the sample on the front door. It is about
@@ -225,24 +220,6 @@ export function PalateMap({
             vectorEffect="non-scaling-stroke"
           />
         </g>
-
-        {area && (
-          <>
-            <clipPath id={`${maskId}-frame`}>
-              <rect x={-PLANE_EDGE} y={-PLANE_EDGE} width={2 * PLANE_EDGE} height={2 * PLANE_EDGE} />
-            </clipPath>
-            <circle
-              data-testid="map-circle"
-              cx={area.x}
-              cy={-area.y}
-              r={area.distance}
-              clipPath={`url(#${maskId}-frame)`}
-              className="fill-none stroke-foreground"
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
-          </>
-        )}
       </svg>
 
       <div aria-hidden="true" className="pointer-events-none label-caps">

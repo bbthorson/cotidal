@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { compass } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
+import { signIn } from '@/lib/site-nav';
 import type { MenuCapture } from '@/hooks/useMenuCapture';
 import { Field } from './ui';
 
@@ -14,14 +15,15 @@ export function MenuEntry({
   register,
   capture,
   signInEnabled,
-  onSignIn,
+  scanInFoot = false,
   onAddLine,
   onAddLines,
 }: {
   register: Register;
   capture: MenuCapture;
   signInEnabled: boolean;
-  onSignIn?: () => void;
+  /** The card's button is the scan, so it is not offered here too. */
+  scanInFoot?: boolean;
   onAddLine: (line: string) => void;
   onAddLines: (text: string) => void;
 }) {
@@ -69,10 +71,10 @@ export function MenuEntry({
             aria-expanded={false}
             className="link-go"
           >
-            {/* "+": it opens here. "→" is for what goes somewhere ("Have a menu? →"). */}
+            {/* "+": it opens here. "→" is for what goes somewhere. */}
             {compass.atMenu.pasteToggle} +
           </button>
-          <button
+          {!scanInFoot && <button
             type="button"
             disabled={capture.scanning}
             onClick={capture.start}
@@ -80,7 +82,7 @@ export function MenuEntry({
             className="link-go disabled:opacity-50"
           >
             {capture.scanning ? compass.atMenu.scanningPhoto : capture.requiresSignIn ? compass.atMenu.photoNeedsAccount : compass.atMenu.scanPhoto}
-          </button>
+          </button>}
           <input
             ref={capture.fileInput}
             type="file"
@@ -123,10 +125,10 @@ export function MenuEntry({
       {capture.askSignIn && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3" data-testid="photo-signin-nudge">
           <p className="text-meta text-muted-foreground">{compass.atMenu.photoSignInNudge}</p>
-          {signInEnabled && onSignIn && (
-            <button type="button" onClick={onSignIn} className="btn btn-outline px-3">
+          {signInEnabled && (
+            <a href={signIn.href} className="btn btn-outline px-3">
               {compass.atMenu.photoSignInAction}
-            </button>
+            </a>
           )}
         </div>
       )}

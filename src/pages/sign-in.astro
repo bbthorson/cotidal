@@ -3,17 +3,18 @@ import MapPage from '../layouts/MapPage.astro';
 import { PalateMap } from '../components/app/PalateMap';
 import { ScreenHeader } from '../components/app/ui';
 import ConnectForm from '../components/site/ConnectForm.astro';
+import ConnectSubmit from '../components/site/ConnectSubmit.astro';
 import Principles from '../components/site/Principles.astro';
 import { connect, explore, sections, site } from '../lib/copy';
 import { signInEnabled } from '../lib/atproto/auth';
-import { signIn } from '../lib/site-nav';
+import { mapHref, signIn } from '../lib/site-nav';
 import { AUTH_ERROR_MESSAGES, AUTH_ERROR_PARAM, isAuthErrorCode } from '@bbthorson/atproto-cf-auth/client';
 
 /**
- * Signing in, as a page on the map (`MapPage`): the
+ * Signing in, the one screen for it, as a page on the map (`MapPage`): the
  * form first in the card (progressively enhanced with `<bsky-sign-in>`,
- * working with JavaScript off too), followed by what signing in keeps and
- * whose log it is.
+ * working with JavaScript off too) and its button at the foot; pulled up,
+ * what signing in keeps and whose log it is.
  */
 
 export const prerender = false;
@@ -28,13 +29,15 @@ const error = errorParam
   : null;
 ---
 
-<MapPage title={`${site.name} — ${sections.connect}`} currentPath={signIn.href} label={sections.connect} eyebrow={sections.connect} asksForCoordinate>
+<MapPage title={`${site.name} — ${sections.connect}`} currentPath={signIn.href} label={sections.connect} eyebrow={sections.connect} rest="tall" asksForCoordinate>
   <PalateMap slot="map" label={explore.chartLabel} />
+  <Fragment slot="action">{enabled && <ConnectSubmit />}</Fragment>
 
   <ScreenHeader title={connect.title} line={connect.lede} />
-  <div class="card-stack pt-8">
-    <section class="space-y-5">
+  <div class="card-stack pt-2">
+    <section>
       <ConnectForm enabled={enabled} error={error} />
+      <a href={mapHref} class="link-quiet">{connect.guest}</a>
     </section>
 
     <section class="card-section">

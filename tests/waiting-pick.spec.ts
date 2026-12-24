@@ -35,9 +35,10 @@ test('Waiting pick: one tap logs the pour, shows Moved with the map in view on a
 
   await page.getByRole('button', { name: moved.back }).click();
 
-  // Back on where to next: the pick is gone, Negroni · 8 is in Again, and Your pours holds the pour.
+  // Back on the list: the pick is gone, and with it Negroni, which is no longer untried. Your pours holds the pour.
   await expect(page.getByTestId('waiting-pick')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: explore.cardLabel }).getByText(explore.ratedMark('Negroni', 8))).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(page.getByTestId('home-list').getByRole('button', { name: /^\d+Negroni/ })).toHaveCount(0);
   await page.goto(poursPath);
   const yours = page.locator('#yours');
   await expect(yours).toContainText('Negroni');

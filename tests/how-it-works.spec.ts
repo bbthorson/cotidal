@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { hero, howItWorks } from '../src/lib/copy';
+import { howItWorksHref } from '../src/lib/site-nav';
 
 /**
  * How it works is the front door's card, pulled up (`/?about=1#how-it-works`): the
@@ -38,14 +39,7 @@ test('How it works: three steps on the front door, the whole account folded bene
   }
 });
 
-const headerOf = (html: string) => html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-
-test('How it works: reached from the menu, by its anchor; there is no page of its own', async ({ request }) => {
-  const html = await (await request.get('/')).text();
-  // On the front door it is a jump down the page.
-  expect(headerOf(html)).toContain('href="#how-it-works"');
-  // Anywhere else it is the front door's section, loaded.
-  const drink = await (await request.get('/drinks/negroni')).text();
-  expect(headerOf(drink)).toContain('href="/?about=1#how-it-works"');
+test('How it works: a section of the front door; there is no page of its own', async ({ request }) => {
+  expect(await (await request.get(howItWorksHref)).text()).toContain('id="how-it-works"');
   expect((await request.get('/how-it-works')).status()).toBe(404);
 });

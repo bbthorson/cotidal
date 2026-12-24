@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 const SEARCH_ID = 'map-search';
 
 /**
- * The one search, the first thing in the map's card: drinks by name or what
+ * The one search, under the card's title: drinks by name or what
  * is in them, bars by name (yours, near you, or any name typed, which opens as
  * a bar with no known menu), and a drink not on the map, which can still be
  * rated. With a bar open its name sits in the box, and the box searches its
@@ -40,13 +40,13 @@ type SearchBoxProps = {
     | 'openBar'
     | 'rate'
   >;
+  /** It was just asked for: ready to type in. */
+  focus?: boolean;
+  /** A result was chosen, or Escape pressed. */
+  onDone?: () => void;
 };
 
-export function SearchBox({ e }: SearchBoxProps) {
-  return <Box e={e} />;
-}
-
-function Box({ e }: SearchBoxProps) {
+export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -63,13 +63,18 @@ function Box({ e }: SearchBoxProps) {
     return () => document.removeEventListener('pointerdown', away);
   }, []);
 
+  useEffect(() => {
+    if (focus) input.current?.focus();
+  }, [focus]);
+
   const done = () => {
+    onDone?.();
     setOpen(false);
     input.current?.blur();
   };
   const inMenu = !!e.venue;
   const menuHits = inMenu && e.searching ? menuMatching(e.query, e.placed, e.drinkHits) : [];
-  const showResults = open && (e.searching || (!inMenu && (e.barHits.length > 0 || e.nearHits.length > 0)));
+  const showResults = open && e.searching;
 
   return (
     <div ref={root} id={SEARCH_ID} className="relative min-w-0 flex-1">
@@ -141,7 +146,7 @@ function Box({ e }: SearchBoxProps) {
                 </Group>
               )}
               {(e.barHits.length > 0 || e.nearHits.length > 0 || e.offerBar) && (
-                <Group title={e.searching ? compass.barsTitle : compass.yourBars}>
+                <Group title={compass.barsTitle}>
                   {e.barHits.map((b) => (
                     <Result key={b.name} title={b.name} note={compass.barPours(b.pours)} onPick={() => { e.openBar({ name: b.name }); done(); }} />
                   ))}

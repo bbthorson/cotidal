@@ -24,9 +24,8 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /**
  * One question at a time, in the card over the map: where the answers point
- * so far is the ground on the map itself (`QuizCard.tsx`). The site header
- * steps aside on a phone (`data-focus-mode`, see globals.css) and a focused
- * bar replaces it: back, an honest count, skip. The whole plate is the
+ * so far is the ground on the map itself (`QuizCard.tsx`). The card's first
+ * line is back, an honest count, skip. The whole plate is the
  * target; the chosen plate takes the letterpress offset — struck through when
  * the question asks what to push away — and the quiz advances on its own.
  */
@@ -42,7 +41,7 @@ export function Questionnaire({
 }: QuestionnaireProps) {
   if (!currentQuestion) {
     return (
-      <div data-focus-mode className="flex min-h-40 items-center justify-center">
+      <div className="flex min-h-40 items-center justify-center">
         <p className="font-serif text-plate italic text-muted-foreground motion-safe:animate-pulse">
           {quiz.loading}
         </p>
@@ -53,7 +52,7 @@ export function Questionnaire({
   const number = Math.min(questionCount + 1, MAX_QUESTIONS);
 
   return (
-    <div data-focus-mode className="flex flex-col">
+    <div className="flex flex-col">
       <CardLine
         className="mt-1"
         back={{ label: quiz.back, describe: quiz.backLabel, onBack, disabled: !canGoBack || isNavigating }}

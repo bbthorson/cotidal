@@ -117,7 +117,7 @@ describe('ranking a menu of a bar’s own drinks', () => {
   test('the list says what placed each one, and the search finds it by what is in it', () => {
     const items = menu('Night Shift — rye, sweet vermouth, Angostura', 'Manhattan');
     const ranked = rankMenu(items, you, likes, null);
-    const view = buildBarView({ venue: { name: 'The Rookery' }, bar: 'The Rookery', items, placed: ranked, tasted: true, reasonFor: () => 'Near your Manhattan (9)', register: {} });
+    const view = buildBarView({ venue: { name: 'The Rookery' }, bar: 'The Rookery', items, placed: ranked, tasted: true, reasonFor: () => 'Near your Manhattan (9)', likeFor: () => null, register: {} });
     const row = (label: string) => view.rows.find((r) => r.item.label === label)!;
     expect(row('Night Shift').place!.answer).toBe(`Near your Manhattan (9). ${compass.atMenu.estimateNote(compass.atMenu.placedBy.ingredients())}`);
     expect(row('Manhattan').place!.answer).toBe('Near your Manhattan (9).');

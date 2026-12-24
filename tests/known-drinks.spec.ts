@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { appPath } from './app-path';
+import { appPath, openSearch } from './app-path';
 import { knownPath } from '../src/lib/pours/known-draft';
-import { coldState, compass, explore, known, pour, reveal } from '../src/lib/copy';
+import { coldState, explore, known, pour, reveal } from '../src/lib/copy';
 
 /**
  * Drinks you already know (`/?known=1`, and after the questions): several
@@ -62,11 +62,11 @@ test('Scores fill in the map as they are given, can be changed, and are kept tog
   expect(await stored(page)).toEqual([]);
 
   await card.getByRole('button', { name: known.save(2) }).click();
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   expect((await stored(page)).map((r) => r.rating.hedonic).sort()).toEqual([2, 7]);
 });
 
-test('Leaving without saving keeps nothing, and the foot of where to next leads back', async ({ page }) => {
+test('Leaving without saving keeps nothing, and the foot of the list leads back', async ({ page }) => {
   const card = await open(page);
   const rows = card.getByRole('listitem');
   const before = await rows.count();
@@ -79,12 +79,12 @@ test('Leaving without saving keeps nothing, and the foot of where to next leads 
   await page.getByTestId('open-known').click();
   await expect(card.getByRole('status')).toHaveText(known.clearSoFar(0));
   await card.getByRole('button', { name: explore.backToStart }).click();
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
 });
 
 test('A drink found in the search joins the list, ready to rate', async ({ page }) => {
   const card = await open(page);
-  await page.getByRole('searchbox', { name: compass.searchLabel }).fill('Vesper');
+  await (await openSearch(page)).fill('Vesper');
   await page.locator('[data-result]').first().click();
   const first = card.getByRole('listitem').first();
   await expect(first).toContainText('Vesper');
@@ -116,7 +116,7 @@ test('A chat’s link lists the drinks named there, unscored, and lasts until th
   await rows.nth(1).getByRole('button').first().click();
   await rows.nth(1).getByRole('radio').nth(2).click();
   await card.getByRole('button', { name: known.save(2) }).click();
-  await expect(page.getByRole('heading', { name: compass.wheelhouseTitle })).toBeVisible();
+  await expect(page.getByTestId('home-list')).toBeVisible();
   expect((await stored(page)).map((r) => r.rating.hedonic).sort()).toEqual([3, 9]);
   expect(new URL(page.url()).search).toBe('');
   // Opened again, it chooses its own, none of them just rated.

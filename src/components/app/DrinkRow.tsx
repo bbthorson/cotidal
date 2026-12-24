@@ -89,7 +89,7 @@ export function DrinkRow({
       </span>
     </>
   );
-  const row = cn('group flex min-h-11 w-full items-baseline gap-3 py-3 text-left', foot && 'pr-11');
+  const row = cn('group flex min-h-11 w-full items-baseline gap-3 py-2 text-left', foot && 'pr-11');
   const target = href ? (
     <a href={href} className={cn(row, 'focus-ring-inset')} aria-current={selected || undefined}>
       {body}

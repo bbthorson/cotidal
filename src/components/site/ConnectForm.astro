@@ -2,7 +2,7 @@
 import { connect } from '../../lib/copy';
 import { Field, Notice } from '../app/ui';
 import { AUTH_BASE_PATH } from '../../lib/atproto/paths';
-import { mapHref } from '../../lib/site-nav';
+import { mapHref, signInFormId } from '../../lib/site-nav';
 
 interface Props {
   enabled: boolean;
@@ -12,7 +12,8 @@ interface Props {
 const { enabled, error } = Astro.props;
 
 /**
- * The standalone sign-in form (`/sign-in`), twin to `SignInSheet.tsx`.
+ * The sign-in form (`/sign-in`), the one there is. Its button is at the foot
+ * of the card (`ConnectSubmit.astro`), joined to it by `signInFormId`.
  *
  * Renders a plain HTML `<form>` posting to `/api/auth/atproto/login` — so both
  * handle sign-in and "Create an account" (`signUp=1`) work with JavaScript
@@ -28,12 +29,10 @@ const { enabled, error } = Astro.props;
       <bsky-sign-in
         base-path={AUTH_BASE_PATH}
         return-to={mapHref}
-        loading-label={connect.connecting}
         typeahead
         remember-accounts
-        sign-up
       >
-        <form method="POST" action={`${AUTH_BASE_PATH}/login`} class="space-y-4">
+        <form id={signInFormId} method="POST" action={`${AUTH_BASE_PATH}/login`} class="space-y-4">
           <input type="hidden" name="returnTo" value={mapHref} />
 
           <div
@@ -48,7 +47,7 @@ const { enabled, error } = Astro.props;
             <span class="label-caps">{connect.orAnother}</span>
           </div>
 
-          <div class="relative flex flex-col gap-1.5">
+          <div data-handle class="relative flex scroll-mt-20 flex-col gap-1.5">
             <Field label={connect.label}>
               <input
                 id="handle"
@@ -63,11 +62,11 @@ const { enabled, error } = Astro.props;
                 enterkeyhint="go"
                 placeholder={connect.placeholder}
                 aria-invalid={error ? 'true' : undefined}
-                aria-describedby={error ? 'handle-help sign-in-error' : 'handle-help'}
+                aria-description={connect.handleHelp}
+                aria-describedby={error ? 'sign-in-error' : undefined}
                 class="field"
               />
             </Field>
-            <p id="handle-help" class="text-meta text-muted-foreground">{connect.handleHelp}</p>
             <ul
               data-bsky-suggestions
               aria-label={connect.suggestionsLabel}
@@ -85,25 +84,14 @@ const { enabled, error } = Astro.props;
             </p>
           </div>
 
-          <p id="public-note" class="text-meta text-muted-foreground">{connect.publicNote}</p>
-
-          <button type="submit" aria-describedby="public-note" class="btn btn-primary w-full">
-            {connect.submit}
+        </form>
+        {/* A form of its own: in the other, coming before the button at the foot, it would be what Enter presses. */}
+        <form method="POST" action={`${AUTH_BASE_PATH}/login`} class="mt-2 flex items-center gap-1.5 text-meta text-muted-foreground">
+          <input type="hidden" name="returnTo" value={mapHref} />
+          <span>{connect.noAccountPrompt}</span>
+          <button type="submit" name="signUp" value="1" class="link-inline min-h-11">
+            {connect.createAccount}
           </button>
-
-          <p class="flex items-center justify-center gap-1.5 border-t border-border pt-3 text-meta text-muted-foreground">
-            <span>{connect.noAccountPrompt}</span>
-            <button
-              type="submit"
-              name="signUp"
-              value="1"
-              formnovalidate
-              data-bsky-sign-up
-              class="link-inline"
-            >
-              {connect.createAccount}
-            </button>
-          </p>
         </form>
       </bsky-sign-in>
     ) : (
@@ -121,4 +109,10 @@ const { enabled, error } = Astro.props;
 
 <script>
   import '@bbthorson/atproto-cf-auth/element';
+
+  // On a touch screen the keyboard takes the lower half: bring the field up under the app bar, so the accounts it suggests show over the keys.
+  const handle = document.querySelector<HTMLInputElement>('bsky-sign-in input[name="handle"]');
+  handle?.addEventListener('focus', () => {
+    if (matchMedia('(pointer: coarse)').matches) handle.closest('[data-handle]')?.scrollIntoView({ block: 'start' });
+  });
 </script>

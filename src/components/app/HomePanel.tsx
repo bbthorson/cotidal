@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { compare as compareCopy, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
+import { compare as compareCopy, explore, known, overlays as overlayCopy, publicMap } from '@/lib/copy';
 import { TOP } from '@/lib/palate/overlap';
+import type { HomeListView } from '@/lib/views/home-view';
 import type { Explore } from '@/hooks/useExplore';
-import type { HomeList, HomeLists } from '@/hooks/useHomeLists';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { Comparison } from './Comparison';
 import { RankedList } from './RankedList';
@@ -10,33 +10,36 @@ import { Readout, SectionTitle } from './ui';
 
 type Lists = Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover'>;
 
-/** One of where to next's lists, under its title. */
-export function HomeSection({ list, e, children }: { list: HomeList; e: Lists; children?: ReactNode }) {
+/** The table's picks, under their title. */
+export function TablePicks({ home, e, children }: { home: HomeListView; e: Lists; children?: ReactNode }) {
   return (
-    <>
-      <SectionTitle aside={list.aside}>{list.title}</SectionTitle>
+    <section className="card-section" data-testid="overlay-table-picks">
+      <SectionTitle aside={overlayCopy.tableNote}>{overlayCopy.tableTitle}</SectionTitle>
       {children}
-      <RankedList drinks={list.drinks} name={e.name} selected={e.selected} lead={list.lead} empty={list.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
-    </>
+      <RankedList drinks={home.drinks} name={e.name} selected={e.selected} lead empty={home.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
+    </section>
   );
 }
 
 /**
- * Where to next, under its title: stacked solo lanes (`Wheelhouse` and `Worth
- * a shot` from `useHomeLists`), what is inside the area chosen, or the table's
- * picks with others on the map, plus a quiet way to `Rate drinks you know` at
- * the bottom.
+ * The drinks with no bar chosen, straight under the card's title: what to try
+ * next, numbered as the map's pins are (`buildHomeList`), or the table's picks
+ * with others on the map; then quiet ways to `Rate drinks you know` and, for a
+ * guest, to their pours.
  */
 export function HomePanel({
   e,
   overlays,
   home,
+  onPours,
   lead,
 }: {
   e: Lists & Pick<Explore, 'known'>;
   overlays: OverlaysState;
-  home: HomeLists;
-  /** Over the lists: a pick waiting to be rated, and the way to a bar's menu. */
+  home: HomeListView;
+  /** A guest's pours, which only this device has; a member's are in the menu. */
+  onPours?: () => void;
+  /** Over the list: a pick waiting to be rated. */
   lead: ReactNode;
 }) {
   const contrast = overlays.tableContrast;
@@ -59,26 +62,20 @@ export function HomePanel({
       )}
 
       {home.kind === 'table' ? (
-        <section className="card-section" data-testid="overlay-table-picks">
-          <HomeSection list={home.lists[0]} e={e}>
-            {contrast && (
-              <Readout
-                className="border-t-0"
-                cells={[
-                  { label: overlayCopy.tableContrast, value: `${contrast.first} · ${contrast.second}` },
-                  { label: publicMap.betweenLabel(contrast.first, contrast.second), value: publicMap.inCommon(contrast.inCommon, TOP) },
-                ]}
-              />
-            )}
-          </HomeSection>
-        </section>
+        <TablePicks home={home} e={e}>
+          {contrast && (
+            <Readout
+              className="border-t-0"
+              cells={[
+                { label: overlayCopy.tableContrast, value: `${contrast.first} · ${contrast.second}` },
+                { label: publicMap.betweenLabel(contrast.first, contrast.second), value: publicMap.inCommon(contrast.inCommon, TOP) },
+              ]}
+            />
+          )}
+        </TablePicks>
       ) : (
-        <div className="card-stack mt-4">
-          {home.lists.map((l) => (
-            <section key={l.title} className="card-section">
-              <HomeSection list={l} e={e} />
-            </section>
-          ))}
+        <div data-testid="home-list">
+          <RankedList drinks={home.drinks} name={e.name} selected={e.selected} lead empty={home.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
         </div>
       )}
 
@@ -91,6 +88,11 @@ export function HomePanel({
         >
           {known.link} &rarr;
         </button>
+        {onPours && (
+          <button type="button" onClick={onPours} data-testid="open-pours" className="link-go flex">
+            {explore.yoursTitle} &rarr;
+          </button>
+        )}
       </div>
     </>
   );

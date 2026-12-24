@@ -30,6 +30,7 @@
   --spacing-app-bar: 3rem;
   /* From `lg`, the card is a panel this wide, this far in from the window. */
   --spacing-card-panel: 24rem;
+  --spacing-card-page: 40rem;
   --spacing-card-inset: 1rem;
   --spacing-card-foot: 5rem;
   /* Between two sections of a card. */
@@ -475,19 +476,9 @@
   }
 }
 
-/* Focus mode. The quiz and the reveals are one-move screens on a phone, so
-   the site header and footer step out of the way while they are showing.
-   Pure CSS so it holds before hydration: the island server-renders the
-   marker, and nothing flashes. Desktop keeps the chrome. */
-@media (width < theme(--breakpoint-lg)) {
-  body:has([data-focus-mode]) [data-site-chrome] {
-    display: none;
-  }
-}
-
 /* `<bsky-sign-in>` progressive enhancement on `/sign-in` (ConnectForm.astro).
    Unlayered so Tailwind does not purge classes generated at runtime by the
-   custom element (`@bbthorson/atproto-cf-auth/element`). Matches SignInSheet's
+   custom element (`@bbthorson/atproto-cf-auth/element`). Matches HandleSuggestions'
    exact specimen-catalog tokens. */
 bsky-sign-in {
   display: block;
@@ -538,13 +529,24 @@ bsky-sign-in {
   @apply h-px flex-1 bg-border;
 }
 .bsky-sign-in__suggestions {
-  @apply absolute inset-x-0 top-full z-10 mt-1 max-h-60 overflow-y-auto border border-foreground bg-card shadow-bar;
+  @apply absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto border border-foreground bg-card shadow-bar;
 }
 .bsky-sign-in__suggestion {
   @apply flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 transition-colors last:border-b-0 hover:bg-muted;
 }
 .bsky-sign-in__suggestion[aria-selected='true'] {
   @apply bg-muted;
+}
+/* The button is at the foot of the card, outside the element (ConnectSubmit.astro): its second label shows while signing in. */
+.sign-in-submit > :last-child,
+.map-screen:has(bsky-sign-in[data-state='loading']) .sign-in-submit > :first-child {
+  display: none;
+}
+.map-screen:has(bsky-sign-in[data-state='loading']) .sign-in-submit {
+  pointer-events: none;
+}
+.map-screen:has(bsky-sign-in[data-state='loading']) .sign-in-submit > :last-child {
+  display: inline;
 }
 bsky-sign-in[data-state='error'] input[name='handle'] {
   @apply border-destructive;
@@ -679,12 +681,9 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     .map-screen[data-rest='tall'] {
       --card-at-rest: 24rem;
     }
-    /* The questions: focus mode hides the top bar, so the map docks at top: 0 and gives way for every plate. */
+    /* The questions: the map gives way so every plate shows, on the smallest phones too. */
     .map-screen[data-rest='quiz'] {
-      --card-at-rest: 28.5rem;
-    }
-    .map-screen[data-rest='quiz'] .map-workspace > .map-region {
-      top: 0;
+      --card-at-rest: 31.5rem;
     }
   }
   .map-workspace > .map-card {
@@ -719,6 +718,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       inset: var(--spacing-card-inset) auto var(--spacing-card-inset) var(--spacing-card-inset);
       width: var(--spacing-card-panel);
       min-height: 0;
+    }
+    /* With no map (PlainPage.astro) the card is centered, as tall as what it holds, and still scrolls on its own. */
+    .map-screen[data-plain] .map-workspace > .map-card {
+      inset: var(--spacing-card-inset) 0 auto;
+      margin-inline: auto;
+      width: var(--spacing-card-page);
+      max-height: calc(100% - 2 * var(--spacing-card-inset));
     }
   }
 

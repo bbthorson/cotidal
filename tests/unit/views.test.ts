@@ -9,7 +9,7 @@ import { buildTerrain } from '@/lib/palate/terrain';
 import type { TableMember } from '@/lib/palate/overlays';
 import { buildBarView, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
-import { buildHomeLists } from '@/lib/views/home-view';
+import { buildHomeList } from '@/lib/views/home-view';
 import { resolveCardMode, resolveMapLayers } from '@/lib/views/map-screen-view';
 import { buildPourStats } from '@/lib/views/pours-view';
 
@@ -26,45 +26,32 @@ const makePour = (drink: string, hedonic: number, bar?: string): PourRecord => (
   createdAt: '2026-11-20T20:00:00.000Z',
 });
 
-describe('buildHomeLists', () => {
-  it('splits into Wheelhouse and Worth a shot using terrain rating and sd, carrying latest ratings', () => {
+describe('buildHomeList', () => {
+  const aversions = { smoke: false, bitter: false, anise: false };
+  const point = { x: -5, y: -5 };
+  const base = { scored: drinkDatabase, lens: 'self' as const, drinkType: null, tableMembers: [], tablePicks: [], reasonFor: () => 'Because', likeFor: () => 'Manhattan' };
+
+  it('is one list of what to try next: close to your taste first, then worth a shot, and none you have rated', () => {
     const pour = makePour(manhattan.name, 9, 'Attaboy');
-    const terrain = buildTerrain({ x: -5, y: -5 }, [pour]);
     const settled = settledRatings([pour, makePour(daiquiri.name, 5, 'Attaboy')]);
-    const view = buildHomeLists({
-      scored: drinkDatabase,
-      side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
-      settled,
-      lens: 'self',
-      drinkType: null,
-      tableMembers: [],
-      tablePicks: [],
-      reasonFor: () => 'Because',
-    });
+    const view = buildHomeList({ ...base, side: { terrain: buildTerrain(point, [pour]), point, aversions }, settled });
 
     expect(view.kind).toBe('menu');
-    expect(view.lists.map((l) => l.title)).toEqual(['Wheelhouse', 'Worth a shot']);
-    expect(view.lists[0].lead).toBe(true);
-    expect(view.lists[1].lead).toBe(false);
-    expect(view.lists[0].drinks.find((d) => d.name === manhattan.name)?.rating).toBe(9);
-    expect(view.lists[1].drinks.every((d) => d.rating === undefined)).toBe(true);
+    expect(view.drinks).toHaveLength(6);
+    expect(view.drinks.every((d) => d.rating === undefined)).toBe(true);
+    expect(view.drinks[0].note).toBe(compass.like('Manhattan'));
+    const shots = view.drinks.map((d) => d.note!.startsWith(compass.worthAShot('')));
+    expect(shots.slice(0, 3)).toEqual([false, false, false]);
+    expect(shots.lastIndexOf(false)).toBeLessThan(shots.indexOf(true));
   });
 
-  it('narrows both lanes when a drink type is selected', () => {
-    const terrain = buildTerrain({ x: -5, y: -5 }, []);
-    const view = buildHomeLists({
-      scored: drinkDatabase,
-      side: { terrain, aversions: { smoke: false, bitter: false, anise: false } },
-      settled: new Map(),
-      lens: 'self',
-      drinkType: 'Wine',
-      tableMembers: [],
-      tablePicks: [],
-      reasonFor: () => 'From your answers',
-    });
-
-    expect(view.lists.map((l) => l.title)).toEqual(['Wheelhouse · Wine', 'Worth a shot · Wine']);
-    expect(view.lists[0].lead).toBe(true);
+  it('numbers the map’s pins as the rows, whatever type narrows them', () => {
+    for (const drinkType of [null, 'Wine', 'Seltzer'] as const) {
+      const view = buildHomeList({ ...base, side: { terrain: buildTerrain(point, []), point, aversions }, settled: new Map(), drinkType });
+      expect(view.pins!.map((p) => p.drink.name)).toEqual(view.drinks.map((d) => d.name));
+      expect(view.pins!.map((p) => p.rank)).toEqual(view.drinks.map((_, i) => i + 1));
+      if (drinkType) expect(view.pins!.every((p) => p.drink.type === drinkType)).toBe(true);
+    }
   });
 });
 
@@ -72,7 +59,7 @@ describe('buildBarView', () => {
   const profile = { x: -5, y: -5, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false, vibeTags: {} };
   const lines = 'Cabernet Sauvignon $12\nManhattan — rye, sweet vermouth $16\nThe Velvet Fox\nPaper Tiger — mezcal, Aperol, lime $15\nDaiquiri';
   const items = addMenuLines([], lines, {});
-  const base = { venue: { name: 'Attaboy' }, bar: 'Attaboy', items, reasonFor: () => chart.reason([]), register: {} };
+  const base = { venue: { name: 'Attaboy' }, bar: 'Attaboy', items, reasonFor: () => chart.reason([]), likeFor: () => null, register: {} };
   const ranked = { ...base, tasted: true, placed: rankMenu(items, profile, [], 'Attaboy') };
   const printed = { ...base, tasted: false, placed: placedLines(items) };
   const numbered = (view: BarView) => view.rows.flatMap((r) => (r.place ? [[r.place.rank, r.place.drink.name]] : []));
@@ -88,31 +75,28 @@ describe('buildBarView', () => {
     expect(buildBarView({ ...ranked, drinkType: 'Cocktail' }).pins.every((p) => p.drink.type === 'Cocktail')).toBe(true);
   });
 
-  it('with an area chosen, holds what is inside it, in order of taste, or nearest first with none', () => {
-    const [first, second] = buildBarView(ranked).pins.map((p) => p.drink);
-    const area = { x: second.x, y: second.y, distance: Math.hypot(first.x - second.x, first.y - second.y) + 0.1 };
-    const inside = (d: { x: number; y: number }) => Math.hypot(d.x - area.x, d.y - area.y) <= area.distance;
-    const order = (view: ReturnType<typeof buildBarView>) => view.pins.map((p) => p.drink.name);
-    const view = buildBarView({ ...ranked, area });
-    expect(order(view)).toEqual(buildBarView(ranked).pins.filter((p) => inside(p.drink)).map((p) => p.drink.name));
-    expect(view.pins[0].lead).toBe(true);
-    expect(view.rows.every((r) => r.place !== null)).toBe(true);
-    expect(order(buildBarView({ ...printed, area }))[0]).toBe(second.name);
-  });
-
   it('has every line once, those with no place last and unnumbered', () => {
     const { rows } = buildBarView(ranked);
     expect(rows.map((r) => r.item.label).sort()).toEqual(items.map((i) => i.label).sort());
     expect(rows.at(-1)).toMatchObject({ title: 'The Velvet Fox', place: null });
   });
 
-  it('opens the best match, or the row chosen, or none once shut', () => {
+  it('opens only the row chosen, and picks it, or the best match with none open', () => {
     const best = buildBarView(ranked);
-    expect(best.open).toBe(best.pins[0].drink.name);
+    expect(best.open).toBeNull();
+    expect(best.action).toMatchObject({ kind: 'pick', name: best.pins[0].drink.name });
     expect(best.pins.map((p) => p.lead)).toEqual([true, false, false, false]);
-    expect(buildBarView({ ...ranked, line: { name: 'Paper Tiger' } }).open).toBe('Paper Tiger');
-    expect(buildBarView({ ...ranked, line: { name: null } }).open).toBeNull();
-    expect(buildBarView({ ...ranked, line: { name: 'Gone' } }).open).toBe(best.open);
+    expect(buildBarView({ ...ranked, line: { name: 'Paper Tiger' } })).toMatchObject({ open: 'Paper Tiger', action: { kind: 'pick', name: 'Paper Tiger' } });
+    expect(buildBarView({ ...ranked, line: { name: 'Gone' } }).open).toBeNull();
+  });
+
+  it('marks the drink picked here and offers to rate it, until another row is open', () => {
+    const picked = buildBarView({ ...ranked, picked: 'Paper Tiger' });
+    expect(picked.rows.filter((r) => r.picked).map((r) => [r.item.label, r.note])).toEqual([['Paper Tiger', compass.atMenu.having]]);
+    expect(picked.action).toMatchObject({ kind: 'rate', name: 'Paper Tiger' });
+    expect(buildBarView({ ...ranked, picked: 'Paper Tiger', line: { name: manhattan.name } }).action).toMatchObject({ kind: 'pick', name: manhattan.name });
+    // Taken off the menu since, it is not there to rate.
+    expect(buildBarView({ ...ranked, picked: 'Gone' }).action?.kind).toBe('pick');
   });
 
   it('with no taste, is the menu as printed: numbered, with no best match', () => {
@@ -120,32 +104,34 @@ describe('buildBarView', () => {
     expect(view.pins.map((p) => p.drink.name)).toEqual(printed.placed.map((p) => p.drink.name));
     expect(view.pins.some((p) => p.lead)).toBe(false);
     expect(view.open).toBeNull();
-    expect(view.lede).toBe(compass.atMenu.numbersNote);
+    expect(view.action).toBeNull();
+    expect(view.lede).toBeNull();
   });
 
   it('says how each drink lies from the nearest thing you like, in words, unless you have rated it', () => {
     const at = (x: number, y: number) => ({ terrain: buildTerrain({ x, y }, []), point: { x, y }, aversions: { smoke: false, bitter: false, anise: false } });
     const side = at(manhattan.x, manhattan.y);
     const note = (view: BarView, name: string) => view.rows.find((r) => r.place?.drink.name === name)!.note;
-    const view = buildBarView({ ...ranked, side, lean: { x: 'rich', y: 'savory', rating: 8 } });
+    const view = buildBarView({ ...ranked, side });
     expect(note(view, manhattan.name)).toBe('Right around your taste');
     expect(note(view, 'Daiquiri (Classic)')).toBe('Much crisper and sweeter');
-    expect(view.lede).toBe('You lean rich and savory. The numbers match the map.');
+    // One you liked says it better, for a drink right by it and no other.
+    const liked = buildBarView({ ...ranked, side, likeFor: () => 'Rob Roy' });
+    expect(note(liked, manhattan.name)).toBe('Like your Rob Roy');
+    expect(note(liked, 'Daiquiri (Classic)')).toBe('Much crisper and sweeter');
     expect(note(buildBarView({ ...ranked, side, ratings: new Map([[manhattan.name, 2]]) }), manhattan.name)).toBeNull();
-    // Someone in the middle is told where they are, and which drinks are there too.
-    const middle = buildBarView({ ...ranked, side: at(0, 0), lean: { x: null, y: null, rating: 8 } });
-    expect(middle.lede).toBe('You like the middle of the map. The numbers match the map.');
     // With no taste, or the table's, there is no one to measure from.
     expect(note(buildBarView({ ...printed, side }), manhattan.name)).toBeNull();
   });
 
-  it('says what is in a drink, its price and your rating, and why only when there is more than your answers', () => {
+  it('says what is in a drink, its price and your rating, and in an open row why only when there is more than your answers', () => {
     const at = (view: BarView, label: string) => view.rows.find((r) => r.item.label === label)!;
     const view = buildBarView({ ...ranked, ratings: new Map([[manhattan.name, 9]]) });
     expect(at(view, 'Manhattan')).toMatchObject({ title: 'Manhattan · 9', about: 'rye, sweet vermouth', price: '$16', note: null });
+    expect(at(view, 'Manhattan').place!.answer).toBe('');
     expect(at(view, 'Paper Tiger').place).toMatchObject({ hasCard: false });
     expect(at(view, 'Paper Tiger').place!.answer).toContain(compass.atMenu.placedBy.ingredients());
-    expect(at(buildBarView({ ...ranked, reasonFor: () => 'Near your Negroni (9)' }), 'Manhattan').note).toBe('Near your Negroni (9)');
+    expect(at(buildBarView({ ...ranked, reasonFor: () => 'Near your Negroni (9)' }), 'Manhattan').place!.answer).toBe('Near your Negroni (9).');
   });
 
   it("keeps a bar's own lines, and lets a reader take off what they added", () => {
@@ -208,12 +194,14 @@ describe('resolveCardMode & resolveMapLayers', () => {
       poursOpen: null,
       waiting: false,
       cold: false,
+      hasRated: true,
     };
     expect(resolveCardMode(base).kind).toBe('home');
     expect(resolveCardMode({ ...base, poursOpen: 'log' }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: 'reset' }).kind).toBe('reset');
     // Your pours open over anything but a drink, and with no coordinate say how to start.
     expect(resolveCardMode({ ...base, poursOpen: 'log', cold: true }).kind).toBe('pours');
+    expect(resolveCardMode({ ...base, poursOpen: 'log', cold: true, hasRated: false }).kind).toBe('cold');
     expect(resolveCardMode({ ...base, poursOpen: 'log', waiting: true }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: 'log', venue: { name: 'Attaboy' } }).kind).toBe('pours');
     expect(resolveCardMode({ ...base, poursOpen: 'log', selectedDrink: negroni }).kind).toBe('drink');
@@ -245,6 +233,7 @@ describe('resolveCardMode & resolveMapLayers', () => {
     venueOpen: false,
     menuPins: [],
     menuEmpty: true,
+    homePins: null,
     searchFocus: null,
     searchShown: [],
     overlayFocus: null,
@@ -281,5 +270,13 @@ describe('resolveCardMode & resolveMapLayers', () => {
     ]);
     expect(layers.emptyBar).toBe(false);
     expect(layers.named).toBeUndefined();
+  });
+
+  it('pins what to try next, as numbered in the card, until a search or a reveal has the map', () => {
+    const homePins = [{ drink: manhattan, rank: 1, lead: true }];
+    const input = { ...layerInput, homePins, overlayFocus: new Set([negroni.name]) };
+    expect(resolveMapLayers(input)).toMatchObject({ pins: homePins, focus: null, emptyBar: false });
+    expect(resolveMapLayers({ ...input, searchFocus: new Set([negroni.name]) })).toMatchObject({ pins: null, focus: new Set([negroni.name]) });
+    expect(resolveMapLayers({ ...input, moved: { drinkName: negroni.name, drinks: [] } }).pins).toBeNull();
   });
 });

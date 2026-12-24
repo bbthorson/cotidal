@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { appPath } from './app-path';
+import { drinkDatabase } from '../src/lib/drinks/data';
+import { appPath, openPlaces } from './app-path';
 import { compare, explore, overlays as copy } from '../src/lib/copy';
 
 const profile = {
@@ -57,7 +59,7 @@ test('Overlays: comparing with someone draws the comparison\'s drinks and the ta
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
   const drawn = (name: string) => page.getByRole('group', { name: explore.mapLabel }).getByRole('button', { name, exact: true });
-  await expect(drawn('Mojito')).toHaveCount(1);
+  await expect(page.getByTestId('home-list')).toBeVisible();
 
   await page.goto('/?with=surf.test');
   const picks = page.getByTestId('overlay-table-picks');
@@ -75,15 +77,16 @@ test('Overlays: comparing with someone draws the comparison\'s drinks and the ta
   await page.getByTestId('people-button').click();
   await page.getByRole('button', { name: copy.remove('@surf.test') }).click();
   await page.getByRole('button', { name: copy.peopleDone }).click();
-  await expect(drawn('Mojito')).toHaveCount(1);
+  await expect(page.getByTestId('home-list').getByRole('listitem')).toHaveCount(6);
+  await expect(page.locator('.map-region [data-map-control]')).toHaveCount(6);
 });
 
-test('Overlays: Wheelhouse and Worth a shot lanes compose with the Wine type filter', async ({ page }) => {
+test('Overlays: a type filter narrows what to try next, in the card and on the map', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
 
-  await expect(page.getByRole('heading', { name: 'Wheelhouse' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Worth a shot' })).toBeVisible();
+  const list = page.getByTestId('home-list');
+  await expect(list.getByRole('listitem')).toHaveCount(6);
 
   // Filter bar is collapsed until toggled, then expands with drink-type chips below the app bar.
   await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
@@ -91,8 +94,13 @@ test('Overlays: Wheelhouse and Worth a shot lanes compose with the Wine type fil
   await expect(page.getByTestId('map-filter-bar')).toBeVisible();
   await page.getByTestId('overlay-type-wine').click();
   await expect(page).toHaveURL(/type=wine/);
-  await expect(page.getByRole('heading', { name: 'Wheelhouse · Wine' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Worth a shot · Wine' })).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+  const pins = page.locator('.map-region [data-map-control]');
+  await expect(pins).toHaveCount(6);
+  // A mark is named by its entry's title, so the entries say which names are wines.
+  const titleOf = (slug: string) => /^title: *["']?(.*?)["']?$/m.exec(readFileSync(`src/content/drinks/${slug}.md`, 'utf8'))?.[1];
+  const wines = drinkDatabase.filter((d) => d.type === 'Wine').flatMap((d) => [d.name, existsSync(`src/content/drinks/${d.slug}.md`) ? titleOf(d.slug) : undefined]);
+  for (const name of await pins.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))) expect(wines).toContain(name);
 
   // Collapsing the filter bar keeps the active Wine chip visible and dismissible.
   await page.getByTestId('map-filter-toggle').click();
@@ -118,7 +126,7 @@ test('Overlays: a type filter narrows a bar\'s list and its pins together, with 
   }
 });
 
-test('Overlays: people on the map rank an open bar’s menu, and rated drinks show in Again and in the bar menu', async ({ page }) => {
+test('Overlays: people on the map rank an open bar’s menu, and a rated drink shows its rating there', async ({ page }) => {
   const pour = {
     $type: 'app.cotidal.pour',
     drink: { name: 'Manhattan', slug: 'manhattan' },
@@ -139,14 +147,13 @@ test('Overlays: people on the map rank an open bar’s menu, and rated drinks sh
   );
   await page.goto(appPath);
 
-  // Wheelhouse and Worth a shot lanes split the home list, and Manhattan shows its rating ("Manhattan · 9").
-  await expect(page.getByRole('heading', { name: 'Wheelhouse', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Worth a shot', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Manhattan · 9/ }).first()).toBeVisible();
+  // Manhattan is rated, so it is not one to try next.
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(page.getByTestId('home-list').getByRole('button', { name: /Manhattan · 9/ })).toHaveCount(0);
 
-  // Open Attaboy from the Where chip picker (Your bars first).
-  await page.getByTestId('overlay-where-btn').click();
-  await page.getByTestId('where-picker').getByRole('button', { name: /Attaboy/ }).click();
+  // Open Attaboy from the places, under Your bars.
+  await openPlaces(page);
+  await page.getByTestId('place-picker').getByRole('button', { name: /Attaboy/ }).click();
   const title = page.getByRole('heading', { name: 'Attaboy', level: 1 });
   await expect(title).toBeVisible();
 
@@ -234,11 +241,6 @@ test.describe('on a phone', () => {
       Object.defineProperty(window.visualViewport!, 'height', { configurable: true, value: window.innerHeight - h });
       window.visualViewport!.dispatchEvent(new Event('resize'));
     }, height);
-
-  test('Sheet: signing in opens on the sheet, so the keyboard waits for a tap', async ({ page }) => {
-    await page.goto('/?signin=1');
-    await expect(page.getByRole('dialog')).toBeFocused();
-  });
 
   test('Sheet: who’s on the map opens without the keyboard, and stays above it once the field is tapped', async ({ page }) => {
     await page.goto(appPath, { waitUntil: 'networkidle' });

@@ -1,0 +1,20 @@
+---
+import type { ComponentProps } from 'astro/types';
+import MapPage from './MapPage.astro';
+
+type Props = Omit<ComponentProps<typeof MapPage>, 'plain' | 'rest'>;
+
+/**
+ * A page of settings or forms: a page on the map (`MapPage`) without the map,
+ * which would say nothing about it. The same app bar, card, places, button
+ * and footer; the card starts under the bar on a phone, and is centered from
+ * `lg` (docs/design-system.md, One kind of page).
+ *
+ * Slots: the card's body, and `action`, its one main button.
+ */
+---
+
+<MapPage {...Astro.props} plain>
+  <Fragment slot="action"><slot name="action" /></Fragment>
+  <slot />
+</MapPage>

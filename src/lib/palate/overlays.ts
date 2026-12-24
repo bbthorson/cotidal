@@ -6,7 +6,7 @@ import { drinkHeight, SEA_LEVEL, type Height, type Terrain } from './terrain';
 
 /**
  * Pure domain math for `/`'s home lanes and overlays:
- * - `splitHomeLanes` (Wheelhouse vs. Worth a shot, using GP `rating` and `sd`)
+ * - `nextDrinks` (what to try next: a few close to your taste, a few further out)
  * - `intersectGrounds` / `rankForTable` / `widestContrastPair` (Table lens, shared with `/mcp`)
  * - `filterDrinksByType` (Drink-type scope filter)
  */
@@ -110,65 +110,55 @@ export function widestContrastPair(
   return widest;
 }
 
-export interface HomeLanes {
-  /** Safe bets: proven favorites and high-confidence matches (`rating - 0.5 · sd`). */
-  wheelhouse: Drink[];
-  /** Untried drinks with high uncertainty (`sd`) and plausible upside (`rating >= 5`), ranked by `rating + 1.0 · sd`. */
-  worthAShot: Drink[];
+export interface NextDrinks {
+  /** Close to your taste: the surest you would like. */
+  close: Drink[];
+  /** Further out: plausible, and less sure. */
+  further: Drink[];
 }
 
-const WHEELHOUSE_SD_WEIGHT = 0.5;
-const WORTH_A_SHOT_SD_WEIGHT = 1.0;
+/** Two pins nearer than this cover each other on a phone, in map points. */
+const APART = 1.5;
+/** How far a further drink is from every other on the list, so the list covers more of the map than one spot. */
+const FURTHER_APART = 4;
 
 /**
- * Splits a drink pool into two ordering lanes using the GP terrain's expected
- * `rating` and uncertainty `sd`:
- * - **Wheelhouse**: conservative safe bets (`rating - 0.5 · sd`), combining
- *   proven favorites and high-confidence untried drinks.
- * - **Worth a shot**: untried drinks outside Wheelhouse with `rating >= 5` and
- *   no aversions, ordered by uncertainty-weighted upside (`rating + 1.0 · sd`)
- *   so trying one sharpens your map.
+ * What to try next: drinks you have not rated, a few close to your taste
+ * (`rating - 0.5 · sd`, the surest first), then a few worth a shot further out
+ * (`rating + sd`, at or above `SEA_LEVEL`). None sits on another, so each has a
+ * pin of its own. When too few are far enough out, more close ones fill the
+ * list; when a type has too few untried, the ones you have rated well do.
  */
-export function splitHomeLanes(
+export function nextDrinks(
   pool: readonly Drink[],
   terrain: Terrain,
   aversions: MapPoint['aversions'],
   rated: ReadonlyMap<string, number>,
-  limits: { wheelhouse?: number; worthAShot?: number } = {}
-): HomeLanes {
-  const wheelhouseLimit = limits.wheelhouse ?? 6;
-  const worthAShotLimit = limits.worthAShot ?? 5;
-
+  limits: { close: number; further: number } = { close: 3, further: 3 }
+): NextDrinks {
   const eligible = pool
     .filter((d) => !avoids(d, aversions) && !((rated.get(d.name) ?? Infinity) <= DISLIKED_AT))
-    .map((drink, order) => {
-      const { rating, sd } = drinkHeight(terrain, drink);
-      return { drink, rating, sd, order };
-    });
+    .map((drink) => ({ drink, ...drinkHeight(terrain, drink) }));
+  const surest = [...eligible].sort((a, b) => b.rating - 0.5 * b.sd - (a.rating - 0.5 * a.sd));
+  const upside = eligible.filter((s) => s.rating >= SEA_LEVEL).sort((a, b) => b.rating + b.sd - (a.rating + a.sd));
 
-  const wheelhouse = [...eligible]
-    .sort(
-      (a, b) =>
-        b.rating - WHEELHOUSE_SD_WEIGHT * b.sd - (a.rating - WHEELHOUSE_SD_WEIGHT * a.sd) ||
-        a.order - b.order
-    )
-    .slice(0, wheelhouseLimit)
-    .map((s) => s.drink);
-
-  const inWheelhouse = new Set(wheelhouse.map((d) => d.name));
-
-  const worthAShot = eligible
-    .filter((s) => !rated.has(s.drink.name) && !inWheelhouse.has(s.drink.name) && s.rating >= SEA_LEVEL)
-    .sort(
-      (a, b) =>
-        b.rating + WORTH_A_SHOT_SD_WEIGHT * b.sd - (a.rating + WORTH_A_SHOT_SD_WEIGHT * a.sd) ||
-        b.sd - a.sd ||
-        a.order - b.order
-    )
-    .slice(0, worthAShotLimit)
-    .map((s) => s.drink);
-
-  return { wheelhouse, worthAShot };
+  const close: Drink[] = [];
+  const further: Drink[] = [];
+  const add = (to: Drink[], from: readonly { drink: Drink }[], upTo: number, apart: number, triedToo = false) => {
+    for (const { drink } of from) {
+      if (to.length >= upTo) return;
+      const listed = [...close, ...further];
+      if (listed.includes(drink) || (!triedToo && rated.has(drink.name))) continue;
+      if (listed.every((d) => Math.hypot(d.x - drink.x, d.y - drink.y) >= apart)) to.push(drink);
+    }
+  };
+  add(close, surest, limits.close, APART);
+  add(further, upside, limits.further, FURTHER_APART);
+  const fill = limits.close + limits.further - further.length;
+  add(close, surest, fill, APART);
+  add(close, surest, fill, 0);
+  add(close, surest, fill, 0, true);
+  return { close, further };
 }
 
 /** Narrow a drink pool by `Drink['type']` (or return the full pool when `null`). */

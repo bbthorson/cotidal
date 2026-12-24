@@ -9,7 +9,7 @@ import { RatingCells } from './RatingCells';
 import { Notice } from './ui';
 
 /**
- * A drink picked on the map, waiting to be rated: ruled in ink at the head of
+ * A drink picked with no bar open, or at one since put away, waiting to be rated: ruled off at the head of
  * the card, with the nine liking cells inline so one explicit tap logs the pour and
  * shows `Moved` without scrolling the map away on a phone.
  *
@@ -63,7 +63,7 @@ export function WaitingPick({
     <section
       aria-label={stale ? waitingPick.pastWaiting : waitingPick.waiting}
       data-testid="waiting-pick"
-      className="mb-4 mt-3 border-y border-foreground py-3"
+      className="mb-2 border-b border-foreground py-3"
     >
       <div className="flex min-w-0 flex-col">
         <span className="label-caps">{stale ? waitingPick.pastWaiting : waitingPick.waiting}</span>

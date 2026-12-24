@@ -49,6 +49,7 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   poursOpen: PoursScreen | null;
   waiting: boolean;
   cold: boolean;
+  hasRated: boolean;
 }): CardMode<V> {
   if (input.quizOpen) return { kind: 'quiz', key: 'quiz' };
   if (input.hasLastPour || input.rateRequest) {
@@ -56,7 +57,8 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   }
   if (input.selectedDrink) return { kind: 'drink', key: `drink:${input.selectedDrink.name}`, drink: input.selectedDrink };
   if (input.poursOpen === 'reset') return { kind: 'reset', key: 'reset' };
-  if (input.poursOpen) return { kind: 'pours', key: 'pours' };
+  // With no coordinate and nothing rated there is no log to show: the cold state asks instead.
+  if (input.poursOpen && (!input.cold || input.hasRated)) return { kind: 'pours', key: 'pours' };
   if (input.venue) return { kind: 'venue', key: `bar:${input.venue.name ?? ''}`, venue: input.venue };
   if (input.region) return { kind: 'region', key: `region:${input.region}`, regionId: input.region };
   if (input.waiting) return { kind: 'waiting', key: 'home' };
@@ -123,6 +125,8 @@ export function resolveMapLayers(input: {
   /** The open menu's drinks, numbered as the card numbers them (`buildBarView`), and whether it has any lines at all. */
   menuPins: readonly MenuPin[];
   menuEmpty: boolean;
+  /** The drinks to try next, numbered as the card numbers them, while they are what the card is about. */
+  homePins: readonly MenuPin[] | null;
   searchFocus: ReadonlySet<string> | null;
   searchShown: readonly Drink[];
   overlayFocus: ReadonlySet<string> | null;
@@ -141,11 +145,13 @@ export function resolveMapLayers(input: {
       ? undefined
       : input.companionPoints;
 
-  const pins = input.venueOpen ? input.menuPins : null;
+  // A search shows what it found in place of the numbered drinks.
+  const homePins = input.quizOpen || reveal || input.searchFocus ? null : input.homePins;
+  const pins = input.venueOpen ? input.menuPins : homePins;
   // The reveal shows what it moved, in place of the staples; with nothing moved, the map stays as it was.
   const movedDrinks = input.moved && !input.quizOpen && !input.venueOpen ? input.moved.drinks : [];
   const movedFocus = movedDrinks.length > 0 ? new Set(capMarks(movedDrinks).map((d) => d.name)) : null;
-  const focus = reveal ? movedFocus : !input.quizOpen && !input.venueOpen ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
+  const focus = reveal ? movedFocus : !input.quizOpen && !pins ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
   const selected = input.moved ? (matchDrink(input.moved.drinkName)?.name ?? null) : input.selected;
   const named =
     input.quizOpen || input.venueOpen

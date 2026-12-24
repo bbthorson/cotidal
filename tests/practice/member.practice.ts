@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountRead, barDashboard, barPublish, barSpace, account, coldState, connections, explore, nav, pour, recollection, reset, shareMap, signOut } from '../../src/lib/copy';
+import { accountRead, barDashboard, barPublish, barSpace, account, coldState, connect, connections, explore, nav, pour, recollection, reset, shareMap, signOut } from '../../src/lib/copy';
 import { UNSAVED_COOKIE } from '../../src/lib/device-presence';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
 
@@ -18,11 +18,44 @@ async function signInAs(page: Page, handle: string, then: string) {
   await page.goto(then, { waitUntil: 'networkidle' });
 }
 
+test('signing in: the handle and the button share the smallest first screen, and a failed sign-in says why', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/sign-in', { waitUntil: 'networkidle' });
+  const field = page.locator('input[name="handle"]');
+  const button = page.getByTestId('card-foot').getByRole('button', { name: connect.submit });
+  const [f, b] = [(await field.boundingBox())!, (await page.getByTestId('card-foot').boundingBox())!];
+  expect(f.y + f.height).toBeLessThanOrEqual(b.y);
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: connect.guest })).toHaveAttribute('href', '/');
+
+  await field.fill('nobody.test');
+  await button.click();
+  await expect(page.locator('#sign-in-error')).toBeVisible();
+  // It can be tried again: the button is back.
+  await field.fill('deep.test');
+  await button.click();
+  await page.waitForURL((url) => url.pathname !== '/sign-in');
+});
+
+test.describe('signing in on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a tap on the handle brings it up under the app bar, clear of the keyboard', async ({ page }) => {
+    await page.goto('/sign-in', { waitUntil: 'networkidle' });
+    const field = page.locator('input[name="handle"]');
+    await field.tap();
+    const bar = (await page.locator('.map-top-bar').boundingBox())!;
+    await expect.poll(async () => (await field.boundingBox())!.y).toBeLessThan(200);
+    expect((await field.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  });
+});
+
 test('a member’s map holds what their account does, and a new rating joins it', async ({ page }) => {
   await signInAs(page, 'deep.test', '/?q=');
   const card = page.getByRole('region', { name: explore.cardLabel });
   await expect(page.getByText(accountRead.retry)).toHaveCount(0);
-  await expect(card.getByText(explore.ratedMark('Manhattan', 9))).toBeVisible();
+  // What they liked is what the list measures from.
+  await expect(card.getByTestId('home-list')).toContainText(/like your (Manhattan|Negroni|Old Fashioned)/i);
 
   await page.goto('/?rate=Mojito', { waitUntil: 'networkidle' });
   await page.getByRole('radio', { name: /^8:/ }).click();
@@ -61,7 +94,7 @@ test('a member with nothing yet is not spoken to as a guest', async ({ page }) =
   await expect(card.getByRole('heading', { name: coldState.title })).toBeVisible();
   await expect(card.getByRole('button', { name: coldState.memberCta })).toBeVisible();
   await expect(card.getByText(coldState.guestNote)).toHaveCount(0);
-  await expect(card.getByRole('button', { name: coldState.signInCta, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: nav.signIn, exact: true })).toHaveCount(0);
 });
 
 test('a claimed bar changes its menu, takes shared pours and adds staff', async ({ page }) => {

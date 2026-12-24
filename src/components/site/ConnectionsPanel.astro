@@ -1,5 +1,5 @@
 ---
-import MapPage from '../../layouts/MapPage.astro';
+import PlainPage from '../../layouts/PlainPage.astro';
 import { DisclosureRow } from '../app/DisclosureRow';
 import { Notice, ScreenHeader } from '../app/ui';
 import { connections as copy, publicSafety, site } from '../../lib/copy';
@@ -21,7 +21,7 @@ const rowBody = 'mt-0.5 text-meta leading-snug text-muted-foreground';
 const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-meta';
 ---
 
-<MapPage title={`${site.name} — ${copy.title}`} noindex currentPath={connectionsHref} label={copy.title} eyebrow={copy.title} account={account}>
+<PlainPage title={`${site.name} — ${copy.title}`} noindex currentPath={connectionsHref} label={copy.title} eyebrow={copy.title} account={account}>
   <div class="card-stack">
     <ScreenHeader title={copy.title} line={copy.lede}>
       <p class="mt-2 text-meta text-muted-foreground" data-testid="connections-account">
@@ -104,4 +104,4 @@ const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-m
       </DisclosureRow>
     </section>
   </div>
-</MapPage>
+</PlainPage>

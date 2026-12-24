@@ -60,6 +60,7 @@ export const KeptOpenBar = z.object({
   published: z.array(z.string()).optional(),
   lines: z.array(z.string()),
   readings: z.record(z.string(), z.array(z.string())).optional(),
+  away: z.literal(true).optional(),
   openedAt: instant,
 }) satisfies z.ZodType<OpenBar>;
 
