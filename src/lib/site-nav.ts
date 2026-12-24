@@ -35,6 +35,8 @@ export const venueHref = (actor: { handle: string | null; did: string }) => `/v/
 export const sampleMenuHref = '/v/174rich.test';
 /** The map with a bar's published menu open. */
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
+/** The made-up bar's menu, open in the app: the front door's one-minute look at what a menu gets you. */
+export const sampleMenuMapHref = venueMapHref({ handle: '174rich.test', did: '' });
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */

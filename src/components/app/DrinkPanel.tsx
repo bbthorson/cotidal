@@ -92,9 +92,15 @@ export function DrinkPanel({
       line={kind}
       action={
         cold ? (
-          <QuestionsLink className="btn btn-primary w-full">
-            {chart.findYours}
-          </QuestionsLink>
+          <>
+            {/* Here, not down the card: on a small phone the map leaves it no room above the foot. */}
+            <button type="button" onClick={() => onRate(drink.name)} className="link-go flex">
+              {chart.logThis} &rarr;
+            </button>
+            <QuestionsLink className="btn btn-primary w-full">
+              {chart.findYours}
+            </QuestionsLink>
+          </>
         ) : (
           <button type="button" onClick={() => onPick(drink.name)} className="btn btn-primary w-full">
             {chart.pickThis}
@@ -134,11 +140,7 @@ export function DrinkPanel({
         </dl>
       )}
 
-      {cold ? (
-        <button type="button" onClick={() => onRate(drink.name)} className="link-go flex self-start">
-          {chart.logThis} &rarr;
-        </button>
-      ) : (
+      {!cold && (
         <div className="mt-4">
           <DrinkRating
             key={drink.name}

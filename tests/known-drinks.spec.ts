@@ -192,7 +192,17 @@ test('A chat’s link opened by a guest who skips the questions goes straight to
   // Said once the script has read the link: a tap before that does nothing.
   await expect(page.getByText(known.placeFirst(2))).toBeVisible();
   await page.getByRole('button', { name: coldState.guestCta }).click();
-  await expect(page.getByTestId('known-drinks').getByRole('listitem')).toHaveCount(2);
+  const card = page.getByTestId('known-drinks');
+  const rows = card.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  // Looking keeps no taste; saving does.
+  const taste = () => page.evaluate(() => localStorage.getItem('user_profile'));
+  expect(await taste()).toBeNull();
+  await rows.first().getByRole('radio').nth(7).click();
+  await card.getByRole('button', { name: known.save(1) }).click();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  expect(await taste()).not.toBeNull();
+  expect(await stored(page)).toHaveLength(1);
 });
 
 test('On a phone, a chat’s link opens with the first drink’s scores in reach, clear of the foot of the card', async ({ page }) => {

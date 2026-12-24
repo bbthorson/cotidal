@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
-import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
@@ -297,7 +296,6 @@ function ExploreContent({
           onPours={member ? undefined : showPours}
           register={register}
           isMember={e.isMember}
-          setProfile={e.setProfile}
         />
       );
       break;
@@ -441,9 +439,9 @@ function ExploreContent({
                 isMember={!!member}
                 onPours={!member && e.settled.size > 0 ? showPours : undefined}
                 onRate={() => {
-                  e.setProfile(neutralProfile);
                   // Drinks from a chat are already waiting to be rated.
-                  if (!e.known.open) e.rate.open();
+                  if (e.known.open) e.rateFromCentre();
+                  else e.rate.open();
                 }}
               />
             </>
@@ -498,7 +496,11 @@ function ExploreContent({
   const filterTrigger = (
     <button
       type="button"
-      onClick={() => setFiltersOpen((v) => !v)}
+      onClick={() => {
+        // A search and a type each say what the map draws: opening the types puts the search away, words and all.
+        if (!filtersOpen) e.setQuery('');
+        setFiltersOpen(!filtersOpen);
+      }}
       aria-expanded={filtersOpen}
       aria-label={overlayCopy.typeLabel}
       data-testid="map-filter-toggle"
@@ -640,7 +642,7 @@ function ExploreContent({
             hover={e.hover}
             onSelect={chooseDrink}
             name={e.name}
-            caption={saysTaste && e.leanings.length === 0 ? <span className="label-caps">{explore.noPosition}</span> : undefined}
+            caption={saysTaste && !e.selected && e.leanings.length === 0 ? <span className="label-caps">{explore.ringsCaption}</span> : undefined}
           />
         </>
       }

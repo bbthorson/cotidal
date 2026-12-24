@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { PlacedDrink } from '@/lib/drinks/data';
 import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
+import { neutralProfile } from '@/lib/palate/guest-palate';
 import { userFromProfile } from '@/lib/palate/profile';
 import { lastPourByDrink } from '@/lib/pours/pour-history';
 import { clearPercentOf } from '@/lib/palate/fog';
@@ -27,10 +28,13 @@ export function useTaste(
   /** Drinks scored from memory and not kept yet (`useKnownDrinks`): the ground is drawn with them. */
   drafts: readonly Remembered[],
   /** The server's word that there is a coordinate to read (`readerHasTaste`). */
-  expected: boolean
+  expected: boolean,
+  /** Rating drinks from memory with no coordinate: read from the centre meanwhile, and not kept. */
+  fromCentre: boolean
 ) {
   const isMember = !!member;
-  const { profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
+  const { profile: kept, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
+  const profile = kept ?? (fromCentre ? neutralProfile : null);
   const history = useMemo(() => pours ?? [], [pours]);
   // Everything you have rated, poured or remembered: what the terrain, the menus and the map read.
   // `history` is pours alone, for what is about occasions: the log, the track, your bars.

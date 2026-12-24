@@ -163,7 +163,7 @@ export function PalateMap({
         for (const m of marks) {
           if (only && m.rank === undefined) continue;
           const d = Math.hypot((m.x + PLANE_EDGE) * toPx - px, (PLANE_EDGE - m.y) * toPx - py);
-          if (d < (m.rank !== undefined ? 20 : 16) && d < bestD) {
+          if (d < TAP_REACH && d < bestD) {
             best = m;
             bestD = d;
           }
@@ -290,6 +290,9 @@ export function PalateMap({
     </div>
   );
 }
+
+/** How far from a mark a tap still finds it, in pixels: a finger's 44 across. The nearest wins. */
+const TAP_REACH = 22;
 
 /** A square around a mark, `r` pixels each way. */
 const around = (m: MapMark, r: number, side: number): Box => {

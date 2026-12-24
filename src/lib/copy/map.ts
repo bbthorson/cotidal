@@ -173,8 +173,6 @@ export const explore = {
   /** The card's handle, read aloud, and its words on a phone. */
   /** The card's title is a place: a bar, or this, every drink there is. */
   heading: 'Anywhere',
-  /** Before there is a coordinate, in the card's head. */
-  noPosition: 'No position yet',
   backToStart: 'Anywhere',
   /** The way out of a screen, to one that reads it aloud. */
   backTo: (screen: string) => `Back to ${screen}`,
@@ -196,7 +194,7 @@ export const explore = {
   ratedMark: (name: string, hedonic: number) => `${name} · ${hedonic}`,
   /** The same for a screen reader, which cannot see that the mark of a remembered drink is lighter. */
   ratedMarkLabel: (name: string, rating: SaidRating) => `${name} · ${ratingWords(rating)}`,
-  /** The map's caption on a page that draws nobody's taste, where nothing else says what the marks are. */
+  /** The map's caption while it draws nobody's taste, where nothing else says what the marks are. */
   ringsCaption: 'Each ring is a drink',
   /** The legend under the card's head. */
   legend: { liked: 'Liked (7+)', poured: 'Other pours', ground: 'Your high ground', pinned: 'On this menu' },

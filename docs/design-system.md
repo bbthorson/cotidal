@@ -270,7 +270,7 @@ cards and the coaster preview.
 
 - **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
   name says what it draws. A line the drawing can't say itself ("A sample
-  palate", "No position yet") is its `caption`, lower left. Which way you lean
+  palate", "Each ring is a drink") is its `caption`, lower left. Which way you lean
   is the ground's to show, so it is in words only for a screen reader.
 - **The card** opens with the app bar, carrying the page's name; where that
   is the only title (Connections) it is the `h1` (`heading`). What follows has
@@ -399,7 +399,7 @@ its details.
 | A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet |
 | A drink | Pick this |
 | Rating a pour | Log it |
-| Signing in | Sign in, under the line saying what is saved is public |
+| Signing in | Sign in with Bluesky, under the line saying what is saved is public |
 | Drinks you already know | Save 3 ratings, once there are any |
 | A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar (See your site, once claimed) |
 
@@ -560,7 +560,8 @@ script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 **The card** opens as every card does ([The card's places](#the-cards-places)),
 its title the [place](#a-place-is-the-title). Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the
-filter as a row of chips (an active chip stays visible when collapsed). The
+filter as a row of chips (an active chip stays visible when collapsed); opening
+it puts a search away, since each says what the map draws. The
 filter narrows what the map draws, and stays on under a drink opened from the
 list, whose card doesn't show it. An open bar's menu takes the same type, and
 the same people. It holds one of:
@@ -584,9 +585,10 @@ the same people. It holds one of:
   the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
 - **A drink** or **a region**, in [the one order](#one-order). A drink on the
   same spot as another is first in **Near it on the map**. A drink's rating row
-  is **Had it? Rate it**; with no coordinate yet, **Rate this** opens the
-  form, which starts with the questions or a guest. Ringed
-  on the map.
+  is **Had it? Rate it**; with no coordinate yet, **Rate this** is a quiet
+  link over the button at the foot, and opens the form on the drink. Nothing
+  is kept until a pour is logged: only that puts a guest on the map, measured from the
+  centre. Ringed on the map.
 - **A bar's menu** and **rating a pour** (below).
 
 **Ranking** is by height on your terrain (`scoreDrinks`, `relevanceOf`):

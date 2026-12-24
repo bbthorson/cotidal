@@ -10,6 +10,7 @@ import { arrivalFor } from '@/lib/map/arrival';
 import type { OpenView } from '@/lib/map/map-history';
 import { venueParam, type PoursScreen } from '@/lib/map/map-url';
 import { drinkOf } from '@/lib/drinks/search';
+import { neutralProfile } from '@/lib/palate/guest-palate';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { RESUME_PARAM } from '@/lib/atproto/paths';
@@ -59,10 +60,24 @@ export function useExplore(
   initialPours: PoursScreen | null = null
 ) {
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
-  const taste = useTaste(register, member, drafts, tasteExpected);
+  // A chat's drinks, rated by someone who skipped the questions: the centre stands in for a coordinate until they are saved.
+  const [fromCentre, setFromCentre] = useState(false);
+  const taste = useTaste(register, member, drafts, tasteExpected, fromCentre);
   const { name, profile, history, ratings, terrainStart } = taste;
   const memory = useRemember(taste.remember, taste.side);
-  const known = useKnownDrinks({ drafts, setDrafts, side: taste.side, loaded: taste.pours !== null || !!taste.accountIssue, save: taste.remember });
+  const { remember: keep, setProfile } = taste;
+  const saveKnown = useCallback(
+    async (rated: readonly Remembered[]) => {
+      const error = await keep(rated);
+      if (error === null && fromCentre) setProfile(neutralProfile);
+      return error;
+    },
+    [keep, setProfile, fromCentre]
+  );
+  const known = useKnownDrinks({ drafts, setDrafts, side: taste.side, loaded: taste.pours !== null || !!taste.accountIssue, save: saveKnown });
+  useEffect(() => {
+    if (!known.open) setFromCentre(false);
+  }, [known.open]);
   const rate = useRateSheet();
   const search = useSearch(initialQuery, history, taste.scored, register);
   const bar = useOpenBar(register, profile, ratings, terrainStart, taste.isMember, initialVenue);
@@ -255,6 +270,8 @@ export function useExplore(
     rateDraftFor,
     memory,
     known,
+    /** The chat's drinks, without the questions. */
+    rateFromCentre: () => setFromCentre(true),
     drafts,
     pickVersion: pickVersion + rate.version,
     rate,

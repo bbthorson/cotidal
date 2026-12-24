@@ -6,11 +6,12 @@ import { pour } from '@/lib/copy';
 import { catalogSlug } from '@/lib/drinks/register';
 import { recentBarNames } from '@/lib/pours/pour-history';
 import { userFromProfile, type UserProfile } from '@/lib/palate/profile';
-import { guestShift } from '@/lib/palate/guest-palate';
+import { guestShift, neutralProfile } from '@/lib/palate/guest-palate';
 import { closestDrinks } from '@/lib/drinks/search';
 import { barPointFor, guestPourRecord, logOptionsFor, menuChange, type PourEntry } from '@/lib/pours/pour-entry';
 import type { Side } from '@/lib/palate/compare';
 import { ratingEffect } from '@/lib/palate/rating-effect';
+import { buildTerrain } from '@/lib/palate/terrain';
 import type { PourDraft, RateRequest } from '@/lib/pours/pour-draft';
 import type { TasteRecord } from '@/lib/drinks/menu-rank';
 import type { TrackStart } from '@/lib/palate/track';
@@ -19,8 +20,8 @@ import { clearRateRequestFromUrl } from '@/hooks/useRateSheet';
 
 /** The pour just logged, and your menu as it stood before it, to show what it changed. */
 export interface LastPour {
-  /** Your taste as it stood before it; null with no coordinate. */
-  before: Side | null;
+  /** Your taste as it stood before it: from the centre, with no coordinate. */
+  before: Side;
   drinkName: string;
   hedonic: number;
   menuBefore: string[];
@@ -95,8 +96,9 @@ export function useRatePour({
   const user = useMemo(() => userFromProfile(profile), [profile]);
   const { menu } = useMenu(user, profile?.vibeTags, ratings, start);
 
-  // Quick picks: the drinks closest to where you are now.
-  const nearest = useMemo(() => closestDrinks({ x, y }, 4).map((d) => d.name), [x, y]);
+  // Quick picks: the drinks closest to where you are now. With no coordinate, none are.
+  const placed = !!profile;
+  const nearest = useMemo(() => (placed ? closestDrinks({ x, y }, 4).map((d) => d.name) : []), [placed, x, y]);
   const recentVenues = useMemo(() => recentBarNames(history), [history]);
 
   const submit = async (entry: PourEntry, opts?: SubmitPourOptions) => {
@@ -108,7 +110,8 @@ export function useRatePour({
     const at = barPointFor(entry, activeDraft);
     setSubmitting(true);
     setError(null);
-    const before = side;
+    // A first pour with no questions answered starts from the centre, where it is measured from too.
+    const before: Side = side ?? { terrain: buildTerrain(neutralProfile, ratings), point: { x: 0, y: 0 }, aversions: { smoke: false, bitter: false, anise: false } };
     const menuBefore = menu.map((d) => d.name);
     const bar = !entry.isHomePour && entry.venue.trim() ? entry.venue.trim() : undefined;
     const barMenuBefore = bar && barMenuFor ? barMenuFor(bar) : undefined;
@@ -165,19 +168,15 @@ export function useRatePour({
     setError(null);
   }, []);
 
-  // A stranger with no coordinate: the sheet says what this is, and the ways in.
-  const cold = !profile && !isMember;
-
   // What the pour did, once the ratings it joined have been read again.
   const effect = useMemo(
-    () => (lastPour?.before && side ? ratingEffect(lastPour.before, side, lastPour.drinkName) : null),
+    () => (lastPour && side ? ratingEffect(lastPour.before, side, lastPour.drinkName) : null),
     [lastPour, side]
   );
 
   return {
-    cold,
     /** Logged: the form gives way to what it did. */
-    reveal: !cold && !!lastPour,
+    reveal: !!lastPour,
     lastPour,
     effect,
     menuChange: lastPour

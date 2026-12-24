@@ -260,7 +260,7 @@ export function PourForm({
                 type="button"
                 onClick={() => f.toggleMouthDryness(strength)}
                 aria-pressed={f.mouthDryness === strength}
-                className={cn('chip min-h-11', f.mouthDryness === strength && 'border-foreground bg-foreground text-card')}
+                className={cn('chip', f.mouthDryness === strength && 'border-foreground bg-foreground text-card')}
               >
                 {pour.mouthDrynessChoices[strength]}
               </button>
