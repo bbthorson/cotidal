@@ -11,8 +11,21 @@ import { DrinkRow } from './DrinkRow';
  * holds their yes for this site. The point leaves the device rounded, and
  * only to OpenStreetMap (`useNearby`).
  */
-export function NearList({ nearby, onOpen }: { nearby: Nearby; onOpen: (bar: OsmBar) => void }) {
+export function NearList({
+  nearby,
+  listed = [],
+  onOpen,
+}: {
+  nearby: Nearby;
+  /** Bars in the list above already, by name, so none is offered twice. */
+  listed?: readonly string[];
+  onOpen: (bar: OsmBar) => void;
+}) {
   const { status, bars, locate } = nearby;
+  const above = new Set(listed.map((name) => name.toLowerCase()));
+  const more = bars.filter((b) => !above.has(b.name.toLowerCase()));
+  // Every bar near is above: nothing more to say.
+  if (status === 'ready' && bars.length > 0 && more.length === 0) return null;
   return (
     <section aria-label={explore.barsNear} className="card-section">
       <SectionTitle>{explore.barsNear}</SectionTitle>
@@ -21,7 +34,7 @@ export function NearList({ nearby, onOpen }: { nearby: Nearby; onOpen: (bar: Osm
           <Empty>{compass.noneNear}</Empty>
         ) : (
           <ol>
-            {bars.slice(0, 8).map((b) => (
+            {more.slice(0, 8).map((b) => (
               <DrinkRow
                 key={b.id}
                 title={b.name}

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compass } from '@/lib/copy';
 import type { Register } from '@/lib/drinks/register';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { TerrainStart } from '@/lib/palate/terrain';
 import { clearOpenBar, loadOpenBar, saveOpenBar } from '@/lib/device-store';
 import { useMenuReadings } from '@/hooks/useMenuReadings';
+import type { MenuReadings } from '@/lib/drinks/house-drink';
 import { placedLines, rankMenu, type MenuItem, type PlacedLine, type TasteRecord } from '@/lib/drinks/menu-rank';
 import {
+  barKeyOf,
   barMenuSource,
   barNameOf,
   menuItemsFrom,
@@ -50,6 +52,13 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
     if (record) saveOpenBar(record);
   }, [venue, typedBar, items, readings]);
 
+  // Each bar opened on this page, as it was left, for the browser's Back and Forward.
+  const opened = useRef(new Map<string, { venue: Venue; lines: MenuItem[]; readings: MenuReadings; typedBar: string }>());
+  const barKey = venue && barKeyOf(venue.name);
+  useEffect(() => {
+    if (venue) opened.current.set(barKeyOf(venue.name), { venue, lines, readings, typedBar });
+  }, [venue, lines, readings, typedBar]);
+
   /** Open a bar, with the menu it came with. */
   const open = useCallback(
     (next: Venue) => {
@@ -72,6 +81,24 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
     setBarFeedback(null);
     setLine(null);
     return record;
+  };
+
+  /** Open a bar again by its key, its menu as it was left; false when neither this page nor the device has it. */
+  const openAgain = (key: string): boolean => {
+    const left = opened.current.get(key);
+    if (left) {
+      setVenue(left.venue);
+      setItems(left.lines);
+      setReadings(left.readings);
+      setTypedBar(left.typedBar);
+      setBarFeedback(null);
+      setLine(null);
+      return true;
+    }
+    const saved = loadOpenBar();
+    if (!saved || (key && key !== barKeyOf(saved.name))) return false;
+    open(venueFromSaved(saved, true));
+    return true;
   };
 
   /** Snapshot a bar's ranked menu before a pour is logged there. */
@@ -111,5 +138,5 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
     [venue, barName, items, register, profile, ratings, terrainStart, setReadings]
   );
 
-  return { venue, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, barFeedback, barMenuFor, open, putAway, restore };
+  return { venue, barKey, openAgain, barName, typedBar, setTypedBar, items, setItems, reading, placed, line, openLine, barFeedback, barMenuFor, open, putAway, restore };
 }

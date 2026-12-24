@@ -40,7 +40,6 @@ export function KnownDrinks({
     <div data-testid="known-drinks" className="flex grow flex-col">
       <CardScreen
         back={{ label: explore.backToStart, onBack: state.leave }}
-        aside={drafts.length > 0 ? { label: copy.discard, onSelect: state.leave, disabled: saving } : undefined}
         title={copy.title}
         titleRef={heading}
         line={state.fromChat ? copy.fromChat : copy.body}
@@ -51,9 +50,16 @@ export function KnownDrinks({
                 {error}
               </Notice>
             )}
-            <p role="status" className="text-meta">
-              {copy.clearSoFar(clear)}
-            </p>
+            <div className="flex items-center justify-between gap-4">
+              <p role="status" className="text-meta">
+                {copy.clearSoFar(clear)}
+              </p>
+              {drafts.length > 0 && (
+                <button type="button" onClick={state.leave} disabled={saving} className="link-quiet min-h-11 shrink-0">
+                  {copy.discard}
+                </button>
+              )}
+            </div>
             {drafts.length > 0 && (
               <button type="button" disabled={saving} onClick={() => void state.finish()} className="btn btn-primary mt-2 w-full">
                 {copy.save(drafts.length)}

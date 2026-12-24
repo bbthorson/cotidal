@@ -46,6 +46,7 @@ export function takeParam(name: string): boolean {
   const url = new URL(window.location.href);
   if (!url.searchParams.has(name)) return false;
   url.searchParams.delete(name);
-  window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+  // What `useMapHistory` keeps with the step stays with it.
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   return true;
 }

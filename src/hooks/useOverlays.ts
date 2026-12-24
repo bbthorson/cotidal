@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { fetchPublicPalate } from '@/lib/api-client';
 import { overlays as copy } from '@/lib/copy';
-import { actorParam, readMapView, VIEW_PARAMS } from '@/lib/map/map-url';
+import { actorParam, readMapView } from '@/lib/map/map-url';
 import { compareWith, type Side } from '@/lib/palate/compare';
 import {
   filterDrinksByType,
@@ -39,7 +39,7 @@ export const MAX_COMPANIONS = 5;
  * - **Lens:** `self` | `with` (1 companion) | `table` (2–5 companions)
  * - **Scope:** `drinkType` (`Cocktail` | `Wine` | `Beer` | `Cider` | `Seltzer` | `Spirit` | `null`), composing with bar menus and regions
  *
- * Syncs `?with=`, `?table=` and `?type=` with browser history.
+ * Read from `?with=`, `?table=` and `?type=`; `useMapHistory` keeps the address.
  */
 export function useOverlays({
   mySide,
@@ -56,33 +56,6 @@ export function useOverlays({
   const [drinkType, setDrinkTypeState] = useState<DrinkType | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const syncUrl = useCallback(
-    (nextCompanions: readonly Companion[], nextType: DrinkType | null) => {
-      if (typeof window === 'undefined') return;
-      const url = new URL(window.location.href);
-      if (url.searchParams.has('rate') || url.searchParams.get('draft') === '1') return;
-
-      if (nextCompanions.length === 1) {
-        url.searchParams.set(VIEW_PARAMS.with, nextCompanions[0].handle);
-        url.searchParams.delete(VIEW_PARAMS.table);
-      } else if (nextCompanions.length > 1) {
-        url.searchParams.delete(VIEW_PARAMS.with);
-        url.searchParams.set(VIEW_PARAMS.table, nextCompanions.map((c) => c.handle).join(','));
-      } else {
-        url.searchParams.delete(VIEW_PARAMS.with);
-        url.searchParams.delete(VIEW_PARAMS.table);
-      }
-
-      if (nextType) url.searchParams.set(VIEW_PARAMS.type, nextType.toLowerCase());
-      else url.searchParams.delete(VIEW_PARAMS.type);
-
-      const next = url.pathname + url.search + url.hash;
-      const current = window.location.pathname + window.location.search + window.location.hash;
-      if (next !== current) window.history.pushState({}, '', next);
-    },
-    []
-  );
 
   const loadCompanion = useCallback(async (raw: string): Promise<Companion | null> => {
     const actor = actorParam(raw);
@@ -106,34 +79,38 @@ export function useOverlays({
     };
   }, []);
 
-  // Load initial overlay params from URL on mount (and on browser Back/Forward).
-  useEffect(() => {
-    let cancelled = false;
-    const hydrateFromUrl = async () => {
-      const view = readMapView(new URLSearchParams(window.location.search));
-      setDrinkTypeState(view.type);
-      const actors = view.table.length > 0 ? view.table : view.with ? [view.with] : [];
+  /** Who was asked for, which the address keeps whether or not they could be read, and which reading of them is the latest. */
+  const [people, setPeople] = useState<readonly string[]>([]);
+  const run = useRef(0);
+
+  /** Show what an address or a step in the history asks for: a type, and the people on the map. */
+  const show = useCallback(
+    async (type: DrinkType | null, actors: readonly string[]) => {
+      const mine = ++run.current;
+      setDrinkTypeState(type);
+      setPeople(actors);
+      setLoading(actors.length > 0);
       if (actors.length === 0) {
         setCompanions([]);
         return;
       }
-      setLoading(true);
-      const loaded = (await Promise.all(actors.map((a) => loadCompanion(a)))).filter(
-        (c): c is Companion => c !== null
-      );
-      if (!cancelled) {
-        setCompanions(loaded);
-        setLoading(false);
-      }
-    };
-    void hydrateFromUrl();
-    const onPop = () => void hydrateFromUrl();
-    window.addEventListener('popstate', onPop);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('popstate', onPop);
-    };
-  }, [loadCompanion]);
+      const loaded = (await Promise.all(actors.map((a) => loadCompanion(a)))).filter((c): c is Companion => c !== null);
+      if (run.current !== mine) return;
+      setCompanions(loaded);
+      setLoading(false);
+    },
+    [loadCompanion]
+  );
+  useEffect(() => {
+    const view = readMapView(new URLSearchParams(window.location.search));
+    void show(view.type, view.table.length > 0 ? view.table : view.with ? [view.with] : []);
+  }, [show]);
+
+  /** Back or Forward to a step: the people already read stay as they are. */
+  const restore = (type: DrinkType | null, actors: readonly string[]) => {
+    if (actors.join() === people.join()) setDrinkTypeState(type);
+    else void show(type, actors);
+  };
 
   const addCompanion = useCallback(
     async (raw: string): Promise<boolean> => {
@@ -160,29 +137,27 @@ export function useOverlays({
       }
       const next = [...companions, found];
       setCompanions(next);
-      syncUrl(next, drinkType);
+      setPeople(next.map((c) => c.handle));
       return true;
     },
-    [companions, drinkType, loadCompanion, syncUrl]
+    [companions, loadCompanion]
   );
 
   const removeCompanion = useCallback(
     (didOrHandle: string) => {
       const next = companions.filter((c) => c.did !== didOrHandle && c.handle !== didOrHandle);
       setCompanions(next);
+      setPeople(next.map((c) => c.handle));
       setError(null);
-      syncUrl(next, drinkType);
     },
-    [companions, drinkType, syncUrl]
+    [companions]
   );
 
   const setDrinkType = useCallback(
     (next: DrinkType | null) => {
-      const resolved = drinkType === next ? null : next;
-      setDrinkTypeState(resolved);
-      syncUrl(companions, resolved);
+      setDrinkTypeState((now) => (now === next ? null : next));
     },
-    [companions, drinkType, syncUrl]
+    []
   );
 
   const lens: ActiveLens =
@@ -279,6 +254,8 @@ export function useOverlays({
     drinkType,
     setDrinkType,
     companions,
+    people,
+    restore,
     addCompanion,
     removeCompanion,
     loading,

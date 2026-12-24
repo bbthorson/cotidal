@@ -4,9 +4,9 @@ import { compass, explore, pour, publicMap, recollection } from '../src/lib/copy
 const GUEST_PALATE = { x: 4, y: -2, vibeTags: {}, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false };
 
 /**
- * The card's places (docs/design-system.md): on every screen the way out, the
- * title and the one main button are where they were on the last one. A screen about a place (anywhere, a bar)
- * opens on its title instead, which is the way to another.
+ * The card's places (docs/design-system.md): on every screen the title, the
+ * way out beside it and the one main button are where they were on the last
+ * one, so opening a drink from the list moves nothing.
  */
 const APP = [
   { name: 'anywhere', path: '/?q=', seeded: true, place: true, wayOut: null, action: compass.atMenu.start },
@@ -23,12 +23,12 @@ async function places(page: Page) {
   return page.evaluate(() => {
     const card = document.querySelector('.map-card')!;
     const top = card.getBoundingClientRect().top;
-    const box = (el: Element | null) => el?.getBoundingClientRect();
     const title = card.querySelector('h1')!;
-    return {
-      line: card.querySelector('[data-card-line]') && Math.round(box(card.querySelector('[data-card-line]'))!.top - top),
-      title: { top: Math.round(box(title)!.top - top), left: Math.round(box(title)!.left), size: getComputedStyle(title).fontSize },
-    };
+    // The words themselves: a title that is a button has a box of its own around them.
+    const words = document.createRange();
+    words.selectNodeContents(title.querySelector('span') ?? title);
+    const text = words.getBoundingClientRect();
+    return { top: Math.round(text.top - top), left: Math.round(text.left), size: getComputedStyle(title).fontSize };
   });
 }
 
@@ -38,19 +38,25 @@ async function pinned(page: Page) {
   expect(Math.round(foot.y + foot.height)).toBe(page.viewportSize()!.height);
 }
 
-test('every screen of the app keeps the way out, the title and the button in one place', async ({ page, context }) => {
+test('every screen of the app keeps the title, the way out and the button in one place', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.addInitScript((p) => {
     if (new URLSearchParams(location.search).has('stranger')) localStorage.clear();
     else localStorage.setItem('user_profile', JSON.stringify(p));
   }, GUEST_PALATE);
 
-  const seen = { place: [], screen: [] } as Record<'place' | 'screen', Awaited<ReturnType<typeof places>>[]>;
+  const seen: Awaited<ReturnType<typeof places>>[] = [];
+  const waysOut: number[] = [];
   for (const screen of APP) {
     await test.step(screen.name, async () => {
       await page.goto(screen.path + (screen.seeded ? '' : '&stranger=1'));
       const card = page.locator('.map-card');
-      if (screen.wayOut) await expect(card.locator('[data-way-out]')).toHaveText(`← ${screen.wayOut}`);
+      const wayOut = card.locator('[data-way-out]');
+      await expect(wayOut).toHaveCount(screen.wayOut ? 1 : 0);
+      if (screen.wayOut) {
+        await expect(wayOut).toHaveAccessibleName(explore.backTo(screen.wayOut));
+        waysOut.push((await wayOut.boundingBox())!.x);
+      }
       if (screen.action) {
         await expect(page.getByTestId('card-foot').locator('.btn-primary')).toHaveText(screen.action);
         await pinned(page);
@@ -60,10 +66,11 @@ test('every screen of the app keeps the way out, the title and the button in one
       }
       await expect(card.locator('.btn-primary')).toHaveCount(screen.action ? 1 : 0);
       await expect(card.getByTestId('place-title')).toHaveCount('place' in screen ? 1 : 0);
-      seen['place' in screen ? 'place' : 'screen'].push(await places(page));
+      seen.push(await places(page));
     });
   }
-  for (const same of Object.values(seen)) for (const at of same) expect(at).toEqual(same[0]);
+  for (const at of seen) expect(at).toEqual(seen[0]);
+  expect(new Set(waysOut).size).toBe(1);
 });
 
 test('rating names the screen it goes back to, with Log it at the foot', async ({ page }) => {
@@ -72,7 +79,7 @@ test('rating names the screen it goes back to, with Log it at the foot', async (
   await page.goto('/?drink=negroni');
   await page.getByRole('button', { name: recollection.sources.pour }).click();
   await page.getByRole('button', { name: pour.moreDetail }).click();
-  await expect(page.locator('[data-way-out]')).toHaveText('← Negroni');
+  await expect(page.locator('[data-way-out]')).toHaveAccessibleName(explore.backTo('Negroni'));
   await expect(page.getByTestId('card-foot').getByRole('button', { name: 'Log it' })).toBeVisible();
   await pinned(page);
   await page.locator('[data-way-out]').click();
@@ -86,7 +93,7 @@ test('the pages with no script open on the title, with their button at the foot'
     await page.goto(path);
     await expect(page.getByTestId('card-foot').locator('.btn-primary')).toHaveCount(1);
     await pinned(page);
-    tops.push((await places(page)).title.top);
+    tops.push((await places(page)).top);
   }
   expect(new Set(tops).size).toBe(1);
   await page.goto('/p/deep.test');

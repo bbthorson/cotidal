@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
+import { compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -17,6 +17,8 @@ import { useOverlays } from '@/hooks/useOverlays';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useCardScroll } from '@/hooks/useCardScroll';
+import { useMapHistory } from '@/hooks/useMapHistory';
+import { AccountNotice } from './AccountNotice';
 import { CardFind, CardScreen, type Place } from './CardScreen';
 import { ColdState, coldPlaces } from './ColdState';
 import { DrinkPanel } from './DrinkPanel';
@@ -146,7 +148,7 @@ function ExploreContent({
   /** Your pours open over any of them but a drink. */
   const under = screenName(resolveCardMode({ ...showing, poursOpen: null }), e.name, e.barName);
   /** With no coordinate, home has no places to choose from, but the bar last open is a tap away. */
-  const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
+  const lastBar = e.lastBar ? { name: e.lastBar.name ?? compass.atMenu.homeTitle, onOpen: e.reopenBar } : undefined;
 
   // The drinks to try next are pinned while the card lists them, and under one opened from there.
   const listing = mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }) : mode;
@@ -174,15 +176,18 @@ function ExploreContent({
     homeMenuNames: home.drinks.map((d) => d.name),
   });
 
+  // A bar opened with no menu is a form to fill in, and its map has nothing on it: the card comes up over it, and stays as drinks go in.
+  const [arrived, setArrived] = useState({ key: mode.key, bare: false });
+  if (arrived.key !== mode.key) setArrived({ key: mode.key, bare: mode.kind === 'venue' && !e.cold && e.items.length === 0 });
   // A chat's list opens on its first drink's scores, which on a phone the map would push out of sight.
-  const cardUp = !moved && (e.up || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
+  const cardUp = !moved && (e.up || arrived.bare || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
   useCardScroll(mode.key, cardUp, card, body);
 
   const closeRate = () => {
     const finished = ratePour.lastPour;
     ratePour.reset();
     e.memory.settle();
-    e.rate.close();
+    e.rate.close(!!finished);
     e.setUp(false);
     if (finished?.bar && !finished.keepPick) {
       e.returnToBar(finished.bar, finished.barMenuBefore, finished.drinkName);
@@ -228,6 +233,32 @@ function ExploreContent({
     <button type="button" onClick={() => startMenu(e.isMember)} className="btn btn-primary w-full">
       {e.isMember ? compass.atMenu.scan : compass.atMenu.start}
     </button>
+  );
+
+  // Back and Forward, through everything that opens on this screen.
+  useMapHistory(
+    {
+      drink: e.selectedDrink?.slug ?? null,
+      region: e.region,
+      pours: e.poursOpen,
+      bar: e.barKey,
+      known: e.known.open,
+      rate: !!e.rate.request || !!ratePour.lastPour,
+      places: placesOpen && PLACES.has(mode.kind),
+      type: overlays.drinkType,
+      people: overlays.people,
+    },
+    (view) => {
+      const logged = !!ratePour.lastPour;
+      if (!view.rate && (e.rate.request || logged)) {
+        ratePour.reset();
+        e.memory.settle();
+        e.rate.close(logged);
+      } else if (view.rate && !e.rate.request) e.rate.reopen();
+      setPlacesOpen(view.places);
+      overlays.restore(view.type, view.people);
+      e.restoreView(view);
+    }
   );
 
   // The list of places takes the screen's place, title and all: focus stays on the title.
@@ -377,12 +408,7 @@ function ExploreContent({
       content = (
         <CardScreen
           {...(cold
-            ? {
-                ...coldPlaces({
-                  body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
-                }),
-                back: lastBar,
-              }
+            ? coldPlaces({ body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined })
             : {
                 title: explore.heading,
                 line: home.line ?? undefined,
@@ -401,6 +427,7 @@ function ExploreContent({
                 </div>
               )}
               <ColdState
+                lastBar={lastBar}
                 onMenu={() => startMenu()}
                 isMember={!!member}
                 onPours={!member && e.settled.size > 0 ? showPours : undefined}
@@ -519,12 +546,7 @@ function ExploreContent({
   /** Anything about the account that needs saying, whatever is open. */
   const notices = (
     <>
-      {member && e.accountIssue && (
-        <div className="pt-3 text-meta">
-          <p role="status">{e.accountIssue === 'signed-out' ? accountRead.signedOut : apiErrors.accountUnavailable}</p>
-          <button type="button" className="mt-1 min-h-11 underline" onClick={e.retryAccountRead}>{accountRead.retry}</button>
-        </div>
-      )}
+      {member && e.accountIssue && <AccountNotice issue={e.accountIssue} onRetry={e.retryAccountRead} />}
       {member && <QuizSaveNotice save={e.quizSave} />}
     </>
   );

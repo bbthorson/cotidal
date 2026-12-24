@@ -133,7 +133,7 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
   await expect(rating(page).getByRole('heading', { name: ratePage.heading })).toBeVisible();
   // No dialog: the card holds it, and Close takes it away.
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await rating(page).getByRole('button', { name: /^← / }).click();
+  await rating(page).getByRole('button', { name: /^Back to / }).click();
   await expect(rating(page)).toHaveCount(0);
 
   // A drink handed over in the address opens the form on it; the address is cleaned once rated.

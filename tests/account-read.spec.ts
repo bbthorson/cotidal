@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountRead, apiErrors, explore } from '../src/lib/copy';
+import { accountRead, explore } from '../src/lib/copy';
 
 const did = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa';
 const cached = { x: 2, y: 3, dislikesSmoke: false, dislikesBitter: true, dislikesAnise: false, vibeTags: {} };
@@ -45,7 +45,9 @@ test('member-load errors retain the cached map and never start guest migration',
   });
   await asMember(page);
   await page.goto('/?q=');
-  await expect(page.getByRole('status').getByText(apiErrors.accountUnavailable)).toBeVisible();
+  await expect(page.getByRole('status').getByText(accountRead.unavailable)).toBeVisible({ timeout: 10_000 });
+  // It asked twice more before saying so.
+  expect(readCount).toBe(3);
   expect(await page.evaluate((did) => JSON.parse(localStorage.getItem(`cotidal:profile:${did}`)!), did)).toEqual(cached);
   expect(writes).toEqual([]);
   if (process.env.COTIDAL_ACCOUNT_READ_CAPTURE) await page.screenshot({ path: process.env.COTIDAL_ACCOUNT_READ_CAPTURE });
@@ -53,11 +55,24 @@ test('member-load errors retain the cached map and never start guest migration',
   await page.getByRole('button', { name: accountRead.retry }).click();
   await expect(page.getByRole('status').getByText(accountRead.signedOut)).toBeVisible();
   expect(writes).toEqual([]);
+  // Trying again can't bring a session back, so it is a way to sign in.
+  await expect(page.getByRole('link', { name: accountRead.signIn })).toHaveAttribute('href', '/sign-in');
   status = 'ok';
-  await page.getByRole('button', { name: accountRead.retry }).click();
-  await expect(page.getByRole('status').getByText(accountRead.signedOut)).toHaveCount(0);
+  await page.goto('/?q=');
   await expect.poll(() => writes).toEqual(expect.arrayContaining(['/api/me/elicitation', '/api/me/recollections']));
-  expect(readCount).toBe(3);
+  await expect(page.getByRole('status').getByText(accountRead.signedOut)).toHaveCount(0);
+  expect(readCount).toBe(5);
+});
+
+test('an account that answers the second time is never said to have failed', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/api/me?*', (route) =>
+    route.fulfill(++reads === 1 ? { status: 503, json: { status: 'unavailable' } } : { json: { status: 'ok', profile: cached, pours: [], quiz: null, recollections: [] } }));
+  await asMember(page);
+  await page.goto('/?q=');
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  expect(reads).toBe(2);
+  await expect(page.getByText(accountRead.unavailable)).toHaveCount(0);
 });
 
 for (const { name, already, moves } of [

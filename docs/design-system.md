@@ -218,7 +218,7 @@ without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
     opened the page (For bars, Chat assistants, Public map),
     plus the kind of item after a middle dot (`Drinks · Aperitivo`). None on
     the landing page. Sentence case in `copy/`; caps are CSS.
-15. **A fixed frame.** The app bar, the map, the card and its first line and
+15. **A fixed frame.** The app bar, the map, the card and its
     title keep their places when the card changes what it holds. A control is
     on a screen only where it changes something there. `tests/map.spec.ts`
     holds the map still while a drink opens with a filter on.
@@ -303,12 +303,12 @@ A screen fills the card's places and never lays them out, so nothing moves
 from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
 `tests/card-places.spec.ts` measures them). From the top:
 
-1. **The first line** (`CardLine`), on `/` alone. At the left the way out, an
-   arrow and the name of the screen under this one (`screenName`: `← 174
-   Rich`), never *Close* or *Back*. At the right one quiet thing: **Skip** or
-   **Don't save**. The line keeps its height when it is empty. In the questions the
-   left is the question before, and the count sits between.
-2. **The title**, at one size, and at most **one line** under it, in plain
+1. **The title's row**, ruled off under it: the title at one size, first on every
+   screen, so it stays where it was when a drink opens from the list. Beside it, at
+   the right, a place has its search and filter, and anything opened over one has
+   the way out: a cross, read aloud as the screen it goes to (`explore.backTo`).
+   The questions have a line of their own over the question (`CardLine`): the one before, the count, and **Skip**.
+2. **At most one line** under it, in plain
    body type (`line`). A drink's coordinate, or which way someone leans, sits
    under that as part of the title.
 3. **The search and the filter**, over a list, on `/` alone (`CardFind`):
@@ -321,6 +321,23 @@ from one to the next (`CardScreen.tsx`, `ScreenHeader` in `ui.tsx`;
    phone's screen and of the panel from `lg`. What must be read before
    tapping it, and what went wrong after, is said there too (who sees a pour,
    how much of the map is clear).
+
+### Back
+
+The browser's Back undoes the last thing opened, on `/` and in the questions
+(`tests/browser-back.spec.ts`). The rules are `map-history.ts`:
+
+- **Opening is a step**: a drink, a region, your pours, a bar, the places, a
+  rating, a filter, someone added to the map.
+- **Closing goes back that step**, so what was closed is never opened again by
+  Back. Closing what a link opened, with nothing under it, takes its step.
+- **The places and a rating are passed through**: what they lead to takes their
+  step. A pour that was logged is not offered again by Forward.
+- **Each answer is a step**, and Forward keeps the ones after it. Where the
+  answers land, the steps are gone, so nothing is answered twice.
+
+`useMapHistory` is the only thing on `/` that adds to the history: a tap changes
+what is open, and it follows.
 
 ### Who a list is for
 
@@ -344,7 +361,7 @@ A list is about a place, and its title says which: **Anywhere**, a bar's name,
 or **This menu** with none named (`PlaceHeader`, the `place` prop of
 `CardScreen`). Tapped, it opens the places in the same card (`PlacePicker`):
 anywhere, the bar you were last at, your bars and bars near you, each saying
-whether it has a menu before you choose it. So home and a bar are one screen,
+whether it has a menu before you choose it, and none listed twice. So home and a bar are one screen,
 and neither has a way out: the title is it.
 
 - **The title takes one line.** The search and the filter are icons in it, and
@@ -752,7 +769,7 @@ pours, so a pour updates the map and card in place.
 **URL contract.** `?rate=<drink>` opens it on that drink (`?rate=` alone: the
 nearest); `?draft=1&drink=…` on a draft (`pour-draft.ts`; a chat's
 `draft_pour` link). Read once on arrival; in-app triggers call `open()` and
-navigate nowhere. Closing or logging removes the request from the address
+load no page. Closing or logging removes the request from the address
 (`history.replaceState`), keeping any other query.
 
 One form (`PourForm.tsx`): nine cells for the 9-point hedonic scale; "What

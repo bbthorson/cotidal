@@ -50,8 +50,10 @@ the server with no directive, so there is one copy of the map.
   screen views (shared across `/` and server pages); components only draw them.
   `useExplore` puts the map screen together from `useTaste`, `useSearch` and
   `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
-  Every screen in the card is a `CardScreen`, which has a place for the way
-  out, the title, its one line, the search and filter (`CardFind`) and
+  Only `useMapHistory` adds to the browser's history on `/` (rules in `map-history.ts`;
+  `docs/design-system.md`, Back): a tap sets state, never `pushState`.
+  Every screen in the card is a `CardScreen`, which has a place for the title,
+  the way out beside it, its one line, the search and filter (`CardFind`) and
   the one main button; a page's button is `MapPage`'s `action` slot
   (`docs/design-system.md`, The card's places). Home and an open bar are one
   screen whose title is the place, tapped to change it (`PlacePicker`).
@@ -110,7 +112,7 @@ draws the staples or a filter's own drinks, with what to try next numbered over 
 
 **The address** (`src/lib/map/map-url.ts`): the path picks the card, the
 parameters pick what the map draws (`drink=`, `palate=`, `with=`, `region=`).
-Read and write them only through `readMapView` and `viewHref`. A drink is
+Read and write them only through `readMapView`, `viewHref` and `addressOf`. A drink is
 checked by `drinkOf`, a person by the protocol's syntax; anything else is
 dropped. `/?palate=` renders `/p/<handle>` (`Astro.rewrite`).
 

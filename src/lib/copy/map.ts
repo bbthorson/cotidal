@@ -81,7 +81,7 @@ export const compass = {
     noMatches: 'We can’t place anything here yet. Add what’s in the drinks, like “Paper Tiger — mezcal, lime, agave”.',
     noFilterMatches: 'No ranked drinks fit this filter. Clear it to see the full list.',
     photoNeedsAccount: 'Photo scan needs sign-in',
-    body: 'Add what they pour. Drinks we know are ranked for you. For the bar’s own, add what’s in them and we’ll estimate.',
+    body: 'No menu yet. Add what they pour and we’ll rank it for you.',
     barLabel: 'Bar name (optional)',
     addLabel: 'A drink on their menu',
     addPlaceholder: 'Last Word, house Negroni…',
@@ -176,6 +176,8 @@ export const explore = {
   /** Before there is a coordinate, in the card's head. */
   noPosition: 'No position yet',
   backToStart: 'Anywhere',
+  /** The way out of a screen, to one that reads it aloud. */
+  backTo: (screen: string) => `Back to ${screen}`,
   search: 'Search',
   /** Under the list, for someone who has answered some: a few more. */
   moreQuestions: 'Answer more questions',

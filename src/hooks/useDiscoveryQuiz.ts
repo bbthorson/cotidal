@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { nextQuestion } from '@/lib/api-client';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { UserProfile } from '@/lib/palate/profile';
@@ -10,6 +10,20 @@ import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
  * that the quiz still feels like it advances on its own.
  */
 const ADVANCE_MS = 450;
+
+/** Which question the browser's history is at: 0 is the first. */
+const stepNow = (): number => (window.history.state as { question?: number } | null)?.question ?? 0;
+
+/** Go back so many steps, and wait until the browser is there. */
+const rewind = (steps: number) =>
+  steps > 0
+    ? new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+        // A browser that never says so doesn't hold up the landing.
+        setTimeout(resolve, 1000);
+        window.history.go(-steps);
+      })
+    : Promise.resolve();
 
 /** A step on screen, and the answers that led to it. */
 interface Asked {
@@ -44,7 +58,11 @@ export function useDiscoveryQuiz({
   const steps = useRef(new Map<string, Promise<QuestionStep | null>>());
   /** Which advance is under way: leaving abandons it. */
   const run = useRef(0);
-  const { step, answers } = asked.at(-1) ?? { step: null, answers: before };
+  /** Going back over the steps ourselves, which changes no question. */
+  const rewinding = useRef(false);
+  /** Which question is up. Those after it are kept, for the browser's Forward. */
+  const [at, setAt] = useState(0);
+  const { step, answers } = asked[at] ?? { step: null, answers: before };
 
   const stepAfter = useCallback((given: readonly GivenAnswer[]) => {
     const key = JSON.stringify(given);
@@ -63,8 +81,11 @@ export function useDiscoveryQuiz({
     step?.question?.options.forEach((_, option) => void stepAfter([...answers, { questionId: step.question!.id, option }]));
   }, [step, answers, stepAfter]);
 
-  const land = useCallback(({ profile, answers: record }: NonNullable<QuestionStep['result']>) => {
+  const land = useCallback(async ({ profile, answers: record }: NonNullable<QuestionStep['result']>) => {
     run.current++;
+    // The questions are done with: Back from where they landed leaves them, and answers none twice.
+    rewinding.current = true;
+    await rewind(stepNow());
     // They are finished now, not when their last step was fetched.
     onLanded(profile, record && { ...record, createdAt: new Date().toISOString() });
   }, [onLanded]);
@@ -79,11 +100,34 @@ export function useDiscoveryQuiz({
       setStalled(true);
       return;
     }
-    setAsked((prev) => [...prev, { step: next, answers: given }]);
-    setPending(null);
     // With nothing new answered there were none left to ask, and nowhere new to land.
-    if (!next.question && next.result && given.length > before.length) land(next.result);
+    if (!next.question && next.result && given.length > before.length) return void land(next.result);
+    // An answer is a step: the browser's Back is the question before.
+    const to = given.length - before.length;
+    if (to > 0) window.history.pushState({ question: to }, '');
+    setAsked((prev) => [...prev.slice(0, to), { step: next, answers: given }]);
+    setAt(to);
+    setPending(null);
   }, [stepAfter, land, before]);
+
+  const onPop = useEffectEvent(() => {
+    if (rewinding.current) return;
+    // Away from an answer still being sent: it is dropped with its step.
+    run.current++;
+    setPending(null);
+    setStalled(false);
+    setAt(Math.max(0, Math.min(stepNow(), asked.length - 1)));
+  });
+  useEffect(() => {
+    // Opened again partway (a reload, or back from another page), it starts over, and so do its steps.
+    rewinding.current = true;
+    void rewind(stepNow()).then(() => {
+      rewinding.current = false;
+    });
+    const pop = () => onPop();
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, []);
 
   useEffect(() => {
     if (!first) void advance(before, 0);
@@ -103,8 +147,8 @@ export function useDiscoveryQuiz({
   }, [pending, stalled, advance]);
 
   const handleBack = useCallback(() => {
-    if (!pending) setAsked((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
-  }, [pending]);
+    if (!pending && at > 0) window.history.back();
+  }, [pending, at]);
 
   const stop = step?.question ? step.result : null;
   return {
@@ -112,12 +156,12 @@ export function useDiscoveryQuiz({
     isNavigating: pending !== null,
     stalled,
     /** An answer has been given, whether or not the next question is here. */
-    answered: asked.length > 1 || (!!step && pending !== null),
-    canGoBack: asked.length > 1,
+    answered: at > 0 || (!!step && pending !== null),
+    canGoBack: at > 0,
     handleAnswer,
     retry,
     handleBack,
     /** Stop here and keep what was answered, when that is enough to land on. */
-    finish: stop && !pending ? () => land(stop) : null,
+    finish: stop && !pending ? () => void land(stop) : null,
   };
 }

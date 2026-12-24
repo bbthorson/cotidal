@@ -263,6 +263,8 @@ export const publicSafety = {
 } as const;
 
 export const accountRead = {
-  signedOut: 'Sign in again to load your account data.',
-  retry: 'Retry loading account data',
+  signedOut: 'You’ve been signed out.',
+  signIn: 'Sign in again',
+  unavailable: 'Your ratings didn’t load.',
+  retry: 'Try again',
 } as const;

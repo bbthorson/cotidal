@@ -87,22 +87,24 @@ export function RatePanel({
   return (
     <section aria-label={ratePage.title} className="flex grow flex-col">
       <CardScreen back={wayOut} title={ratePage.heading}>
-        <PourForm
-          suggestions={r.nearest}
-          suggestionsLabel={pour.nearLabel}
-          labelFor={(name) => titleOf(register, name)}
-          initialDrink={request.drink ?? r.nearest[0]}
-          draft={request.draft ?? r.draft}
-          venue={r.venue}
-          onVenueChange={r.setVenue}
-          recentVenues={r.recentVenues}
-          isMember={isMember}
-          publicFeedDrink={publicFeedDrink}
-          openDetail={request.openDetail}
-          submitting={r.submitting}
-          error={r.error}
-          onSubmit={r.submit}
-        />
+        <div className="flex grow flex-col pt-4">
+          <PourForm
+            suggestions={r.nearest}
+            suggestionsLabel={pour.nearLabel}
+            labelFor={(name) => titleOf(register, name)}
+            initialDrink={request.drink ?? r.nearest[0]}
+            draft={request.draft ?? r.draft}
+            venue={r.venue}
+            onVenueChange={r.setVenue}
+            recentVenues={r.recentVenues}
+            isMember={isMember}
+            publicFeedDrink={publicFeedDrink}
+            openDetail={request.openDetail}
+            submitting={r.submitting}
+            error={r.error}
+            onSubmit={r.submit}
+          />
+        </div>
       </CardScreen>
     </section>
   );
