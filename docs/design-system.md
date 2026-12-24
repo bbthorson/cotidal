@@ -249,12 +249,13 @@ Every page but [a bar's site](#the-bars-site) is the map and its card (`MapScree
 script, or `/`'s island. A new page says what the map draws and what the
 card holds; it does not lay itself out.
 
-There are four templates, and `tests/unit/templates.test.ts` fails on a page
+There are five templates, and `tests/unit/templates.test.ts` fails on a page
 that is none of them:
 
 | Template | Pages |
 |---|---|
-| **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating, the questions |
+| **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating |
+| **The questions** (`questions.astro`, one island) | `/questions` |
 | **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, the For bars pitch, Sign in, not found |
 | **A plain page** (`PlainPage.astro`, no script) | Settings and forms: Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
 | **A bar's site** (`BarSite.astro`) | `/bars/<handle>` |
@@ -437,21 +438,31 @@ and the ground tightening while the questions run.
   prediction sits near 9 for anything close, so it is never a forecast.
   Direction words are the axes': richer or crisper, sweeter or more savory.
 
-## The first-visit flow (`/?quiz=1`)
+## The questions (`/questions`)
 
-Questions → reveal → drinks you already know → the map, all in the card. The map draws the ground the
+A page of their own on the same map and card. A first visit is questions →
+reveal → drinks you already know → the map. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
 tighter as they agree; at the reveal the point settles on that hill, on
-the reveal ground. The app bar stays, as on every page, and `?quiz=1` stays in
-the address until they are done or skipped. On a phone the map gives way
+the reveal ground. On a phone the map gives way
 (`rest="quiz"`) so a question and every plate fit one
-screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). From a drink's
-page (`/?drink=<slug>&quiz=1`) they finish on that drink. Anyone with a
-coordinate goes straight on unless starting over (`&startover=1`, which
-clears the device first). Skipping lands on the map's cold state. What follows each plate is
+screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). The address says what
+they are on the way to (`?drink=`, `?region=`, `?venue=`, `?known=`), and they finish there;
+someone with a coordinate already goes straight on to it. A menu left open is opened again
+(`/?resume=1`). `?startover=1`, from Reset your taste, replaces the coordinate and
+clears the device first. Skipping lands on the map's cold state. What follows each plate is
 fetched while the question is read, so a tap rarely waits; when the next
 question can't be reached, the plate stays chosen and a notice over the question
 offers **Try again**.
+
+**A later visit adds to the taste already there**, from **Answer more
+questions** at the foot of the list. It asks three questions not asked before,
+those that would tell the most, on your own ground as it changes. Skip becomes **Done** after
+the first answer, which stops there and keeps what was said. Everything rated still
+counts: the coordinate is worked out from every answer, then the pours are replayed
+from it (`with-answers.ts`). It ends by saying which drinks rose and fell, as a
+rating does. With none left to ask, it points to Drinks you already know. If a
+member's account can't be read, nothing is asked, since new answers would leave the old ones behind.
 
 **Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) follows the
 reveal, unless the reader came for a drink, a region or a menu, and is always

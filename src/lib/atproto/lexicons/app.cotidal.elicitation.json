@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "The answers behind one completed taste quiz, in the order given: what each question offered and which option the author chose. Written once and never edited; a retake is a new record. Kept so the response model that turns answers into a coordinate can be calibrated against what the same person later logs as pours. Every number is an integer.",
+      "description": "The answers behind a taste, in the order given: what each question offered and which option the author chose. Written once and never edited; answering more is a new record that holds the earlier answers too, and a retake is a new record without them. Kept so the response model that turns answers into a coordinate can be calibrated against what the same person later logs as pours. Every number is an integer.",
       "key": "tid",
       "record": {
         "type": "object",
@@ -19,8 +19,14 @@
           "answers": {
             "type": "array",
             "minLength": 1,
-            "maxLength": 16,
+            "maxLength": 64,
+            "description": "Every answer that places the author, those carried over from their last record first. The latest record is the whole of it.",
             "items": { "type": "ref", "ref": "#answer" }
+          },
+          "since": {
+            "type": "string",
+            "format": "datetime",
+            "description": "Drinks rated after this time count on top of these answers. Set when they add to a taste already begun; without it, that time is `createdAt`."
           },
           "createdAt": { "type": "string", "format": "datetime" }
         }

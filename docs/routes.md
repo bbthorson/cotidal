@@ -24,7 +24,7 @@ taste to draw decides: a member has one (the session says so), and so does a
 guest whose device holds a coordinate (a presence-only cookie,
 `src/lib/device-presence.ts`, since the coordinate itself never leaves the
 device). Anyone else, arriving with no parameter, gets the front door; any
-parameter (`?quiz=1`, `?drink=`, `?q=`) is a question for the app. The server
+parameter (`?drink=`, `?q=`) is a question for the app. The server
 decides, so nothing flashes and a stranger's page stays script-free.
 `?about=1` (`frontDoorHref`) asks for the front door outright, which is how
 How it works, at the foot of Your pours, reaches it from inside the app.
@@ -45,7 +45,7 @@ one earns promotion.
 |---|---|---|
 | **The map** (`/`) | Everything: your terrain, every drink, and the card (search, your menu, a bar's menu, a drink, your pours) | Header, Menu, the front door |
 | **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
-| **The questions** (in the card, `/?quiz=1`) | Placing the coordinate | The front door, a drink's page, Reset your taste |
+| **The questions** (`/questions`) | Placing the coordinate; later, adding to it | The front door, a drink's page, the foot of your list, Reset your taste |
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Menu (Your pours), a link someone sent |
 | **Reset your taste** (`/reset`; a guest's in the card, `/?pours=reset`) | Changing or clearing what the map is drawn from ([design](design-system.md#reset-your-taste)) | The foot of Your pours |
 | **Connections** (`/connections`) | What can use the account: assistants, posting, Cotidal's own access | Menu |

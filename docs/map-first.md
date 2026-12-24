@@ -24,7 +24,8 @@ Decisions made with the owner. How the map and card look and behave today is
    same base on every screen, with a taste and the view's drinks on it. A page
    with nothing of yours draws no terrain, never one that isn't yours: hills
    behind a Negroni would read as a verdict.
-9. **The questions are a state of the card** (`/?quiz=1`).
+9. **The questions are a page on the same map** (`/questions`), since people
+   come back to them; the map draws the ground their answers make.
 
 Why: the product's answer is a place ("which way and how far"), a bar's menu
 reads best as pins, and even a chosen set of drinks can only be named with

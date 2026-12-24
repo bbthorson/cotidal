@@ -227,10 +227,8 @@ export function useMemberData(did: string | null) {
     return null;
   }, [did]);
 
-  const start: TrackStart | null = useMemo(() => {
-    const quiz = quizSave.pending?.answers ?? accountQuiz ?? deviceQuiz;
-    return quiz ? quizStart(quiz) : null;
-  }, [accountQuiz, deviceQuiz, quizSave.pending]);
+  const quiz = quizSave.pending?.answers ?? accountQuiz ?? deviceQuiz;
+  const start: TrackStart | null = useMemo(() => (quiz ? quizStart(quiz) : null), [quiz]);
 
-  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, start, reload, quizSave, accountIssue, retryAccountRead };
+  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, quiz, start, reload, quizSave, accountIssue, retryAccountRead };
 }

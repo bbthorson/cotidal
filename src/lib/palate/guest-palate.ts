@@ -11,6 +11,8 @@ import {
 } from '@/lib/palate/palate-state';
 import { loadGuestPours, loadGuestState, loadLastQuiz, saveGuestState } from '@/lib/device-store';
 import { withoutPours } from '@/lib/palate/without-pours';
+import { withAnswers } from '@/lib/palate/with-answers';
+import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { Palate, PourRecord } from '@/lib/atproto/records';
 import { tolerancesFromDynamic, type UserProfile } from '@/lib/palate/profile';
 import type { PourEntry } from '@/lib/pours/pour-entry';
@@ -81,18 +83,27 @@ export function guestWithout(profile: UserProfile, removed: PourRecord | 'all'):
   const pours = loadGuestPours();
   const after =
     withoutPours(
-      {
-        x: profile.x,
-        y: profile.y,
-        aversions: { smoke: profile.dislikesSmoke, bitter: profile.dislikesBitter, anise: profile.dislikesAnise },
-        vibeTags: profile.vibeTags,
-      },
+      movedFrom(profile),
       loadLastQuiz(),
       pours,
       removed === 'all' ? pours : pours.filter((p) => p.createdAt === removed.createdAt),
       'device'
     );
   return after ? keepOnDevice(after.state, after.aversions, after.vibeTags) : null;
+}
+
+/** A profile as `withoutPours` and `withAnswers` read it. */
+export const movedFrom = (profile: UserProfile) => ({
+  x: profile.x,
+  y: profile.y,
+  aversions: { smoke: profile.dislikesSmoke, bitter: profile.dislikesBitter, anise: profile.dislikesAnise },
+  vibeTags: profile.vibeTags,
+});
+
+/** The same taste with more questions answered (`withAnswers`), its state kept on this device. */
+export function guestWithAnswers(profile: UserProfile, quiz: ElicitationRecord, before: ElicitationRecord | null): UserProfile {
+  const after = withAnswers(movedFrom(profile), quiz, before, loadGuestPours(), 'device');
+  return keepOnDevice(after.state, after.aversions, after.vibeTags);
 }
 
 /** The model's state, kept on this device, and the profile it amounts to. */

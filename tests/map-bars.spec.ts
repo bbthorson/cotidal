@@ -31,7 +31,7 @@ const theMap = (page: Page) => page.locator(`[role="group"][aria-label="${explor
 test('A menu: with no coordinate, it says what it needs', async ({ page }) => {
   await page.goto('/?menu=1');
   await expect(page.getByText(menu.coldBody)).toBeVisible();
-  await expect(page.getByRole('link', { name: compass.findYours })).toHaveAttribute('href', '/?quiz=1');
+  await expect(page.getByRole('link', { name: compass.findYours })).toHaveAttribute('href', '/questions');
 });
 
 test('A menu with a bar: pinned on the map, ranked in the card, picked — then the pick waits and rating opens a draft', async ({ page }) => {

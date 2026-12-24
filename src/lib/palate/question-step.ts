@@ -37,17 +37,23 @@ export interface AskedQuestion {
   options: { text: string; note?: string }[];
 }
 
+/** How many a second visit asks: enough to move the map, few enough to answer on a whim. */
+export const MORE_QUESTIONS = 3;
+
 export interface QuestionStep {
   /** What to ask, or `null` when they are done (`result`). */
   question: AskedQuestion | null;
-  /** Which question this is, counted from 1, and the most there can be. */
+  /** Which question of this visit it is, counted from 1, and the most there can be. */
   number: number;
   atMost: number;
-  /** How sure the answers so far make it, 0 to 100. */
+  /** How far along, 0 to 100: on a first visit, how sure the answers so far make it. */
   progress: number;
   /** Where the answers point so far, for the map. */
   axes: Record<'x' | 'y', AxisBelief>;
-  /** Once done: the coordinate, and the answers as the record that keeps them. */
+  /**
+   * Where the answers land, and the answers as the record that keeps them:
+   * once they are done, and on a second visit after any new one, which can stop there.
+   */
   result: { profile: UserProfile; answers: ElicitationRecord | null } | null;
 }
 
@@ -60,8 +66,16 @@ const shown = ({ id, type, category, text, subtitle, options }: Question): Asked
   options: options.map((o) => ({ text: o.text, ...(o.note ? { note: o.note } : {}) })),
 });
 
-/** `null` when the answers can't be read: a question or an option that isn't ours, or one question answered twice. */
-export function nextStep(given: readonly GivenAnswer[]): QuestionStep | null {
+/**
+ * `earlier` is how many of the answers, from the first, were given on earlier
+ * visits. With any, this visit adds to them: a few questions not asked before
+ * (`MORE_QUESTIONS`), those that would tell the most.
+ *
+ * `null` when the answers can't be read: a question or an option that isn't
+ * ours, or one question answered twice.
+ */
+export function nextStep(given: readonly GivenAnswer[], earlier = 0): QuestionStep | null {
+  if (earlier > given.length) return null;
   const answered = new Set<string>();
   const taken = [];
   for (const { questionId, option } of given) {
@@ -73,13 +87,16 @@ export function nextStep(given: readonly GivenAnswer[]): QuestionStep | null {
   }
 
   const belief = answerQuestions(createInitialBelief(), taken);
-  const next = isComplete(belief) ? null : selectNextQuestion(belief, answered);
+  const now = taken.length - earlier;
+  const atMost = earlier ? Math.min(MORE_QUESTIONS, questions.length - earlier) : MAX_QUESTIONS;
+  const next = (earlier ? now >= atMost : isComplete(belief)) ? null : selectNextQuestion(belief, answered);
   return {
     question: next && shown(next),
-    number: Math.min(taken.length + 1, MAX_QUESTIONS),
-    atMost: MAX_QUESTIONS,
-    progress: getConfidenceProgress(belief),
+    number: Math.min(now + 1, atMost),
+    atMost,
+    // A first visit ends when the answers agree; a later one after a set number.
+    progress: earlier ? (atMost ? (now / atMost) * 100 : 100) : getConfidenceProgress(belief),
     axes: belief.axes,
-    result: next ? null : { profile: beliefToProfile(belief), answers: toElicitationRecord(belief.responses) },
+    result: next && !(earlier && now) ? null : { profile: beliefToProfile(belief), answers: toElicitationRecord(belief.responses) },
   };
 }

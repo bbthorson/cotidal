@@ -6,7 +6,7 @@ import type { Register } from '@/lib/drinks/register';
 import type { BarView, MenuRow } from '@/lib/views/bar-view';
 import type { Explore } from '@/hooks/useExplore';
 import { useMenuCapture } from '@/hooks/useMenuCapture';
-import { questionsHref } from '@/lib/site-nav';
+import { QuestionsLink } from './QuestionsLink';
 import { CardScreen, type Place } from './CardScreen';
 import { DrinkRow } from './DrinkRow';
 import { MenuEditor } from './MenuEditor';
@@ -28,7 +28,6 @@ export function MenuView({
   signInEnabled,
   place,
   scan = false,
-  onQuiz,
 }: {
   venue: Venue;
   view: BarView;
@@ -39,7 +38,6 @@ export function MenuView({
   place: Place;
   /** Opened to scan a menu: the camera opens with it. */
   scan?: boolean;
-  onQuiz: () => void;
 }) {
   const { items, setItems, barFeedback } = e;
   const { cold } = e;
@@ -66,16 +64,9 @@ export function MenuView({
   }, [line]);
 
   const toQuiz = (label: string) => (
-    <a
-      href={questionsHref}
-      onClick={(event) => {
-        event.preventDefault();
-        onQuiz();
-      }}
-      className="btn btn-primary w-full"
-    >
+    <QuestionsLink className="btn btn-primary w-full">
       {label}
-    </a>
+    </QuestionsLink>
   );
 
   const row = ({ item, title, about, price, note, place, picked, removable }: MenuRow) => {

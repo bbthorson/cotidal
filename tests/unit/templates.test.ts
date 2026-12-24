@@ -9,11 +9,11 @@ const using = (tag: string) =>
     .filter((f) => /\.(astro|tsx)$/.test(f) && new RegExp(`<${tag}\\b`).test(readFileSync(f, 'utf8').replace(/^\s*(\*|\/\/).*$/gm, '')))
     .sort();
 
-/** Every page is one of four templates (docs/design-system.md, One kind of page): none lays itself out. */
+/** Every page is one of five templates (docs/design-system.md, One kind of page): none lays itself out. */
 describe('page templates', () => {
-  it('lays the map and its card out in two places: the app, and a page with no script', () => {
-    expect(using('MapScreen')).toEqual(['src/components/app/Explore.tsx', 'src/layouts/MapPage.astro']);
-    expect(using('AppShell')).toEqual(['src/components/site/AppScreen.astro', 'src/layouts/MapPage.astro']);
+  it('lays the map and its card out for the app, the questions, and a page with no script', () => {
+    expect(using('MapScreen')).toEqual(['src/components/app/Explore.tsx', 'src/components/app/Questions.tsx', 'src/layouts/MapPage.astro']);
+    expect(using('AppShell')).toEqual(['src/components/site/AppScreen.astro', 'src/layouts/MapPage.astro', 'src/pages/questions.astro']);
   });
 
   it('leaves the map off pages of settings and forms alone', () => {

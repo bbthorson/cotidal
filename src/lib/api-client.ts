@@ -80,13 +80,13 @@ export async function publishPalate(profile: UserProfile, did?: string): Promise
 /** A next question later than this has not come: a bar's signal can hold a request open for minutes. */
 const QUESTION_WAIT_MS = 8000;
 
-/** What to ask after these answers (`/api/questions`), or `null` when it could not be asked. */
-export async function nextQuestion(answers: readonly GivenAnswer[]): Promise<QuestionStep | null> {
+/** What to ask after these answers (`/api/questions`), the first `earlier` of them from earlier visits, or `null` when it could not be asked. */
+export async function nextQuestion(answers: readonly GivenAnswer[], earlier: number): Promise<QuestionStep | null> {
   try {
     const res = await fetch('/api/questions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify({ answers, earlier }),
       signal: AbortSignal.timeout(QUESTION_WAIT_MS),
     });
     const step = res.ok ? await res.json() : null;
@@ -96,9 +96,10 @@ export async function nextQuestion(answers: readonly GivenAnswer[]): Promise<Que
   }
 }
 
-export async function postElicitation(record: ElicitationRecord, retry?: { did: string; id: string }): Promise<boolean> {
+/** `more`: they add to the account's own answers, so its palate moves with them (`/api/me/answers`). */
+export async function postElicitation(record: ElicitationRecord, retry?: { did: string; id: string; more?: boolean }): Promise<boolean> {
   try {
-    const res = await fetch('/api/me/elicitation', {
+    const res = await fetch(retry?.more ? '/api/me/answers' : '/api/me/elicitation', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(retry ? { 'X-Cotidal-Account': retry.did, 'X-Cotidal-Quiz': retry.id } : {}) },
       body: JSON.stringify(record),

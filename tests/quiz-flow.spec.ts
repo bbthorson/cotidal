@@ -1,11 +1,16 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { answerQuestion, beliefToProfile, createInitialBelief } from '../src/lib/palate/belief-state';
+import { toElicitationRecord } from '../src/lib/palate/elicitation';
+import { selectNextQuestion } from '../src/lib/palate/question-selector';
+import { quizStart, replayTrack } from '../src/lib/palate/track';
 import { appPath, openSearch } from './app-path';
+import { questionsForDrink } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
-import { a11y, quadrants, explore, known, quiz as quizCopy, reveal as revealCopy } from '../src/lib/copy';
+import { a11y, quadrants, explore, allAnswered, answered as answeredCopy, known, quiz as quizCopy, reveal as revealCopy } from '../src/lib/copy';
 
 /**
  * Questionnaire flow contract:
- * The questions, a state of the map's card (`/?quiz=1`), open directly with structured calibration questions
+ * The questions, a page of their own (`/questions`), open directly with structured calibration questions
  * and visible selectable options (no conversational chat input).
  *
  * The mathematical scoring underneath is covered directly in `belief-state.spec.ts`.
@@ -17,41 +22,39 @@ const first = opener('triad_sugar_texture');
 const second = opener('triad_bitter_botanical');
 
 test('Questionnaire: opens directly with calibration question and selectable options', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(first.text);
   for (const option of first.options) await expect(page.getByText(option.text, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /skip/i })).toBeVisible();
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   // The address stays theirs, so a reload is still them.
-  await expect(page).toHaveURL(/\?quiz=1$/);
+  await expect(page).toHaveURL(/\/questions$/);
   // The count is honest about the selector being adaptive.
   await expect(page.getByText(/of about 8/)).toBeVisible();
 });
 
 test('Questionnaire: skipping goes to the map', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.getByRole('button', { name: /skip/i }).click();
   await expect(page).toHaveURL(/\/(\?q=)?$/);
 });
 
-test('Questionnaire: someone who already has a coordinate goes straight on to the map, or the drink they came from', async ({ page }) => {
+test('Questionnaire: someone who already has a coordinate goes straight on to the drink they came from', async ({ page }) => {
   await page.goto(appPath);
   await page.evaluate(
     (p) => localStorage.setItem('user_profile', JSON.stringify(p)),
     { x: 4, y: -2, vibeTags: {}, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false }
   );
-  await page.goto('/?quiz=1');
-  await expect(page).toHaveURL(/\/(\?q=)?$/);
-  await expect(page.getByTestId('home-list')).toBeVisible();
-  // From a drink's page the same link goes on to that drink on the map.
-  await page.goto('/?drink=negroni&quiz=1');
+  // From a drink's page the questions' link goes on to that drink on the map.
+  await page.goto(questionsForDrink('negroni'));
   await expect(page).toHaveURL(/\/\?drink=negroni$/);
   await expect(page.getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
 });
 
 test('Questionnaire: answering options advances questions and supports undo', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
   // The tap is the page's to answer once it has hydrated.
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
@@ -67,7 +70,7 @@ test('Questionnaire: answering options advances questions and supports undo', as
 });
 
 test('Questionnaire: the questions run in the card over the map, and the high ground on the map tightens as they are answered', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
   const map = page.getByRole('group', { name: explore.mapLabel });
   // The lowest contour of the questions' own ground: the hill's edge.
   const hill = map.locator('path.stroke-secondary').first();
@@ -88,7 +91,7 @@ test('Questionnaire: the questions run in the card over the map, and the high gr
 });
 
 test('Questionnaire: finishing the questions reveals a region before the menu', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
 
   // The selector is adaptive, so the path is not fixed: take the first plate
   // until the reveal appears. It ends within eight questions.
@@ -103,7 +106,7 @@ test('Questionnaire: finishing the questions reveals a region before the menu', 
   const names = quadrants.map((q) => q.name.replace(/^The /, '')).join('|');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^The (${names})\\.$`));
   await page.getByRole('button', { name: revealCopy.continue }).click();
-  await expect(page).toHaveURL(/\/(\?q=)?$/);
+  await expect(page).toHaveURL((url) => url.pathname === '/');
 
   // Then the drinks they already know, which can be skipped.
   await expect(page.getByRole('heading', { name: known.title })).toBeVisible();
@@ -143,7 +146,7 @@ test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
 test('Questionnaire: on an iPhone, a question and every one of its plates fit on one screen, with no scrolling', async ({ browser }) => {
   for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }]) {
     const page = await (await browser.newContext({ viewport })).newPage();
-    await page.goto('/?quiz=1');
+    await page.goto('/questions');
     const plates = page.getByRole('group', { name: a11y.answerOptions });
     await plates.waitFor();
     // The app bar is where it is on every page.
@@ -161,7 +164,7 @@ test('Questionnaire: on an iPhone, a question and every one of its plates fit on
 });
 
 test('Questionnaire: each answer adds depth: the map draws the ground the answers so far make', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
   const map = page.getByRole('group', { name: explore.mapLabel });
   const plates = page.getByRole('group', { name: a11y.answerOptions });
   await plates.waitFor();
@@ -177,7 +180,7 @@ test('Questionnaire: with no signal the answer is held, and trying again goes on
   const page = await (await browser.newContext({ viewport: { width: 375, height: 667 } })).newPage();
   let offline = true;
   await page.route('**/api/questions', (route) => (offline ? route.abort() : route.continue()));
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   const plates = page.getByRole('group', { name: a11y.answerOptions });
   await plates.getByRole('button').first().click();
@@ -197,12 +200,87 @@ test('Questionnaire: with no signal the answer is held, and trying again goes on
   await page.context().close();
 });
 
+/** A guest who has answered `n` questions, and rated a drink since. */
+async function answeredGuest(page: Page, n: number) {
+  let belief = createInitialBelief();
+  const ids = new Set<string>();
+  while (ids.size < n) {
+    const q = selectNextQuestion(belief, ids)!;
+    ids.add(q.id);
+    belief = answerQuestion(belief, q, q.options[0]);
+  }
+  const quiz = toElicitationRecord(belief.responses, '2026-11-01T20:00:00.000Z')!;
+  const pour = { $type: 'app.cotidal.pour', drink: { name: 'Negroni', slug: 'negroni' }, rating: { hedonic: 9 }, createdAt: '2026-11-02T20:00:00.000Z' };
+  await page.goto(appPath);
+  await page.evaluate(
+    ([p, z, r]) => {
+      localStorage.setItem('user_profile', JSON.stringify(p));
+      localStorage.setItem('last_quiz', JSON.stringify(z));
+      localStorage.setItem('guest_pours', JSON.stringify([r]));
+    },
+    [beliefToProfile(belief), quiz, pour] as const
+  );
+  return { ids, quiz };
+}
+const kept = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
+
+test('A second visit asks three questions not asked before, and adds them to the ones there', async ({ page }) => {
+  const { ids, quiz } = await answeredGuest(page, 6);
+  await page.goto(appPath);
+  await page.getByTestId('more-questions').click();
+  await expect(page).toHaveURL(/\/questions$/);
+  const plates = page.getByRole('group', { name: a11y.answerOptions });
+  for (let i = 1; i <= 3; i++) {
+    await expect(page.getByText(`${i} of 3`)).toBeVisible();
+    const text = await page.getByRole('heading', { level: 1 }).textContent();
+    expect(ids.has(questions.find((q) => q.text === text)!.id)).toBe(false);
+    await plates.getByRole('button').first().click();
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(text!);
+  }
+  await expect(page.getByText(answeredCopy.eyebrow)).toBeVisible();
+
+  const last = await kept(page, 'last_quiz');
+  expect(last.answers).toHaveLength(9);
+  expect(last.answers.slice(0, 6)).toEqual(quiz.answers);
+  // The drink rated since the first ones still counts on top.
+  expect(last.since).toBe(quiz.createdAt);
+  expect(await kept(page, 'pending_elicitation')).toEqual(last);
+  expect(await kept(page, 'guest_pours')).toHaveLength(1);
+  const track = replayTrack(quizStart(last), await kept(page, 'guest_pours'), await kept(page, 'user_profile'), 'device');
+  expect(track).toHaveLength(2);
+
+  await page.getByRole('button', { name: answeredCopy.onward }).click();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+});
+
+test('A second visit can stop after one answer and keep it, or leave with nothing changed', async ({ page }) => {
+  await answeredGuest(page, 6);
+  await page.goto('/questions');
+  await page.getByRole('button', { name: quizCopy.skipLabel }).click();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  expect((await kept(page, 'last_quiz')).answers).toHaveLength(6);
+
+  await page.goto('/questions');
+  await page.getByRole('group', { name: a11y.answerOptions }).getByRole('button').first().click();
+  await page.getByRole('button', { name: quizCopy.doneLabel }).click();
+  await expect(page.getByText(answeredCopy.eyebrow)).toBeVisible();
+  expect((await kept(page, 'last_quiz')).answers).toHaveLength(7);
+});
+
+test('With every question answered, the page points to rating drinks instead', async ({ page }) => {
+  await answeredGuest(page, questions.length);
+  await page.goto('/questions');
+  await expect(page.getByRole('heading', { name: allAnswered.title })).toBeVisible();
+  await page.getByRole('link', { name: known.link }).click();
+  await expect(page.getByTestId('known-drinks')).toBeVisible();
+});
+
 test('Questionnaire: skipping while the last question is on its way saves nothing', async ({ page }) => {
   await page.route('**/api/questions', async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
     await route.continue().catch(() => {});
   });
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.getByRole('group', { name: a11y.answerOptions }).getByRole('button').first().click();
   await page.getByRole('button', { name: /skip/i }).click();
@@ -219,7 +297,7 @@ test('Questions route: anyone can ask, nothing is cacheable, and what an option 
   expect(JSON.parse(body).question.id).toBe(second.id);
   expect(body).not.toMatch(/"d[xy]"/);
 
-  for (const data of [{}, { answers: [{ questionId: 'nope', option: 0 }] }, { answers: Array(9).fill({ questionId: first.id, option: 0 }) }]) {
+  for (const data of [{}, { answers: [{ questionId: 'nope', option: 0 }] }, { answers: Array(99).fill({ questionId: first.id, option: 0 }) }, { answers: [], earlier: 1 }]) {
     expect((await request.post('/api/questions', { data })).status()).toBe(400);
   }
 });

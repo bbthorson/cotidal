@@ -1,5 +1,5 @@
 import { account as accountCopy, connections, explore, nav, signOut } from './copy';
-import { POURS_PARAM, POURS_RESET, publicMapPath, QUIZ_PARAM } from './atproto/paths';
+import { KNOWN_PARAM, POURS_PARAM, POURS_RESET, publicMapPath, QUESTIONS_PATH, RESUME_PARAM } from './atproto/paths';
 import { viewHref } from './map/map-url';
 
 /**
@@ -53,13 +53,33 @@ export const signIn = { href: '/sign-in', label: nav.signIn } as const;
 /** Joins the sign-in page's button, at the foot of the card, to its form. */
 export const signInFormId = 'sign-in-form';
 
-/** The questions that place a coordinate: a state of the map's card (`startOverPath` clears the old one first). */
-export const questionsHref = `${mapHref}?${QUIZ_PARAM}=1`;
-/** The questions, from a drink: they finish (or, with a coordinate already, go straight) on that drink on the map. */
-export const questionsForDrink = (slug: string) => `${viewHref(mapHref, { drink: slug })}&${QUIZ_PARAM}=1`;
+/** The questions: they place a coordinate, or add to the one there (`startOverPath` replaces it). */
+export const questionsHref = QUESTIONS_PATH;
 
+/** What the questions can be on the way to: a drink, a region, a bar's published menu, the drinks a chat listed. */
+const ON_THE_WAY_TO = ['drink', 'region', 'venue', KNOWN_PARAM];
+function onTheWay(path: string, params: URLSearchParams): string | null {
+  const kept = new URLSearchParams();
+  for (const key of ON_THE_WAY_TO) {
+    const value = params.get(key);
+    if (value) kept.set(key, value);
+  }
+  return kept.size > 0 ? `${path}?${kept}` : null;
+}
+/** The questions, from the map at this address: they finish back on what it is about. */
+export const questionsFrom = (params: URLSearchParams) => onTheWay(questionsHref, params) ?? questionsHref;
+/** Where the questions at this address finish, or null when they were not on the way to anything. */
+export const afterQuestions = (params: URLSearchParams) => onTheWay(mapHref, params);
+/** The questions, from a drink: they finish (or, with a coordinate already, go straight) on that drink on the map. */
+export const questionsForDrink = (slug: string) => viewHref(questionsHref, { drink: slug });
 /** The questions, from a bar's page: they finish on its published menu in the card (`?venue=`). */
-export const questionsForVenue = (handle: string) => `${mapHref}?venue=${encodeURIComponent(handle)}&${QUIZ_PARAM}=1`;
+export const questionsForVenue = (handle: string) => `${questionsHref}?venue=${encodeURIComponent(handle)}`;
+/** Rating several drinks you know, in the card. */
+export const knownHref = `${mapHref}?${KNOWN_PARAM}=1`;
+/** Back to the menu left open on this device. */
+export const resumeMenuHref = `${mapHref}?${RESUME_PARAM}=1`;
+/** An empty menu, ready to fill in the card. */
+export const newMenuHref = `${mapHref}?menu=1`;
 
 /**
  * Your pours: a member's are on their own link, a guest's in the card, since

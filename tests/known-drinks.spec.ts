@@ -92,7 +92,7 @@ test('A drink found in the search joins the list, ready to rate', async ({ page 
 });
 
 test('The questions finish on the drink someone came from, not on more questions', async ({ page }) => {
-  await page.goto('/?drink=negroni&quiz=1');
+  await page.goto('/questions?drink=negroni');
   await finishQuestions(page);
   await expect(page.getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(page.getByTestId('known-drinks')).toHaveCount(0);

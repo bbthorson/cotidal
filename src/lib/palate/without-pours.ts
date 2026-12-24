@@ -8,21 +8,21 @@ import { CENTRE_START, quizStart, replayPours, type Keeping } from './track';
 
 type Aversions = Palate['aversions'];
 
-/** What a removed pour can have changed: where you are, what you avoid, and which tags you lean to. */
-interface Moved {
+/** What a pour, or an answer, can change: where you are, what you avoid, and which tags you lean to. */
+export interface Moved {
   x: number;
   y: number;
   aversions: Aversions;
   vibeTags: Record<string, number>;
 }
 
-/** What the latest questions said you avoid. The record keeps which option was chosen; the question bank, what choosing it means. */
+/** The options answers chose. The record keeps which one; the question bank, what choosing it means. */
+export const optionsTaken = (answers: ElicitationRecord['answers']) =>
+  answers.flatMap((a) => (a.generated ? [] : (questions.find((q) => q.id === a.questionId)?.options[a.chosen] ?? [])));
+
+/** What the latest questions said you avoid. */
 export function quizAversions(quiz: ElicitationRecord): Aversions {
-  const set: Partial<FilterState> = {};
-  for (const answer of quiz.answers) {
-    const option = answer.generated ? undefined : questions.find((q) => q.id === answer.questionId)?.options[answer.chosen];
-    if (option) Object.assign(set, flagsOf(option));
-  }
+  const set: Partial<FilterState> = Object.assign({}, ...optionsTaken(quiz.answers).map(flagsOf));
   return { smoke: !!set.dislikesSmoke, bitter: !!set.dislikesBitter, anise: !!set.dislikesAnise };
 }
 

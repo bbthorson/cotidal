@@ -1,8 +1,8 @@
-import { chart, compass, explore, known, quadrants } from '@/lib/copy';
+import { compass, explore, known, quadrants } from '@/lib/copy';
 import type { Drink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { capMarks } from '@/lib/map/drawn';
-import { quadrantFor, type QuadrantId } from '@/lib/map/coordinates';
+import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
 import type { MenuPin } from '@/lib/views/bar-view';
 import { NAMED_MOVED } from '@/lib/views/moved-view';
@@ -20,7 +20,6 @@ export interface PourMoveSummary {
 }
 
 export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
-  | { kind: 'quiz'; key: 'quiz' }
   | { kind: 'rate'; key: 'rate' | 'moved'; request: RateRequest }
   | { kind: 'drink'; key: string; drink: Drink }
   | { kind: 'venue'; key: string; venue: V }
@@ -34,11 +33,10 @@ export type CardMode<V extends MapVenueSummary = MapVenueSummary> =
 
 /**
  * Resolves which screen the map's card shows, in strict priority order:
- * quiz -> rating / moved reveal -> drink -> pours -> bar -> region -> waiting -> drinks you know -> cold -> home.
+ * rating / moved reveal -> drink -> pours -> bar -> region -> waiting -> drinks you know -> cold -> home.
  * `waiting` is a coordinate still being read: neither asked for nor shown as missing.
  */
 export function resolveCardMode<V extends MapVenueSummary>(input: {
-  quizOpen: boolean;
   rateRequest: RateRequest | null;
   hasLastPour: boolean;
   moved: boolean;
@@ -51,7 +49,6 @@ export function resolveCardMode<V extends MapVenueSummary>(input: {
   cold: boolean;
   hasRated: boolean;
 }): CardMode<V> {
-  if (input.quizOpen) return { kind: 'quiz', key: 'quiz' };
   if (input.hasLastPour || input.rateRequest) {
     return { kind: 'rate', key: input.moved ? 'moved' : 'rate', request: input.rateRequest ?? {} };
   }
@@ -109,12 +106,9 @@ export interface MapLayersView {
 
 /**
  * Pure view model for every layer `PalateMap` draws on `/`, from the active
- * quiz, reveal, bar, search, overlays, region, and home list state.
+ * reveal, bar, search, overlays, region, and home list state.
  */
 export function resolveMapLayers(input: {
-  quizOpen: boolean;
-  quizGround: SampledGround | null;
-  quizPoint: { x: number; y: number } | null;
   moved: PourMoveSummary | null;
   ground: SampledGround | null;
   /** The drinks asked about in Drinks you already know, while it has the card. */
@@ -139,22 +133,18 @@ export function resolveMapLayers(input: {
   homeMenuNames: string[];
 }): MapLayersView {
   const reveal = !!input.moved;
-  const points: MapPointSpec[] | undefined = input.quizPoint
-    ? [{ ...input.quizPoint, label: chart.youIn(quadrantFor(input.quizPoint.x, input.quizPoint.y).name), tone: 'yours' }]
-    : reveal
-      ? undefined
-      : input.companionPoints;
+  const points = reveal ? undefined : input.companionPoints;
 
   // A search shows what it found in place of the numbered drinks.
-  const homePins = input.quizOpen || reveal || input.searchFocus ? null : input.homePins;
+  const homePins = reveal || input.searchFocus ? null : input.homePins;
   const pins = input.venueOpen ? input.menuPins : homePins;
   // The reveal shows what it moved, in place of the staples; with nothing moved, the map stays as it was.
-  const movedDrinks = input.moved && !input.quizOpen && !input.venueOpen ? input.moved.drinks : [];
+  const movedDrinks = input.moved && !input.venueOpen ? input.moved.drinks : [];
   const movedFocus = movedDrinks.length > 0 ? new Set(capMarks(movedDrinks).map((d) => d.name)) : null;
-  const focus = reveal ? movedFocus : !input.quizOpen && !pins ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
+  const focus = reveal ? movedFocus : !pins ? (input.searchFocus ?? input.overlayFocus ?? input.regionFocus) : null;
   const selected = input.moved ? (matchDrink(input.moved.drinkName)?.name ?? null) : input.selected;
   const named =
-    input.quizOpen || input.venueOpen
+    input.venueOpen
       ? undefined
       : reveal
         ? movedDrinks.slice(0, NAMED_MOVED).map((d) => d.name)
@@ -165,8 +155,8 @@ export function resolveMapLayers(input: {
             : (input.comparedNames ?? (input.region ? input.regionShown.map((d) => d.name) : input.cold ? undefined : input.homeMenuNames));
 
   return {
-    ground: input.quizOpen ? input.quizGround : input.ground,
-    against: !input.quizOpen && !reveal ? input.againstGround : null,
+    ground: input.ground,
+    against: !reveal ? input.againstGround : null,
     points,
     pins,
     focus,

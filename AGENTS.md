@@ -13,7 +13,7 @@ the card alone (`PlainPage.astro`) (`MapScreen.tsx`;
 the server with no directive, so there is one copy of the map.
 
 - **`/` is the one address, in two renderings** (`src/pages/index.astro`).
-  The app (`AppScreen.astro`) is the one React island (`client:load`, never
+  The app (`AppScreen.astro`) is a React island (`client:load`, never
   `client:only`, so it server-renders). The front door (`FrontDoor.astro`)
   is its state for someone with nothing on the map, and ships no script: no
   session, no presence cookie (`src/lib/device-presence.ts`: the device says
@@ -28,8 +28,10 @@ the server with no directive, so there is one copy of the map.
   content-negotiated at `/api/auth/atproto/login`: JSON in, JSON out for
   `<bsky-sign-in>`; form-encoded in, 303 out for the plain form (including `signUp=1`).
   Don't break the second path.
-- The questions are a state of the map's card (`/?quiz=1`,
-  `QuizCard.tsx`), never a page. Rating a pour is in the card too
+- The questions are a page (`/questions`, `Questions.tsx`, the one other React
+  island): a first visit places a coordinate, a later one asks three more and adds them
+  (`with-answers.ts`; `docs/design-system.md`, The questions). Link to it with
+  `questionsFrom` or `questionsFor…`, which say where it finishes. Rating a pour is in the card
   (`RatePanel.tsx`, `useRateSheet`; `?rate=<drink>` or `?draft=1&…` opens it
   once; a new trigger calls `open()` and does not navigate). The URL contract
   is `docs/design-system.md`, Rating a pour. Rating several drinks you already
@@ -41,7 +43,7 @@ the server with no directive, so there is one copy of the map.
   and lands on `/?signed_out=1`, where
   `useAccountOnDevice` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
-  `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuizOverlay`, `useRatePour`,
+  `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuestions`, `useRatePour`,
   `useRemember`, `useKnownDrinks`, `usePourForm`, `useAccountOnDevice`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`) shape data into
@@ -59,7 +61,7 @@ the server with no directive, so there is one copy of the map.
   `*.server.ts`), and `src/components/` cannot import ranking, terrain,
   comparison, tracking, or menu-audit modules at runtime.
 - **Member API:** one bootstrap read, `GET /api/me` (`useMemberData`); writes
-  at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`, `/api/me/recollections`, `/api/me/photos`. A guest's
+  at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/answers`, `/api/me/pours`, `/api/me/recollections`, `/api/me/photos`. A guest's
   palate is worked out on the device. Server pages call `src/lib/` directly
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **A bar's site** (`/bars/<handle>`, `BarSite.astro`) draws the records
@@ -182,8 +184,8 @@ complexity tolerance, in the order of `latentVector` in
 (`PourContext`) normalise a rating on the device and are never in a record.
 Maths: `docs/sensory-science.md`.
 
-**The track is replayed, never stored** (`track.ts`): from the latest quiz
-through every pour by `applyPour`. A replay that doesn't land where you are
+**The track is replayed, never stored** (`track.ts`): from the latest answers
+through every pour since (`since` on their record) by `applyPour`. A replay that doesn't land where you are
 answers `null` (`tests/unit/track.test.ts`).
 
 ### Elicitation — `question-step.ts`, `belief-state.ts`, `question-selector.ts`
@@ -205,7 +207,7 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
 - **Only the first four questions (`CALIBRATION_IDS`) are fixed.** Never
   hard-code a path through the quiz in a test.
 - Answers are kept as asked (`BeliefState.responses`) and written as one
-  `app.cotidal.elicitation` per quiz, never edited; a guest's waits on the
+  `app.cotidal.elicitation` per visit, never edited; the latest holds every answer in force, earlier visits' included; a guest's waits on the
   device until sign-in. Nudges are stored in tenths. `RESPONSE_MODEL` names
   the scoring model: change it when the model changes.
 - The quiz's x/y variance becomes the starting covariance, and nothing in it
@@ -221,7 +223,7 @@ Content collections (`src/content.config.ts`), drawn by `DrinkEntry` and
 `RegionEntry`. A drink on the map opens its whole entry in the card
 (fetched prerendered as `/drinks/<slug>.json`); `/drinks/<slug>` is a
 script-free server-rendered map page with `Recipe` JSON-LD. With the
-public pour pilot off, the drink CTA is `/?drink=<slug>&quiz=1`. There is no `/drinks` list. A region is a filter
+public pour pilot off, the drink CTA is `/questions?drink=<slug>`. There is no `/drinks` list. A region is a filter
 on the map (`/?region=<id>`, `RegionPanel`), not a page.
 
 - **Frontmatter carries no coordinates**: an entry joins `drinkDatabase` by

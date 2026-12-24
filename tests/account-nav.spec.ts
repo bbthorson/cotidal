@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appPath, poursPath } from './app-path';
-import { SIGNED_OUT_PARAM, START_OVER_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
+import { SIGNED_OUT_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
 import { barPublish, venuesCopy, a11y, account, coldState, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
 import { guestResetHref } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
@@ -154,13 +154,11 @@ test('Reset your taste: a guest changes what they avoid, clears one kind of rati
   expect(await kept('guest_pours')).toBeNull();
 });
 
-test('Start over: the questions clear the old coordinate and take the marker off the address', async ({ page }) => {
+test('Start over: the questions clear the old coordinate and ask from the first one', async ({ page }) => {
   await page.goto(appPath);
   await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(startOverPath);
   await expect(page.getByText(questions.find((q) => q.id === 'triad_sugar_texture')!.text)).toBeVisible();
-  // Server-rendered before hydration removes the marker; wait for it.
-  await expect.poll(() => new URL(page.url()).searchParams.has(START_OVER_PARAM)).toBe(false);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
 });
 

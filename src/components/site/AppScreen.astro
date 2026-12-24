@@ -11,8 +11,6 @@ import { mapHref } from '../../lib/site-nav';
 import { readMapView, readPours, venueParam } from '../../lib/map/map-url';
 import { venueFromPublished } from '../../lib/map/arrival';
 import { readPublicVenue } from '../../lib/atproto/venue-read';
-import { QUIZ_PARAM, START_OVER_PARAM } from '../../lib/atproto/paths';
-import { nextStep } from '../../lib/palate/question-step';
 import { loadDrinkEntry } from '../../lib/drinks/drink-entry.server';
 import { publicFeedDrinkFor } from '../../lib/pours/public-feed.server';
 import { loadRegionEntry } from '../../lib/map/region-entry.server';
@@ -52,10 +50,6 @@ const region = view.region ? quadrants.find((q) => q.id === view.region)! : null
 // A bar the address opens (`?venue=`): read here, so its menu is the first thing drawn and not the third.
 const bar = venueParam(params);
 const initialVenue = bar ? venueFromPublished(await readPublicVenue(bar)) : null;
-// The questions, when nothing on this device or account will answer them first.
-const initialQuiz = params.has(START_OVER_PARAM) || (params.has(QUIZ_PARAM) && !hasTaste);
-// What the questions open on, wherever they are opened from: the same for everyone, so it never waits on a request.
-const firstQuestion = nextStep([])!;
 // The drink the address opens, written up: drawn with the page, so its card is whole before the script arrives.
 const initialEntry = view.drink && register[view.drink.name] ? await loadDrinkEntry(register[view.drink.name].slug) : null;
 
@@ -67,7 +61,7 @@ const initialEntry = view.drink && register[view.drink.name] ? await loadDrinkEn
   image={region ? { path: shareImagePath(region.id), alt: share.regionAlt(region.name) } : undefined}
   canonical={region ? regionPath(region.id) : undefined}
 >
-  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion} initialVenue={initialVenue} initialQuiz={initialQuiz} firstQuestion={firstQuestion} tasteExpected={hasTaste} initialPours={readPours(params)}>
+  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion} initialVenue={initialVenue} tasteExpected={hasTaste} initialPours={readPours(params)}>
     <AppBar slot="bar" currentPath={mapHref} account={account} title={nav.map} separateAccount />
     <AccountMenu slot="barAccount" currentPath={mapHref} account={account} />
   </Explore>

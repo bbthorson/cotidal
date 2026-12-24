@@ -33,14 +33,13 @@ export const SIGN_OUT_ANYWAY_PARAM = 'anyway';
 export const signOutAnywayPath = `${AUTH_BASE_PATH}/logout?${SIGN_OUT_ANYWAY_PARAM}=1`;
 
 /**
- * The questions are a state of the map's card, never a page: `?quiz=1` on
- * `/` opens them, and stays in the address until they are done or skipped.
- * `?startover=1` with it clears this device's coordinate first (from Reset
- * your taste), once.
+ * The questions' page (`src/pages/questions.astro`). `?startover=1` on it (from
+ * Reset your taste) places a new coordinate in place of the one there, and
+ * clears this device's first.
  */
-export const QUIZ_PARAM = 'quiz';
+export const QUESTIONS_PATH = '/questions';
 export const START_OVER_PARAM = 'startover';
-export const startOverPath = `/?${QUIZ_PARAM}=1&${START_OVER_PARAM}=1`;
+export const startOverPath = `${QUESTIONS_PATH}?${START_OVER_PARAM}=1`;
 
 /**
  * Rating several drinks you already know, from memory (`KnownDrinks`): `?known=1` on `/`, or
@@ -62,3 +61,6 @@ export const POURS_RESET = 'reset';
  */
 export const RATE_PARAM = 'rate';
 export const RATE_LANDING_PATH = '/';
+
+/** The map, with the menu left open on this device open again (`arrivalFor`): where the questions finish when they were opened from one. */
+export const RESUME_PARAM = 'resume';

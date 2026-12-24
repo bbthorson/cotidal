@@ -14,14 +14,19 @@ interface QuestionnaireProps {
   canGoBack: boolean;
   onSelectOption: (index: number) => void;
   onBack: () => void;
-  onExploreAsGuest: () => void;
+  /** Out without finishing. */
+  onSkip: () => void;
+  /** Stop here and keep the answers, in place of skip, when they are enough. */
+  onFinish: (() => void) | null;
+  /** They add to a taste already there: a few, and the count is exact. */
+  adding: boolean;
 }
 
 const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /**
  * One question at a time, in the card over the map: where the answers point
- * so far is the ground on the map itself (`QuizCard.tsx`). The card's first
+ * so far is the ground on the map itself (`Questions.tsx`). The card's first
  * line is back, an honest count, skip. The whole plate is the
  * target; the chosen plate takes the letterpress offset — struck through when
  * the question asks what to push away — and the quiz advances on its own.
@@ -34,7 +39,9 @@ export function Questionnaire({
   canGoBack,
   onSelectOption,
   onBack,
-  onExploreAsGuest,
+  onSkip,
+  onFinish,
+  adding,
 }: QuestionnaireProps) {
   if (!question) return null;
 
@@ -43,10 +50,10 @@ export function Questionnaire({
       <CardLine
         className="mt-1"
         back={{ label: quiz.back, describe: quiz.backLabel, onBack, disabled: !canGoBack || isNavigating }}
-        aside={{ label: quiz.skip, describe: quiz.skipLabel, onSelect: onExploreAsGuest }}
+        aside={onFinish ? { label: quiz.done, describe: quiz.doneLabel, onSelect: onFinish } : { label: quiz.skip, describe: quiz.skipLabel, onSelect: onSkip }}
       >
         <span className="font-condensed text-ui font-bold tracking-label tabular-nums text-foreground">
-          {number} <span className="font-normal text-muted-foreground">{quiz.countJoiner} {atMost}</span>
+          {number} <span className="font-normal text-muted-foreground">{adding ? quiz.countJoinerExact : quiz.countJoiner} {atMost}</span>
         </span>
       </CardLine>
 
@@ -66,12 +73,7 @@ export function Questionnaire({
       </div>
 
       {/* Over the question, where a phone shows it: the plates fill the screen. */}
-      {stalled && (
-        <div className="flex flex-col items-start gap-3 pt-3">
-          <Notice tone="alert" className="w-full">{quiz.stalled}</Notice>
-          <button type="button" onClick={onRetry} className="btn btn-outline px-4">{quiz.tryAgain}</button>
-        </div>
-      )}
+      {stalled && <Stalled onRetry={onRetry} />}
 
       {/* Keyed by question so the chosen plate resets between questions */}
       <QuestionStage
@@ -85,8 +87,18 @@ export function Questionnaire({
 
       <p className="flex items-center gap-2 pb-2 text-meta text-muted-foreground">
         <span aria-hidden="true" className="inline-block h-3 w-5 rounded-full border border-dashed border-secondary" />
-        {quiz.narrowing}
+        {adding ? quiz.adding : quiz.narrowing}
       </p>
+    </div>
+  );
+}
+
+/** The next question did not arrive. */
+export function Stalled({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-3 pt-3">
+      <Notice tone="alert" className="w-full">{quiz.stalled}</Notice>
+      <button type="button" onClick={onRetry} className="btn btn-outline px-4">{quiz.tryAgain}</button>
     </div>
   );
 }

@@ -32,12 +32,14 @@ export const ElicitationAnswerSchema = z
 export const ElicitationRecordSchema = z.object({
   $type: z.literal(ELICITATION_COLLECTION),
   responseModel: lexString({ maxLength: 64 }),
-  answers: z.array(ElicitationAnswerSchema).min(1).max(16),
+  answers: z.array(ElicitationAnswerSchema).min(1).max(64),
+  since: datetime().optional(),
   createdAt: datetime(),
 });
 export type ElicitationRecord = z.infer<typeof ElicitationRecordSchema>;
 
 /** Answers this app is about to write. The browser sets `createdAt`, so the server holds it to the strict form. */
 export const ElicitationWriteSchema = ElicitationRecordSchema.extend({
+  since: writtenDatetime().optional(),
   createdAt: writtenDatetime(),
 });

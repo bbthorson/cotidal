@@ -18,7 +18,7 @@ export function toElicitationRecord(
   const record = {
     $type: ELICITATION_COLLECTION,
     responseModel: RESPONSE_MODEL,
-    answers: responses.slice(0, 16).map((r) => ({
+    answers: responses.slice(0, 64).map((r) => ({
       questionId: r.questionId.slice(0, 64),
       kind: r.kind,
       ...(r.generated ? { generated: true } : {}),

@@ -2,7 +2,7 @@ import type { Drink } from '@/lib/drinks/data';
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import { chart, compare as compareCopy, drinks, recollection } from '@/lib/copy';
 import { formatCoordinate, regionPath } from '@/lib/map/coordinates';
-import { questionsHref } from '@/lib/site-nav';
+import { QuestionsLink } from './QuestionsLink';
 import type { Register } from '@/lib/drinks/register';
 import { usePrerendered } from '@/hooks/usePrerendered';
 import { drinkEntryPath, type DrinkEntryData } from '@/lib/drinks/drink-entry';
@@ -45,7 +45,6 @@ export interface DrinkPanelProps {
   submitting?: boolean;
   error?: string | null;
   onPick: (drinkName: string) => void;
-  onQuiz: () => void;
 }
 
 /**
@@ -76,7 +75,6 @@ export function DrinkPanel({
   submitting,
   error,
   onPick,
-  onQuiz,
 }: DrinkPanelProps) {
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
@@ -94,17 +92,9 @@ export function DrinkPanel({
       line={kind}
       action={
         cold ? (
-          <a
-            href={questionsHref}
-            onClick={(ev) => {
-              // In place: the drink stays open, and is where the questions finish.
-              ev.preventDefault();
-              onQuiz();
-            }}
-            className="btn btn-primary w-full"
-          >
+          <QuestionsLink className="btn btn-primary w-full">
             {chart.findYours}
-          </a>
+          </QuestionsLink>
         ) : (
           <button type="button" onClick={() => onPick(drink.name)} className="btn btn-primary w-full">
             {chart.pickThis}

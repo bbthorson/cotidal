@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { coldState, compass, explore } from '@/lib/copy';
-import { questionsHref } from '@/lib/site-nav';
+import { QuestionsLink } from './QuestionsLink';
 import type { CardScreen } from './CardScreen';
 
 /**
@@ -10,28 +10,17 @@ import type { CardScreen } from './CardScreen';
  */
 export function coldPlaces({
   body = coldState.body,
-  onQuiz,
 }: {
   /** Why a coordinate comes first, where something is waiting on it (a chat's list of drinks). */
   body?: string;
-  /** Open the questions in place, on the map (`?quiz=1` is the same, as a link). */
-  onQuiz?: () => void;
 } = {}): Pick<ComponentProps<typeof CardScreen>, 'title' | 'line' | 'action'> {
   return {
     title: coldState.title,
     line: body,
     action: (
-      <a
-        href={questionsHref}
-        onClick={(ev) => {
-          if (!onQuiz) return;
-          ev.preventDefault();
-          onQuiz();
-        }}
-        className="btn btn-primary w-full"
-      >
+      <QuestionsLink className="btn btn-primary w-full">
         {coldState.quizCta}
-      </a>
+      </QuestionsLink>
     ),
   };
 }

@@ -82,7 +82,8 @@ test('a timed-out photo leaves paste usable and a partial scan keeps reviewable 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAADAAAAAeCAIAAADlxgqWAAAAVklEQVR4nO3UMQqAQAwFUb94/yvHziIgw8KiKeZ1W+00P6mqY5Lz74DOIGIQGRd0tXeSbz5+OzfxDgGDiEGkz/6xa/+rK3b2xCBiEDGIGEQMIgaRcUE3OMQPNRyQXCUAAAAASUVORK5CYII=', 'base64'),
   };
   await page.goto('/?menu=1');
-  await expect(page.getByTestId('menu-scan-photo')).toHaveText(compass.atMenu.scanPhoto);
+  // The account is read: with a taste on the map, the scan is the card's button.
+  await expect(page.getByTestId('card-foot').getByRole('button', { name: compass.atMenu.scan, exact: true })).toBeVisible();
   const input = page.getByLabel(compass.atMenu.scanPhoto);
   await input.setInputFiles(photo);
   const timedOut = page.getByText(compass.atMenu.photoTimedOut, { exact: true });

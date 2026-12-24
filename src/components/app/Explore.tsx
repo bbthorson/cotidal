@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { QuestionStep } from '@/lib/palate/question-step';
-import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, reveal as quizCopy, taste } from '@/lib/copy';
+import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { neutralProfile } from '@/lib/palate/guest-palate';
@@ -15,7 +14,6 @@ import { useExplore } from '@/hooks/useExplore';
 import { useBarView } from '@/hooks/useBarView';
 import { useHomeList } from '@/hooks/useHomeList';
 import { useOverlays } from '@/hooks/useOverlays';
-import { useQuizOverlay } from '@/hooks/useQuizOverlay';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useCardScroll } from '@/hooks/useCardScroll';
@@ -29,7 +27,7 @@ import { MenuView } from './MenuView';
 import { PalateMap } from './PalateMap';
 import { People } from './People';
 import { PlacePicker } from './PlacePicker';
-import { QuizCard } from './QuizCard';
+import { QuizSaveNotice } from './QuizSaveNotice';
 import { RatePanel } from './RatePanel';
 import { RegionPanel } from './RegionPanel';
 import { SearchBox } from './SearchBox';
@@ -51,7 +49,7 @@ const LONG_MENU = 12;
 /**
  * The app, on one screen: your map fixed in place as the background, and one
  * card for everything else. With a coordinate its title is where you are
- * choosing (anywhere, or a bar), and the list under it is the map's pins. State lives in hooks (`useExplore`, `useOverlays`, `useQuizOverlay`,
+ * choosing (anywhere, or a bar), and the list under it is the map's pins. State lives in hooks (`useExplore`, `useOverlays`,
  * `useRatePour`, `useCardScroll`); screen and map-layer resolution live in
  * `src/lib/views/map-screen-view.ts`.
  */
@@ -65,8 +63,6 @@ function ExploreContent({
   initialDrink,
   initialRegion,
   initialVenue,
-  initialQuiz,
-  firstQuestion,
   tasteExpected,
   initialPours,
   bar,
@@ -81,8 +77,6 @@ function ExploreContent({
   initialDrink: string | null;
   initialRegion: { id: QuadrantId; entry: RegionEntryData } | null;
   initialVenue: Venue | null;
-  initialQuiz: boolean;
-  firstQuestion: QuestionStep;
   tasteExpected: boolean;
   initialPours: PoursScreen | null;
   bar?: ReactNode;
@@ -112,7 +106,6 @@ function ExploreContent({
       : null;
   const reveal = !!moved;
 
-  const quiz = useQuizOverlay(e.profile, e.forgetProfile, initialQuiz);
   const ratings = useMemo(() => {
     const visible = new Map(e.settled);
     if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, { hedonic: ratePour.pendingPour.rating, source: 'pour' });
@@ -131,7 +124,6 @@ function ExploreContent({
   const barView = useBarView(e, overlays, scores, register);
 
   const showing = {
-    quizOpen: quiz.open,
     rateRequest: e.rate.request,
     hasLastPour: !!ratePour.lastPour,
     moved: reveal,
@@ -161,15 +153,12 @@ function ExploreContent({
   const homePins = listing.kind === 'home' && (mode.kind === 'home' || home.pins?.some((p) => p.drink.name === e.selected)) ? home.pins : null;
 
   const layers = resolveMapLayers({
-    quizOpen: quiz.open,
-    quizGround: quiz.ground,
-    quizPoint: quiz.point,
     moved,
     ground: e.ground,
     askedNames: mode.kind === 'known' ? (e.known.asked ?? []) : null,
     againstGround: overlays.againstGround,
     companionPoints: overlays.companionPoints,
-    venueOpen: !quiz.open && !!e.venue,
+    venueOpen: !!e.venue,
     menuPins: barView?.pins ?? [],
     menuEmpty: e.items.length === 0,
     searchFocus: e.searchFocus,
@@ -262,29 +251,6 @@ function ExploreContent({
 
   let content: ReactNode;
   switch (mode.kind) {
-    case 'quiz':
-      content = (
-        <QuizCard
-          firstQuestion={firstQuestion}
-          onBelief={quiz.setBelief}
-          onPoint={quiz.setPoint}
-          onAnswered={quiz.markAnswered}
-          saveAccountQuiz={member ? e.quizSave.submit : undefined}
-          saving={e.quizSave.saving}
-          resumeMenu={!!e.venue}
-          onDone={(finished, pickFromMenu) => {
-            if (!member) e.setProfile(finished);
-            if (pickFromMenu && !e.venue) startMenu();
-            quiz.closeQuiz();
-            // The questions may have been asked from an address that holds your pours: they are done with.
-            if (e.poursOpen) e.leavePours();
-            // On to filling in the map, unless they came for a drink, a region or a menu: then that is next.
-            if (!pickFromMenu && !e.venue && !e.selectedDrink && !e.region) e.known.start();
-          }}
-          onSkip={quiz.closeQuiz}
-        />
-      );
-      break;
     case 'rate':
       content = (
         <RatePanel
@@ -332,7 +298,6 @@ function ExploreContent({
           submitting={ratePour.submitting || e.memory.saving}
           error={ratePour.error ?? memory?.error}
           onPick={e.pick}
-          onQuiz={quiz.openQuiz}
         />
       );
       break;
@@ -346,7 +311,6 @@ function ExploreContent({
           e={e}
           isMember={e.isMember}
           signInEnabled={signInEnabled}
-          onQuiz={quiz.openQuiz}
           place={place}
           scan={scan && !mode.venue.name}
         />
@@ -368,7 +332,6 @@ function ExploreContent({
           onChooseDrink={e.chooseDrink}
           cold={e.cold}
           side={e.side}
-          onQuiz={quiz.openQuiz}
         />
       );
       break;
@@ -380,7 +343,7 @@ function ExploreContent({
         <YourPours
           onClose={e.closePours}
           back={under}
-          action={e.cold ? coldPlaces({ onQuiz: quiz.openQuiz }).action : undefined}
+          action={e.cold ? coldPlaces().action : undefined}
           signInEnabled={signInEnabled}
           register={e.register}
           pours={e.pours}
@@ -403,7 +366,6 @@ function ExploreContent({
           pours={e.history.length}
           remembered={e.recalled.size}
           onReset={e.resetGuest}
-          onQuiz={quiz.openQuiz}
         />
       );
       break;
@@ -418,7 +380,6 @@ function ExploreContent({
             ? {
                 ...coldPlaces({
                   body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
-                  onQuiz: quiz.openQuiz,
                 }),
                 back: lastBar,
               }
@@ -564,21 +525,12 @@ function ExploreContent({
           <button type="button" className="mt-1 min-h-11 underline" onClick={e.retryAccountRead}>{accountRead.retry}</button>
         </div>
       )}
-      {member && (e.quizSave.saving || e.quizSave.saved || e.quizSave.pending) && (
-        <div className="pt-3 text-meta">
-          <p role="status">
-            {e.quizSave.saving ? quizCopy.saving : e.quizSave.saved ? quizCopy.saved : e.quizSave.kept ? quizCopy.queued : quizCopy.notKept}
-          </p>
-          {e.quizSave.pending && !e.quizSave.saving && (
-            <button type="button" className="mt-1 min-h-11 underline" onClick={e.quizSave.retry}>{quizCopy.retry}</button>
-          )}
-        </div>
-      )}
+      {member && <QuizSaveNotice save={e.quizSave} />}
     </>
   );
   const noticed = member && (!!e.accountIssue || e.quizSave.saving || e.quizSave.saved || !!e.quizSave.pending);
-  /** The questions and the reveals lay themselves out, so there the notices go first; every other screen has them under its title. */
-  const placed = mode.kind !== 'quiz' && !reveal;
+  /** The reveal after a pour lays itself out, so there the notices go first; every other screen has them under its title. */
+  const placed = !reveal;
   const searching = searchOpen || !!e.query;
   /** An empty menu has nothing to find, and a short one is read rather than searched. */
   const canSearch = !e.venue || e.placed.length > LONG_MENU;
@@ -625,7 +577,7 @@ function ExploreContent({
   );
 
   // Over a menu the card says it.
-  const saysTaste = !quiz.open && !e.venue && !e.waiting;
+  const saysTaste = !e.venue && !e.waiting;
   return (
     <MapScreen
       bar={bar}
@@ -636,8 +588,7 @@ function ExploreContent({
         </div>
       }
       label={explore.cardLabel}
-      tone={reveal || quiz.point ? 'reveal' : 'card'}
-      rest={quiz.open ? 'quiz' : 'standard'}
+      tone={reveal ? 'reveal' : 'card'}
       cardRef={card}
       bodyRef={body}
       map={
@@ -678,8 +629,6 @@ export default function Explore({
   initialDrink = null,
   initialRegion = null,
   initialVenue = null,
-  initialQuiz = false,
-  firstQuestion,
   tasteExpected = false,
   initialPours = null,
   bar,
@@ -700,10 +649,6 @@ export default function Explore({
   initialRegion?: { id: QuadrantId; entry: RegionEntryData } | null;
   /** The bar the address opens (`?venue=`), read by the server so its menu is drawn with the page. */
   initialVenue?: Venue | null;
-  /** The questions are what this address opens on, so the server draws them. */
-  initialQuiz?: boolean;
-  /** What the questions open on (`nextStep([])`). */
-  firstQuestion: QuestionStep;
   /** The reader has a coordinate somewhere (`readerHasTaste`), which only the browser can read. */
   tasteExpected?: boolean;
   /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
@@ -724,8 +669,6 @@ export default function Explore({
       initialDrink={initialDrink}
       initialRegion={initialRegion}
       initialVenue={initialVenue}
-      initialQuiz={initialQuiz}
-      firstQuestion={firstQuestion}
       tasteExpected={tasteExpected}
       initialPours={initialPours}
       bar={bar}

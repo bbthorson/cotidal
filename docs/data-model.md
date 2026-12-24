@@ -110,7 +110,7 @@ Every record Cotidal defines. Other docs link here rather than repeat it.
 | `app.cotidal.palate` | `self` | Rater | Coordinates, 5D state and covariance, aversions, vibe tags (hundredths) |
 | `app.cotidal.pour` | tid | Rater | A check-in: 9-point hedonic and gLMS ratings, CATA notes, what was served |
 | `app.cotidal.recollection` | tid | Rater | How they remember liking a drink, with no occasion ([Pours and recollections](#pours-and-recollections)) |
-| `app.cotidal.elicitation` | tid | Rater | One completed quiz's answers, kept to refit the response model later |
+| `app.cotidal.elicitation` | tid | Rater | Every answer in force, kept to place the coordinate and refit the response model later. Answering more writes a new record with the earlier answers in it; `since` is when ratings start to count on top of them |
 | `app.cotidal.menu` | tid | Venue or patron | An immutable menu snapshot |
 | `app.cotidal.recipe` | tid | Author | An authored spec: technique, credits, stimulus |
 | `app.cotidal.venue` | `self` | Venue | A bar's details, its site's look, and its current menu |

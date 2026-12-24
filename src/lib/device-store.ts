@@ -111,6 +111,8 @@ export interface PendingAccountQuiz {
   id: string;
   profile: UserProfile;
   answers: ElicitationRecord;
+  /** They add to answers already in the account: the one write moves its palate too, so there is no other. */
+  more?: boolean;
   palateSaved: boolean;
   answersSaved: boolean;
 }

@@ -1,27 +1,29 @@
 import { useEffect, useRef } from 'react';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { formatAxis } from '@/lib/map/coordinates';
-import { compass, reveal } from '@/lib/copy';
+import { reveal } from '@/lib/copy';
 import { CardFoot } from './CardScreen';
 
 interface RevealProps {
   x: number;
   y: number;
-  onContinue: () => void;
-  onMenu: () => void;
-  resumeMenu: boolean;
+  /** The screen's one main button: on to what they came for, or a menu. */
+  main: { label: string; onSelect: () => void };
+  /** The map, when the main button is something else. */
+  onMap: (() => void) | null;
   onRetake: () => void;
-  saving?: boolean;
+  /** Leaving waits for the save. */
+  busy: boolean;
   note?: string;
 }
 
 /**
  * The reveal, in the card on the reveal's ink ground: the region's name, its
  * gloss and where you landed, while the point settles on the map behind it
- * (`PalateMap`'s `you`, drawn by `Questions.tsx`) — the warm secret read
+ * (`PalateMap`'s `points`, drawn by `Questions.tsx`) — the warm secret read
  * differently from the paper instrument around it.
  */
-export function Reveal({ x, y, onContinue, onMenu, resumeMenu, onRetake, saving, note }: RevealProps) {
+export function Reveal({ x, y, main, onMap, onRetake, busy, note }: RevealProps) {
   const region = quadrantFor(x, y);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -48,15 +50,15 @@ export function Reveal({ x, y, onContinue, onMenu, resumeMenu, onRetake, saving,
 
         {note && <p role="alert" className="mt-3 text-meta">{note}</p>}
         <div className="flex flex-col items-start gap-1 pt-3">
-          {!resumeMenu && (
-            <button type="button" onClick={onContinue} className="link-caps flex min-h-11 items-center text-reveal-foreground focus-ring-reveal">
+          {onMap && (
+            <button type="button" onClick={onMap} disabled={busy} className="link-caps flex min-h-11 items-center text-reveal-foreground focus-ring-reveal">
               {reveal.continue}
             </button>
           )}
           <button
             type="button"
             onClick={onRetake}
-            disabled={saving}
+            disabled={busy}
             className="link-caps text-reveal-muted transition-colors hover:text-reveal-foreground focus-ring-reveal"
           >
             {reveal.retake}
@@ -64,8 +66,8 @@ export function Reveal({ x, y, onContinue, onMenu, resumeMenu, onRetake, saving,
         </div>
       </div>
       <CardFoot tone="reveal">
-        <button type="button" onClick={onMenu} className="btn btn-reveal w-full">
-          {resumeMenu ? compass.atMenu.resume : compass.atMenu.start}
+        <button type="button" onClick={main.onSelect} disabled={busy} className="btn btn-reveal w-full">
+          {main.label}
         </button>
       </CardFoot>
     </div>

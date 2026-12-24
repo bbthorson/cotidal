@@ -39,6 +39,7 @@ export const KeptAccountQuiz = z.object({
   id: z.string(),
   profile: KeptProfile,
   answers: KeptAnswers,
+  more: z.boolean().optional(),
   palateSaved: z.boolean(),
   answersSaved: z.boolean(),
 }) satisfies z.ZodType<PendingAccountQuiz>;
