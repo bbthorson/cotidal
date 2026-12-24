@@ -55,7 +55,7 @@ export function CardFoot({ tone = 'card', children }: { tone?: 'card' | 'reveal'
 }
 
 /**
- * What finds things in a screen's list, from `Explore`: `tools` are the
+ * What finds things in a screen's list, from `MapFind`: `tools` are the
  * buttons at the right of a place's title, and `under` goes below any title
  * (the search and the filter out, and anything gone wrong with the account).
  */
