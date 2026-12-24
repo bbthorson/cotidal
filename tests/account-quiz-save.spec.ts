@@ -19,12 +19,12 @@ async function fixture(page: Page) {
     const ok = headers['x-cotidal-account'] === did && (path.endsWith('palate') ? permitPalate : permitAnswers);
     await route.fulfill({ status: ok ? 200 : 500, json: { success: ok } });
   });
-  await page.route(url => url.pathname === '/', async route => {
+  await page.route(url => url.pathname === '/' || url.pathname === '/questions', async route => {
     if (route.request().resourceType() !== 'document') return route.continue();
     // Keep the actual production island and give it the member prop that in
     // production is set by the SSR session. HTTP saves use fake account data.
     const request = new URL(route.request().url());
-    if (!request.search) request.searchParams.set('q', '');
+    if (request.pathname === '/' && !request.search) request.searchParams.set('q', '');
     const result = await route.fetch({ url: request.href });
     const html = await result.text();
     const member = html.replace('&quot;member&quot;:[0,null]', `&quot;member&quot;:[0,{&quot;did&quot;:[0,&quot;${did}&quot;],&quot;handle&quot;:[0,&quot;example.test&quot;]}]`);
@@ -40,7 +40,7 @@ async function fixture(page: Page) {
 }
 
 async function completeQuiz(page: Page) {
-  await page.goto('/?startover=1');
+  await page.goto('/questions?startover=1');
   // The server draws the questions before the script that answers them is there: a tap until then is lost.
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   const result = page.getByText(reveal.eyebrow);

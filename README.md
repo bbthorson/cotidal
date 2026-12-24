@@ -22,7 +22,7 @@ for what is saved and who can see it.
 |---|---|
 | Framework | [Astro 7](https://astro.build/), server output |
 | Hosting | [Cloudflare Workers](https://developers.cloudflare.com/workers/) (`@astrojs/cloudflare`) |
-| UI | [React 19](https://react.dev/), one island on `/` for the interactive map; the guest front door at the same address is script-free. [Tailwind 4](https://tailwindcss.com/). |
+| UI | [React 19](https://react.dev/), an island on `/` for the interactive map and one on `/questions`; the guest front door at the same address is script-free. [Tailwind 4](https://tailwindcss.com/). |
 | Identity | [AT Protocol](https://atproto.com/) OAuth (`@bbthorson/atproto-cf-auth`) |
 | Drink data | `src/lib/drinks/data.ts` (positions on the map), `src/content/drinks/` and `src/content/regions/` (prose) |
 | Model | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) through [AI Gateway](https://developers.cloudflare.com/ai-gateway/), at the edges only ([docs/generation.md](docs/generation.md)) |

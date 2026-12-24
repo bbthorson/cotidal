@@ -177,6 +177,10 @@ export const explore = {
   noPosition: 'No position yet',
   backToStart: 'Anywhere',
   search: 'Search',
+  /** Under the list, for someone who has answered some: a few more. */
+  moreQuestions: 'Answer more questions',
+  /** The questions' page, in the app bar. */
+  questionsTitle: 'Questions',
   yoursTitle: 'Your pours',
   barsNear: 'Bars near you',
   searchThisMenu: 'Search this menu',

@@ -17,14 +17,35 @@ export const quiz = {
   back: 'Back',
   backLabel: 'Back to the previous question',
   skip: 'Skip',
-  skipLabel: 'Skip the questions and go to the menu',
+  skipLabel: 'Skip the questions and go to the map',
+  /** On a second visit, once something is answered: stop here, and keep it. */
+  done: 'Done',
+  doneLabel: 'Stop here and keep these answers',
   /** "3 of about 8" — honest, because the selector is adaptive. */
   countJoiner: 'of about',
+  /** A second visit asks a set number. */
+  countJoinerExact: 'of',
   /** The next question did not arrive; the answer just given is held. */
   stalled: 'Couldn’t get the next question. Your answers are still here.',
   tryAgain: 'Try again',
   /** The small chart over the running foot: where the answers so far put you, and how surely. */
   narrowing: 'On the map: where your answers point so far',
+  adding: 'On the map: your taste, as these answers change it',
+} as const;
+
+/** After a second visit's answers: what they did to your map. */
+export const answered = {
+  eyebrow: 'More answers',
+  mostOfAll: (names: readonly string[]) => `${names.length > 1 ? 'Most of all ' : ''}${new Intl.ListFormat('en-US').format(names)}.`,
+  held: 'These answers fit what your map already said.',
+  onward: 'See my taste map',
+  more: 'Answer a few more',
+} as const;
+
+/** The questions' page, for someone who has answered them all. */
+export const allAnswered = {
+  title: 'No questions left',
+  body: 'You’ve answered every one. Rating drinks you know tells your map more now.',
 } as const;
 
 /** The reveal: the one screen where the product says who you are. */

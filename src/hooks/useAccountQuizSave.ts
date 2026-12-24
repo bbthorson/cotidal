@@ -42,7 +42,7 @@ export function useAccountQuizSave(did: string | null, onSaved: (quiz: PendingAc
           remember(next);
         }
       }
-      if (!next.answersSaved && await postElicitation(next.answers, { did, id: next.id })) {
+      if (!next.answersSaved && await postElicitation(next.answers, { did, id: next.id, more: next.more })) {
         next = { ...next, answersSaved: true };
         remember(next);
       }
@@ -58,8 +58,8 @@ export function useAccountQuizSave(did: string | null, onSaved: (quiz: PendingAc
     }
   }, [did, onSaved]);
 
-  const submit = useCallback((profile: UserProfile, answers: ElicitationRecord) => {
-    void run({ id: TID.nextStr(), profile, answers, palateSaved: false, answersSaved: false });
+  const submit = useCallback((profile: UserProfile, answers: ElicitationRecord, more = false) => {
+    void run({ id: TID.nextStr(), profile, answers, ...(more ? { more } : {}), palateSaved: more, answersSaved: false });
   }, [run]);
   const current = pending?.did === did ? pending : null;
   const retry = useCallback(() => {

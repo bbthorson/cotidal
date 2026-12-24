@@ -181,9 +181,8 @@ describe('buildPourStats', () => {
 });
 
 describe('resolveCardMode & resolveMapLayers', () => {
-  it('prioritizes quiz > rate > drink > pours > venue > region > known > cold > home', () => {
+  it('prioritizes rate > drink > pours > venue > region > known > cold > home', () => {
     const base = {
-      quizOpen: false,
       rateRequest: null,
       hasLastPour: false,
       moved: false,
@@ -218,13 +217,9 @@ describe('resolveCardMode & resolveMapLayers', () => {
       key: 'moved',
       request: {},
     });
-    expect(resolveCardMode({ ...base, quizOpen: true, hasLastPour: true }).kind).toBe('quiz');
   });
 
   const layerInput: Parameters<typeof resolveMapLayers>[0] = {
-    quizOpen: false,
-    quizGround: null,
-    quizPoint: null,
     moved: null,
     ground: null,
     askedNames: null,
@@ -246,11 +241,7 @@ describe('resolveCardMode & resolveMapLayers', () => {
     homeMenuNames: [manhattan.name],
   };
 
-  it('draws the questions’ own ground while they run, and names the drinks asked about', () => {
-    const ground = { step: 10, rows: [[{ rating: 5, sd: 1 }]] };
-    const asked = { step: 10, rows: [[{ rating: 6, sd: 2 }]] };
-    expect(resolveMapLayers({ ...layerInput, ground, quizGround: asked, quizOpen: true }).ground).toBe(asked);
-    expect(resolveMapLayers({ ...layerInput, ground, quizGround: asked }).ground).toBe(ground);
+  it('names the drinks asked about', () => {
     expect(resolveMapLayers({ ...layerInput, askedNames: [negroni.name] }).named).toEqual([negroni.name]);
   });
 

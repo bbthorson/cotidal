@@ -32,7 +32,7 @@ test('a bar’s site works without an account or JavaScript', async ({ browser }
 test('Find my drink asks a stranger the questions, and shows everyone else the menu', async ({ page, baseURL }) => {
   await page.goto(path);
   await page.getByRole('link', { name: 'Find my drink' }).click();
-  await expect(page).toHaveURL(/\/\?venue=174rich\.test/);
+  await expect(page).toHaveURL(/\/questions\?venue=174rich\.test/);
   await expect(page.getByRole('group', { name: 'Answer options' })).toBeVisible();
   // A coordinate on the device, as well as the mark that says so: the app drops a mark with nothing behind it.
   await page.evaluate(

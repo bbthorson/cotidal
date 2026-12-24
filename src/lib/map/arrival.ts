@@ -13,7 +13,7 @@ import { readMapView, readMenuHandoff, venueParam } from './map-url';
  * its card; a menu handed over (`?menu=1`) opens it; a bar in the address
  * (`?venue=`) the server has already opened. Otherwise a bar opened in the
  * last few hours is opened again when this page was (`returning`: a reload, or
- * the browser's back), unless it was put away, a pick made somewhere else leads the card or the address asks for your pours. Anyone who came
+ * the browser's back; or from the questions, `?resume=1`), unless it was put away, a pick made somewhere else leads the card or the address asks for your pours. Anyone who came
  * to `/` by a link meant `/`, so there it is only offered. A stale one is
  * forgotten. A region in the address narrows the map whatever else happens.
  */

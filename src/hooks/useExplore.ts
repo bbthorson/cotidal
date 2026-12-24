@@ -10,6 +10,8 @@ import { arrivalFor } from '@/lib/map/arrival';
 import { readMapView, readPours, withDrinkAndRegion, withoutBar, withPours, type PoursScreen } from '@/lib/map/map-url';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
+import { RESUME_PARAM } from '@/lib/atproto/paths';
+import { takeParam } from '@/lib/utils';
 import { useOpenBar } from '@/hooks/useOpenBar';
 import { useRateSheet } from '@/hooks/useRateSheet';
 import { useSearch } from '@/hooks/useSearch';
@@ -181,7 +183,7 @@ export function useExplore(
     const { region: regionId, action } = arrivalFor(new URLSearchParams(window.location.search), {
       saved: loadOpenBar(),
       pick: loadPick(),
-      returning: cameBack(),
+      returning: takeParam(RESUME_PARAM) || cameBack(),
     });
     if (regionId) setRegion(regionId);
     switch (action.kind) {

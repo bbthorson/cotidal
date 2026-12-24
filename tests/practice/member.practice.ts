@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountRead, barDashboard, barPublish, barSpace, account, coldState, connect, connections, explore, nav, pour, recollection, reset, shareMap, signOut } from '../../src/lib/copy';
+import { a11y, accountRead, answered, barDashboard, barPublish, barSpace, account, coldState, connect, connections, explore, nav, pour, quiz, recollection, reset, reveal, shareMap, signOut } from '../../src/lib/copy';
 import { UNSAVED_COOKIE } from '../../src/lib/device-presence';
+import { quizStart, replayTrack } from '../../src/lib/palate/track';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
 
 /** What someone signed in sees, as a made-up member and a made-up bar (`auth.ts`). */
@@ -141,11 +142,51 @@ test('your own link holds sharing and the way to reset your taste; a friend sees
   await page.getByRole('link', { name: reset.title }).click();
   await page.getByTestId('reset-retake').locator('summary').click();
   await page.getByRole('link', { name: account.startOverGo, exact: true }).click();
-  await expect(page).toHaveURL(/\/(\?quiz=1.*)?$/);
+  await expect(page).toHaveURL(/\/(questions.*)?$/);
 
   await page.goto('/p/surf.test');
   await expect(page.getByTestId('public-map')).toBeVisible();
   for (const id of ['share-map', 'self-foot']) await expect(page.getByTestId(id)).toHaveCount(0);
+});
+
+test('a member with ratings answers the questions, then a few more: nothing they had is lost', async ({ page }) => {
+  await signInAs(page, 'deep.test', '/?q=');
+  const me = async () => (await page.request.get('/api/me')).json();
+  const before = await me();
+  /** The track from the answers in the account arrives where the account says they are. */
+  const addsUp = ({ quiz: kept, pours, profile }: Awaited<ReturnType<typeof me>>) => {
+    expect(pours).toEqual(before.pours);
+    expect(replayTrack(quizStart(kept), pours, profile, 'record')).toHaveLength(pours.length + 1);
+  };
+  const plates = page.getByRole('group', { name: a11y.answerOptions });
+  const landed = page.getByText(answered.eyebrow);
+  const saved = page.getByRole('status').getByText(reveal.saved);
+
+  await page.getByTestId('more-questions').click();
+  await expect(page).toHaveURL(/\/questions$/);
+  // Never asked before, so the whole first set.
+  for (let i = 0; i < 10 && !(await landed.isVisible()); i++) {
+    const heading = page.getByRole('heading', { level: 1 });
+    const text = await heading.textContent();
+    await plates.getByRole('button').first().click();
+    await expect(heading).not.toHaveText(text!);
+  }
+  await expect(saved).toBeVisible();
+  const first = await me();
+  addsUp(first);
+
+  await page.getByRole('button', { name: answered.more }).click();
+  await expect(page.getByText('1 of 3')).toBeVisible();
+  await plates.getByRole('button').first().click();
+  await page.getByRole('button', { name: quiz.doneLabel }).click();
+  await expect(landed).toBeVisible();
+  await expect(saved).toBeVisible();
+  const second = await me();
+  expect(second.quiz.answers.slice(0, -1)).toEqual(first.quiz.answers);
+  expect(second.quiz.since).toBe(first.quiz.since);
+  addsUp(second);
+  await page.getByRole('button', { name: answered.onward }).click();
+  await expect(page.getByTestId('home-list')).toBeVisible();
 });
 
 test('a member resets part of their taste, then all of it, and nothing on the device brings it back', async ({ page }) => {

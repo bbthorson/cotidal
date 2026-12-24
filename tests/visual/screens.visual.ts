@@ -40,7 +40,7 @@ const shots: Shot[] = [
   { name: 'for-bars', path: '/bars', fullPage: true },
   { name: 'chat-assistants', path: '/mcp', fullPage: true },
   // The app, as a stranger and with a coordinate on the device
-  { name: 'quiz', path: '/?quiz=1' },
+  { name: 'quiz', path: '/questions' },
   { name: 'app-home', path: '/?q=', seeded: true },
   { name: 'app-people', path: '/?table=surf.test,deep.test', seeded: true },
   { name: 'pours', path: '/?pours=1', seeded: true },

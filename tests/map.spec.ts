@@ -83,8 +83,8 @@ test('Map: with no coordinate the card asks one thing, and the search still find
   await page.keyboard.press('Escape');
   // The questions open in the card, in place: no page of their own.
   await card(page).getByRole('link', { name: coldState.quizCta }).click();
-  await expect(page).toHaveURL(/\/\?q=&quiz=1$/);
-  await expect(card(page).getByRole('group', { name: a11y.answerOptions })).toBeVisible();
+  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page.getByRole('group', { name: a11y.answerOptions })).toBeVisible();
 });
 
 test('Map: your menu says what put each drink there, and a drink opens in the card', async ({ page }) => {
@@ -299,7 +299,7 @@ test('Map: a drink rated from memory is kept apart from pours, marks the map, an
 test('One map: the same base on every screen, and no region is named on it, not even an open one', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of [appPath, '/?quiz=1&startover=1', '/?drink=negroni', '/drinks/negroni', '/?region=surf', '/?palate=deep.test', '/?venue=174rich.test', '/v/174rich.test', '/bars', '/sign-in', '/?about=1']) {
+  for (const path of [appPath, '/questions?startover=1', '/?drink=negroni', '/drinks/negroni', '/?region=surf', '/?palate=deep.test', '/?venue=174rich.test', '/v/174rich.test', '/bars', '/sign-in', '/?about=1']) {
     await page.goto(path);
     const map = page.locator('.map-plane').first();
     for (const word of Object.values(axes)) await expect(map.getByText(word, { exact: true }), path).toHaveCount(1);

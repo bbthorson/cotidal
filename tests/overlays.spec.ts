@@ -190,6 +190,8 @@ test('Overlays: a handle suggests matching accounts as it is typed, and choosing
   });
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
+  // The server draws the button before the script behind it is there: a tap until then is lost.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
   await page.getByTestId('people-button').click();
   const field = page.getByRole('dialog').getByRole('combobox', { name: copy.handleLabel });

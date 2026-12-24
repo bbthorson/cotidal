@@ -45,7 +45,7 @@ test('Front door: the cookie follows the coordinate kept on the device', async (
 
 test('Front door: there is one address; /map is gone, and anything asked of the map is the app', async ({ request }) => {
   expect((await request.get('/map')).status()).toBe(404);
-  for (const path of ['/?quiz=1', '/?drink=negroni', '/?q=negroni', '/?region=deep']) {
+  for (const path of ['/?drink=negroni', '/?q=negroni', '/?region=deep']) {
     expect(await (await request.get(path)).text(), path).toContain('astro-island');
   }
   expect(await (await request.get('/')).text()).not.toContain('astro-island');

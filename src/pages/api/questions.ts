@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { apiErrors } from '@/lib/copy';
-import { MAX_QUESTIONS } from '@/lib/palate/belief-state';
+import { questions } from '@/lib/palate/discovery-questions';
 import { nextStep } from '@/lib/palate/question-step';
 
 /**
@@ -13,14 +13,16 @@ import { nextStep } from '@/lib/palate/question-step';
  */
 
 const InputSchema = z.object({
-  answers: z.array(z.object({ questionId: z.string().max(64), option: z.number().int().min(0) })).max(MAX_QUESTIONS),
+  answers: z.array(z.object({ questionId: z.string().max(64), option: z.number().int().min(0) })).max(questions.length),
+  /** How many of them, from the first, are from earlier visits: with any, a few more are asked. */
+  earlier: z.number().int().min(0).default(0),
 });
 
 const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' };
 
 export const POST: APIRoute = async ({ request }) => {
   const parsed = InputSchema.safeParse(await request.json().catch(() => null));
-  const step = parsed.success ? nextStep(parsed.data.answers) : null;
+  const step = parsed.success ? nextStep(parsed.data.answers, parsed.data.earlier) : null;
   return step
     ? new Response(JSON.stringify(step), { status: 200, headers })
     : new Response(JSON.stringify({ error: apiErrors.invalidAnswers }), { status: 400, headers });

@@ -45,10 +45,7 @@ it('reads back from a quiz’s record what the quiz said you avoid', () => {
   for (const pick of [0, 1, 2]) {
     let state = createInitialBelief();
     for (const q of questions) state = answerQuestion(state, q, q.options[Math.min(pick, q.options.length - 1)]);
-    // A record holds sixteen answers: read the same sixteen.
-    let kept = createInitialBelief();
-    for (const q of questions.slice(0, 16)) kept = answerQuestion(kept, q, q.options[Math.min(pick, q.options.length - 1)]);
-    const { dislikesSmoke, dislikesBitter, dislikesAnise } = beliefToProfile(kept);
+    const { dislikesSmoke, dislikesBitter, dislikesAnise } = beliefToProfile(state);
     expect(quizAversions(toElicitationRecord(state.responses, quizAt)!)).toEqual({ smoke: dislikesSmoke, bitter: dislikesBitter, anise: dislikesAnise });
   }
 });

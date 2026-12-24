@@ -5,6 +5,7 @@ import type { HomeListView } from '@/lib/views/home-view';
 import type { Explore } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { Comparison } from './Comparison';
+import { QuestionsLink } from './QuestionsLink';
 import { RankedList } from './RankedList';
 import { Readout, SectionTitle } from './ui';
 
@@ -24,8 +25,8 @@ export function TablePicks({ home, e, children }: { home: HomeListView; e: Lists
 /**
  * The drinks with no bar chosen, straight under the card's title: what to try
  * next, numbered as the map's pins are (`buildHomeList`), or the table's picks
- * with others on the map; then quiet ways to `Rate drinks you know` and, for a
- * guest, to their pours.
+ * with others on the map; then quiet ways to `Rate drinks you know`, to more
+ * questions and, for a guest, to their pours.
  */
 export function HomePanel({
   e,
@@ -88,6 +89,9 @@ export function HomePanel({
         >
           {known.link} &rarr;
         </button>
+        <QuestionsLink testId="more-questions" className="link-go flex">
+          {explore.moreQuestions} &rarr;
+        </QuestionsLink>
         {onPours && (
           <button type="button" onClick={onPours} data-testid="open-pours" className="link-go flex">
             {explore.yoursTitle} &rarr;

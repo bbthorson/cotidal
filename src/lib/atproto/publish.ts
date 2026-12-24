@@ -28,6 +28,8 @@ import { barSpace, barSpaceVenue } from './spaces';
 import { preserveRecordFields, readRecordForUpdate } from './record-update';
 import { canPostToFeed } from './consent';
 import { logError } from '../log';
+import { toDynamicRecord } from '../palate/palate-state';
+import { sinceFor, withAnswers } from '../palate/with-answers';
 import { BAR_SPACE_TYPE } from './vocab';
 
 /** `app.bsky.feed.post#text`: 300 graphemes, 3000 bytes. */
@@ -421,7 +423,7 @@ export async function getLatestElicitation(session: OAuthSession, strict = false
 }
 
 /**
- * A completed quiz's answers, as a new record. Never updated: a retake is
+ * A completed quiz's answers, as a new record. Never updated: a retake, or more answers (`publishMoreAnswers`), is
  * another record, so the log keeps every quiz the author took.
  */
 export async function publishElicitation(
@@ -451,4 +453,48 @@ export async function publishElicitation(
     }
     throw error;
   }
+}
+
+/**
+ * More answers, on top of those already in the account: the record that holds
+ * them all, and the palate they move (`withAnswers`), in one commit. The
+ * account's own pours are replayed, and say from when they count (`sinceFor`), since
+ * the browser has only the latest of them.
+ */
+export async function publishMoreAnswers(session: OAuthSession, record: ElicitationRecord, rkey: string): Promise<void> {
+  const agent = new Agent(session);
+  const held = await readRecordForUpdate(agent, session.did, ELICITATION_COLLECTION, rkey);
+  if (held) {
+    // Written already, and the acknowledgement lost: both went in together, so there is nothing left to do.
+    const checked = ElicitationWriteSchema.safeParse(held.value);
+    if (checked.success && JSON.stringify(checked.data.answers) === JSON.stringify(ElicitationWriteSchema.parse(record).answers)) return;
+    throw new Error('Another record is at this key');
+  }
+  const [current, before, pours] = await Promise.all([
+    readRecordForUpdate(agent, session.did, PALATE_COLLECTION, PALATE_RKEY),
+    getLatestElicitation(session, true),
+    getKeptPours(session),
+  ]);
+  const prior = decodePalate(current?.value);
+  if (current && !prior) throw new Error('Unreadable palate record');
+  const { since: _, ...said } = record;
+  const since = sinceFor(before, [...pours.keys()]);
+  const value = ElicitationWriteSchema.parse({ ...said, ...(since ? { since } : {}), $type: ELICITATION_COLLECTION });
+  const next = withAnswers(prior && { ...prior.mapCoordinates, aversions: prior.aversions, vibeTags: prior.vibeTags }, value, before, [...pours.keys()], 'record');
+  const now = new Date().toISOString();
+  const palate = palateRecord(current?.value, {
+    ...(prior ?? { $type: PALATE_COLLECTION, createdAt: now }),
+    mapCoordinates: next.at,
+    dynamicState: toDynamicRecord(next.state),
+    aversions: next.aversions,
+    vibeTags: next.vibeTags,
+    updatedAt: now,
+  });
+  await agent.com.atproto.repo.applyWrites({
+    repo: session.did,
+    writes: [
+      { $type: 'com.atproto.repo.applyWrites#create', collection: ELICITATION_COLLECTION, rkey, value },
+      { $type: `com.atproto.repo.applyWrites#${current ? 'update' : 'create'}`, collection: PALATE_COLLECTION, rkey: PALATE_RKEY, value: palate },
+    ],
+  });
 }

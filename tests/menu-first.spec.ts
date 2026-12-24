@@ -47,7 +47,7 @@ test('Menu-first: guest pastes before taking the quiz and returns to the same me
 });
 
 test('Menu-first: reveal goes directly to entry and the returning map has the same action', async ({ page }) => {
-  await page.goto('/?quiz=1');
+  await page.goto('/questions');
   await finishQuiz(page);
   await page.getByRole('button', { name: compass.atMenu.start }).click();
   await expect(page.getByLabel(compass.atMenu.addLabel)).toBeVisible();

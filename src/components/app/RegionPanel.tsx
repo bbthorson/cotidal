@@ -6,7 +6,7 @@ import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
 import { usePrerendered } from '@/hooks/usePrerendered';
 import { regionEntryPath, type RegionEntryData } from '@/lib/map/region-entry';
-import { questionsHref } from '@/lib/site-nav';
+import { QuestionsLink } from './QuestionsLink';
 import type { Side } from '@/lib/palate/compare';
 import { buildRegionView } from '@/lib/views/region-view';
 import { CardScreen } from './CardScreen';
@@ -26,7 +26,6 @@ export interface RegionPanelProps {
   onChooseDrink: (drinkName: string) => void;
   cold: boolean;
   side: Side | null;
-  onQuiz: () => void;
 }
 
 /**
@@ -45,7 +44,6 @@ export function RegionPanel({
   onChooseDrink,
   cold,
   side,
-  onQuiz,
 }: RegionPanelProps) {
   const region = quadrants.find((q) => q.id === regionId)!;
   const entry = usePrerendered(regionEntryPath(region.id), initialRegion && { path: regionEntryPath(initialRegion.id), data: initialRegion.entry });
@@ -57,16 +55,9 @@ export function RegionPanel({
       line={region.gloss}
       action={
         cold && (
-          <a
-            href={questionsHref}
-            onClick={(ev) => {
-              ev.preventDefault();
-              onQuiz();
-            }}
-            className="btn btn-primary w-full"
-          >
+          <QuestionsLink className="btn btn-primary w-full">
             {chart.findYours}
-          </a>
+          </QuestionsLink>
         )
       }
     >

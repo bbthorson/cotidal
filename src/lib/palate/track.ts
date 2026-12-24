@@ -61,7 +61,7 @@ export function quizStart(record: ElicitationRecord, aversions?: TrackStart['ave
     y: tenth(axes.y.mean),
     variance: { x: axes.x.variance, y: axes.y.variance },
     aversions,
-    at: record.createdAt,
+    at: record.since ?? record.createdAt,
   };
 }
 

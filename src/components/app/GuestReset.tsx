@@ -3,6 +3,7 @@ import { explore, publicMap, reset as copy } from '@/lib/copy';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { ResetIntent } from '@/lib/palate/reset';
 import { CardScreen } from './CardScreen';
+import { QuestionsLink } from './QuestionsLink';
 import { ResetTaste } from './ResetTaste';
 import { Notice } from './ui';
 
@@ -13,7 +14,6 @@ export function GuestReset({
   pours,
   remembered,
   onReset,
-  onQuiz,
 }: {
   onClose: () => void;
   profile: UserProfile | null;
@@ -21,7 +21,6 @@ export function GuestReset({
   remembered: number;
   /** Does it on the device; answers whether the coordinate went where it should. */
   onReset: (intent: ResetIntent, form: FormData) => boolean;
-  onQuiz: () => void;
 }) {
   const [done, setDone] = useState<{ text: string; times: number } | null>(null);
   const notice = useRef<HTMLDivElement>(null);
@@ -36,9 +35,9 @@ export function GuestReset({
       line={copy.lede}
       action={
         profile ? undefined : (
-          <button type="button" onClick={onQuiz} className="btn btn-primary w-full">
+          <QuestionsLink className="btn btn-primary w-full">
             {publicMap.guestCta}
-          </button>
+          </QuestionsLink>
         )
       }
     >
