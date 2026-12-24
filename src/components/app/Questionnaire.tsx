@@ -151,7 +151,7 @@ function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBa
 
   return (
     <>
-      {/* On a phone the question and every plate fit one screen under the map (tests/quiz-flow.spec.ts): the type is a size smaller and the plates tighter than from `lg`. */}
+      {/* On a phone the type is a size smaller and the plates tighter than from `lg`, so as much as can shows under the full-width map. */}
       <div className="flex flex-col gap-1.5 pt-3 lg:gap-3.5 lg:pt-6">
         <span className="label-caps">{question.label}</span>
         <h1 className="font-serif text-subtitle font-bold text-foreground lg:text-title">{question.text}</h1>

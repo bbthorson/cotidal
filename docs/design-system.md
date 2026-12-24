@@ -462,9 +462,9 @@ A page of their own on the same map and card. A first visit is questions →
 reveal → the map and its picks → a couple of drinks from memory. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
 tighter as they agree; at the reveal the point settles on that hill, on
-the reveal ground. On a phone the map gives way
-(`rest="quiz"`) so a question and every plate fit one
-screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). The address says what
+the reveal ground. On an upright phone the map is always
+the full width (`rest="quiz"`), and the card scrolls up over it to the plates that
+don't fit below (`tests/quiz-flow.spec.ts`). The address says what
 they are on the way to (`?drink=`, `?region=`, `?venue=`, `?known=`), and they finish there;
 someone with a coordinate already goes straight on to it. A menu left open is opened again
 (`/?resume=1`). `?startover=1`, from Reset your taste, replaces the coordinate and
@@ -475,7 +475,7 @@ offers **Try again**.
 
 **A later visit adds to the taste already there**, from **Answer more
 questions** at the foot of the list. It asks three questions not asked before,
-those that would tell the most, on your own ground as it changes. Skip becomes **Done** after
+those that would tell the most, on your own map as it changes, what you have rated named on it. Skip becomes **Done** after
 the first answer, which stops there and keeps what was said. Everything rated still
 counts: the coordinate is worked out from every answer, then the pours are replayed
 from it (`with-answers.ts`). It ends by saying which drinks rose and fell, as a
