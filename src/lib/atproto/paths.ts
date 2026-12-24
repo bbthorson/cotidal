@@ -47,6 +47,9 @@ export const startOverPath = `${QUESTIONS_PATH}?${START_OVER_PARAM}=1`;
  */
 export const KNOWN_PARAM = 'known';
 
+/** The map straight after the questions placed someone (`?placed=1`): their picks, and once, an ask to rate a couple of drinks from memory. */
+export const PLACED_PARAM = 'placed';
+
 /** A guest's pours, a state of the card (`?pours=1`); a member's are on their own link (`poursHref`, `src/lib/site-nav.ts`). */
 export const POURS_PARAM = 'pours';
 /** With this value it opens on resetting a guest's taste; a member's is `/reset`. */

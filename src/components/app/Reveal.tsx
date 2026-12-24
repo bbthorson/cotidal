@@ -7,10 +7,10 @@ import { CardFoot } from './CardScreen';
 interface RevealProps {
   x: number;
   y: number;
-  /** The screen's one main button: on to what they came for, or a menu. */
+  /** The screen's one main button: on to what they came for, or the map. */
   main: { label: string; onSelect: () => void };
-  /** The map, when the main button is something else. */
-  onMap: (() => void) | null;
+  /** A menu instead, for someone with one in hand. */
+  also: { label: string; onSelect: () => void } | null;
   onRetake: () => void;
   /** Leaving waits for the save. */
   busy: boolean;
@@ -23,7 +23,7 @@ interface RevealProps {
  * (`PalateMap`'s `points`, drawn by `Questions.tsx`) — the warm secret read
  * differently from the paper instrument around it.
  */
-export function Reveal({ x, y, main, onMap, onRetake, busy, note }: RevealProps) {
+export function Reveal({ x, y, main, also, onRetake, busy, note }: RevealProps) {
   const region = quadrantFor(x, y);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -50,9 +50,9 @@ export function Reveal({ x, y, main, onMap, onRetake, busy, note }: RevealProps)
 
         {note && <p role="alert" className="mt-3 text-meta">{note}</p>}
         <div className="flex flex-col items-start gap-1 pt-3">
-          {onMap && (
-            <button type="button" onClick={onMap} disabled={busy} className="link-caps flex min-h-11 items-center text-reveal-foreground focus-ring-reveal">
-              {reveal.continue}
+          {also && (
+            <button type="button" onClick={also.onSelect} disabled={busy} className="link-caps flex min-h-11 items-center text-reveal-foreground focus-ring-reveal">
+              {also.label}
             </button>
           )}
           <button

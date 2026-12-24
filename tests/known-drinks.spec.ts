@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appPath, openSearch } from './app-path';
 import { knownPath } from '../src/lib/pours/known-draft';
-import { coldState, explore, known, pour, reveal } from '../src/lib/copy';
+import { coldState, compass, explore, known, pour, reveal } from '../src/lib/copy';
 
 /**
- * Drinks you already know (`/?known=1`, and after the questions): several
+ * Drinks you already know (`/?known=1`, and from the map after the questions): several
  * rated from memory at once, the map filling in as they are, and nothing kept
  * until Save. Which drinks are asked is `tests/unit/fog.test.ts`'s business,
  * so these take whatever is listed.
@@ -26,6 +26,9 @@ async function open(page: Page, path = '/?known=1') {
 async function finishQuestions(page: Page) {
   const plates = page.getByRole('group', { name: 'Answer options' });
   const done = page.getByRole('button', { name: reveal.continue });
+  // Up, not just painted: a tap before that does nothing.
+  await expect(plates).toBeVisible();
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   for (let i = 0; i < 10 && !(await done.isVisible()); i++) {
     const heading = await page.getByRole('heading', { level: 1 }).textContent();
     await plates.getByRole('button').first().click();
@@ -96,6 +99,54 @@ test('The questions finish on the drink someone came from, not on more questions
   await finishQuestions(page);
   await expect(page.getByRole('heading', { name: 'Negroni', level: 1 })).toBeVisible();
   await expect(page.getByTestId('known-drinks')).toHaveCount(0);
+});
+
+test('After the reveal the picks come first, then a couple of drinks from memory, asked once', async ({ page }) => {
+  // An iPhone SE, the least room there is.
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/questions');
+  await finishQuestions(page);
+  const picks = page.getByTestId('home-list');
+  await expect(picks.getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByTestId('known-drinks')).toHaveCount(0);
+  await expect(page.getByText(known.invite)).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+
+  const ask = page.getByTestId('rate-a-couple');
+  await expect(ask).toBeInViewport();
+  await ask.click();
+  const card = page.getByTestId('known-drinks');
+  const rows = card.getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  // Tapped to rate some: the drinks are in sight, not under the map.
+  await expect
+    .poll(async () => {
+      const second = (await rows.nth(1).boundingBox())!;
+      const foot = (await page.getByTestId('card-foot').boundingBox())!;
+      return second.y + second.height <= foot.y;
+    })
+    .toBe(true);
+  await expect(card).not.toContainText('0%');
+  for (const [i, score] of [8, 3].entries()) {
+    await rows.nth(i).getByRole('button').first().click();
+    await rows.nth(i).getByRole('radio').nth(score - 1).click();
+  }
+  await card.getByRole('button', { name: known.save(2) }).click();
+  await expect(picks).toBeVisible();
+  expect(await stored(page)).toHaveLength(2);
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole('button', { name: compass.atMenu.start })).toBeVisible();
+});
+
+test('Backing out of the ask keeps nothing and does not ask again', async ({ page }) => {
+  await open(page);
+  await page.goto('/?placed=1');
+  await page.getByTestId('rate-a-couple').click();
+  await expect(page.getByTestId('known-drinks')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('home-list')).toBeVisible();
+  await expect(page.getByTestId('rate-a-couple')).toHaveCount(0);
+  expect(await stored(page)).toEqual([]);
 });
 
 const fromChat = knownPath([{ slug: 'negroni' }, { slug: 'paloma' }]);

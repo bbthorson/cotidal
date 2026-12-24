@@ -280,10 +280,13 @@ export const recollection = {
   listNote: 'These count for less than your pours. Rate one when you next have it, and that rating counts for more.',
 } as const;
 
-/** Drinks you already know: several rated from memory at once, after the questions or from the list. */
+/** Drinks you already know: several rated from memory at once, from the map after the questions or from the foot of its list. */
 export const known = {
   title: 'Drinks you already know',
-  body: 'Where the map is plain, we’re guessing. Tap a drink you’ve had and score it to fill some in.',
+  body: 'Tap one you’ve had and score it from memory. A couple is plenty to start.',
+  /** On the map straight after the questions: under the title, then the main button. */
+  invite: 'These come from your answers. Rate a couple of drinks you know to sharpen them.',
+  inviteCta: 'Rate a couple of drinks',
   /** In its place when a chat assistant's link listed them. */
   fromChat: 'From your chat. Say how you remember each one, and your map fills in. Nothing is kept until you tap Save.',
   /** The same link, opened with no coordinate yet. */
@@ -294,7 +297,8 @@ export const known = {
   deviceAudience: 'Your ratings stay on this device while you’re signed out.',
   accountAudience: 'Your ratings are public records in your account. They won’t post to your feed.',
   clearRating: 'Clear this rating',
-  clearSoFar: (percent: number) => `${percent}% of your map is filled in`,
+  /** Never 0%: before the first score it says what one does, not what is missing. */
+  clearSoFar: (percent: number) => (percent === 0 ? 'Each score fills in some of your map' : `${percent}% of your map is filled in`),
   save: (n: number) => (n === 1 ? 'Save 1 rating' : `Save ${n} ratings`),
   discard: 'Don’t save',
   /** The way back to it, at the foot of the list. */

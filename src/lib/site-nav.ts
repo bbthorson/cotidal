@@ -1,5 +1,5 @@
 import { account as accountCopy, connections, explore, nav, signOut } from './copy';
-import { KNOWN_PARAM, POURS_PARAM, POURS_RESET, publicMapPath, QUESTIONS_PATH, RESUME_PARAM } from './atproto/paths';
+import { KNOWN_PARAM, PLACED_PARAM, POURS_PARAM, POURS_RESET, publicMapPath, QUESTIONS_PATH, RESUME_PARAM } from './atproto/paths';
 import { viewHref } from './map/map-url';
 
 /**
@@ -76,6 +76,8 @@ export const questionsForDrink = (slug: string) => viewHref(questionsHref, { dri
 export const questionsForVenue = (handle: string) => `${questionsHref}?venue=${encodeURIComponent(handle)}`;
 /** Rating several drinks you know, in the card. */
 export const knownHref = `${mapHref}?${KNOWN_PARAM}=1`;
+/** The map, from the reveal: its picks first, then the ask to rate a couple of drinks (`useKnownDrinks`). */
+export const placedHref = `${mapHref}?${PLACED_PARAM}=1`;
 /** Back to the menu left open on this device. */
 export const resumeMenuHref = `${mapHref}?${RESUME_PARAM}=1`;
 /** An empty menu, ready to fill in the card. */

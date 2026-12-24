@@ -42,6 +42,7 @@ const shots: Shot[] = [
   // The app, as a stranger and with a coordinate on the device
   { name: 'quiz', path: '/questions' },
   { name: 'app-home', path: '/?q=', seeded: true },
+  { name: 'app-placed', path: '/?placed=1', seeded: true },
   { name: 'app-people', path: '/?table=surf.test,deep.test', seeded: true },
   { name: 'pours', path: '/?pours=1', seeded: true },
   { name: 'reset', path: '/?pours=reset', seeded: true },

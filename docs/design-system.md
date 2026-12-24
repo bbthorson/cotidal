@@ -394,7 +394,7 @@ its details.
 
 | Screen | Its button |
 |---|---|
-| Anywhere | Scan a menu, or for a guest Add a menu |
+| Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
 | No coordinate yet (the cold state, a drink, a region, the front door, someone's map) | Find your coordinate |
 | A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet |
 | A drink | Pick this |
@@ -459,7 +459,7 @@ and the ground tightening while the questions run.
 ## The questions (`/questions`)
 
 A page of their own on the same map and card. A first visit is questions →
-reveal → drinks you already know → the map. The map draws the ground the
+reveal → the map and its picks → a couple of drinks from memory. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
 tighter as they agree; at the reveal the point settles on that hill, on
 the reveal ground. On a phone the map gives way
@@ -482,14 +482,20 @@ from it (`with-answers.ts`). It ends by saying which drinks rose and fell, as a
 rating does. With none left to ask, it points to Drinks you already know. If a
 member's account can't be read, nothing is asked, since new answers would leave the old ones behind.
 
-**Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) follows the
-reveal, unless the reader came for a drink, a region or a menu, and is always
-at `/?known=1` and at the foot of the list. It lists eight staples, the
+**The picks come before the next ask.** The reveal's button, **See my taste
+map**, opens the map with what to try next (`/?placed=1`), never a form; **Add
+a menu** is the quiet link beside it. There, with nothing rated yet, the card's
+line and its one button ask for a couple of drinks from memory. It asks once:
+opening the list, or a reload, gives the button back to **Add a menu**. Someone who came for
+a drink, a region or a menu goes on to that and is not asked.
+
+**Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) is what that
+button opens, and is always at `/?known=1` and at the foot of the list. It lists eight staples, the
 ones whose rating would fill in the most of the map (`drinksToAsk`), with more on
 request; a drink tapped on the map or found in the search joins the list. A
 tap on a drink you have had opens the nine cells under it; one you don't know
 is left alone, which says nothing about it. The foot says how much of
-the map is filled in. Scores are drafts: the map
+the map is filled in, once something is: never 0%. Scores are drafts: the map
 answers each at once, any can be changed or cleared, and **Save** keeps them
 together as ratings from memory. Skipping is one tap and is not asked again.
 A chat's link (`/?known=<slug>,<slug>`; `docs/mcp.md`, Listing drinks someone
