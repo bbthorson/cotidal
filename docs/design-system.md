@@ -448,7 +448,10 @@ the address until they are done or skipped. On a phone the map gives way
 screen, an iPhone SE's included (`tests/quiz-flow.spec.ts`). From a drink's
 page (`/?drink=<slug>&quiz=1`) they finish on that drink. Anyone with a
 coordinate goes straight on unless starting over (`&startover=1`, which
-clears the device first). Skipping lands on the map's cold state.
+clears the device first). Skipping lands on the map's cold state. What follows each plate is
+fetched while the question is read, so a tap rarely waits; when the next
+question can't be reached, the plate stays chosen and a notice over the question
+offers **Try again**.
 
 **Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) follows the
 reveal, unless the reader came for a drink, a region or a menu, and is always

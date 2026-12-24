@@ -60,7 +60,7 @@ the server with no directive, so there is one copy of the map.
   comparison, tracking, or menu-audit modules at runtime.
 - **Member API:** one bootstrap read, `GET /api/me` (`useMemberData`); writes
   at `POST /api/me/palate`, `/api/me/elicitation`, `/api/me/pours`, `/api/me/recollections`, `/api/me/photos`. A guest's
-  palate and quiz run on the device. Server pages call `src/lib/` directly
+  palate is worked out on the device. Server pages call `src/lib/` directly
   (`src/lib/pages/*.server.ts`). Outside clients read through `/mcp`.
 - **A bar's site** (`/bars/<handle>`, `BarSite.astro`) draws the records
   `/v/<handle>` reads (`readPublicVenue`) as the bar's own page, with its photo
@@ -186,7 +186,7 @@ Maths: `docs/sensory-science.md`.
 through every pour by `applyPour`. A replay that doesn't land where you are
 answers `null` (`tests/unit/track.test.ts`).
 
-### Elicitation — `belief-state.ts`, `question-selector.ts`, `useDiscoveryQuiz.ts`
+### Elicitation — `question-step.ts`, `belief-state.ts`, `question-selector.ts`
 
 An exact posterior over a half-point grid and over answerer noise
 (`NOISE_LEVELS`). Each answer multiplies in `choiceProbs`, the one response
@@ -196,6 +196,12 @@ the question with the most expected information about *position*
 (`expectedGain`) plus `AVERSION_WEIGHT` per open aversion. `choiceTable`
 speeds the hot loop; a test holds it equal to `choiceProbs`.
 
+- **The server asks the questions.** `nextStep` (`question-step.ts`) takes every
+  answer so far and says what to ask next or where they landed; `POST
+  /api/questions` is that function for anyone, and keeps and logs nothing sent.
+  `useDiscoveryQuiz` holds the answers and fetches what follows each option
+  ahead of the tap; hooks and components import only types from these modules
+  (ESLint). The first question comes with the page.
 - **Only the first four questions (`CALIBRATION_IDS`) are fixed.** Never
   hard-code a path through the quiz in a test.
 - Answers are kept as asked (`BeliefState.responses`) and written as one

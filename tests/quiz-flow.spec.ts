@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { appPath, openSearch } from './app-path';
 import { questions } from '../src/lib/palate/discovery-questions';
-import { a11y, quadrants, explore, known, reveal as revealCopy } from '../src/lib/copy';
+import { a11y, quadrants, explore, known, quiz as quizCopy, reveal as revealCopy } from '../src/lib/copy';
 
 /**
  * Questionnaire flow contract:
@@ -171,4 +171,55 @@ test('Questionnaire: each answer adds depth: the map draws the ground the answer
   const before = await ground();
   await plates.getByRole('button').first().click();
   await expect.poll(ground).not.toBe(before);
+});
+
+test('Questionnaire: with no signal the answer is held, and trying again goes on from it', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 375, height: 667 } })).newPage();
+  let offline = true;
+  await page.route('**/api/questions', (route) => (offline ? route.abort() : route.continue()));
+  await page.goto('/?quiz=1');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  const plates = page.getByRole('group', { name: a11y.answerOptions });
+  await plates.getByRole('button').first().click();
+
+  await expect(page.getByRole('alert').filter({ hasText: quizCopy.stalled })).toBeInViewport();
+  await expect(plates.getByRole('button', { pressed: true })).toHaveCount(1);
+  const again = page.getByRole('button', { name: quizCopy.tryAgain });
+  await expect(again).toBeInViewport();
+  // Still no signal: still held.
+  await again.click();
+  await expect(again).toBeVisible();
+
+  offline = false;
+  await again.click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(second.text);
+  await expect(page.getByRole('alert').filter({ hasText: quizCopy.stalled })).toHaveCount(0);
+  await page.context().close();
+});
+
+test('Questionnaire: skipping while the last question is on its way saves nothing', async ({ page }) => {
+  await page.route('**/api/questions', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue().catch(() => {});
+  });
+  await page.goto('/?quiz=1');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await page.getByRole('group', { name: a11y.answerOptions }).getByRole('button').first().click();
+  await page.getByRole('button', { name: /skip/i }).click();
+  await page.waitForTimeout(2000);
+  await expect(page.getByRole('group', { name: a11y.answerOptions })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
+});
+
+test('Questions route: anyone can ask, nothing is cacheable, and what an option is worth is not sent', async ({ request }) => {
+  const res = await request.post('/api/questions', { data: { answers: [{ questionId: first.id, option: 0 }] } });
+  expect(res.status()).toBe(200);
+  expect(res.headers()['cache-control']).toContain('no-store');
+  const body = await res.text();
+  expect(JSON.parse(body).question.id).toBe(second.id);
+  expect(body).not.toMatch(/"d[xy]"/);
+
+  for (const data of [{}, { answers: [{ questionId: 'nope', option: 0 }] }, { answers: Array(9).fill({ questionId: first.id, option: 0 }) }]) {
+    expect((await request.post('/api/questions', { data })).status()).toBe(400);
+  }
 });

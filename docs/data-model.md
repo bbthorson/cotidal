@@ -87,7 +87,10 @@ recipe or the person.
 The palate carries a 5D preference state and its uncertainty
 (`docs/sensory-science.md`). How much someone drank and how long since they
 ate normalise a rating on the device and are never in a record. Guests keep
-their pours, and what they rated from memory, on the device. With sign-in, an ordinary pour is published to
+their pours, what they rated from memory and their finished questions' answers
+on the device. While the questions run, the answers so far go to
+`POST /api/questions`, for a guest and a member alike, which works out the next one and
+keeps nothing. With sign-in, an ordinary pour is published to
 the member's public repo; a pour the drinker chooses to share with an
 eligible bar goes to its permissioned Space instead. [Bars as spaces](#bars-as-spaces)
 explains who can read it. Posting to a feed is a separate action.

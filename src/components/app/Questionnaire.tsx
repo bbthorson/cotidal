@@ -1,21 +1,18 @@
 import { useEffect, useCallback, useState } from 'react';
-import {
-  QUESTION_CATEGORIES,
-  type Question,
-  type QuestionOption,
-} from '@/lib/palate/discovery-questions';
-import { MAX_QUESTIONS } from '@/lib/palate/belief-state';
+import type { AskedQuestion, QuestionStep } from '@/lib/palate/question-step';
 import { a11y, quiz } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { CardLine } from './CardScreen';
+import { Notice } from './ui';
 
 interface QuestionnaireProps {
-  currentQuestion: Question | null;
-  progress: number;
-  questionCount: number;
+  step: QuestionStep;
   isNavigating: boolean;
+  /** The next question did not arrive: the plate stays chosen until it does. */
+  stalled: boolean;
+  onRetry: () => void;
   canGoBack: boolean;
-  onSelectOption: (option: QuestionOption, index: number) => void;
+  onSelectOption: (index: number) => void;
   onBack: () => void;
   onExploreAsGuest: () => void;
 }
@@ -30,26 +27,16 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
  * the question asks what to push away — and the quiz advances on its own.
  */
 export function Questionnaire({
-  currentQuestion,
-  progress,
-  questionCount,
+  step: { question, number, atMost, progress },
   isNavigating,
+  stalled,
+  onRetry,
   canGoBack,
   onSelectOption,
   onBack,
   onExploreAsGuest,
 }: QuestionnaireProps) {
-  if (!currentQuestion) {
-    return (
-      <div className="flex min-h-40 items-center justify-center">
-        <p className="font-serif text-plate italic text-muted-foreground motion-safe:animate-pulse">
-          {quiz.loading}
-        </p>
-      </div>
-    );
-  }
-
-  const number = Math.min(questionCount + 1, MAX_QUESTIONS);
+  if (!question) return null;
 
   return (
     <div className="flex flex-col">
@@ -59,7 +46,7 @@ export function Questionnaire({
         aside={{ label: quiz.skip, describe: quiz.skipLabel, onSelect: onExploreAsGuest }}
       >
         <span className="font-condensed text-ui font-bold tracking-label tabular-nums text-foreground">
-          {number} <span className="font-normal text-muted-foreground">{quiz.countJoiner} {MAX_QUESTIONS}</span>
+          {number} <span className="font-normal text-muted-foreground">{quiz.countJoiner} {atMost}</span>
         </span>
       </CardLine>
 
@@ -74,14 +61,22 @@ export function Questionnaire({
       >
         <div
           className="absolute -top-px left-0 h-0.75 bg-foreground transition-all duration-500 ease-out"
-          style={{ width: `${Math.max(number / MAX_QUESTIONS, progress / 100) * 100}%` }}
+          style={{ width: `${Math.max(number / atMost, progress / 100) * 100}%` }}
         />
       </div>
 
+      {/* Over the question, where a phone shows it: the plates fill the screen. */}
+      {stalled && (
+        <div className="flex flex-col items-start gap-3 pt-3">
+          <Notice tone="alert" className="w-full">{quiz.stalled}</Notice>
+          <button type="button" onClick={onRetry} className="btn btn-outline px-4">{quiz.tryAgain}</button>
+        </div>
+      )}
+
       {/* Keyed by question so the chosen plate resets between questions */}
       <QuestionStage
-        key={currentQuestion.id}
-        question={currentQuestion}
+        key={question.id}
+        question={question}
         isNavigating={isNavigating}
         canGoBack={canGoBack}
         onSelectOption={onSelectOption}
@@ -97,10 +92,10 @@ export function Questionnaire({
 }
 
 interface QuestionStageProps {
-  question: Question;
+  question: AskedQuestion;
   isNavigating: boolean;
   canGoBack: boolean;
-  onSelectOption: (option: QuestionOption, index: number) => void;
+  onSelectOption: (index: number) => void;
   onBack: () => void;
 }
 
@@ -110,15 +105,14 @@ function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBa
   // Two glasses side by side, even on a phone: the choice is a comparison,
   // so the plates should be read together rather than down a list.
   const isPair = question.type === 'pair' && question.options.length === 2;
-  const category = QUESTION_CATEGORIES.find((c) => c.id === question.category);
 
   const pick = useCallback(
     (index: number) => {
       if (isNavigating || picked !== null) return;
       setPicked(index);
-      onSelectOption(question.options[index], index);
+      onSelectOption(index);
     },
-    [isNavigating, picked, onSelectOption, question]
+    [isNavigating, picked, onSelectOption]
   );
 
   // Keys 1–9 pick a plate; Backspace goes back. Kept from the previous
@@ -147,7 +141,7 @@ function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBa
     <>
       {/* On a phone the question and every plate fit one screen under the map (tests/quiz-flow.spec.ts): the type is a size smaller and the plates tighter than from `lg`. */}
       <div className="flex flex-col gap-1.5 pt-3 lg:gap-3.5 lg:pt-6">
-        {category && <span className="label-caps">{category.label}</span>}
+        <span className="label-caps">{question.label}</span>
         <h1 className="font-serif text-subtitle font-bold text-foreground lg:text-title">{question.text}</h1>
         {question.subtitle && <p className="text-meta text-muted-foreground lg:text-ui">{question.subtitle}</p>}
       </div>

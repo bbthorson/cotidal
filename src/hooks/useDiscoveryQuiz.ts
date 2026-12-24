@@ -1,18 +1,9 @@
-import { useState, useCallback, useRef } from 'react';
-import { questions as questionPool, type QuestionOption } from '@/lib/palate/discovery-questions';
-import { publishElicitation } from '@/lib/api-client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { nextQuestion, publishElicitation } from '@/lib/api-client';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import { saveProfile } from '@/lib/device-store';
-import { toElicitationRecord } from '@/lib/palate/elicitation';
-import {
-  type BeliefState,
-  createInitialBelief,
-  answerQuestion,
-  isComplete as beliefIsComplete,
-  getConfidenceProgress,
-  beliefToProfile,
-} from '@/lib/palate/belief-state';
-import { selectNextQuestion } from '@/lib/palate/question-selector';
+import type { UserProfile } from '@/lib/palate/profile';
+import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
 
 /**
  * How long the chosen plate holds its letterpress offset before the next
@@ -21,123 +12,105 @@ import { selectNextQuestion } from '@/lib/palate/question-selector';
  */
 const ADVANCE_MS = 450;
 
-import type { UserProfile } from '@/lib/palate/profile';
-
-interface HistoryStep {
-  belief: BeliefState;
-  questionId: string;
-  answeredIds: Set<string>;
+/** A step on screen, and the answers that led to it. */
+interface Asked {
+  step: QuestionStep;
+  answers: readonly GivenAnswer[];
 }
 
-export function useDiscoveryQuiz(onComplete: (profile: UserProfile, answers: ElicitationRecord | null) => void, member: boolean) {
-  const [belief, setBelief] = useState<BeliefState>(createInitialBelief);
-  const answeredIdsRef = useRef<Set<string>>(new Set());
-  const [answeredIdsState, setAnsweredIdsState] = useState<Set<string>>(() => new Set());
-  const [currentQuestionId, setCurrentQuestionId] = useState<string | null>(null);
-  const [isNavigating, setIsNavigating] = useState(false);
-  const [history, setHistory] = useState<HistoryStep[]>([]);
+/**
+ * The questions, one step at a time. The server picks and scores them
+ * (`POST /api/questions`); this holds the answers and what a tap does. While
+ * a question is up, what follows each of its options is already being
+ * fetched, so a tap rarely waits, and a question read before the signal went
+ * can still be answered. When the next one doesn't come, the answer is held
+ * and can be sent again (`stalled`, `retry`).
+ */
+export function useDiscoveryQuiz(first: QuestionStep, onComplete: (profile: UserProfile, answers: ElicitationRecord | null) => void, member: boolean) {
+  const [asked, setAsked] = useState<readonly Asked[]>([{ step: first, answers: [] }]);
+  const [pending, setPending] = useState<readonly GivenAnswer[] | null>(null);
+  const [stalled, setStalled] = useState(false);
+  const steps = useRef(new Map<string, Promise<QuestionStep | null>>());
+  /** Which advance is under way: leaving or starting again abandons it. */
+  const run = useRef(0);
+  const { step, answers } = asked[asked.length - 1];
 
-  const currentQuestion = (() => {
-    if (currentQuestionId) {
-      const poolQ = questionPool.find(q => q.id === currentQuestionId);
-      if (poolQ) return poolQ;
-    }
-    return selectNextQuestion(belief, answeredIdsState);
-  })();
+  const stepAfter = useCallback((given: readonly GivenAnswer[]) => {
+    const key = JSON.stringify(given);
+    const known = steps.current.get(key);
+    if (known) return known;
+    const asking = nextQuestion(given).then((next) => {
+      // A failure is not an answer: the next ask tries again.
+      if (!next) steps.current.delete(key);
+      return next;
+    });
+    steps.current.set(key, asking);
+    return asking;
+  }, []);
 
-  const progress = getConfidenceProgress(belief);
+  useEffect(() => {
+    const { question } = step;
+    question?.options.forEach((_, option) => void stepAfter([...answers, { questionId: question.id, option }]));
+  }, [step, answers, stepAfter]);
 
-  const finishQuiz = useCallback((finalBelief: BeliefState) => {
-    const finalProfile = beliefToProfile(finalBelief);
-    const answers = toElicitationRecord(finalBelief.responses);
+  useEffect(() => () => void run.current++, []);
+
+  const finish = useCallback(({ profile, answers: record }: NonNullable<QuestionStep['result']>) => {
+    // The quiz is finished now, not when its last step was fetched.
+    const kept = record && { ...record, createdAt: new Date().toISOString() };
     // Account quiz recovery is separate from guest migration: a failed
     // member write must never become a draft for another account.
     if (!member) {
-      saveProfile(finalProfile);
-      if (answers) void publishElicitation(answers);
+      saveProfile(profile);
+      if (kept) void publishElicitation(kept);
     }
-    onComplete(finalProfile, answers);
+    onComplete(profile, kept);
   }, [onComplete, member]);
 
-  const handleAnswer = useCallback((option: QuestionOption, _index: number): void => {
-    if (isNavigating || !currentQuestion) return;
-    setIsNavigating(true);
-    // Pin the question being answered. The first question is otherwise
-    // derived from the answered set, which changes below, so it would be
-    // replaced at once instead of holding the chosen plate until the advance.
-    setCurrentQuestionId(currentQuestion.id);
-
-    // Save step into history for back-navigation
-    setHistory(prev => [
-      ...prev,
-      {
-        belief,
-        questionId: currentQuestion.id,
-        answeredIds: new Set(answeredIdsRef.current),
-      }
-    ]);
-
-    answeredIdsRef.current.add(currentQuestion.id);
-    setAnsweredIdsState(new Set(answeredIdsRef.current));
-
-    const newBelief = answerQuestion(belief, currentQuestion, option);
-
-    // Check if quiz is complete
-    if (beliefIsComplete(newBelief)) {
-      setBelief(newBelief);
-      setTimeout(() => {
-        finishQuiz(newBelief);
-      }, ADVANCE_MS);
+  const advance = useCallback(async (given: readonly GivenAnswer[]) => {
+    const mine = ++run.current;
+    setPending(given);
+    setStalled(false);
+    const [next] = await Promise.all([stepAfter(given), new Promise((resolve) => setTimeout(resolve, ADVANCE_MS))]);
+    if (run.current !== mine) return;
+    if (!next) {
+      setStalled(true);
       return;
     }
+    setAsked((prev) => [...prev, { step: next, answers: given }]);
+    setPending(null);
+    if (next.result) finish(next.result);
+  }, [stepAfter, finish]);
 
-    // Select next question synchronously
-    const nextQuestion = selectNextQuestion(newBelief, answeredIdsRef.current);
+  const handleAnswer = useCallback((option: number) => {
+    if (pending || !step.question) return;
+    void advance([...answers, { questionId: step.question.id, option }]);
+  }, [pending, step, answers, advance]);
 
-    if (!nextQuestion) {
-      setBelief(newBelief);
-      setTimeout(() => {
-        finishQuiz(newBelief);
-      }, ADVANCE_MS);
-      return;
-    }
-
-    setTimeout(() => {
-      setBelief(newBelief);
-      setCurrentQuestionId(nextQuestion.id);
-      setIsNavigating(false);
-    }, ADVANCE_MS);
-  }, [isNavigating, currentQuestion, belief, finishQuiz]);
+  const retry = useCallback(() => {
+    if (pending && stalled) void advance(pending);
+  }, [pending, stalled, advance]);
 
   const handleBack = useCallback(() => {
-    if (history.length === 0 || isNavigating) return;
-    const previous = history[history.length - 1];
-    setHistory(prev => prev.slice(0, -1));
-
-    answeredIdsRef.current = previous.answeredIds;
-    setAnsweredIdsState(new Set(previous.answeredIds));
-    setBelief(previous.belief);
-    setCurrentQuestionId(previous.questionId);
-    setIsNavigating(false);
-  }, [history, isNavigating]);
+    if (!pending) setAsked((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+  }, [pending]);
 
   const resetQuiz = useCallback(() => {
-    setBelief(createInitialBelief());
-    answeredIdsRef.current = new Set();
-    setAnsweredIdsState(new Set());
-    setCurrentQuestionId(null);
-    setIsNavigating(false);
-    setHistory([]);
-  }, []);
+    run.current++;
+    setAsked([{ step: first, answers: [] }]);
+    setPending(null);
+    setStalled(false);
+  }, [first]);
 
   return {
-    currentQuestion,
-    progress,
-    isNavigating,
-    belief,
-    questionCount: belief.questionCount,
-    canGoBack: history.length > 0,
+    step,
+    isNavigating: pending !== null,
+    stalled,
+    /** An answer has been given, whether or not the next question is here. */
+    answered: pending !== null || answers.length > 0,
+    canGoBack: asked.length > 1,
     handleAnswer,
+    retry,
     handleBack,
     resetQuiz,
   };
