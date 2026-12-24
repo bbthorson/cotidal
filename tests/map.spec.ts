@@ -163,6 +163,39 @@ test('Map: rating happens in the card, and a guest’s pour is kept on the devic
   await expect(page.locator('ol').filter({ hasText: '7 of 9' })).toContainText('Negroni');
 });
 
+test('Map: Rate this is in reach on a small phone with no coordinate, and closing the form leaves no taste behind', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/?drink=negroni');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  const rate = card(page).getByRole('button', { name: chart.logThis });
+  await expect(rate).toBeInViewport({ ratio: 1 });
+  await rate.click();
+  await expect(rating(page).getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
+  await rating(page).getByRole('button', { name: /^Back to / }).click();
+  await expect(rate).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
+  await page.goto(appPath);
+  await expect(card(page).getByText(coldState.title)).toBeVisible();
+
+  // Rated, it is on the map, and says what it did.
+  await page.goto('/?rate=negroni');
+  await rating(page).getByRole('button', { name: pour.atHome }).click();
+  await rating(page).getByRole('radio', { name: /^9:/ }).click();
+  await rating(page).getByRole('button', { name: pour.submit }).click();
+  await expect(rating(page).getByRole('heading', { level: 1 })).toHaveText(/^\d+ drinks rose$/);
+});
+
+test('Map: opening the filter puts a search away, words and results together', async ({ page }) => {
+  await page.goto(appPath);
+  const box = await openSearch(page);
+  await box.fill('negroni');
+  await expect(page.locator('[data-result]').first()).toBeVisible();
+  await page.getByTestId('map-filter-toggle').click();
+  await expect(page.getByTestId('map-filter-bar')).toBeVisible();
+  await expect(box).toHaveValue('');
+  await expect(page.locator('[data-result]')).toHaveCount(0);
+});
+
 test('Map: your pours, your track, and what each pour did to it', async ({ page }) => {
   await page.goto(appPath);
   // The card is server-rendered: a tap before the island hydrates is lost.

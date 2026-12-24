@@ -373,7 +373,7 @@
     @apply border border-border px-2 py-0.5 font-body text-meta text-secondary;
   }
   .chip {
-    @apply min-h-9 border border-border px-2.5 font-body text-meta text-secondary transition-colors hover:border-foreground;
+    @apply min-h-11 border border-border px-2.5 font-body text-meta text-secondary transition-colors hover:border-foreground;
   }
   .chip[aria-pressed='true'] {
     @apply border-secondary bg-secondary text-secondary-foreground hover:border-secondary;

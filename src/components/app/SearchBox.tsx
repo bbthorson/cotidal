@@ -106,7 +106,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
             }}
             placeholder={inMenu ? explore.searchThisMenu : compass.placeholder}
             autoComplete="off"
-            className="search-plain min-h-10 w-full min-w-0 border-0 bg-transparent px-1 text-field text-foreground outline-hidden placeholder:text-muted-foreground"
+            className="search-plain min-h-10.5 w-full min-w-0 border-0 bg-transparent px-1 text-field text-foreground outline-hidden placeholder:text-muted-foreground"
           />
         </label>
         {e.query && (
@@ -117,7 +117,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
               e.setQuery('');
               input.current?.focus();
             }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
+            className="relative flex h-10 w-11 shrink-0 after:absolute after:inset-x-0 after:-inset-y-0.5 items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
           >
             &times;
           </button>

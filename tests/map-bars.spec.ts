@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appPath, goAnywhere, openPlaces, openSearch } from './app-path';
-import { chart, coldState, compass, explore, menu, moved, places, pour, ratePage, waitingPick } from '../src/lib/copy';
+import { chart, compass, explore, menu, moved, places, pour, ratePage, waitingPick } from '../src/lib/copy';
 import { GEO_TYPE } from '../src/lib/atproto/location';
 
 /**
@@ -188,11 +188,7 @@ test('A drink searched by what is in it opens in the card, and Rate this rates i
   await expect(card(page).getByRole('heading', { name: drink, level: 1 })).toBeVisible();
   await card(page).getByRole('button', { name: chart.logThis }).click();
   await expect(page).toHaveURL(/:\d+\/(\?|$)/);
-  // A guest with no coordinate starts from the cold state; the drink waits.
-  const asGuest = rating(page).getByRole('button', { name: coldState.guestCta });
-  const form = rating(page).getByRole('heading', { name: ratePage.heading });
-  await expect(asGuest.or(form)).toBeVisible();
-  if (await asGuest.isVisible()) await asGuest.click();
+  // Straight to the form, even with no coordinate.
   await expect(rating(page).getByRole('heading', { name: ratePage.heading })).toBeVisible();
   await expect(page.getByLabel(pour.drinkLabel)).toHaveValue(drink);
 });

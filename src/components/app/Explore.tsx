@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
-import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { DRINK_TYPES } from '@/lib/views/home-view';
@@ -179,8 +178,8 @@ function ExploreContent({
   // A bar opened with no menu is a form to fill in, and its map has nothing on it: the card comes up over it, and stays as drinks go in.
   const [arrived, setArrived] = useState({ key: mode.key, bare: false });
   if (arrived.key !== mode.key) setArrived({ key: mode.key, bare: mode.kind === 'venue' && !e.cold && e.items.length === 0 });
-  // A chat's list opens on its first drink's scores, which on a phone the map would push out of sight.
-  const cardUp = !moved && (e.up || arrived.bare || mode.kind === 'rate' || (mode.kind === 'known' && e.known.fromChat > 0));
+  // A chat's list opens on its first drink's scores, and the ask after the questions on its drinks, which on a phone the map would push out of sight.
+  const cardUp = !moved && (e.up || arrived.bare || mode.kind === 'rate' || (mode.kind === 'known' && (e.known.fromChat > 0 || e.known.accepted)));
   useCardScroll(mode.key, cardUp, card, body);
 
   const closeRate = () => {
@@ -234,6 +233,9 @@ function ExploreContent({
       {e.isMember ? compass.atMenu.scan : compass.atMenu.start}
     </button>
   );
+
+  /** Straight from the questions, with nothing rated: the picks are here to see, and the next thing is a couple of drinks from memory. */
+  const inviting = e.known.invited && e.settled.size === 0;
 
   // Back and Forward, through everything that opens on this screen.
   useMapHistory(
@@ -294,7 +296,6 @@ function ExploreContent({
           onPours={member ? undefined : showPours}
           register={register}
           isMember={e.isMember}
-          setProfile={e.setProfile}
         />
       );
       break;
@@ -411,9 +412,15 @@ function ExploreContent({
             ? coldPlaces({ body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined })
             : {
                 title: explore.heading,
-                line: home.line ?? undefined,
+                line: home.line ?? (inviting ? known.invite : undefined),
                 place,
-                action: newMenu,
+                action: inviting ? (
+                  <button type="button" onClick={e.known.accept} data-testid="rate-a-couple" className="btn btn-primary w-full">
+                    {known.inviteCta}
+                  </button>
+                ) : (
+                  newMenu
+                ),
               })}
         >
           {mode.kind === 'waiting' && <Loading />}
@@ -432,9 +439,9 @@ function ExploreContent({
                 isMember={!!member}
                 onPours={!member && e.settled.size > 0 ? showPours : undefined}
                 onRate={() => {
-                  e.setProfile(neutralProfile);
                   // Drinks from a chat are already waiting to be rated.
-                  if (!e.known.open) e.rate.open();
+                  if (e.known.open) e.rateFromCentre();
+                  else e.rate.open();
                 }}
               />
             </>
@@ -489,7 +496,11 @@ function ExploreContent({
   const filterTrigger = (
     <button
       type="button"
-      onClick={() => setFiltersOpen((v) => !v)}
+      onClick={() => {
+        // A search and a type each say what the map draws: opening the types puts the search away, words and all.
+        if (!filtersOpen) e.setQuery('');
+        setFiltersOpen(!filtersOpen);
+      }}
       aria-expanded={filtersOpen}
       aria-label={overlayCopy.typeLabel}
       data-testid="map-filter-toggle"
@@ -631,7 +642,7 @@ function ExploreContent({
             hover={e.hover}
             onSelect={chooseDrink}
             name={e.name}
-            caption={saysTaste && e.leanings.length === 0 ? <span className="label-caps">{explore.noPosition}</span> : undefined}
+            caption={saysTaste && !e.selected && e.leanings.length === 0 ? <span className="label-caps">{explore.ringsCaption}</span> : undefined}
           />
         </>
       }

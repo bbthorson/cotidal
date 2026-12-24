@@ -108,11 +108,7 @@ test('Questionnaire: finishing the questions reveals a region before the menu', 
   await page.getByRole('button', { name: revealCopy.continue }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/');
 
-  // Then the drinks they already know, which can be skipped.
-  await expect(page.getByRole('heading', { name: known.title })).toBeVisible();
-  await page.getByRole('button', { name: explore.backToStart }).click();
-
-  // After that, the map: your terrain, your menu, and a search over drinks and bars in the header.
+  // Straight to the map, with nothing asked first (what it asks next: `known-drinks.spec.ts`): your terrain, your menu, and a search over drinks and bars in the header.
   await expect(page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`)).toBeVisible();
   await expect(page.getByTestId('home-list')).toBeVisible();
   await expect(await openSearch(page)).toBeVisible();

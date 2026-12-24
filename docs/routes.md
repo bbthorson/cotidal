@@ -15,7 +15,9 @@ thing: find your coordinate. Pulled up, it says how it works
 (`/?about=1#how-it-works`) in three steps and one trust line (only your
 answers and ratings move your point; no AI model does), with the whole
 account folded beneath them for whoever wants the rules, and links to
-sign-in. Someone deciding whether to start wants the steps; the rules, and
+sign-in. Two quiet links let someone look first: a sample menu
+(`/?venue=174rich.test`, whose button is the questions, finishing on that menu ranked)
+and the map as it is. Someone deciding whether to start wants the steps; the rules, and
 how far to trust them, are for after. The map is its one large move.
 
 **It is the front door only for a stranger.** The front door and the app

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { KNOWN_PARAM } from '@/lib/atproto/paths';
+import { KNOWN_PARAM, PLACED_PARAM } from '@/lib/atproto/paths';
 import type { Side } from '@/lib/palate/compare';
 import { drinksToAsk } from '@/lib/palate/fog';
 import { parseKnown } from '@/lib/pours/known-draft';
@@ -8,7 +8,7 @@ import { takeParam } from '@/lib/utils';
 import { useRemember } from './useRemember';
 
 /**
- * Drinks you already know (`?known=1`, and after the questions): several
+ * Drinks you already know (`?known=1`, and from the map after the questions): several
  * rated from memory in one go. The scores are drafts, held by the caller so
  * the terrain is built with them and the map fills in as they are tapped;
  * nothing is kept until `finish`, which writes them together. So a slip can
@@ -17,6 +17,9 @@ import { useRemember } from './useRemember';
  * A chat's link (`?known=negroni,paloma`, `known-draft.ts`) lists the drinks
  * someone named instead. It stays in the address until they are saved or put
  * away, so a reload, or the questions coming first, does not lose them.
+ *
+ * Straight after the questions (`?placed=1`) the map comes first and `invited`
+ * has it ask for a couple: once, until the list is opened or the page is left.
  */
 export function useKnownDrinks({
   drafts,
@@ -40,19 +43,35 @@ export function useKnownDrinks({
   const [active, setActive] = useState<string | null>(null);
   /** How many a chat listed: 0 when the card chose them. */
   const [fromChat, setFromChat] = useState(0);
+  /** Just placed by the questions, and not asked yet. */
+  const [invited, setInvited] = useState(false);
+  /** Opened from that ask: they came to rate, so the drinks are in sight at once. */
+  const [accepted, setAccepted] = useState(false);
   const { saving, last, remember } = useRemember(save);
 
   /** Open it, on what it already lists if it is waiting (someone with no coordinate answers the questions first). */
-  const start = useCallback(() => setOpen(true), []);
+  const start = useCallback(() => {
+    setInvited(false);
+    setOpen(true);
+  }, []);
+  const accept = () => {
+    setAccepted(true);
+    start();
+  };
   /** Put it away, and the scores not kept with it. */
   const leave = useCallback(() => {
     setOpen(false);
     setAsked(null);
     setActive(null);
     setFromChat(0);
+    setAccepted(false);
     setDrafts([]);
     takeParam(KNOWN_PARAM);
   }, [setDrafts]);
+
+  useEffect(() => {
+    if (takeParam(PLACED_PARAM)) setInvited(true);
+  }, []);
 
   useEffect(() => {
     const listed = parseKnown(new URLSearchParams(window.location.search));
@@ -93,7 +112,7 @@ export function useKnownDrinks({
     if (await remember(drafts)) leave();
   };
 
-  return { open, fromChat, start, leave, asked, active, toggle, add, more, rate, clear, finish, saving, error: last?.error ?? null };
+  return { open, invited, accept, accepted, fromChat, start, leave, asked, active, toggle, add, more, rate, clear, finish, saving, error: last?.error ?? null };
 }
 
 export type KnownDrinksState = ReturnType<typeof useKnownDrinks>;

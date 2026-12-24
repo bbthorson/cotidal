@@ -145,7 +145,7 @@ export const connect = {
   suggestionsLabel: 'Matching accounts',
   /** Beside the button, read before it is tapped: what signing in makes public. */
   publicNote: 'Your map, answers and ratings are public records. Nothing posts to your feed unless you share it.',
-  submit: 'Sign in',
+  submit: 'Sign in with Bluesky',
   connecting: 'Opening your account…',
   noAccountPrompt: 'New to Bluesky?',
   createAccount: 'Create a Bluesky account',

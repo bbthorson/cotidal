@@ -8,7 +8,7 @@ import { titleOf, type Register } from '@/lib/drinks/register';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import type { QuestionStep } from '@/lib/palate/question-step';
-import { knownHref, mapHref, newMenuHref, questionsHref } from '@/lib/site-nav';
+import { knownHref, mapHref, newMenuHref, placedHref, questionsHref } from '@/lib/site-nav';
 import { answersView, NAMED_MOVED } from '@/lib/views/moved-view';
 import { AccountNotice } from './AccountNotice';
 import { CardFoot, CardScreen } from './CardScreen';
@@ -62,10 +62,10 @@ function QuestionsScreen({ register, member, firstQuestion, startOver, tasteExpe
         main={
           to
             ? { label: atBar ? compass.atMenu.resume : reveal.continue, onSelect: () => q.leave(to) }
-            : { label: compass.atMenu.start, onSelect: () => q.leave(newMenuHref) }
+            : { label: reveal.continue, onSelect: () => q.leave(placedHref) }
         }
-        // On to filling in the map, unless they came for something: then that is next.
-        onMap={to ? null : () => q.leave(knownHref)}
+        // Someone who came for something goes on to that alone.
+        also={to ? null : { label: compass.atMenu.start, onSelect: () => q.leave(newMenuHref) }}
         onRetake={() => window.location.assign(retakeHref())}
         busy={q.leaving || q.quizSave.saving}
         note={landed.unsaved ? reveal.answersNotSaved : undefined}

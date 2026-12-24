@@ -26,6 +26,8 @@ export const hero = {
   primaryCta: 'Find your coordinate',
   /** For someone who would rather see it first: the map, with no questions. */
   lookAround: 'Look around the map',
+  /** A made-up bar's menu, which the questions then finish on, ranked. */
+  sampleMenu: 'Try a sample menu',
   /** Stated under the one primary action, so the cost is known up front. */
   cost: 'About two minutes · no account needed',
   /** A member at the front door already has a map: the one action opens it. */
@@ -37,7 +39,7 @@ export const hero = {
   /** How it works in three steps, for someone deciding whether to start; the whole account (`howItWorks`) is folded beneath. */
   steps: [
     { title: 'Answer a few questions', body: 'About what you reach for, and whether you avoid smoke, bitterness or anise (licorice). They put a point on the map.' },
-    { title: 'Show it a menu', body: 'Type or paste what a bar is pouring. It ranks the drinks by your own answers and ratings.' },
+    { title: 'Show it a menu', body: 'Type or paste a drink menu. It ranks the drinks by your own answers and ratings.' },
     { title: 'Rate what you drink', body: 'Each drink you rate raises or lowers the ground around it on your map, and your menu follows.' },
   ],
   /** The trust line under the steps: what moves your point, and what never does. Said in full in `howItWorks`, What it doesn’t use. */

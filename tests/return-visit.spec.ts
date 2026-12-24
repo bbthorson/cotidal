@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { appPath, poursPath } from './app-path';
+import { closestDrinks } from '../src/lib/drinks/search';
 import { coldState, mapPage, moved, pour, ratePage, taste } from '../src/lib/copy';
 
 test('Your map: server-renders the route shell', async ({ page }) => {
@@ -24,6 +25,12 @@ test('Rate: a guest logs a pour, sees the coordinate move, then the ledger', asy
   await expect(page).toHaveURL(/\/(\?q=)?$/);
   const sheet = page.getByRole('region', { name: ratePage.title });
   await expect(sheet.getByRole('heading', { name: ratePage.heading })).toBeVisible();
+
+  // Nobody is anywhere yet: no drink is named for them, and looking at the form keeps nothing.
+  await expect(sheet.getByLabel(pour.drinkLabel)).toHaveValue('');
+  await expect(sheet.getByText(pour.nearLabel)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
+  await sheet.getByLabel(pour.drinkLabel).fill(closestDrinks({ x: 0, y: 0 }, 1)[0].name);
 
   const where = page.getByRole('group', { name: pour.whereLabel });
   await where.getByRole('button', { name: pour.atHome }).click();

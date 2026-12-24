@@ -270,7 +270,7 @@ cards and the coaster preview.
 
 - **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
   name says what it draws. A line the drawing can't say itself ("A sample
-  palate", "No position yet") is its `caption`, lower left. Which way you lean
+  palate", "Each ring is a drink") is its `caption`, lower left. Which way you lean
   is the ground's to show, so it is in words only for a screen reader.
 - **The card** opens with the app bar, carrying the page's name; where that
   is the only title (Connections) it is the `h1` (`heading`). What follows has
@@ -394,12 +394,12 @@ its details.
 
 | Screen | Its button |
 |---|---|
-| Anywhere | Scan a menu, or for a guest Add a menu |
+| Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
 | No coordinate yet (the cold state, a drink, a region, the front door, someone's map) | Find your coordinate |
 | A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet |
 | A drink | Pick this |
 | Rating a pour | Log it |
-| Signing in | Sign in, under the line saying what is saved is public |
+| Signing in | Sign in with Bluesky, under the line saying what is saved is public |
 | Drinks you already know | Save 3 ratings, once there are any |
 | A drink's page, a bar's page, For bars | See where it sits for you, Rank this menu for you, Sign in as your bar (See your site, once claimed) |
 
@@ -459,7 +459,7 @@ and the ground tightening while the questions run.
 ## The questions (`/questions`)
 
 A page of their own on the same map and card. A first visit is questions →
-reveal → drinks you already know → the map. The map draws the ground the
+reveal → the map and its picks → a couple of drinks from memory. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
 tighter as they agree; at the reveal the point settles on that hill, on
 the reveal ground. On a phone the map gives way
@@ -482,14 +482,20 @@ from it (`with-answers.ts`). It ends by saying which drinks rose and fell, as a
 rating does. With none left to ask, it points to Drinks you already know. If a
 member's account can't be read, nothing is asked, since new answers would leave the old ones behind.
 
-**Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) follows the
-reveal, unless the reader came for a drink, a region or a menu, and is always
-at `/?known=1` and at the foot of the list. It lists eight staples, the
+**The picks come before the next ask.** The reveal's button, **See my taste
+map**, opens the map with what to try next (`/?placed=1`), never a form; **Add
+a menu** is the quiet link beside it. There, with nothing rated yet, the card's
+line and its one button ask for a couple of drinks from memory. It asks once:
+opening the list, or a reload, gives the button back to **Add a menu**. Someone who came for
+a drink, a region or a menu goes on to that and is not asked.
+
+**Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) is what that
+button opens, and is always at `/?known=1` and at the foot of the list. It lists eight staples, the
 ones whose rating would fill in the most of the map (`drinksToAsk`), with more on
 request; a drink tapped on the map or found in the search joins the list. A
 tap on a drink you have had opens the nine cells under it; one you don't know
 is left alone, which says nothing about it. The foot says how much of
-the map is filled in. Scores are drafts: the map
+the map is filled in, once something is: never 0%. Scores are drafts: the map
 answers each at once, any can be changed or cleared, and **Save** keeps them
 together as ratings from memory. Skipping is one tap and is not asked again.
 A chat's link (`/?known=<slug>,<slug>`; `docs/mcp.md`, Listing drinks someone
@@ -554,7 +560,8 @@ script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 **The card** opens as every card does ([The card's places](#the-cards-places)),
 its title the [place](#a-place-is-the-title). Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the
-filter as a row of chips (an active chip stays visible when collapsed). The
+filter as a row of chips (an active chip stays visible when collapsed); opening
+it puts a search away, since each says what the map draws. The
 filter narrows what the map draws, and stays on under a drink opened from the
 list, whose card doesn't show it. An open bar's menu takes the same type, and
 the same people. It holds one of:
@@ -578,9 +585,10 @@ the same people. It holds one of:
   the same log, `PourLog`: figures, `TrackFigure`, `PourLedger`, `Recollections`.
 - **A drink** or **a region**, in [the one order](#one-order). A drink on the
   same spot as another is first in **Near it on the map**. A drink's rating row
-  is **Had it? Rate it**; with no coordinate yet, **Rate this** opens the
-  form, which starts with the questions or a guest. Ringed
-  on the map.
+  is **Had it? Rate it**; with no coordinate yet, **Rate this** is a quiet
+  link over the button at the foot, and opens the form on the drink. Nothing
+  is kept until a pour is logged: only that puts a guest on the map, measured from the
+  centre. Ringed on the map.
 - **A bar's menu** and **rating a pour** (below).
 
 **Ranking** is by height on your terrain (`scoreDrinks`, `relevanceOf`):

@@ -1,12 +1,9 @@
-import type { UserProfile } from '@/lib/palate/profile';
 import { pour, ratePage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { connectionsHref, drinkPagePath } from '@/lib/site-nav';
-import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { RateRequest } from '@/lib/pours/pour-draft';
 import { movedView } from '@/lib/views/moved-view';
 import type { RatePourState } from '@/hooks/useRatePour';
-import { ColdState, coldPlaces } from './ColdState';
 import { Moved } from './Moved';
 import { PourForm } from './PourForm';
 import { CardScreen } from './CardScreen';
@@ -15,7 +12,9 @@ import { CardScreen } from './CardScreen';
  * Rating one pour, in the map's card: the form, then the screen that shows
  * what the pour did to the map. It opens on a drink when one was handed over ("Rate
  * this" on a drink, a waiting pick's "What was off" / "More detail", a chat
- * assistant's draft, `?rate=`) and on the drink closest to you when not.
+ * assistant's draft, `?rate=`) and on the drink closest to you when not. With no
+ * coordinate it is the same form, naming no drink of its own: nothing is close to
+ * someone who isn't anywhere yet, and only a logged pour puts them on the map.
  * Inline one-tap rating on `WaitingPick` logs through the same `useRatePour`
  * state and lands directly on `Moved`.
  */
@@ -29,7 +28,6 @@ export function RatePanel({
   register,
   isMember,
   publicFeedDrink,
-  setProfile,
 }: {
   request: RateRequest;
   ratePour: RatePourState;
@@ -42,19 +40,9 @@ export function RatePanel({
   register: Register;
   isMember: boolean;
   publicFeedDrink?: string;
-  setProfile: (profile: UserProfile) => void;
 }) {
   const wayOut = { label: back, onBack: onClose };
 
-  if (r.cold) {
-    return (
-      <section aria-label={ratePage.title} className="flex grow flex-col">
-        <CardScreen back={wayOut} {...coldPlaces()}>
-          <ColdState isMember={isMember} onRate={() => setProfile(neutralProfile)} />
-        </CardScreen>
-      </section>
-    );
-  }
   if (r.lastPour && r.menuChange) {
     const displayName = (name: string) => titleOf(register, name);
     return (

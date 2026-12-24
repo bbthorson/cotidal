@@ -35,8 +35,9 @@ the server with no directive, so there is one copy of the map.
   (`RatePanel.tsx`, `useRateSheet`; `?rate=<drink>` or `?draft=1&…` opens it
   once; a new trigger calls `open()` and does not navigate). The URL contract
   is `docs/design-system.md`, Rating a pour. Rating several drinks you already
-  know, from memory, is the card's state after the reveal (`KnownDrinks.tsx`,
-  `useKnownDrinks`, `?known=1`).
+  know, from memory, is a state of the card (`KnownDrinks.tsx`,
+  `useKnownDrinks`, `?known=1`); the reveal opens the map's picks first
+  (`?placed=1`), whose button asks for a couple.
 - The app bar's right end is server truth (`accountFor`): a member's menu
   (`menuFor`), or one link (`signInLinkFor`), Sign in for a guest and Account
   on a prerendered page. Sign out asks first when a quiz is unsaved (`/sign-out`)

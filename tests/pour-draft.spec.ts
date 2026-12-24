@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { poursPath, openPlaces } from './app-path';
 import { draftPath } from '../src/lib/pours/pour-draft';
-import { coldState, compass, explore, moved, pour, ratePage } from '../src/lib/copy';
+import { compass, explore, moved, pour, ratePage } from '../src/lib/copy';
 
 /**
  * A pour drafted in a chat (`draft_pour` on /mcp) and confirmed in the form at
@@ -14,7 +14,6 @@ test('Draft link: the card opens on it, will not log without a rating, and logs 
   expect(new URL(path, 'http://x').pathname).toBe('/');
   await page.goto(path);
   const sheet = page.getByRole('region', { name: ratePage.title });
-  await sheet.getByRole('button', { name: coldState.guestCta }).click();
 
   await expect(page.getByTestId('pour-draft-note')).toHaveText(pour.draftNote);
   await expect(page.getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
