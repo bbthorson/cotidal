@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AxisBelief } from '@/lib/palate/belief-state';
 import { useDiscoveryQuiz } from '@/hooks/useDiscoveryQuiz';
+import type { QuestionStep } from '@/lib/palate/question-step';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import { reveal } from '@/lib/copy';
 import type { UserProfile } from '@/lib/palate/profile';
@@ -21,6 +22,7 @@ import { Reveal } from './Reveal';
  * nothing there.
  */
 export function QuizCard({
+  firstQuestion,
   onBelief,
   onPoint,
   onDone,
@@ -30,6 +32,7 @@ export function QuizCard({
   saveAccountQuiz,
   saving,
 }: {
+  firstQuestion: QuestionStep;
   onBelief: (axes: Record<'x' | 'y', AxisBelief> | null) => void;
   /** Once the first question is answered: from then a coordinate arriving from elsewhere no longer answers them. */
   onAnswered: () => void;
@@ -47,15 +50,15 @@ export function QuizCard({
     if (saveAccountQuiz && answers) saveAccountQuiz(p, answers);
     setInvalid(!!saveAccountQuiz && !answers);
   }, [saveAccountQuiz]);
-  const quiz = useDiscoveryQuiz(handleComplete, !!saveAccountQuiz);
-  const axes = quiz.belief.axes;
+  const quiz = useDiscoveryQuiz(firstQuestion, handleComplete, !!saveAccountQuiz);
+  const axes = quiz.step.axes;
 
   useEffect(() => {
-    onBelief(axes ?? null);
+    onBelief(axes);
   }, [axes, onBelief]);
   useEffect(() => {
-    if (quiz.questionCount > 0) onAnswered();
-  }, [quiz.questionCount, onAnswered]);
+    if (quiz.answered) onAnswered();
+  }, [quiz.answered, onAnswered]);
 
   const clamp = (v: number) => Math.max(-10, Math.min(10, v));
   const point = finished ? { x: clamp(finished.x), y: clamp(finished.y) } : null;
@@ -84,12 +87,12 @@ export function QuizCard({
   }
   return (
     <Questionnaire
-      currentQuestion={quiz.currentQuestion}
-      progress={quiz.progress}
-      questionCount={quiz.questionCount}
+      step={quiz.step}
       isNavigating={quiz.isNavigating}
+      stalled={quiz.stalled}
       canGoBack={quiz.canGoBack}
       onSelectOption={quiz.handleAnswer}
+      onRetry={quiz.retry}
       onBack={quiz.handleBack}
       onExploreAsGuest={onSkip}
     />

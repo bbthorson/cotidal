@@ -138,7 +138,8 @@ export const howItWorks = {
       id: 'kept',
       title: 'What is kept, and where',
       paragraphs: [
-        'Before you sign in, your coordinate, answers and ratings stay on this device — and come with you when you sign in.',
+        'Before you sign in, your coordinate, answers and ratings are kept only on this device — and come with you when you sign in.',
+        'While you answer the questions, your answers go to Cotidal to choose the next one and place your point. Cotidal doesn’t keep them.',
         'Once you sign in, your coordinate, every answer as you gave it and every drink you rate, from memory or not, are saved to your own Bluesky account. They’re public there, and they’re yours. Nothing appears in your Bluesky feed unless you share it. Retaking the questions adds a new set beside the old one.',
         'Signing out clears your coordinate from this device. It stays in your account.',
       ],

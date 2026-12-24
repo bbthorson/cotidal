@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { QuestionStep } from '@/lib/palate/question-step';
 import { accountRead, apiErrors, compass, compare as compareCopy, explore, known, overlays as overlayCopy, publicMap, reveal as quizCopy, taste } from '@/lib/copy';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { Register } from '@/lib/drinks/register';
@@ -65,6 +66,7 @@ function ExploreContent({
   initialRegion,
   initialVenue,
   initialQuiz,
+  firstQuestion,
   tasteExpected,
   initialPours,
   bar,
@@ -80,6 +82,7 @@ function ExploreContent({
   initialRegion: { id: QuadrantId; entry: RegionEntryData } | null;
   initialVenue: Venue | null;
   initialQuiz: boolean;
+  firstQuestion: QuestionStep;
   tasteExpected: boolean;
   initialPours: PoursScreen | null;
   bar?: ReactNode;
@@ -262,6 +265,7 @@ function ExploreContent({
     case 'quiz':
       content = (
         <QuizCard
+          firstQuestion={firstQuestion}
           onBelief={quiz.setBelief}
           onPoint={quiz.setPoint}
           onAnswered={quiz.markAnswered}
@@ -675,6 +679,7 @@ export default function Explore({
   initialRegion = null,
   initialVenue = null,
   initialQuiz = false,
+  firstQuestion,
   tasteExpected = false,
   initialPours = null,
   bar,
@@ -697,6 +702,8 @@ export default function Explore({
   initialVenue?: Venue | null;
   /** The questions are what this address opens on, so the server draws them. */
   initialQuiz?: boolean;
+  /** What the questions open on (`nextStep([])`). */
+  firstQuestion: QuestionStep;
   /** The reader has a coordinate somewhere (`readerHasTaste`), which only the browser can read. */
   tasteExpected?: boolean;
   /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
@@ -718,6 +725,7 @@ export default function Explore({
       initialRegion={initialRegion}
       initialVenue={initialVenue}
       initialQuiz={initialQuiz}
+      firstQuestion={firstQuestion}
       tasteExpected={tasteExpected}
       initialPours={initialPours}
       bar={bar}

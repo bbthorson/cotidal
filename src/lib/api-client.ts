@@ -4,6 +4,7 @@ import type { BaseSpirit, Glassware } from '@/lib/atproto/vocab';
 import { apiErrors } from '@/lib/copy';
 import type { Remembered } from '@/lib/pours/recollections';
 import { readPhotoOcrOutcome, type PhotoOcrOutcome } from '@/lib/drinks/menu-ocr-contract';
+import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
 import { clearPendingAnswers, loadPendingAnswers, saveLastQuiz, savePendingAnswers } from '@/lib/device-store';
 
 export interface LogDrinkOptions {
@@ -73,6 +74,25 @@ export async function publishPalate(profile: UserProfile, did?: string): Promise
     return await res.json();
   } catch {
     return { success: false, error: apiErrors.publishFailed };
+  }
+}
+
+/** A next question later than this has not come: a bar's signal can hold a request open for minutes. */
+const QUESTION_WAIT_MS = 8000;
+
+/** What to ask after these answers (`/api/questions`), or `null` when it could not be asked. */
+export async function nextQuestion(answers: readonly GivenAnswer[]): Promise<QuestionStep | null> {
+  try {
+    const res = await fetch('/api/questions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers }),
+      signal: AbortSignal.timeout(QUESTION_WAIT_MS),
+    });
+    const step = res.ok ? await res.json() : null;
+    return step?.axes && (step.question || step.result) ? step : null;
+  } catch {
+    return null;
   }
 }
 

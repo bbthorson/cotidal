@@ -42,6 +42,13 @@ const OPACITY_MODIFIER =
 const DEFAULT_SCALE =
   /(^|[\s:])(text-(xs|sm|base|lg|xl|[2-9]xl)|tracking-(wide|wider|widest))(\s|$)/;
 
+/** The server asks the questions (`POST /api/questions`): the browser draws the step it is handed. */
+const SERVER_ASKS = ['question-step', 'question-selector', 'discovery-questions', 'belief-state'].map((name) => ({
+  name: `@/lib/palate/${name}`,
+  message: 'The server picks and scores the questions; ask `nextQuestion` (src/lib/api-client.ts) and import only types.',
+  allowTypeImports: true,
+}));
+
 const DEVICE_STORE_MESSAGE =
   'Only src/lib/device-store.ts touches device storage and the presence cookie; call its functions.';
 
@@ -323,6 +330,7 @@ export default [
         'error',
         {
           paths: [
+            ...SERVER_ASKS,
             {
               name: '@/lib/atproto/records',
               message: 'Browser code may only import types from @/lib/atproto/records (use vocab.ts or elicitation-record.ts at runtime).',
@@ -347,6 +355,7 @@ export default [
         'error',
         {
           paths: [
+            ...SERVER_ASKS,
             {
               name: '@/lib/atproto/records',
               message: 'Browser code may only import types from @/lib/atproto/records (use vocab.ts or elicitation-record.ts at runtime).',

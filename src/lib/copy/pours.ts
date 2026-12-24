@@ -20,7 +20,9 @@ export const quiz = {
   skipLabel: 'Skip the questions and go to the menu',
   /** "3 of about 8" — honest, because the selector is adaptive. */
   countJoiner: 'of about',
-  loading: 'Locating your coordinate…',
+  /** The next question did not arrive; the answer just given is held. */
+  stalled: 'Couldn’t get the next question. Your answers are still here.',
+  tryAgain: 'Try again',
   /** The small chart over the running foot: where the answers so far put you, and how surely. */
   narrowing: 'On the map: where your answers point so far',
 } as const;

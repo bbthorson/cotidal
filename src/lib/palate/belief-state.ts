@@ -280,53 +280,49 @@ export function flagsOf(option: QuestionOption): Partial<Record<keyof FilterStat
 }
 
 /**
- * Answer a question: the chosen option's position evidence, aversions and
- * vibe tags. The option is matched by identity, then by text, so an equal
- * copy (one that has been serialised and read back) counts as the same answer.
+ * Answer questions: each chosen option's position evidence, aversions and
+ * vibe tags. The posterior is computed once, from every answer. The option is
+ * matched by identity, then by text, so an equal copy (one that has been
+ * serialised and read back) counts as the same answer.
  */
-export function answerQuestion(state: BeliefState, question: Question, option: QuestionOption): BeliefState {
-  let chosen = question.options.indexOf(option);
-  if (chosen < 0) chosen = question.options.findIndex((o) => o.text === option.text);
+export function answerQuestions(state: BeliefState, taken: readonly { question: Question; option: QuestionOption }[]): BeliefState {
+  const answers: Answer[] = [];
+  const responses: QuizResponse[] = [];
+  const filters = { ...state.filters };
+  const vibeTags = { ...state.vibeTags };
+  for (const { question, option } of taken) {
+    let chosen = question.options.indexOf(option);
+    if (chosen < 0) chosen = question.options.findIndex((o) => o.text === option.text);
 
-  const options = optionLocations(question);
-  const informative = chosen >= 0 && options.some((o) => o.x !== null || o.y !== null);
-  const position = informative
-    ? fromAnswers([...state.answers, { options, chosen, noiseScale: noiseScaleFor(question) }])
-    : { answers: state.answers, posterior: state.posterior, axes: state.axes };
+    Object.assign(filters, flagsOf(option));
+    for (const tag of option.vibeTags ?? []) vibeTags[tag] = (vibeTags[tag] || 0) + 1;
+    if (chosen < 0) continue;
 
-  // Update filters
-  const newFilters = { ...state.filters, ...flagsOf(option) };
-
-  // Update vibe tags
-  const newVibeTags = { ...state.vibeTags };
-  if (option.vibeTags) {
-    option.vibeTags.forEach(tag => {
-      newVibeTags[tag] = (newVibeTags[tag] || 0) + 1;
+    const options = optionLocations(question);
+    if (options.some((o) => o.x !== null || o.y !== null)) answers.push({ options, chosen, noiseScale: noiseScaleFor(question) });
+    responses.push({
+      questionId: question.id,
+      kind: question.type === 'triad' || question.type === 'pair' ? question.type : 'single',
+      generated: !!question.isAIGenerated,
+      options: question.options.map(({ dx, dy }) => ({ dx, dy })),
+      chosen,
     });
   }
-
-  const responses: QuizResponse[] =
-    chosen < 0
-      ? state.responses
-      : [
-          ...state.responses,
-          {
-            questionId: question.id,
-            kind: question.type === 'triad' || question.type === 'pair' ? question.type : 'single',
-            generated: !!question.isAIGenerated,
-            options: question.options.map(({ dx, dy }) => ({ dx, dy })),
-            chosen,
-          },
-        ];
+  const position = answers.length
+    ? fromAnswers([...state.answers, ...answers])
+    : { answers: state.answers, posterior: state.posterior, axes: state.axes };
 
   return {
     ...position,
-    responses,
-    filters: newFilters,
-    vibeTags: newVibeTags,
-    questionCount: state.questionCount + 1,
+    responses: [...state.responses, ...responses],
+    filters,
+    vibeTags,
+    questionCount: state.questionCount + taken.length,
   };
 }
+
+export const answerQuestion = (state: BeliefState, question: Question, option: QuestionOption): BeliefState =>
+  answerQuestions(state, [{ question, option }]);
 
 export function isComplete(state: BeliefState): boolean {
   if (state.questionCount < MIN_QUESTIONS) return false;
