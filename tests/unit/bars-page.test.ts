@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { barLook as lookCopy, barPhotos as photosCopy, barPublish as copy, barSpace as spaceCopy, publicSafety } from '@/lib/copy';
 import type { Account } from '@/lib/atproto/session';
-import { claimError, loadBarsPage, prefilledValues, type BarsView, type VenueValues } from '@/lib/pages/bars.server';
+import { claimError, prefilledValues, type VenueValues } from '@/lib/pages/bars-claim.server';
+import { loadBarsPage, type BarsView } from '@/lib/pages/bars.server';
 
 /**
  * `/bars` as a bar uses it: every `intent` the page's forms post, what each
