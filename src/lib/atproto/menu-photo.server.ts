@@ -8,7 +8,7 @@ import { canPostToFeed } from './consent';
 import { fitString, lexString, utf8Length } from './lex-string';
 import { geoLocation } from './location';
 import { resolvePublicRepo, type ReadOptions } from './public-read';
-import { createFeedPost, POST_MAX_BYTES, POST_MAX_GRAPHEMES } from './publish';
+import { createFeedPost, POST_MAX_BYTES, POST_MAX_GRAPHEMES } from './feed-post';
 import { MENU_PHOTO_FIELD, MenuPhotoSchema, type MenuPhoto, type StrongRef } from './records';
 
 /**

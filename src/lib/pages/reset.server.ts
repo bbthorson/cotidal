@@ -1,4 +1,9 @@
-import { getKeptPours, getLatestElicitation, getPalateProfile, getRecollections, listOwn, publishRawPalateRecord, removeRecords } from '../atproto/publish';
+import { getLatestElicitation } from '../atproto/elicitation-repo';
+import { listOwn } from '../atproto/list-records';
+import { getPalateProfile, publishRawPalateRecord } from '../atproto/palate-repo';
+import { getKeptPours } from '../atproto/pour-repo';
+import { getRecollections } from '../atproto/recollection-repo';
+import { removeRecords } from '../atproto/remove-records';
 import { ELICITATION_COLLECTION, PALATE_COLLECTION, POUR_COLLECTION, RECOLLECTION_COLLECTION } from '../atproto/records';
 import { oauthSession } from '../atproto/session';
 import { reset as copy } from '../copy';

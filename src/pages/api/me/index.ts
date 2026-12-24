@@ -1,5 +1,8 @@
 import type { APIRoute } from 'astro';
-import { getLatestElicitation, getPalateProfile, getPours, getRecollections } from '@/lib/atproto/publish';
+import { getLatestElicitation } from '@/lib/atproto/elicitation-repo';
+import { getPalateProfile } from '@/lib/atproto/palate-repo';
+import { getPours } from '@/lib/atproto/pour-repo';
+import { getRecollections } from '@/lib/atproto/recollection-repo';
 import { apiErrors } from '@/lib/copy';
 import { profileFromPalate } from '@/lib/palate/profile';
 import { accountLimit, accountReadFailed, accountSession, respond } from './_shared';

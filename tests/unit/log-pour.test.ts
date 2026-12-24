@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import { buildPour, logPour, palateAfterPour, pourPostText, type PourStore } from '../../src/lib/pours/pours.server';
-import { feedPostRecord } from '../../src/lib/atproto/publish';
+import { feedPostRecord } from '../../src/lib/atproto/feed-post';
 import { graphemeLength } from '../../src/lib/atproto/lex-string';
 import type { Palate, PourRecord } from '../../src/lib/atproto/records';
 import type { LogDrinkOptions } from '../../src/lib/api-client';

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import type { LogDrinkOptions } from '@/lib/api-client';
-import { getPours } from '@/lib/atproto/publish';
+import { getPours } from '@/lib/atproto/pour-repo';
 import { apiErrors } from '@/lib/copy';
 import { logPour, sessionStore } from '@/lib/pours/pours.server';
 import { invalidatePublicPours, publicFeedDrinkFor } from '@/lib/pours/public-feed.server';

@@ -1,6 +1,6 @@
 import type { OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import { getAuth } from '../atproto/auth';
-import { getPours } from '../atproto/publish';
+import { getPours } from '../atproto/pour-repo';
 import { logPour, sessionStore } from '../pours/pours.server';
 import type { MemberTools } from './tools';
 import { logError } from '../log';

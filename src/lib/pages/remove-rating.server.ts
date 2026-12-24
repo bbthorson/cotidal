@@ -1,5 +1,9 @@
 import { publicMapPath } from '../atproto/paths';
-import { getKeptPours, getLatestElicitation, getPalateProfile, listOwn, removeRecords } from '../atproto/publish';
+import { getLatestElicitation } from '../atproto/elicitation-repo';
+import { listOwn } from '../atproto/list-records';
+import { getPalateProfile } from '../atproto/palate-repo';
+import { getKeptPours } from '../atproto/pour-repo';
+import { removeRecords } from '../atproto/remove-records';
 import { readRecollection, RECOLLECTION_COLLECTION } from '../atproto/records';
 import { oauthSession } from '../atproto/session';
 import { pour as pourCopy } from '../copy';

@@ -8,7 +8,9 @@ const followed = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/atproto/session', () => ({
   oauthSession: async () => (session.did ? { did: session.did } : null),
 }));
-vi.mock('@/lib/atproto/publish', () => ({ getRecollections: async () => [], getKeptPours: async () => new Map(), getLatestElicitation: async () => null }));
+vi.mock('@/lib/atproto/elicitation-repo', () => ({ getLatestElicitation: async () => null }));
+vi.mock('@/lib/atproto/pour-repo', () => ({ getKeptPours: async () => new Map() }));
+vi.mock('@/lib/atproto/recollection-repo', () => ({ getRecollections: async () => [] }));
 vi.mock('@/lib/drinks/register.server', () => ({ loadRegister: async () => ({}) }));
 vi.mock('@/lib/atproto/follows-overlap', () => ({ readFollowedHandles: followed, readFollowedPalates: async () => [] }));
 

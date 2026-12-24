@@ -1,5 +1,5 @@
 import type { PourRecord } from '@/lib/atproto/records';
-import type { PourKey } from '@/lib/atproto/publish';
+import type { PourKey } from '@/lib/atproto/pour-repo';
 
 /** How a log's ratings come off it: a form post on your own link, a tap on a guest's device. */
 export type Removal =

@@ -7,7 +7,9 @@ const did = SAMPLE_PEOPLE['deep.test'].did;
 const origin = 'https://cotidal.example';
 
 vi.mock('@/lib/atproto/session', () => ({ oauthSession: vi.fn(async () => ({ did: 'did:plc:sampledeepaaaaaaaaaaaaaa' })) }));
-vi.mock('@/lib/atproto/publish', () => ({ getRecollections: async () => [], getKeptPours: vi.fn(async () => new Map()), getLatestElicitation: vi.fn(async () => null) }));
+vi.mock('@/lib/atproto/elicitation-repo', () => ({ getLatestElicitation: vi.fn(async () => null) }));
+vi.mock('@/lib/atproto/pour-repo', () => ({ getKeptPours: vi.fn(async () => new Map()) }));
+vi.mock('@/lib/atproto/recollection-repo', () => ({ getRecollections: async () => [] }));
 vi.mock('@/lib/drinks/register.server', () => ({ loadRegister: vi.fn(async () => ({})) }));
 
 it('prefers the current verified handle but never a missing handle or another account', () => {
