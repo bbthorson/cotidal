@@ -13,6 +13,6 @@ it('with scoped consent, a photo needs its own permission, and both are asked fo
   expect(await canPostToFeed(holding('atproto'))).toBe(false);
   expect(await canPostToFeed(holding(`atproto ${POST_SCOPE}`))).toBe(true);
   expect(await canPostToFeed(holding(`atproto ${POST_SCOPE}`), { photo: true })).toBe(false);
-  expect(await canPostToFeed(holding(`atproto ${stepUpScope('', FEED_SCOPES)}`), { photo: true })).toBe(true);
+  expect(await canPostToFeed(holding(`atproto ${stepUpScope('', FEED_SCOPES, 'did:plc:ewvi7nxzyoun6zhxrhs64oiz')}`), { photo: true })).toBe(true);
   expect(await canPostToFeed(holding('atproto transition:generic'), { photo: true })).toBe(true);
 });

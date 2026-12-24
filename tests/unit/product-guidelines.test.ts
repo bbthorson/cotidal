@@ -16,8 +16,14 @@ describe('staged Cotidal permissions', () => {
   });
 
   it('carries declared grants into step-up without re-requesting undeclared credentials', () => {
-    expect(stepUpScope(`atproto ${VENUE_BAR_SCOPE} blob:*/*`, [POST_SCOPE])).toBe(`${VENUE_BAR_SCOPE} ${POST_SCOPE}`);
-    expect(stepUpScope('atproto', VENUE_PUBLISH_SCOPES)).toBe(VENUE_PUBLISH_SCOPES.join(' '));
+    const did = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';
+    const asked = (granted: string, requested: readonly string[]) => stepUpScope(granted, requested, did).split(' ').sort();
+    expect(asked(`atproto ${VENUE_BAR_SCOPE} blob:*/*`, [POST_SCOPE])).toEqual([POST_SCOPE, VENUE_BAR_SCOPE].sort());
+    expect(asked('atproto', VENUE_PUBLISH_SCOPES)).toEqual([...VENUE_PUBLISH_SCOPES].sort());
+    // A server writes a bar's own space back with its DID, and another bar's is not this one's.
+    const writtenBack = (owner: string) => VENUE_BAR_SCOPE.replace('?', `?authority=${owner}&`);
+    expect(asked(`atproto ${writtenBack(did)}`, [POST_SCOPE])).toEqual([POST_SCOPE, VENUE_BAR_SCOPE].sort());
+    expect(asked(`atproto ${writtenBack('did:plc:ragtjsm2j2vknwkz3zp4oxrd')}`, [POST_SCOPE])).toEqual([POST_SCOPE]);
   });
 });
 

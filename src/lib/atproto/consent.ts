@@ -1,5 +1,5 @@
 import { ScopePermissions } from '@atproto/oauth-scopes';
-import type { AtprotoAuth, OAuthSession } from '@bbthorson/atproto-cf-auth/server';
+import { grantsScope, type AtprotoAuth, type OAuthSession } from '@bbthorson/atproto-cf-auth/server';
 import { workersEnv } from '../runtime';
 import { STAFF_BAR_SCOPE, VENUE_BAR_SCOPE } from './spaces';
 
@@ -56,13 +56,14 @@ export async function canPostToFeed(session: Pick<OAuthSession, 'getTokenInfo'>,
   return !photo || canUploadPhoto(granted);
 }
 
-/** Carry only previously granted, app-declared extras into this authorization request. */
-export function stepUpScope(granted: string, requested: readonly string[]): string {
-  const allowed = [...FEED_SCOPES, ...VENUE_PUBLISH_SCOPES, VENUE_BAR_SCOPE, STAFF_BAR_SCOPE];
-  const known = new Set(allowed);
-  const existing = new Set(granted.split(/\s+/).filter((s) => known.has(s)));
-  for (const scope of requested) if (known.has(scope)) existing.add(scope);
-  return Array.from(existing).join(' ');
+/**
+ * Carry only previously granted, app-declared extras into this authorization
+ * request. Read by what a grant allows, not its text: a server may write a
+ * scope back differently (a bar's own space comes back naming its DID).
+ */
+export function stepUpScope(granted: string, requested: readonly string[], did: string): string {
+  const allowed = [...new Set([...FEED_SCOPES, ...VENUE_PUBLISH_SCOPES, VENUE_BAR_SCOPE, STAFF_BAR_SCOPE])];
+  return allowed.filter((scope) => requested.includes(scope) || grantsScope(granted, scope, did)).join(' ');
 }
 
 export async function beginConsent(
@@ -72,7 +73,7 @@ export async function beginConsent(
   requested: readonly string[],
   returnTo: string,
 ): Promise<Response | null> {
-  const extraScope = stepUpScope(await readGrantedScope(session), requested);
+  const extraScope = stepUpScope(await readGrantedScope(session), requested, session.did);
   const started = await auth.authorize(request, { handle: session.did, extraScope, returnTo });
   if (!started.ok) return null;
   const headers = new Headers({ Location: started.url });
