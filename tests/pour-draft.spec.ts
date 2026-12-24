@@ -65,7 +65,7 @@ test('Draft link: closing it logs nothing and clears the address, other queries 
   // A tap on the map does not throw away what was typed; Close does take it away.
   await page.locator(`[role="group"][aria-label="${explore.mapLabel}"]`).click({ position: { x: 5, y: 5 } });
   await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name: /^← / }).click();
+  await sheet.getByRole('button', { name: /^Back to / }).click();
   await expect(sheet).toHaveCount(0);
   expect(new URL(page.url()).search).toBe('?utm=chat');
   expect(await page.evaluate(() => localStorage.getItem('guest_pours'))).toBeNull();

@@ -82,7 +82,7 @@ test('A menu with a bar: pinned on the map, ranked in the card, picked — then 
   await expect(rating(page).getByLabel(pour.drinkLabel)).toHaveValue('Negroni');
   await expect(rating(page).getByLabel(pour.barLabel)).toHaveValue('Attaboy');
   await expect(rating(page).getByText(pour.tapRating, { exact: true })).toBeVisible();
-  await rating(page).getByRole('button', { name: /^← / }).click();
+  await rating(page).getByRole('button', { name: /^Back to / }).click();
   await expect(rating(page)).toHaveCount(0);
 
   // Another drink's row is a second round; the picked one's says how to put it down.

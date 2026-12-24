@@ -176,6 +176,8 @@ export const explore = {
   /** Before there is a coordinate, in the card's head. */
   noPosition: 'No position yet',
   backToStart: 'Anywhere',
+  /** The way out of a screen, to one that reads it aloud. */
+  backTo: (screen: string) => `Back to ${screen}`,
   search: 'Search',
   /** Under the list, for someone who has answered some: a few more. */
   moreQuestions: 'Answer more questions',

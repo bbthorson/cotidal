@@ -17,6 +17,7 @@ import { useOverlays } from '@/hooks/useOverlays';
 import { useRatePour } from '@/hooks/useRatePour';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useCardScroll } from '@/hooks/useCardScroll';
+import { useMapHistory } from '@/hooks/useMapHistory';
 import { AccountNotice } from './AccountNotice';
 import { CardFind, CardScreen, type Place } from './CardScreen';
 import { ColdState, coldPlaces } from './ColdState';
@@ -147,7 +148,7 @@ function ExploreContent({
   /** Your pours open over any of them but a drink. */
   const under = screenName(resolveCardMode({ ...showing, poursOpen: null }), e.name, e.barName);
   /** With no coordinate, home has no places to choose from, but the bar last open is a tap away. */
-  const lastBar = e.lastBar ? { label: e.lastBar.name ?? compass.atMenu.homeTitle, onBack: e.reopenBar } : undefined;
+  const lastBar = e.lastBar ? { name: e.lastBar.name ?? compass.atMenu.homeTitle, onOpen: e.reopenBar } : undefined;
 
   // The drinks to try next are pinned while the card lists them, and under one opened from there.
   const listing = mode.kind === 'drink' ? resolveCardMode({ ...showing, selectedDrink: null }) : mode;
@@ -186,7 +187,7 @@ function ExploreContent({
     const finished = ratePour.lastPour;
     ratePour.reset();
     e.memory.settle();
-    e.rate.close();
+    e.rate.close(!!finished);
     e.setUp(false);
     if (finished?.bar && !finished.keepPick) {
       e.returnToBar(finished.bar, finished.barMenuBefore, finished.drinkName);
@@ -232,6 +233,32 @@ function ExploreContent({
     <button type="button" onClick={() => startMenu(e.isMember)} className="btn btn-primary w-full">
       {e.isMember ? compass.atMenu.scan : compass.atMenu.start}
     </button>
+  );
+
+  // Back and Forward, through everything that opens on this screen.
+  useMapHistory(
+    {
+      drink: e.selectedDrink?.slug ?? null,
+      region: e.region,
+      pours: e.poursOpen,
+      bar: e.barKey,
+      known: e.known.open,
+      rate: !!e.rate.request || !!ratePour.lastPour,
+      places: placesOpen && PLACES.has(mode.kind),
+      type: overlays.drinkType,
+      people: overlays.people,
+    },
+    (view) => {
+      const logged = !!ratePour.lastPour;
+      if (!view.rate && (e.rate.request || logged)) {
+        ratePour.reset();
+        e.memory.settle();
+        e.rate.close(logged);
+      } else if (view.rate && !e.rate.request) e.rate.reopen();
+      setPlacesOpen(view.places);
+      overlays.restore(view.type, view.people);
+      e.restoreView(view);
+    }
   );
 
   // The list of places takes the screen's place, title and all: focus stays on the title.
@@ -381,12 +408,7 @@ function ExploreContent({
       content = (
         <CardScreen
           {...(cold
-            ? {
-                ...coldPlaces({
-                  body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined,
-                }),
-                back: lastBar,
-              }
+            ? coldPlaces({ body: e.known.fromChat ? known.placeFirst(e.known.fromChat) : undefined })
             : {
                 title: explore.heading,
                 line: home.line ?? undefined,
@@ -405,6 +427,7 @@ function ExploreContent({
                 </div>
               )}
               <ColdState
+                lastBar={lastBar}
                 onMenu={() => startMenu()}
                 isMember={!!member}
                 onPours={!member && e.settled.size > 0 ? showPours : undefined}

@@ -7,7 +7,9 @@ import type { Remembered } from '@/lib/pours/recollections';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 import { draftFromPick, pickAge } from '@/lib/pours/pick-age';
 import { arrivalFor } from '@/lib/map/arrival';
-import { readMapView, readPours, withDrinkAndRegion, withoutBar, withPours, type PoursScreen } from '@/lib/map/map-url';
+import type { OpenView } from '@/lib/map/map-history';
+import { venueParam, type PoursScreen } from '@/lib/map/map-url';
+import { drinkOf } from '@/lib/drinks/search';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { RESUME_PARAM } from '@/lib/atproto/paths';
@@ -95,24 +97,11 @@ export function useExplore(
     },
     [openVenue, setQuery]
   );
-  const syncMapUrl = useCallback((drinkName: string | null, regionId: QuadrantId | null) => {
-    if (typeof window === 'undefined') return;
-    const drink = drinkName ? drinkDatabase.find((d) => d.name === drinkName) ?? null : null;
-    const next = withDrinkAndRegion(window.location.href, drink, regionId);
-    if (next) window.history.pushState({}, '', next);
-  }, []);
-
-  /** The address stops naming a bar once it is put away, so a reload doesn't bring it back. */
-  const dropBarFromUrl = () => {
-    const next = withoutBar(window.location.href);
-    if (next) window.history.replaceState({}, '', next);
-  };
   /** The whole map again: the bar is put away, a tap from coming back. */
   const leaveBar = () => {
     setLastBar(bar.putAway());
     setSelected(null);
     setQuery('');
-    dropBarFromUrl();
   };
   const reopenBar = () => {
     const saved = loadOpenBar();
@@ -125,33 +114,23 @@ export function useExplore(
     setPoursOpen(null);
     setQuery('');
     setUp(false);
-    syncMapUrl(next, region);
   };
   const closeDrink = () => {
     setSelected(null);
-    syncMapUrl(null, region);
   };
   const openRegion = (id: QuadrantId | null) => {
     setRegion(id);
     setPoursOpen(null);
     setSelected(null);
     setQuery('');
-    syncMapUrl(null, id);
   };
   const openPours = (screen: PoursScreen = 'log') => {
     setPoursOpen(screen);
     setSelected(null);
     setUp(false);
-    window.history.pushState({}, '', withPours(window.location.href, screen));
-  };
-  const showPours = (screen: PoursScreen | null) => {
-    setPoursOpen(screen);
-    window.history.replaceState({}, '', withPours(window.location.href, screen));
   };
   /** Put them away; from resetting, back to the log. */
-  const closePours = () => showPours(poursOpen === 'reset' ? 'log' : null);
-  /** Put them away altogether, from either screen. */
-  const leavePours = () => showPours(null);
+  const closePours = () => setPoursOpen(poursOpen === 'reset' ? 'log' : null);
 
   /** After rating a pour at a bar, return to that bar's re-ranked menu and name which drink rose. */
   const { restore } = bar;
@@ -165,18 +144,19 @@ export function useExplore(
     [restore]
   );
 
-  useEffect(() => {
-    const onPopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const { drink, region: regionId } = readMapView(params);
-      setPoursOpen(readPours(params));
-      setSelected(drink?.name ?? null);
-      setRegion(regionId);
-      setUp(false);
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  /** The browser's Back and Forward: what was open at that step, open again. */
+  const restoreView = (view: OpenView) => {
+    setSelected(view.drink && (drinkOf({ slug: view.drink, name: view.drink })?.name ?? null));
+    setRegion(view.region);
+    setPoursOpen(view.pours);
+    setUp(false);
+    if (view.known !== known.open) (view.known ? known.start : known.leave)();
+    if (view.bar === bar.barKey) return;
+    if (view.bar === null) setLastBar(bar.putAway());
+    else if (bar.openAgain(view.bar)) setLastBar(null);
+    // A bar's own menu that this page never had: the server draws it.
+    else if (venueParam(new URLSearchParams(window.location.search))) window.location.reload();
+  };
 
   // Arrivals (`arrivalFor`): ?drink=<slug>, ?menu=1, or a fresh open bar. The server opened ?venue=.
   useEffect(() => {
@@ -213,7 +193,6 @@ export function useExplore(
   const pick = (drinkName: string) => {
     savePick(pickFor(drinkName, bar.venue, bar.barName));
     setPickVersion((v) => v + 1);
-    if (selected) syncMapUrl(null, region);
     setSelected(null);
     bar.openLine(null);
     setUp(false);
@@ -243,7 +222,7 @@ export function useExplore(
   const regionShown = useMemo(() => capMarks(regionDrinks), [regionDrinks]);
   const regionFocus = useMemo<ReadonlySet<string> | null>(() => (region ? new Set(regionShown.map((d) => d.name)) : null), [region, regionShown]);
 
-  const { open: _open, putAway: _putAway, restore: _restore, ...openBarState } = bar;
+  const { open: _open, openAgain: _openAgain, putAway: _putAway, restore: _restore, ...openBarState } = bar;
   return {
     ...taste,
     ...search,
@@ -284,7 +263,7 @@ export function useExplore(
     poursOpen,
     openPours,
     closePours,
-    leavePours,
+    restoreView,
   };
 }
 

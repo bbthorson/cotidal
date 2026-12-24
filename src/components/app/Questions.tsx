@@ -11,7 +11,7 @@ import type { QuestionStep } from '@/lib/palate/question-step';
 import { knownHref, mapHref, newMenuHref, questionsHref } from '@/lib/site-nav';
 import { answersView, NAMED_MOVED } from '@/lib/views/moved-view';
 import { AccountNotice } from './AccountNotice';
-import { CardFoot, CardLine, CardScreen } from './CardScreen';
+import { CardFoot, CardScreen } from './CardScreen';
 import { MapScreen } from './MapScreen';
 import { PalateMap } from './PalateMap';
 import { Questionnaire, Stalled } from './Questionnaire';
@@ -181,8 +181,7 @@ function MoreAnswered({ title, body, busy, onMap, onMore }: { title: string; bod
   }, []);
   return (
     <div className="flex grow flex-col">
-      <CardLine className="mt-1" />
-      <div className="flex flex-col gap-2.5 pb-6">
+      <div className="flex flex-col gap-2.5 pt-7 pb-6">
         <span className="label-caps text-reveal-muted">{answeredCopy.eyebrow}</span>
         <h1 ref={heading} tabIndex={-1} className="font-serif text-hero font-normal italic outline-hidden">{title}</h1>
         <p className="mt-1 font-serif text-prose">{body}</p>

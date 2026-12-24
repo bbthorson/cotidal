@@ -30,11 +30,14 @@ export function coldPlaces({
  * drink, as quiet links (docs/design-system.md, The card's places).
  */
 export function ColdState({
+  lastBar,
   onMenu,
   onRate,
   onPours,
   isMember,
 }: {
+  /** The bar last open, to go back to its menu. */
+  lastBar?: { name: string; onOpen: () => void };
   onMenu?: () => void;
   /** Rate a drink with no coordinate yet: a guest's stays on the device, a member's is saved. */
   onRate: () => void;
@@ -44,6 +47,11 @@ export function ColdState({
 }) {
   return (
     <>
+      {lastBar && (
+        <button type="button" onClick={lastBar.onOpen} className="link-go flex">
+          {lastBar.name} &rarr;
+        </button>
+      )}
       {onMenu && (
         <button type="button" onClick={onMenu} className="link-go flex">
           {compass.atMenu.start} &rarr;

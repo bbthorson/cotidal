@@ -1,8 +1,10 @@
 import { isValidDid, isValidHandle } from '@atproto/syntax';
 import type { Drink } from '../drinks/data';
-import { POURS_PARAM, POURS_RESET } from '../atproto/paths';
+import { KNOWN_PARAM, POURS_PARAM, POURS_RESET } from '../atproto/paths';
 import { drinkOf } from '../drinks/search';
+import { withoutRateRequest } from '../pours/pour-draft';
 import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
+import type { OpenView } from './map-history';
 
 /**
  * The map's address: the path picks the card, the parameters pick what the
@@ -188,28 +190,12 @@ export function menuHandoffHref(
 /** The bar an address opens (`?venue=`), or null. */
 export const venueParam = (params: URLSearchParams): string | null => actorParam(params.get('venue'));
 
-/** The address once the bar it opened is put away: without its parameters, or null when it has none. */
-export function withoutBar(href: string): string | null {
-  const url = new URL(href);
-  const before = url.search;
-  for (const key of ['venue', 'menu', 'bar', 'item']) url.searchParams.delete(key);
-  return url.search === before ? null : url.pathname + url.search + url.hash;
-}
-
 /** Your pours in the card: the log, or resetting your taste from its foot. */
 export type PoursScreen = 'log' | 'reset';
 
 /** Read `?pours=`. */
 export const readPours = (params: URLSearchParams): PoursScreen | null =>
   params.has(POURS_PARAM) ? (params.get(POURS_PARAM) === POURS_RESET ? 'reset' : 'log') : null;
-
-/** The address with your pours open in the card, or put away. */
-export function withPours(href: string, open: PoursScreen | null): string {
-  const url = new URL(href);
-  if (open) url.searchParams.set(POURS_PARAM, open === 'reset' ? POURS_RESET : '1');
-  else url.searchParams.delete(POURS_PARAM);
-  return url.pathname + url.search + url.hash;
-}
 
 /** Read `?menu=1` (and optional `&bar=...&item=...`) from the map's address. */
 export function readMenuHandoff(params: URLSearchParams): MenuHandoff | null {
@@ -223,23 +209,25 @@ export function readMenuHandoff(params: URLSearchParams): MenuHandoff | null {
   return { bar, items };
 }
 
-
 /**
- * The address after a tap opens or closes a drink or a region on `/`: the
- * current address with `drink=` and `region=` set for the view, your pours put
- * away and every other parameter kept as it was, or null when it should not change. A rating
- * link owns its `drink=` for the pour, so it is left alone.
+ * The address for what is open on the map (`useMapHistory`): the current one
+ * with the view's own parameters set, and every other kept as it was. A bar in
+ * the address (`?venue=`, a menu handed over) goes with the bar (`sameBar`). A
+ * rating link is left alone while its rating is open: its `drink=` is the pour's.
  */
-export function withDrinkAndRegion(href: string, drink: Pick<Drink, 'slug'> | null, region: QuadrantId | null): string | null {
-  const url = new URL(href);
-  if (isRatingLink(url.searchParams)) return null;
-  if (drink?.slug) url.searchParams.set(VIEW_PARAMS.drink, drink.slug);
-  else url.searchParams.delete(VIEW_PARAMS.drink);
-  const id = regionParam(region);
-  if (id) url.searchParams.set(VIEW_PARAMS.region, id);
-  else url.searchParams.delete(VIEW_PARAMS.region);
-  url.searchParams.delete(POURS_PARAM);
-  const path = (u: URL) => u.pathname + u.search + u.hash;
-  const next = path(url);
-  return next === path(new URL(href)) ? null : next;
+export function addressOf(href: string, view: OpenView, sameBar: boolean): string {
+  const here = new URL(href);
+  const rating = isRatingLink(here.searchParams);
+  if (rating && view.rate) return here.pathname + here.search + here.hash;
+  const url = rating ? withoutRateRequest(here) : here;
+  const set = (key: string, value: string | null) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
+  if (!sameBar) for (const key of ['venue', 'menu', 'bar', 'item']) url.searchParams.delete(key);
+  if (!view.known) url.searchParams.delete(KNOWN_PARAM);
+  set(VIEW_PARAMS.drink, view.drink);
+  set(VIEW_PARAMS.region, view.region);
+  set(POURS_PARAM, view.pours && (view.pours === 'reset' ? POURS_RESET : '1'));
+  set(VIEW_PARAMS.with, view.people.length === 1 ? view.people[0] : null);
+  set(VIEW_PARAMS.table, view.people.length > 1 ? view.people.join(',') : null);
+  set(VIEW_PARAMS.type, view.type && view.type.toLowerCase());
+  return url.pathname + url.search + url.hash;
 }

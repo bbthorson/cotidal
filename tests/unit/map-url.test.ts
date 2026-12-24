@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { actorParam, readMapView, readPours, viewHref, withDrinkAndRegion, withPours } from '@/lib/map/map-url';
+import type { OpenView } from '@/lib/map/map-history';
+import { actorParam, addressOf, readMapView, readPours, viewHref } from '@/lib/map/map-url';
 
 /**
  * The map's address (`map-url.ts`): one vocabulary, `drink=` and `palate=`,
@@ -57,42 +58,34 @@ describe('writing an address', () => {
   });
 });
 
-describe('a tap on a drink or a region', () => {
+describe('the address of what is open on the map', () => {
   const ORIGIN = 'https://cotidal.example';
-  const tap = (path: string, drink: { slug: string } | null, region: 'surf' | null) => withDrinkAndRegion(ORIGIN + path, drink, region);
+  const nothing: OpenView = { drink: null, region: null, pours: null, bar: null, known: false, rate: false, places: false, type: null, people: [] };
+  const at = (path: string, open: Partial<OpenView>, sameBar = true) => addressOf(ORIGIN + path, { ...nothing, ...open }, sameBar);
 
-  test('sets drink= and region= and keeps every other parameter', () => {
-    expect(tap('/?palate=alice.bsky.social&q=gin#card', { slug: 'negroni' }, 'surf')).toBe('/?palate=alice.bsky.social&q=gin&drink=negroni&region=surf#card');
+  test('sets what is open and keeps every other parameter', () => {
+    expect(at('/?palate=alice.bsky.social&q=gin#card', { drink: 'negroni', region: 'surf' })).toBe('/?palate=alice.bsky.social&q=gin&drink=negroni&region=surf#card');
+    expect(at('/', { type: 'Wine', people: ['a.test'] })).toBe('/?with=a.test&type=wine');
+    expect(at('/?with=a.test', { people: ['a.test', 'b.test'] })).toBe('/?table=a.test%2Cb.test');
   });
 
-  test('closing takes them out', () => {
-    expect(tap('/?drink=negroni&region=surf&palate=alice.bsky.social', null, null)).toBe('/?palate=alice.bsky.social');
+  test('closing takes it out', () => {
+    expect(at('/?drink=negroni&region=surf&palate=alice.bsky.social&type=wine&known=1&pours=1', {})).toBe('/?palate=alice.bsky.social');
   });
 
-  test('is nothing when the address would not change', () => {
-    expect(tap('/?drink=negroni', { slug: 'negroni' }, null)).toBeNull();
-    expect(tap('/', null, null)).toBeNull();
+  test('a bar in the address goes with the bar', () => {
+    expect(at('/?venue=174rich.test', { drink: 'negroni', bar: '174 rich' })).toBe('/?venue=174rich.test&drink=negroni');
+    expect(at('/?venue=174rich.test', {}, false)).toBe('/');
   });
 
-  test('leaves a rating link alone: its drink= is the pour’s', () => {
-    expect(tap('/?rate=negroni', { slug: 'daiquiri' }, null)).toBeNull();
-    expect(tap('/?draft=1&drink=negroni', null, 'surf')).toBeNull();
+  test('leaves a rating link alone until the rating is closed: its drink= is the pour’s', () => {
+    expect(at('/?rate=negroni', { rate: true })).toBe('/?rate=negroni');
+    expect(at('/?draft=1&drink=negroni&type=wine', { type: 'Wine' })).toBe('/?type=wine');
   });
 
   test('what is written reads back as the same view', () => {
-    const next = tap('/?palate=alice.bsky.social', negroni, 'surf');
-    const view = read(new URL(next!, ORIGIN).search.slice(1));
-    expect(view.drink?.name).toBe(negroni.name);
-    expect(view.region).toBe('surf');
-    expect(view.palate).toBe('alice.bsky.social');
+    const search = new URL(at('/?palate=alice.bsky.social', { drink: negroni.slug, region: 'surf', pours: 'reset' }), ORIGIN).searchParams;
+    expect(readMapView(search)).toMatchObject({ drink: { name: negroni.name }, region: 'surf', palate: 'alice.bsky.social' });
+    expect(readPours(search)).toBe('reset');
   });
-});
-
-test('your pours open and close in the address, and a drink opened puts them away', () => {
-  expect(withPours('https://x.example/?q=', 'log')).toBe('/?q=&pours=1');
-  const resetting = withPours('https://x.example/', 'reset');
-  expect(readPours(new URL(resetting, 'https://x.example').searchParams)).toBe('reset');
-  expect(readPours(new URLSearchParams('pours=1'))).toBe('log');
-  expect(withPours('https://x.example/?type=wine&pours=1', null)).toBe('/?type=wine');
-  expect(withDrinkAndRegion('https://x.example/?pours=1', negroni, null)).toBe('/?drink=negroni');
 });

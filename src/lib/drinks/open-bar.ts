@@ -93,6 +93,9 @@ export const drinksOn = (saved: OpenBar): number => saved.lines.filter((line) =>
 /** Bar names compare by their words, not their case or spacing. */
 const foldBar = (name: string | null | undefined) => (name ?? '').trim().toLowerCase();
 
+/** Which bar is open, for the browser's history (`OpenView.bar`): empty for a menu that names none. */
+export const barKeyOf = foldBar;
+
 /**
  * Where a bar's menu is, for a pour logged there: the bar open now (`'open'`),
  * the one saved on the device a few hours ago (`'saved'`), or neither.
