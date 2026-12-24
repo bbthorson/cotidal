@@ -10,7 +10,7 @@ import { guestWithAnswers, movedFrom } from '@/lib/palate/guest-palate';
 import { toDynamicRecord } from '@/lib/palate/palate-state';
 import { tolerancesFromDynamic, type UserProfile } from '@/lib/palate/profile';
 import type { GivenAnswer } from '@/lib/palate/question-step';
-import { tasteRatings } from '@/lib/palate/ratings';
+import { settledRatings, tasteRatings } from '@/lib/palate/ratings';
 import { buildTerrain, sampleTerrain, type TerrainStart } from '@/lib/palate/terrain';
 import { quizStart } from '@/lib/palate/track';
 import { sinceFor, withAnswers } from '@/lib/palate/with-answers';
@@ -77,6 +77,7 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
     [state, quiz]
   );
   const ratings = useMemo(() => (adding ? tasteRatings(pours ?? [], recollections) : []), [adding, pours, recollections]);
+  const settled = useMemo(() => settledRatings(ratings), [ratings]);
 
   const onAnswered = useCallback(() => setHeld((was) => was ?? (state === 'more' ? 'more' : 'first')), [state]);
 
@@ -114,11 +115,12 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
     setLanded({ kind: 'more', effect: answersEffect(before, side), side });
   }, [adding, did, pours, profile, quiz, quizSave, ratings]);
 
+  // Your own map is drawn as finely here as on `/`; a first visit's one hill needs less.
   const ground = useMemo(() => {
     if (landed?.kind === 'more') return sampleTerrain(landed.side.terrain, 0.5);
     if (!axes) return null;
-    return sampleTerrain(buildTerrain({ x: axes.x.mean, y: axes.y.mean, variance: { x: axes.x.variance, y: axes.y.variance } }, ratings), 1);
-  }, [axes, landed, ratings]);
+    return sampleTerrain(buildTerrain({ x: axes.x.mean, y: axes.y.mean, variance: { x: axes.x.variance, y: axes.y.variance } }, ratings), adding ? 0.5 : 1);
+  }, [adding, axes, landed, ratings]);
 
   // On from here once the account has the answers, or this device is keeping them for it.
   const { saving, pending, kept } = quizSave;
@@ -139,6 +141,8 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
     setAxes,
     landed,
     ground,
+    /** The rating that speaks for each drink, for the map: none on a first visit. */
+    settled,
     /** Where they were on the way to, if anywhere, and whether it is a bar's menu. */
     came,
     leaving: leaving !== null,

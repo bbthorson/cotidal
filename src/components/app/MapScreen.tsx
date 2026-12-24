@@ -32,8 +32,9 @@ export function MapScreen({
 }: {
   /**
    * How much of a phone's first screen the card takes at rest: `tall` leaves
-   * room for the front door's lede and one action, `quiz` for a question and
-   * every plate, on the smallest phones, and the map shrinks to make it.
+   * room for the front door's lede and one action, and the map shrinks to
+   * make it. `quiz` keeps the map the full width of an upright phone, and the card
+   * scrolls up over it.
    */
   rest?: 'standard' | 'tall' | 'quiz';
   /** No map: a page of settings or forms (`PlainPage.astro`), its card under the bar and centered from `lg`. */

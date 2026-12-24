@@ -35,8 +35,8 @@ type Props = {
 /**
  * The questions (`/questions`): a page of their own, on the map like every
  * other. While they run, the map draws the ground the answers make: on a first
- * visit a hill that tightens as they agree, on a later one your own taste,
- * changing. Then the reveal: where a first visit put you, or what more answers
+ * visit a hill that tightens as they agree, on a later one your own map, with
+ * what you have rated on it, changing. Then the reveal: where a first visit put you, or what more answers
  * did.
  */
 export default function Questions(props: Props) {
@@ -102,6 +102,7 @@ function QuestionsScreen({ register, member, firstQuestion, startOver, tasteExpe
       map={
         <PalateMap
           ground={q.ground}
+          ratings={q.settled}
           points={point ? [{ ...point, label: chart.youIn(quadrantFor(point.x, point.y).name), tone: 'yours' }] : undefined}
           focus={focus}
           named={moved.slice(0, NAMED_MOVED).map((d) => d.name)}

@@ -139,21 +139,28 @@ test('Menu: one ranked list, with no occasion switch', async ({ page }) => {
 });
 
 
-test('Questionnaire: on an iPhone, a question and every one of its plates fit on one screen, with no scrolling', async ({ browser }) => {
-  for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }]) {
+test('Questionnaire: on an upright phone the map is the full width, and every plate can be scrolled to and answered', async ({ browser }) => {
+  for (const viewport of [{ width: 375, height: 553 }, { width: 375, height: 667 }, { width: 390, height: 844 }]) {
     const page = await (await browser.newContext({ viewport })).newPage();
     await page.goto('/questions');
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
     const plates = page.getByRole('group', { name: a11y.answerOptions });
-    await plates.waitFor();
     // The app bar is where it is on every page.
     expect((await page.locator('.map-top-bar').boundingBox())!.y).toBe(0);
-    for (let i = 0; i < 6; i++) {
-      if (!(await plates.isVisible())) break;
-      const last = (await plates.getByRole('button').last().boundingBox())!;
-      expect(last.y + last.height, `${viewport.width}×${viewport.height}, question ${i + 1}`).toBeLessThanOrEqual(viewport.height);
-      expect(await page.evaluate(() => window.scrollY + document.querySelector('.map-screen')!.scrollTop)).toBe(0);
-      await plates.getByRole('button').first().click();
+    const map = (await page.getByRole('group', { name: explore.mapLabel }).boundingBox())!;
+    expect(map.x).toBe(0);
+    expect(map.width).toBe(viewport.width);
+    expect(map.height).toBe(viewport.width);
+    // The question itself shows before any scrolling, all but its last few pixels on an iPhone SE with Safari's bars out.
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: viewport.height < 600 ? 0.8 : 1 });
+    for (let i = 0; i < 3; i++) {
+      const last = plates.getByRole('button').last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      await last.click();
       await expect(plates.getByRole('button', { pressed: true })).toHaveCount(0);
+      // The next question is read from its start, wherever the last one was scrolled to.
+      await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
     }
     await page.context().close();
   }
@@ -225,6 +232,8 @@ test('A second visit asks three questions not asked before, and adds them to the
   await page.goto(appPath);
   await page.getByTestId('more-questions').click();
   await expect(page).toHaveURL(/\/questions$/);
+  // On your own map: what you have rated is on it, by name.
+  await expect(page.getByRole('group', { name: explore.mapLabel }).getByText('Negroni · 9')).toBeVisible();
   const plates = page.getByRole('group', { name: a11y.answerOptions });
   for (let i = 1; i <= 3; i++) {
     await expect(page.getByText(`${i} of 3`)).toBeVisible();

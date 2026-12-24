@@ -681,9 +681,15 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     .map-screen[data-rest='tall'] {
       --card-at-rest: 24rem;
     }
-    /* The questions: the map gives way so every plate shows, on the smallest phones too. */
+    /* The questions: on its side a phone has no height to spare, so the map gives way to the plates. */
     .map-screen[data-rest='quiz'] {
       --card-at-rest: 31.5rem;
+    }
+  }
+  /* Upright, their map is always the full width, and the plates that don't fit under it are a scroll away. */
+  @media (width < theme(--breakpoint-lg)) and (orientation: portrait) {
+    .map-screen[data-rest='quiz'] .map-region {
+      height: 100vw;
     }
   }
   .map-workspace > .map-card {
