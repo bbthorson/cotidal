@@ -1,11 +1,11 @@
 /**
- * What a bar from OpenStreetMap is, and how the two searches of it we use are
- * read: Photon for the bars near a point, Nominatim for one place. Pure, and
- * all the browser loads: only the server asks them (`osm.server.ts`).
+ * What a bar from OpenStreetMap is, and how its own search, Nominatim, is
+ * read. Pure, and all the browser loads: only the server asks
+ * (`osm.server.ts`).
  */
 
 /** What OpenStreetMap tags a place to drink as. */
-export const KINDS = ['bar', 'pub', 'biergarten', 'nightclub'] as const;
+const KINDS = ['bar', 'pub', 'biergarten', 'nightclub'] as const;
 export type BarKind = (typeof KINDS)[number];
 export type OsmElementType = 'node' | 'way';
 
@@ -74,7 +74,7 @@ export function osmPlaceHref(osmId: string): string | null {
   return parsed ? `/v/osm/${parsed.type}/${parsed.id}` : null;
 }
 
-/** A place as OpenStreetMap has it: what both answers are turned into before anything is read. */
+/** A place as OpenStreetMap has it: what an answer is turned into before anything is read. */
 interface OsmElement {
   type?: unknown;
   id?: unknown;
@@ -185,73 +185,49 @@ function parseElement(
 
 const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
-/**
- * Photon's answer, down to named bars with a point, nearest first, or `null`
- * when it is not an answer: "no bars here" is never said for "no answer".
- * Anything malformed is dropped: this is a third party's response, drawn on
- * our page.
- */
-export function parsePhoton(json: unknown, from: { lat: number; lon: number }): OsmBar[] | null {
-  const { features } = record(json);
-  if (!Array.isArray(features)) return null;
-  const bars = features.flatMap((feature) => {
-    const p = record(record(feature).properties);
-    const at = record(record(feature).geometry).coordinates;
-    const bar = parseElement(
-      {
-        type: p.osm_type === 'N' ? 'node' : p.osm_type === 'W' ? 'way' : null,
-        id: p.osm_id,
-        lon: Array.isArray(at) ? at[0] : null,
-        lat: Array.isArray(at) ? at[1] : null,
-        tags: {
-          name: p.name,
-          amenity: p.osm_value,
-          'addr:housenumber': p.housenumber,
-          'addr:street': p.street,
-          'addr:city': p.city,
-          'addr:state': p.state,
-          'addr:postcode': p.postcode,
-        },
-      },
-      from,
-      true
-    );
-    return bar ? [bar] : [];
-  });
-  return byDistance(bars);
-}
-
 /** The same bars measured from `from`: the device's own point, which it never sends. */
 export const measuredFrom = (bars: readonly OsmBar[], from: { lat: number; lon: number }): OsmBar[] =>
   byDistance(bars.map((bar) => ({ ...bar, distance: metresBetween(from, bar) })));
 
 const byDistance = (bars: readonly OsmBar[]) => [...bars].sort((a, b) => a.distance - b.distance);
 
-/** Nominatim's answer for one place, for `/v/osm/<type>/<id>`. */
-export function parseNominatim(json: unknown): OsmBar | null {
-  const place = record(Array.isArray(json) ? json[0] : null);
-  const address = record(place.address);
-  return parseElement(
-    {
-      type: place.osm_type,
-      id: place.osm_id,
-      lat: Number(place.lat ?? NaN),
-      lon: Number(place.lon ?? NaN),
-      tags: {
-        ...record(place.extratags),
-        name: place.name,
-        amenity: place.type,
-        'addr:housenumber': address.house_number,
-        'addr:street': address.road,
-        'addr:city': address.city ?? address.town ?? address.village,
-        'addr:state': address.state,
-        'addr:postcode': address.postcode,
-      },
+/** One of Nominatim's places, as OpenStreetMap has it. */
+function elementOf(place: unknown): OsmElement {
+  const p = record(place);
+  const address = record(p.address);
+  return {
+    type: p.osm_type,
+    id: p.osm_id,
+    lat: Number(p.lat ?? NaN),
+    lon: Number(p.lon ?? NaN),
+    tags: {
+      ...record(p.extratags),
+      name: p.name,
+      amenity: p.type,
+      'addr:housenumber': address.house_number,
+      'addr:street': address.road,
+      'addr:city': address.city ?? address.town ?? address.village,
+      'addr:state': address.state,
+      'addr:postcode': address.postcode,
     },
-    null,
-    false
-  );
+  };
 }
+
+/**
+ * Nominatim's search, down to named bars within `radius` metres, nearest
+ * first, or `null` when it is not an answer: "no bars here" is never said for
+ * "no answer". Anything malformed is dropped: this is a third party's
+ * response, drawn on our page.
+ */
+export function parseBarsNear(json: unknown, from: { lat: number; lon: number }, radius: number): OsmBar[] | null {
+  if (!Array.isArray(json)) return null;
+  const bars = json.flatMap((place) => parseElement(elementOf(place), from, true) ?? []);
+  return byDistance(bars.filter((bar) => bar.distance <= radius));
+}
+
+/** Nominatim's answer for one place, for `/v/osm/<type>/<id>`. */
+export const parsePlace = (json: unknown): OsmBar | null =>
+  Array.isArray(json) ? parseElement(elementOf(json[0]), null, false) : null;
 
 /** "120 m", "1.4 km". */
 export function formatDistance(metres: number): string {

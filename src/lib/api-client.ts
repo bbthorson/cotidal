@@ -98,7 +98,7 @@ export async function nextQuestion(answers: readonly GivenAnswer[], earlier: num
 }
 
 /** Longer than the server's own two tries. */
-const NEARBY_WAIT_MS = 12_000;
+const NEARBY_WAIT_MS = 15_000;
 
 /**
  * Bars near a point (`/api/nearby`), nearest first, or `null` when there was no

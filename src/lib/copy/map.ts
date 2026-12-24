@@ -41,7 +41,7 @@ export const compass = {
   mapLabel: 'Bars near you',
   you: 'You',
   showNear: 'Show bars near me',
-  nearNote: 'Your approximate location (rounded to ~100 m) goes through Cotidal to Photon, a search of OpenStreetMap. Cotidal keeps none of it.',
+  nearNote: 'Your approximate location (rounded to ~100 m) goes through Cotidal to OpenStreetMap to find nearby bars. Cotidal keeps none of it.',
   locating: 'Finding bars near you…',
   denied: 'Location is off for this site. Search instead, or turn it on to see bars near you.',
   failed: 'The search for bars did not answer.',

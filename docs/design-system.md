@@ -578,11 +578,11 @@ still finds (`searchLibrary`). While it finds drinks the map draws them,
 named, in place of the staples; finding none leaves the map as it was. With a
 bar open the box searches its menu.
 
-**Bars near you** come from OpenStreetMap, searched by Photon, which our
-server asks (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`): bars, pubs, beer gardens and clubs within about
+**Bars near you** come from OpenStreetMap's own search, Nominatim, which our
+server asks (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`): up to 40 bars and pubs within about
 1.2 km, listed among the [places](#a-place-is-the-title). Nothing is
 asked until **Show bars near me** (unless the browser already allows it). The
-point leaves the device rounded to about 100 m, goes on to Photon without who
+point leaves the device rounded to about 100 m, goes on to OpenStreetMap without who
 asked, and is not kept or logged; the list says so.
 
 ## The return (designed, not built)
