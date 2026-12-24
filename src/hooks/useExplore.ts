@@ -29,7 +29,7 @@ const cameBack = () => {
 };
 
 /**
- * Everything the map screen knows and can do, so `Explore.tsx` only draws it.
+ * Everything the map screen knows and can do; `useMapScreen` makes the screen from it.
  * One screen in place of Compass and Your map, put together from narrower
  * hooks: your taste (`useTaste`), the search (`useSearch`), the bar open on
  * the map (`useOpenBar`) and rating in the card (`useRateSheet`). What this

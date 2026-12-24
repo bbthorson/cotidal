@@ -11,7 +11,7 @@ import { buildBarView, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import { buildHomeList } from '@/lib/views/home-view';
 import { drinkMapLayers, menuMapLayers, personMapLayers, questionsMapLayers, resolveMapLayers } from '@/lib/views/map-layers';
-import { resolveCardMode } from '@/lib/views/map-screen-view';
+import { cardComesUp, resolveCardMode, resolveFind, resolveScreens, type Showing } from '@/lib/views/map-screen-view';
 import { buildPourStats } from '@/lib/views/pours-view';
 
 const negroni = drinkDatabase.find((d) => d.name === 'Negroni')!;
@@ -281,6 +281,46 @@ describe('resolveCardMode & resolveMapLayers', () => {
     const { selected: _, ...home } = resolveMapLayers(input);
     for (const selected of [manhattan.name, negroni.name]) expect(resolveMapLayers({ ...input, selected })).toEqual({ ...home, selected });
     for (const screen of ['cold', 'region', 'known', 'pours'] as const) expect(resolveMapLayers({ ...input, screen })).toMatchObject({ pins: null, over: false });
+  });
+});
+
+describe('the card on the map', () => {
+  const showing: Showing = {
+    rateRequest: null, hasLastPour: false, moved: false, selectedDrink: null, venue: null, region: null,
+    knownOpen: false, poursOpen: null, waiting: false, cold: false, hasRated: true,
+  };
+  const screens = (open: Partial<Showing>) => resolveScreens({ ...showing, ...open }, (n) => n, open.venue?.name ?? null);
+  const attaboy = { venue: { name: 'Attaboy' } };
+
+  it('names the screen under the open one, which its way out goes to', () => {
+    expect(screens({ ...attaboy, selectedDrink: negroni })).toMatchObject({ mode: { kind: 'drink' }, list: 'venue', back: 'Attaboy' });
+    // Rating a drink goes back to the drink, not to what is under it.
+    expect(screens({ ...attaboy, selectedDrink: negroni, rateRequest: {} })).toMatchObject({ mode: { kind: 'rate' }, back: negroni.name });
+    expect(screens({ ...attaboy, poursOpen: 'log' }).underPours).toBe('Attaboy');
+    expect(screens({ selectedDrink: negroni }).list).toBe('home');
+  });
+
+  it('comes up to rate, or where the map has nothing to say, and stays down for what a rating moved', () => {
+    const still = { kind: 'home' as const, moved: false, asked: false, bareMenu: false, ledToKnown: false };
+    expect(cardComesUp(still)).toBe(false);
+    expect(cardComesUp({ ...still, ledToKnown: true })).toBe(false);
+    expect(cardComesUp({ ...still, kind: 'known', ledToKnown: true })).toBe(true);
+    expect(cardComesUp({ ...still, kind: 'venue', bareMenu: true })).toBe(true);
+    expect(cardComesUp({ ...still, kind: 'rate' })).toBe(true);
+    expect(cardComesUp({ ...still, kind: 'rate', asked: true, moved: true })).toBe(false);
+  });
+
+  it('has a search on every list: a button by a place, the box anywhere else, and none on a short menu', () => {
+    const find = { kind: 'home' as const, menu: null, searchOpen: false, query: '', typesOpen: false, typed: false };
+    expect(resolveFind(find)).toMatchObject({ tools: true, searchTool: true, box: false, types: false });
+    expect(resolveFind({ ...find, query: 'gin' })).toMatchObject({ searching: true, box: true });
+    expect(resolveFind({ ...find, kind: 'region' })).toMatchObject({ tools: false, box: true });
+    expect(resolveFind({ ...find, kind: 'drink', query: 'gin', typed: true })).toMatchObject({ tools: false, box: false, types: false });
+    expect(resolveFind({ ...find, typed: true }).types).toBe(true);
+    const venue = { ...find, kind: 'venue' as const, searchOpen: true };
+    expect(resolveFind({ ...venue, menu: { lines: 0, placed: 0 } }).tools).toBe(false);
+    expect(resolveFind({ ...venue, menu: { lines: 5, placed: 5 } })).toMatchObject({ tools: true, searchTool: false, box: false });
+    expect(resolveFind({ ...venue, menu: { lines: 30, placed: 30 } })).toMatchObject({ searchTool: true, box: true });
   });
 });
 

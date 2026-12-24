@@ -44,13 +44,15 @@ the server with no directive, so there is one copy of the map.
   and lands on `/?signed_out=1`, where
   `useAccountOnDevice` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
-  `src/hooks/` (`useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuestions`, `useRatePour`,
+  `src/hooks/` (`useMapScreen`, `useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuestions`, `useRatePour`,
   `useRemember`, `useKnownDrinks`, `usePourForm`, `useAccountOnDevice`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`, `map-layers.ts`) shape data into
   screen views (shared across `/` and server pages); components only draw them.
-  `useExplore` puts the map screen together from `useTaste`, `useSearch` and
-  `useOpenBar`, and a component takes a `Pick<Explore, …>` of what it draws.
+  On `/`, `useMapScreen` is the whole screen: `useExplore` (`useTaste`, `useSearch`,
+  `useOpenBar`), rating, and who else is on the map. `Explore.tsx` only lays it out; `ExploreCard`
+  gives the card its screen and `MapFind` its search and filter. A new screen is a component of its own
+  and a case in `ExploreCard`, and takes a `Pick<Explore, …>` of what it draws.
   Only `useMapHistory` adds to the browser's history on `/` (rules in `map-history.ts`;
   `docs/design-system.md`, Back): a tap sets state, never `pushState`.
   Every screen in the card is a `CardScreen`, which has a place for the title,
