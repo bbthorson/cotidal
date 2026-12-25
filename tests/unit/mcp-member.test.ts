@@ -102,6 +102,13 @@ describe('log_pour', () => {
     expect('crosspostToFeed' in written[0]).toBe(false);
   });
 
+  it('keeps a brand as they named it, with its maker', async () => {
+    const { tools, written } = member();
+    const result = await logMemberPour({ drink: 'White Claw', hedonic: 6, atHome: true }, context(tools));
+    expect(written[0]).toMatchObject({ drinkName: 'White Claw', producer: 'White Claw' });
+    expect(result.ok && result.data.logged).toMatchObject({ onMap: true, producer: 'White Claw' });
+  });
+
   it('refuses a missing or out-of-range rating without writing', async () => {
     const { tools, written } = member();
     for (const hedonic of [0, 10, 4.5, Number.NaN]) {

@@ -11,6 +11,8 @@ import { clearPendingAnswers, loadPendingAnswers, saveLastQuiz, savePendingAnswe
 
 export interface LogDrinkOptions {
   drinkName: string;
+  /** Who makes it, for a drink sold under its maker's name. */
+  producer?: string;
   rating: number;
   glmsValence?: number;
   baseSpirit?: BaseSpirit;

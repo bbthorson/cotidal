@@ -4,6 +4,7 @@ import type { LogDrinkOptions } from '@/lib/api-client';
 import type { Drink } from '@/lib/drinks/data';
 import { matchDrink } from '@/lib/drinks/search';
 import { catalogSlug } from '@/lib/drinks/register';
+import { producerRef } from '@/lib/drinks/producers';
 import { derivePalateRecord } from '@/lib/palate/sensory';
 import {
   PourWriteSchema,
@@ -94,6 +95,7 @@ export function buildPour(
 
   const {
     drinkName,
+    producer,
     rating = 5.0,
     baseSpirit,
     isHomePour = false,
@@ -116,6 +118,7 @@ export function buildPour(
     drink: {
       name: name(drinkName),
       slug: catalogSlug(drinkName),
+      producer: typeof producer === 'string' && producer.trim() ? producerRef(name(producer.trim())) : undefined,
       baseSpirit,
     },
     venue: isHomePour ? undefined : venueRef(name(finalLocation), venue),

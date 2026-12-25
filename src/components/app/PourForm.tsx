@@ -154,6 +154,23 @@ export function PourForm({
               ))}
             </div>
           )}
+          {f.offerProducer && (
+            <>
+              <FieldLabel htmlFor={`${id}-producer`}>
+                {pour.producerLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+              </FieldLabel>
+              <input
+                id={`${id}-producer`}
+                type="text"
+                value={f.producer}
+                onChange={(e) => f.setProducer(e.target.value)}
+                placeholder={pour.producerPlaceholder}
+                autoComplete="off"
+                maxLength={100}
+                className={inputClass}
+              />
+            </>
+          )}
         </div>
 
         {/* Where */}

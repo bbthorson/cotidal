@@ -37,7 +37,7 @@ test('signing in with a password, and a pour that is in the account and on its p
   await log(page, CIDER);
   await expect(page.getByText(moved.rankOnMenu(1))).toBeVisible();
   await expect(page.getByText(moved.offMenu)).toHaveCount(0);
-  expect(await recordsOf('app.cotidal.pour')).toMatchObject([{ drink: { name: CIDER, slug: 'cider-off-dry' }, rating: { hedonic: 8 } }]);
+  expect(await recordsOf('app.cotidal.pour')).toMatchObject([{ drink: { name: CIDER, slug: 'cider-off-dry', producer: { name: 'Austin Eastciders', domain: 'austineastciders.com' } }, rating: { hedonic: 8 } }]);
   expect(await recordsOf('app.cotidal.palate')).toMatchObject([{ dynamicState: { eventCount: 1 } }]);
 
   // Not on the map: it teaches the palate nothing, and is a pour all the same.

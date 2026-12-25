@@ -5,6 +5,7 @@ import type { LogDrinkOptions } from '@/lib/api-client';
 import type { BarAccount, PourDraft } from '@/lib/pours/pour-draft';
 import { pour } from '@/lib/copy';
 import { matchDrink } from '@/lib/drinks/search';
+import { producerRef } from '@/lib/drinks/producers';
 
 /**
  * A pour as the rating sheet takes it, from the form's fields to what is sent
@@ -15,6 +16,8 @@ import { matchDrink } from '@/lib/drinks/search';
 /** What the form hands back. `hedonic` is the stored 9-point scale. */
 export interface PourEntry {
   drinkName: string;
+  /** Who makes it, when the form asked and it was left filled in. */
+  producer?: string;
   hedonic: number;
   wouldOrderAgain?: boolean;
   mouthDryness?: MouthDryness;
@@ -40,6 +43,7 @@ export interface PourEntry {
 /** The form's fields as they stand, untrimmed; `hedonic` is `null` until tapped. */
 export interface PourFields {
   drinkName: string;
+  producer: string;
   isHomePour: boolean;
   venue: string;
   hedonic: number | null;
@@ -85,6 +89,7 @@ export function entryFromFields(
   return {
     entry: {
       drinkName: fields.drinkName.trim(),
+      ...(fields.producer.trim() ? { producer: fields.producer.trim() } : {}),
       hedonic: fields.hedonic,
       ...(fields.mouthDryness !== undefined ? { mouthDryness: fields.mouthDryness } : {}),
       isHomePour: fields.isHomePour,
@@ -111,6 +116,7 @@ export const hedonicToRating = (hedonic: number) => (hedonic - 1) * 1.25;
 export function toLogOptions(entry: PourEntry): LogDrinkOptions {
   return {
     drinkName: entry.drinkName,
+    ...(entry.producer ? { producer: entry.producer } : {}),
     rating: hedonicToRating(entry.hedonic),
     ...(entry.wouldOrderAgain !== undefined ? { wouldOrderAgain: entry.wouldOrderAgain } : {}),
     isHomePour: entry.isHomePour,
@@ -183,7 +189,7 @@ export function guestPourRecord(
 ): PourRecord {
   return {
     $type: 'app.cotidal.pour',
-    drink: { name: entry.drinkName, slug },
+    drink: { name: entry.drinkName, slug, ...(entry.producer ? { producer: producerRef(entry.producer) } : {}) },
     venue: entry.isHomePour
       ? undefined
       : { entity: { name: entry.venue }, ...(at ? { address: geoLocation(at.lat, at.lon, entry.venue) ?? undefined } : {}) },
@@ -228,6 +234,7 @@ export function pourRecordToLogOptions(p: PourRecord): LogDrinkOptions {
   const glassware = p.glassware as Glassware | undefined;
   return {
     drinkName: p.drink.name,
+    ...(p.drink.producer ? { producer: p.drink.producer.name } : {}),
     rating: hedonicToRating(p.rating.hedonic),
     ...(p.rating.glmsValence !== undefined ? { glmsValence: p.rating.glmsValence } : {}),
     ...(p.rating.wouldOrderAgain !== undefined ? { wouldOrderAgain: p.rating.wouldOrderAgain } : {}),

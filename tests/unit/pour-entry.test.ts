@@ -65,6 +65,7 @@ test('Catalog slug: the drink the name means, page or no page', () => {
 
 const fields: PourFields = {
   drinkName: '  Negroni ',
+  producer: '',
   isHomePour: false,
   venue: ' Attaboy ',
   hedonic: 8,

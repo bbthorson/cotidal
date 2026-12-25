@@ -1,5 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { matchDrink } from '@/lib/drinks/search';
+import { asksProducer, producerOf } from '@/lib/drinks/producers';
 import type { AskedIntensity, BaseSpirit, CataNote, Deviation, Glassware, MouthDryness } from '@/lib/atproto/vocab';
 import { entryFromFields, type PourEntry, type PourField } from '@/lib/pours/pour-entry';
 import type { PourDraft } from '@/lib/pours/pour-draft';
@@ -37,6 +38,8 @@ export function usePourForm({
   onSubmit: (entry: PourEntry) => void;
 }) {
   const [drinkName, setDrinkName] = useState(draft?.drink ?? initialDrink);
+  // `null` until typed in: the field then shows the maker the drink's own name gives.
+  const [typedProducer, setProducer] = useState<string | null>(null);
   const [isHomePour, setIsHomePour] = useState(draft?.atHome ?? false);
   // `null` until tapped: a rating is what the drinker said, never a default
   // (an untouched 7 would pull the coordinate in their name).
@@ -59,16 +62,23 @@ export function usePourForm({
   }, [drinkName, isHomePour, venue, hedonic]);
 
   const matchedDrink = matchDrink(drinkName);
+  const offerProducer = asksProducer(drinkName, matchedDrink);
+  const producer = offerProducer ? typedProducer ?? producerOf(drinkName) ?? '' : '';
   const sharing = sharingFor({ isMember, draft, venue, isHomePour, drinkSlug: matchedDrink?.slug ?? null, publicFeedDrink }, choices);
   // A new drink, place or at home is a new context: its sharing is asked again, not carried over.
-  const changeDrink = (name: string) => { setDrinkName(name); setChoices(contextChanged); };
+  const changeDrink = (name: string) => {
+    // What was typed for one maker's drink is not kept for another's.
+    if (producerOf(name) !== producerOf(drinkName)) setProducer(null);
+    setDrinkName(name);
+    setChoices(contextChanged);
+  };
   const changeAtHome = (value: boolean) => { setIsHomePour(value); setChoices(contextChanged); };
   const changeVenue = (value: string) => { onVenueChange(value); setChoices(contextChanged); };
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = entryFromFields(
-      { drinkName, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost: sharing.crosspost, publicFeed: sharing.publicFeed, shareWithBar: sharing.shareWithBar, baseSpirit, glassware, garnish, intensities },
+      { drinkName, producer, isHomePour, venue, hedonic, mouthDryness, deviations, cata, note, crosspost: sharing.crosspost, publicFeed: sharing.publicFeed, shareWithBar: sharing.shareWithBar, baseSpirit, glassware, garnish, intensities },
       isMember
     );
     if ('error' in result) {
@@ -84,6 +94,10 @@ export function usePourForm({
     setDrinkName: changeDrink,
     // A drink the map has no point for: logged all the same, and said so before it is.
     unlisted: !!drinkName.trim() && !matchedDrink,
+    /** Asked of a drink sold under its maker's name, never of a cocktail. */
+    offerProducer,
+    producer,
+    setProducer,
     isHomePour,
     setIsHomePour: changeAtHome,
     setVenue: changeVenue,

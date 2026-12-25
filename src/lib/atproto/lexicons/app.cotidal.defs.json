@@ -97,6 +97,11 @@
           "ref": "#entityRef",
           "description": "The authored spec this pour followed, if known."
         },
+        "producer": {
+          "type": "ref",
+          "ref": "#entityRef",
+          "description": "Who makes a drink sold under its maker's name (a cidery, a brewery, a winery), as the drinker gave it. `slug` still says which kind of drink it is. Absent for a drink made at the bar, whose maker is a credit."
+        },
         "stimulus": {
           "type": "ref",
           "ref": "#stimulus",

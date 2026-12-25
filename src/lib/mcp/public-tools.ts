@@ -1,3 +1,4 @@
+import { loggedName } from '@/lib/drinks/producers';
 import { drinkDatabase, type Drink } from '../drinks/data';
 import { TOP } from '../palate/overlap';
 import { compareWith } from '../palate/compare';
@@ -222,7 +223,7 @@ export function draftPour(
 ): ToolResult<DraftResult> {
   const onMap = matchDrink(input.drink);
   const draft = cleanDraft({
-    drink: onMap?.name ?? input.drink,
+    drink: loggedName(input.drink, onMap),
     atHome: input.atHome,
     bar: input.bar,
     deviations: input.whatWasOff,

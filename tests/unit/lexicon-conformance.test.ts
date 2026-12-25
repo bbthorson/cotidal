@@ -122,6 +122,8 @@ test('Records: Zod and @atproto/lexicon agree on what is valid', () => {
         perceivedIntensities: { bitterness: 17, alcoholHeat: 53 },
       },
     ],
+    [POUR_COLLECTION, { ...pour, drink: { name: 'White Claw', producer: { name: 'White Claw', domain: 'whiteclaw.com' } } }],
+    [POUR_COLLECTION, { ...pour, drink: { name: 'White Claw', producer: { domain: 'whiteclaw.com' } } }],
     [POUR_COLLECTION, { ...pour, rating: { hedonic: 10 } }],
     [POUR_COLLECTION, { ...pour, rating: { hedonic: 7, glmsValence: 40.5 } }],
     [POUR_COLLECTION, { ...pour, note: '👩‍👩‍👧‍👦'.repeat(121) }], // > 3000 bytes
@@ -136,7 +138,7 @@ test('Records: Zod and @atproto/lexicon agree on what is valid', () => {
     expect(ours, `${nsid} ${JSON.stringify(value).slice(0, 120)}`).toBe(valid(nsid, value));
   }
   // The cases are not all one answer.
-  expect(cases.filter(([n, v]) => valid(n, v)).length).toBe(6);
+  expect(cases.filter(([n, v]) => valid(n, v)).length).toBe(7);
 });
 
 test('Drink slug: a pour and a recipe name a drink with one definition, so they join on it', () => {

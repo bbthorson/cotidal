@@ -131,7 +131,8 @@ places a wine, was tried and does not beat the first
   8 g in 12 oz (23 g/L), so off-dry; Angry Orchard Crisp Apple (26 g in
   19.2 oz, 46 g/L) and Downeast Original Blend (14 g in 12 oz, 39 g/L) are
   sweet (retailers' label listings, December 2026). Name the flavour, since
-  a brand's others differ; add one only with its label's figure. Cider is its own kind in the terrain (`kindOf`): a rating of
+  a brand's others differ; add one only with its label's figure, and its
+  maker in `src/lib/drinks/producers.ts`, with a domain only once seen to be theirs. Cider is its own kind in the terrain (`kindOf`): a rating of
   one carries to wine and beer at `KIN_ACROSS`, as between those two.
 - **Seltzer** (December 2026) is the type for what is sold by the can as its
   own kind: hard seltzer, hard lemonade and hard iced tea (Wikidata's hard
