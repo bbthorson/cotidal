@@ -31,9 +31,10 @@ export function MapScreen({
   children,
 }: {
   /**
-   * How much of a phone's first screen the card takes at rest: `tall` leaves
-   * room for the front door's lede and one action, and the map shrinks to
-   * make it. `quiz` keeps the map the full width of an upright phone, and the card
+   * How much of the first screen the card takes at rest, on a tablet or a phone
+   * on its side: `tall` leaves room for the front door's lede and one action, and
+   * the map shrinks to make it; `quiz` keeps it the full width of an upright tablet.
+   * On an upright phone the map is the full width on every page, and the card
    * scrolls up over it.
    */
   rest?: 'standard' | 'tall' | 'quiz';

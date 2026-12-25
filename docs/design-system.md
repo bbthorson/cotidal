@@ -474,7 +474,7 @@ A page of their own on the same map and card. A first visit is questions →
 reveal → the map and its picks → a couple of drinks from memory. The map draws the ground the
 answers so far make (`buildTerrain` with no pours), faint and wide while unsure and
 tighter as they agree; at the reveal the point settles on that hill, on
-the reveal ground. On an upright phone the map is always
+the reveal ground. On an upright phone or tablet the map is
 the full width (`rest="quiz"`), and the card scrolls up over it to the plates that
 don't fit below (`tests/quiz-flow.spec.ts`). The address says what
 they are on the way to (`?drink=`, `?region=`, `?venue=`, `?known=`), and they finish there;
@@ -559,7 +559,8 @@ in terracotta, filled at 7+, named with your rating ("Negroni · 9"); what you r
 terracotta ring, its name in regular weight, until a pour of it fills it in. Labels
 go by priority (the open drink, a bar's pins, your pours) and drop where they
 would overlap. A tap takes the nearest mark within reach. Your point is not
-drawn. On a phone the map is full width and the card rests below it; from
+drawn. On an upright phone the map is always the full width, on every page and however
+short the screen (`tests/layout-shell.spec.ts`), and the card rests below it; from
 `lg` the card is a panel down the left.
 
 **Drawn by the server, to scale.** One SVG whose viewBox is the map; the

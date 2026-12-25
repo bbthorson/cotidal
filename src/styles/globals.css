@@ -643,7 +643,7 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
     aspect-ratio: 1;
   }
 
-  /* On a phone the map takes the screen less what the card shows at rest,
+  /* On its side, or on a tablet, the map takes the screen less what the card shows at rest,
      which depends on what the card holds (`data-rest`, MapScreen.tsx). */
   .map-screen {
     --card-at-rest: 20rem;
@@ -692,7 +692,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       --card-at-rest: 31.5rem;
     }
   }
-  /* Upright, their map is always the full width, and the plates that don't fit under it are a scroll away. */
+  /* An upright phone's map is always its full width, whatever the card holds and however short the screen: the card rests in what is left, and scrolls up over it. */
+  @media (width < theme(--breakpoint-md)) and (orientation: portrait) {
+    .map-workspace > .map-region {
+      height: 100vw;
+    }
+  }
+  /* And the questions' on an upright tablet: the plates that don't fit under it are a scroll away. */
   @media (width < theme(--breakpoint-lg)) and (orientation: portrait) {
     .map-screen[data-rest='quiz'] .map-region {
       height: 100vw;
