@@ -36,7 +36,8 @@ const cameBack = () => {
  * the map (`useOpenBar`) and rating in the card (`useRateSheet`). What this
  * hook holds itself is what the card is about (a drink, a region, your pours)
  * and the taps that reach across them: opening a bar closes the drink and
- * clears the search, a pick at a bar leaves its menu open. The rules live in `src/lib`.
+ * clears the search, a drink opened from the search closes back onto it, a pick
+ * at a bar leaves its menu open. The rules live in `src/lib`.
  *
  * Each component takes only what it draws, as a `Pick` of `Explore`.
  *
@@ -126,9 +127,9 @@ export function useExplore(
   };
   const chooseDrink = (drinkName: string) => {
     const next = selected === drinkName ? null : drinkName;
+    // A search stays as it was, answer and all: the drink closes back onto what it found.
     setSelected(next);
     setPoursOpen(null);
-    setQuery('');
     setUp(false);
   };
   const closeDrink = () => {
@@ -154,10 +155,11 @@ export function useExplore(
     (targetBar: string, before: readonly string[] | undefined, ratedDrink: string): boolean => {
       if (!restore(targetBar, before, ratedDrink)) return false;
       setSelected(null);
+      setQuery('');
       setUp(false);
       return true;
     },
-    [restore]
+    [restore, setQuery]
   );
 
   /** The browser's Back and Forward: what was open at that step, open again. */
@@ -210,6 +212,7 @@ export function useExplore(
     savePick(pickFor(drinkName, bar.venue, bar.barName));
     setPickVersion((v) => v + 1);
     setSelected(null);
+    setQuery('');
     bar.openLine(null);
     setUp(false);
   };

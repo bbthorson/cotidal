@@ -50,6 +50,17 @@ test('a member asks with Enter: what fits is listed and drawn, how it was read i
   await expect(page.getByRole('button', { name: /^Pick a drink at/ })).toHaveCount(0);
   await expect(theMap(page).getByRole('button')).toHaveCount(await results.count());
   await page.screenshot({ path: testInfo.outputPath('asked-phone.png') });
+  // A drink closes back onto what was found, by its × or the browser's Back, and nothing is asked again.
+  const names = await results.allTextContents();
+  for (const leave of [() => page.locator('[data-way-out]').click(), () => page.goBack()]) {
+    await results.filter({ hasText: 'Mezcal Negroni' }).click();
+    await expect(page).toHaveURL(/drink=mezcal-negroni/);
+    await expect(results).toHaveCount(0);
+    await leave();
+    await expect(results).toHaveText(names);
+    await expect(search).toHaveValue('not too sweet, kind of smoky');
+  }
+  expect(asked).toHaveLength(1);
   // Other words are another question.
   await search.fill('negroni');
   await expect(page.getByTestId('asked')).toHaveCount(0);
