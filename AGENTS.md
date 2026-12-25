@@ -338,6 +338,9 @@ its DID when it has one (Level 1).
   look yourself, `npm run dev:practice`, then sign in as `deep.test` or
   `174rich.test`): the dev server with a made-up sign-in, never built
   (`docs/operations.md`, Practice accounts).
+- Signing in for real, and what lands in the account, is `tests/account-server/`
+  (`npm run test:accounts`): an account server on this machine, throwaway accounts
+  (`docs/operations.md`, An account server of our own).
 - What the screens look like is `tests/visual/` (`npm run test:visual`, needs
   Docker): screenshots compared pixel for pixel in Playwright's pinned
   image. A change you meant updates them (`-- --update-snapshots`); review

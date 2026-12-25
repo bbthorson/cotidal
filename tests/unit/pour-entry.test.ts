@@ -142,6 +142,8 @@ test('Guest pour: the record a member would write, with nothing unset filled in'
 test('Menu change: the rated drink’s rank now, and a drink that joined', () => {
   expect(menuChange(['A', 'B', 'C'], ['B', 'a', 'D'], 'A')).toEqual({ rank: 2, newcomer: 'D' });
   expect(menuChange(['A', 'B'], ['A', 'B'], 'Z')).toEqual({ rank: null, newcomer: null });
+  // Logged by its brand, it is the same drink: ranked, and not a newcomer beside itself.
+  expect(menuChange(['A'], ['Cider (Off-Dry)', 'A'], 'Austin Eastciders Original Dry Cider')).toEqual({ rank: 1, newcomer: null });
 });
 
 const BAR = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz';

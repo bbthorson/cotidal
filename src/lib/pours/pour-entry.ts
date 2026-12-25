@@ -4,6 +4,7 @@ import { geoLocation, readGeo } from '@/lib/atproto/location';
 import type { LogDrinkOptions } from '@/lib/api-client';
 import type { BarAccount, PourDraft } from '@/lib/pours/pour-draft';
 import { pour } from '@/lib/copy';
+import { matchDrink } from '@/lib/drinks/search';
 
 /**
  * A pour as the rating sheet takes it, from the form's fields to what is sent
@@ -208,7 +209,9 @@ export function menuChange(
   menuNow: string[],
   drinkName: string
 ): { rank: number | null; newcomer: string | null } {
-  const at = menuNow.findIndex((n) => n.toLowerCase() === drinkName.toLowerCase());
+  // The menu lists the library's names; the pour may be under a brand or another alias.
+  const listed = (matchDrink(drinkName)?.name ?? drinkName).toLowerCase();
+  const at = menuNow.findIndex((n) => n.toLowerCase() === listed);
   return {
     rank: at >= 0 ? at + 1 : null,
     newcomer: menuNow.find((n, i) => i !== at && !menuBefore.includes(n)) ?? null,

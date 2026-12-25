@@ -47,15 +47,32 @@ and no real writes. Go to `/sign-in` and type a handle; there is no password.
 They are the people in `src/lib/atproto/sample-people.ts`. What you change is
 kept in memory for that sign-in only: signing in again, or restarting, starts
 over. Public pages (`/bars/174rich.test`, `/?palate=deep.test`) keep showing the
-original records, and reading pours shared with a bar (`/bars/shared`) needs
+original records (so `/p/quiet.test` stays a 404 after a pour), and reading pours shared with a bar (`/bars/shared`) needs
 real servers, so it says it can't. Add staff by DID: a `.test` handle is refused
-there, as on the real site. Real sign-in, permissions and server
-errors still need the isolated preview below. Reading a menu photo asks
+there, as on the real site. Real sign-in and saved records are the next section's;
+a deployed Worker still needs the isolated preview after it. Reading a menu photo asks
 the real model if this machine is signed in to Cloudflare, so leave it alone.
 
 The sign-in is `tests/practice/`, swapped in by its Astro config. Nothing in
 `src/` knows about it, and that config refuses to build, so it can't be
 deployed. `npm run test:practice` runs its tests, as CI does.
+
+## An account server of our own
+
+`npm run test:accounts` signs in for real with no real account. It starts AT
+Protocol's own account server and account directory on this machine
+(`tests/account-server/server.mjs`), makes a throwaway account
+(`accounts.mjs`), and runs the dev server with the site's own sign-in sent
+there (`network.ts`). A test types the password, gives permission, logs a pour
+and reads the record back from the account. Everything is deleted at the end.
+
+Use it for what a practice account can't show: sign-in, permission, and what
+is written. It is not Bluesky: a feed post is kept on that server and shown
+nowhere, and a server's own rules may differ. The account server's address
+is under `.zz`, which does not exist, and the test's browser can reach nothing
+else outside this machine. The server's packages have their own `package.json`
+there, so the site never depends on them; the site's config refuses to build.
+CI does not run it yet.
 
 ## Isolated signed-in preview
 

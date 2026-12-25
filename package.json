@@ -21,6 +21,7 @@
     "test:unit": "vitest run",
     "test:e2e": "npm run build && CI=1 playwright test",
     "test:practice": "playwright test -c tests/practice/playwright.config.ts",
+    "test:accounts": "npm ci --prefix tests/account-server && playwright test -c tests/account-server/playwright.config.ts",
     "test:visual": "npm run build && bash scripts/visual.sh"
   },
   "dependencies": {

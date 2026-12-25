@@ -1,0 +1,12 @@
+{
+  "name": "cotidal-account-server",
+  "private": true,
+  "description": "The account server the sign-in tests run against. Kept apart so none of it is a dependency of the site.",
+  "dependencies": {
+    "@atproto/pds": "0.7.3",
+    "@did-plc/server": "0.0.1"
+  },
+  "allowScripts": {
+    "better-sqlite3": true
+  }
+}

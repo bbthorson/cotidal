@@ -9,6 +9,7 @@
     "src/**/*.{ts,tsx,astro,css}",
     "tests/**/*.{ts,tsx}"
   ],
+  "ignore": ["tests/account-server/**"],
   "ignoreDependencies": [
     "@fontsource/barlow-condensed",
     "@fontsource/playfair-display",
