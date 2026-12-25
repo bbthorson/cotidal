@@ -705,9 +705,10 @@ or a new menu (**Scan a menu**, `/?menu=1`), fills the card.
 **One list, and the map is numbered from it.** `buildBarView` makes the rows
 and the pins together, so a filter or a companion that reorders one reorders
 the other. A row has the drink's number, name, price and one short reason;
-what is in it is in the open row. Two brands of one kind (White Claw, Truly) are two
-rows and one spot on the map, so they share its number and its pin; each opens,
-is picked and shows a rating as its own (`lineKey`). Every other drink on
+what is in it is in the open row. A drink is called what the menu calls it. One
+kind under two names (White Claw and Truly, two Lambruscos) is two rows and one
+spot on the map, so they share its number and its pin; each opens, is picked and
+shows a rating as its own (`lineKey`). Every other drink on
 the map fades to a speck, and a name never covers another pin's number.
 
 - **Ranked for you** (`rankMenu`), with the best match in terracotta and every

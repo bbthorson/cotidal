@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { compare as compareCopy } from '@/lib/copy';
-import { brandKey, brandSlug } from '@/lib/drinks/producers';
+import { nameKey, brandSlug } from '@/lib/drinks/producers';
 import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
-import { brandScores, hedonicsOf, ratedDrinkName } from '@/lib/palate/ratings';
+import { nameScores, hedonicsOf, ratedDrinkName } from '@/lib/palate/ratings';
 import { entryFromDraft } from '@/lib/pours/pick-age';
 import { resolveMapLayers } from '@/lib/views/map-layers';
 import { cardComesUp, isPlace, resolveScreens } from '@/lib/views/map-screen-view';
@@ -78,9 +78,9 @@ export function useMapScreen({
     return visible;
   }, [e.settled, ratePour.pendingPour]);
   const scores = useMemo(() => hedonicsOf(ratings), [ratings]);
-  const ratedBrands = useMemo(() => {
-    const visible = brandScores(e.ratings);
-    if (ratePour.pendingPour) visible.set(brandKey(ratePour.pendingPour.drinkName, onMap(ratePour.pendingPour.drinkName)), ratePour.pendingPour.rating);
+  const ratedNames = useMemo(() => {
+    const visible = nameScores(e.ratings);
+    if (ratePour.pendingPour) visible.set(nameKey(ratePour.pendingPour.drinkName, onMap(ratePour.pendingPour.drinkName)), ratePour.pendingPour.rating);
     return visible;
   }, [e.ratings, ratePour.pendingPour]);
 
@@ -92,7 +92,7 @@ export function useMapScreen({
   });
 
   const { home, showAll } = useHomeList(e, overlays);
-  const barView = useBarView(e, overlays, scores, ratedBrands, register);
+  const barView = useBarView(e, overlays, scores, ratedNames, register);
 
   const showing = {
     rateRequest: e.rate.request,
@@ -153,21 +153,21 @@ export function useMapScreen({
     }
   };
 
-  const chooseDrink = (drinkName: string, brand: string | null = null) => {
+  const chooseDrink = (drinkName: string, as: string | null = null) => {
     places.setOpen(false);
     // On an open bar's menu, a drink opens there, in its row; its own card is a tap further.
     if (barView?.pins.some((pin) => pin.drink.name === drinkName)) {
       if (e.selected) e.closeDrink();
       e.setQuery('');
-      return e.openLine(brandKey(brand ?? '', drinkName));
+      return e.openLine(nameKey(as ?? undefined, drinkName));
     }
     // While it asks which drinks you know, one tapped on the map or found in the search is one more to rate.
     // One you have poured has a better rating than memory, so it opens as ever.
     if (mode.kind === 'known' && !e.lastPour.has(drinkName)) {
       e.setQuery('');
-      return e.known.add(drinkName, brand);
+      return e.known.add(drinkName, as);
     }
-    e.chooseDrink(drinkName, brand);
+    e.chooseDrink(drinkName, as);
   };
 
   /** Your pours, for a guest: over whatever the rating was opened from. */

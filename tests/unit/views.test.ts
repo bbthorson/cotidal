@@ -7,7 +7,7 @@ import { chart, compass } from '@/lib/copy';
 import { addMenuLines, placedLines, rankMenu } from '@/lib/drinks/menu-rank';
 import { buildTerrain } from '@/lib/palate/terrain';
 import type { TableMember } from '@/lib/palate/overlays';
-import { brandScores } from '@/lib/palate/ratings';
+import { nameScores } from '@/lib/palate/ratings';
 import { buildBarView, menuMatching, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import { buildHomeList } from '@/lib/views/home-view';
@@ -129,9 +129,27 @@ describe('buildBarView', () => {
 
     // An 8 for White Claw is not said of Truly.
     const rated = [{ drink: { name: 'White Claw', slug: 'hard-seltzer' }, rating: { hedonic: 8 } }];
-    const titles = buildBarView({ ...menu, ratings: new Map([['Hard Seltzer', 8]]), ratedBrands: brandScores(rated) }).rows.map((r) => r.title);
-    expect(titles).toEqual(expect.arrayContaining(['White Claw · 8', 'Truly', 'Hard Seltzer · 8']));
-    expect(menuMatching('truly', menu.placed, [{ name: 'Hard Seltzer' }]).map((r) => r.item.brand)).toEqual(['Truly']);
+    const titles = buildBarView({ ...menu, ratings: new Map([['Hard Seltzer', 8]]), ratedNames: nameScores(rated) }).rows.map((r) => r.title);
+    expect(titles).toEqual(expect.arrayContaining(['White Claw · 8', 'Truly', 'Hard Seltzer']));
+    expect(menuMatching('truly', menu.placed, [{ name: 'Hard Seltzer' }]).map((r) => r.item.printed)).toEqual(['Truly']);
+  });
+
+  it('lists a drink under each name a menu prints for it, and a rating of one on that one', () => {
+    const block = 'Lambrusco di Sorbara\nLAMBRUSCO GRASPAROSSA $9\nLambrusco di Sorbara $8\nProsecco DOC';
+    const items = addMenuLines([], block, {});
+    expect(items.map((i) => i.printed)).toEqual(['Lambrusco di Sorbara', 'Lambrusco Grasparossa', 'Prosecco DOC']);
+    const menu = { ...base, items, tasted: true, placed: rankMenu(items, profile, [], 'Attaboy') };
+    const rated = (...names: string[]) => names.map((name) => ({ drink: { name }, rating: { hedonic: 8 } }));
+    const titles = (...names: string[]) =>
+      buildBarView({ ...menu, ratings: new Map([['Lambrusco', 8], ['Prosecco', 8]]), ratedNames: nameScores(rated(...names)) }).rows.map((r) => r.title).sort();
+    // On its own, another name for a drink is that drink.
+    expect(titles('Lambrusco Grasparossa', 'Prosecco Superiore')).toEqual(['Lambrusco Grasparossa · 8', 'Lambrusco di Sorbara', 'Prosecco DOC · 8']);
+    // Rated only as the kind it is, it speaks for both.
+    expect(titles('Lambrusco')).toEqual(['Lambrusco Grasparossa · 8', 'Lambrusco di Sorbara · 8', 'Prosecco DOC · 8']);
+  });
+
+  it('calls a drink by its title when a menu does', () => {
+    expect(addMenuLines([], 'Daiquiri\nDaiquiri (Classic)', {}).map((i) => i.printed)).toEqual([undefined]);
   });
 
   it('with no taste, is the menu as printed: numbered, with no best match', () => {

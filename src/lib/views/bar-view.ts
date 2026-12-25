@@ -1,4 +1,5 @@
 import { addMenuLine, addMenuLines, lineKey, type MenuItem, type PlacedLine } from '@/lib/drinks/menu-rank';
+import { brandOf } from '@/lib/drinks/producers';
 import { normalizeName } from '@/lib/drinks/search';
 import { osmPlaceHref } from '@/lib/drinks/osm';
 import { isBarsLine, type Venue } from '@/lib/drinks/open-bar';
@@ -26,12 +27,14 @@ export interface MenuRow {
     /** Which line it is (`lineKey`), to open it by. */
     key: string;
     open: boolean;
-    /** Its number, here and on its pin. Two brands of one kind are one spot on the map, so they share it. */
+    /** Its number, here and on its pin. Two names for one kind are one spot on the map, so they share it. */
     rank: number;
     /** The best match. */
     lead: boolean;
     /** Said when it is open: why it stands here, and that its spot is a guess when it is one. Empty with neither. */
     answer: string;
+    /** The brand its card opens as, when it is printed as one. */
+    brand: string | null;
     /** It has a card of its own (a drink of the library's). */
     hasCard: boolean;
   } | null;
@@ -93,7 +96,7 @@ export function buildBarView({
   placed,
   tasted,
   ratings,
-  ratedBrands,
+  ratedNames,
   drinkType,
   tableMembers,
   reasonFor,
@@ -110,8 +113,8 @@ export function buildBarView({
   placed: readonly PlacedLine[];
   tasted: boolean;
   ratings?: ReadonlyMap<string, number>;
-  /** The same, told apart by maker (`brandScores`). */
-  ratedBrands?: ReadonlyMap<string, number>;
+  /** The same, told apart by the name rated (`nameScores`). */
+  ratedNames?: ReadonlyMap<string, number>;
   drinkType?: DrinkType | null;
   tableMembers?: readonly TableMember[];
   reasonFor: (drink: PlacedDrink) => string | null;
@@ -129,7 +132,7 @@ export function buildBarView({
   const ranked = tasted || !!group;
   const linesOf = new Map<string, PlacedLine[]>();
   for (const p of placed) linesOf.set(p.drink.name, [...(linesOf.get(p.drink.name) ?? []), p]);
-  // Each drink once, where its first line stands; two brands of one follow one another.
+  // Each drink once, where its first line stands; two names for one follow one another.
   const drinks = [...linesOf.values()].map(([first]) => first.drink);
   const matched = filterDrinksByType(group ? rankForTable(group, drinks) : drinks, drinkType ?? null);
   const fromTaste = tasted && !group && side ? noteFrom(side, likeFor) : () => null;
@@ -147,8 +150,11 @@ export function buildBarView({
   const rows = lines.map((placedLine): MenuRow => {
     const { drink, item, cautions } = placedLine;
     const region = quadrantFor(drink.x, drink.y).name;
-    const rating = item.brand && ratedBrands ? (ratedBrands.get(lineKey(placedLine)) ?? ratedBrands.get(drink.name)) : ratings?.get(drink.name);
-    // What you gave another maker's of the same kind is not said of this one.
+    const key = lineKey(placedLine);
+    const brand = brandOf(item.printed, item.drink);
+    // Another maker's score is not said of this one, nor one of two on this menu of the other. Alone, another name is another word for it.
+    const apart = !!ratedNames && (!!brand || (linesOf.get(drink.name)?.length ?? 0) > 1);
+    const rating = apart ? (ratedNames.get(key) ?? ratedNames.get(drink.name)) : ratings?.get(drink.name);
     const others = rating === undefined && ratings?.has(drink.name);
     const reason = tasted && !group && !others ? reasonFor(drink) : null;
     // "From your answers" is true of every row, so no row says it.
@@ -156,7 +162,7 @@ export function buildBarView({
     const aside = [item.nonAlcoholic ? compass.atMenu.zeroProof : null, group ? null : clashes(cautions)];
     // Its note says how it lies from your taste; only a reader with none is told where it is instead.
     const why = own ?? (ranked ? null : compass.atMenu.sitsIn(region));
-    const title = item.brand ?? titleOf(register, drink.name);
+    const title = item.printed ?? titleOf(register, drink.name);
     return {
       item,
       title: rating === undefined ? title : explore.ratedMark(title, rating),
@@ -166,7 +172,7 @@ export function buildBarView({
       note: placedLine === pickedLine ? compass.atMenu.having : joined([rating === undefined ? fromTaste(drink) : null, ...aside]),
       place: {
         drink,
-        key: lineKey(placedLine),
+        key,
         open: placedLine === openLine,
         rank: rankOf.get(drink.name)!,
         lead: placedLine === best,
@@ -174,6 +180,7 @@ export function buildBarView({
           .filter((part) => part !== null)
           .map(sentence)
           .join(' '),
+        brand,
         hasCard: !drink.estimate,
       },
       picked: placedLine === pickedLine,
@@ -207,7 +214,7 @@ export function buildBarView({
     rows,
     pins,
     open: openLine?.drink.name ?? null,
-    action: acted && ranked ? { kind: waiting ? 'rate' : 'pick', name: acted.item.brand ?? acted.drink.name, title: acted.item.brand ?? titleOf(register, acted.drink.name) } : null,
+    action: acted && ranked ? { kind: waiting ? 'rate' : 'pick', name: acted.item.printed ?? acted.drink.name, title: acted.item.printed ?? titleOf(register, acted.drink.name) } : null,
     published: !!venue.published,
     placeHref: venue.osmId ? osmPlaceHref(venue.osmId) : null,
   };
@@ -231,8 +238,8 @@ export function menuMatching<T extends PlacedLine>(query: string, placed: readon
   const wanted = normalizeName(query);
   if (!wanted) return [];
   const found = new Set(hits.map((d) => d.name));
-  const says = (r: T) => normalizeName(`${r.item.brand ?? ''} ${r.item.label} ${r.item.description ?? ''}`).includes(wanted);
-  // Words that name one maker's are not the other's, though both are the drink found.
+  const says = (r: T) => normalizeName(`${r.item.printed ?? ''} ${r.item.label} ${r.item.description ?? ''}`).includes(wanted);
+  // Words that name one line are not the other's, though both are the drink found.
   const named = new Set(placed.filter(says).map((r) => r.drink.name));
   return placed.filter((r) => says(r) || (found.has(r.drink.name) && !named.has(r.drink.name)));
 }

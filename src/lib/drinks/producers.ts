@@ -1,4 +1,4 @@
-import { normalizeName } from '@/lib/drinks/search';
+import { baseName, normalizeName } from '@/lib/drinks/search';
 import type { Drink } from '@/lib/drinks/data';
 
 /**
@@ -53,13 +53,14 @@ export function brandOf(value: string | null | undefined, drink: Pick<Drink, 'al
 }
 
 /**
- * What tells one maker's drink from another's where the map has one drink:
- * White Claw and Truly are both Hard Seltzer. The drink's own name when what
- * was said names no producer; two spellings of one maker's are the same.
+ * What tells apart two things sold under different names where the map has one
+ * drink: White Claw and Truly are both Hard Seltzer, Lambrusco di Sorbara and
+ * Lambrusco Grasparossa both Lambrusco. The drink's own name when that is what
+ * was said; two spellings of one maker's are the same.
  */
-export function brandKey(said: string, drinkName: string): string {
-  const producer = producerOf(said);
-  return producer ? `${drinkName} / ${producer}` : drinkName;
+export function nameKey(said: string | undefined, drinkName: string): string {
+  const other = producerOf(said ?? '') ?? baseName(said ?? '');
+  return other && other !== baseName(drinkName) ? `${drinkName} / ${other}` : drinkName;
 }
 
 /** The name to log a drink someone named elsewhere by: the map's spelling, or a brand's own words, which its kind would lose. */

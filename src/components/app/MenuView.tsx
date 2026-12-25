@@ -73,7 +73,7 @@ export function MenuView({
     const open = !!place?.open;
     return (
       <DrinkRow
-        key={`${item.brand ?? item.label}-${item.nonAlcoholic ? 'zero' : 'regular'}`}
+        key={`${item.printed ?? item.label}-${item.nonAlcoholic ? 'zero' : 'regular'}`}
         rank={place?.rank ?? ''}
         title={title}
         figure={price ?? undefined}
@@ -88,7 +88,7 @@ export function MenuView({
           editing && removable ? (
             <button
               type="button"
-              aria-label={compass.atMenu.remove(item.brand ?? item.label)}
+              aria-label={compass.atMenu.remove(item.printed ?? item.label)}
               onClick={() => setItems((prev) => prev.filter((i) => !sameLine(i, item)))}
               className="btn-remove"
             >
@@ -110,10 +110,10 @@ export function MenuView({
             {place.hasCard && (
               <button
                 type="button"
-                onClick={() => e.chooseDrink(place.drink.name, item.brand)}
+                onClick={() => e.chooseDrink(place.drink.name, place.brand)}
                 className="link-go flex"
               >
-                {item.brand ? compass.atMenu.aboutBrand(item.brand) : compass.atMenu.about(e.name(place.drink.name))} &rarr;
+                {place.brand ? compass.atMenu.aboutBrand(place.brand) : compass.atMenu.about(e.name(place.drink.name))} &rarr;
               </button>
             )}
           </div>
