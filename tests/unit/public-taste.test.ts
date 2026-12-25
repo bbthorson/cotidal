@@ -158,6 +158,14 @@ describe('their taste', () => {
     const withTaste = await readPublicPalate('alice.bsky.social', { fetch: w.fetch, taste: true, tasteCache: null });
     expect(withTaste.status === 'ok' && withTaste.taste?.ratings).toHaveLength(1);
   });
+
+  test('a pour of a drink not on the map is counted, though the filter never learned from it', async () => {
+    const start = await readPublicPalate('alice.bsky.social', { fetch: world([]).fetch, taste: true, tasteCache: null });
+    const counted = (start.status === 'ok' && start.palate.pours) || 0;
+    const w = world(Array.from({ length: counted + 1 }, (_, i) => pour('Grandma’s Punch', 8, i)));
+    const read = await readPublicPalate('alice.bsky.social', { fetch: w.fetch, taste: true, tasteCache: null });
+    expect(read.status === 'ok' && read.palate.pours).toBe(counted + 1);
+  });
 });
 
 describe('made-up people (sample-people.ts)', () => {

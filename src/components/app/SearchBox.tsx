@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { compass, explore } from '@/lib/copy';
 import { mapHref } from '@/lib/site-nav';
 import { menuMatching } from '@/lib/views/bar-view';
+import { foundAs } from '@/lib/drinks/search';
 import { formatDistance } from '@/lib/drinks/osm';
 import type { Explore } from '@/hooks/useExplore';
 import { useTypedEarly } from '@/hooks/useTypedEarly';
@@ -75,6 +76,8 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
   const inMenu = !!e.venue;
   const menuHits = inMenu && e.searching ? menuMatching(e.query, e.placed, e.drinkHits) : [];
   const showResults = open && e.searching;
+  // A brand's name first, when that is what found the drink.
+  const noteFor = (d: Explore['drinkHits'][number]) => [foundAs(e.query, d, e.name(d.name)), e.reasonFor(d)].filter(Boolean).join(' · ');
 
   return (
     <div ref={root} id={SEARCH_ID} className="relative min-w-0 flex-1">
@@ -141,7 +144,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
               {e.drinkHits.length > 0 && (
                 <Group title={compass.drinksTitle}>
                   {e.drinkHits.map((d) => (
-                    <Result key={d.name} title={e.name(d.name)} note={e.reasonFor(d)} onPick={() => { e.chooseDrink(d.name); done(); }} />
+                    <Result key={d.name} title={e.name(d.name)} note={noteFor(d)} onPick={() => { e.chooseDrink(d.name); done(); }} />
                   ))}
                 </Group>
               )}

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { calculateDistance } from '@/lib/palate/scoring';
-import { closestDrinks, degreesTo, drinksAtSameSpot, namesMatching, searchDrinks, searchLibrary, unlistedBar, wayTo } from '@/lib/drinks/search';
+import { closestDrinks, degreesTo, drinksAtSameSpot, foundAs, namesMatching, searchDrinks, searchLibrary, unlistedBar, wayTo } from '@/lib/drinks/search';
 import type { Register } from '@/lib/drinks/register';
 
 /** Compass's search and the rating sheet's quick picks: what was typed in, what is found. */
@@ -91,4 +91,16 @@ test('degreesTo says which way and how much, in words, and nothing of what is wi
   expect(degreesTo(from, { x: 3, y: -3 })).toBe('a little crisper and more savory');
   expect(degreesTo(from, { x: -3, y: 9 })).toBe('much sweeter, a little richer');
   expect(degreesTo(from, { x: 3, y: -6 })).toBe('more savory, a little crisper');
+});
+
+test('Search: part of a brand finds the kind of drink it is, and says which brand', () => {
+  const names = (q: string) => searchDrinks(q, drinkDatabase, {}).map((d) => d.name);
+  for (const q of ['austin', 'Austin East', 'austin cider', 'austin eastciders', 'Austin Original Dry']) expect(names(q), q).toEqual(['Cider (Off-Dry)']);
+  expect(names('angry orch')).toEqual(['Sweet Cider']);
+  // The start of a word, not its middle: "Original" is not gin.
+  expect(names('gin')).not.toContain('Cider (Off-Dry)');
+
+  const cider = drinkDatabase.find((d) => d.slug === 'cider-off-dry')!;
+  expect(foundAs('austin', cider, cider.name)).toBe('Austin Eastciders Original Dry');
+  expect(foundAs('cider', cider, cider.name)).toBeNull();
 });

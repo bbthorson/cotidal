@@ -6,7 +6,7 @@ import { menuOf } from '../palate/taste-reading';
 import { rankForTable, widestContrastPair, type TableMember } from '../palate/overlays';
 import { cleanDraft, draftPath, type PourDraft } from '../pours/pour-draft';
 import { knownPath } from '../pours/known-draft';
-import { matchDrink, normalizeName } from '../drinks/search';
+import { aliasFor, foundAs, matchDrink, normalizeName } from '../drinks/search';
 import {
   bearing,
   clashes,
@@ -177,18 +177,21 @@ export async function getDrink(name: string, ctx: ToolContext, from?: string): P
   };
 }
 
-/** The drinks a query could mean: the one it names, then every one whose name holds it. */
+/** The drinks a query could mean: the one it names, then every one whose name holds it or whose alias it begins. */
 function drinksNamed(query: string, limit: number): Drink[] {
   const wanted = normalizeName(query);
   const exact = matchDrink(query);
   const hits = wanted
-    ? drinkDatabase.filter((d) => d !== exact && normalizeName(d.name).includes(wanted))
+    ? drinkDatabase.filter((d) => d !== exact && (normalizeName(d.name).includes(wanted) || aliasFor(query, d) !== null))
     : [];
   return [...(exact ? [exact] : []), ...hits.sort((a, b) => a.name.localeCompare(b.name))].slice(0, limit);
 }
 
-export function searchDrinks(query: string, ctx: ToolContext, limit = 10): ToolResult<{ drinks: DrinkSummary[] }> {
-  const drinks = drinksNamed(query, limit).map((d) => summarize(d, ctx));
+export function searchDrinks(query: string, ctx: ToolContext, limit = 10): ToolResult<{ drinks: (DrinkSummary & { foundAs?: string })[] }> {
+  const drinks = drinksNamed(query, limit).map((d) => {
+    const alias = foundAs(query, d, d.name);
+    return { ...summarize(d, ctx), ...(alias ? { foundAs: alias } : {}) };
+  });
   if (drinks.length === 0) return { ok: false, message: mcp.noMatches(query) };
   return { ok: true, data: { drinks } };
 }

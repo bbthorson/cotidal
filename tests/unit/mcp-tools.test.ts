@@ -171,7 +171,10 @@ test('MCP: search puts the exact match first, then names containing the query', 
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   expect(result.data.drinks.length).toBeGreaterThan(1);
-  for (const d of result.data.drinks) expect(d.name.toLowerCase()).toContain('martini');
+  // A drink found by another of its names says which.
+  for (const d of result.data.drinks) expect((d.foundAs ?? d.name).toLowerCase()).toContain('martini');
+  const can = searchDrinks('austin eastciders', ctx);
+  expect(can.ok && can.data.drinks).toMatchObject([{ name: 'Cider (Off-Dry)', foundAs: 'Austin Eastciders Original Dry' }]);
   const daiquiri = searchDrinks('daiquiri', ctx);
   expect(daiquiri.ok && daiquiri.data.drinks[0].name).toBe('Daiquiri (Classic)');
   expect(searchDrinks('zzzz', ctx).ok).toBe(false);

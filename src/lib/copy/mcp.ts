@@ -196,8 +196,8 @@ export const mcp = {
     searchDrinks: {
       title: 'Search drinks',
       description:
-        'Find drinks on the Cotidal map by name, with where each sits and the region it lands in.',
-      query: 'Part of a drink’s name.',
+        'Find drinks on the Cotidal map by name or by a brand’s, with where each sits and the region it lands in. A brand is listed as the kind of drink it is, and foundAs is the brand that was found.',
+      query: 'Part of a drink’s name, or a brand’s.',
     },
   },
   prompts: {

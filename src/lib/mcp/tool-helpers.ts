@@ -66,7 +66,7 @@ export interface PalateSummary {
   /** Their taste in the axes' words, one phrase per hill (`leanings`): "crisp and sweet · rich and savory". */
   leans: string;
   avoids: string[];
-  /** Pours that have moved the coordinate; `null` when the record does not say. */
+  /** Pours they have logged (`PublicPalate.pours`); `null` when the record does not say. */
   pours: number | null;
   updatedAt: string | null;
   url: string;
