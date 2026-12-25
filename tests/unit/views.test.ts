@@ -30,7 +30,7 @@ const makePour = (drink: string, hedonic: number, bar?: string): PourRecord => (
 describe('buildHomeList', () => {
   const aversions = { smoke: false, bitter: false, anise: false };
   const point = { x: -5, y: -5 };
-  const base = { scored: drinkDatabase, lens: 'self' as const, drinkType: null, tableMembers: [], tablePicks: [], reasonFor: () => 'Because', likeFor: () => 'Manhattan' };
+  const base = { scored: drinkDatabase, lens: 'self' as const, drinkType: null, tableMembers: [], tablePicks: [], reasonFor: () => 'Because', likeFor: () => 'Manhattan', all: true };
 
   it('is one list of what to try next: close to your taste first, then worth a shot, and none you have rated', () => {
     const pour = makePour(manhattan.name, 9, 'Attaboy');
@@ -44,6 +44,15 @@ describe('buildHomeList', () => {
     const shots = view.drinks.map((d) => d.note!.startsWith(compass.worthAShot('')));
     expect(shots.slice(0, 3)).toEqual([false, false, false]);
     expect(shots.lastIndexOf(false)).toBeLessThan(shots.indexOf(true));
+  });
+
+  it('lists the first four until the rest are asked for, and pins no more than it lists', () => {
+    const side = { terrain: buildTerrain(point, []), point, aversions };
+    const every = buildHomeList({ ...base, side, settled: new Map() });
+    const first = buildHomeList({ ...base, side, settled: new Map(), all: false });
+    expect(first.drinks).toEqual(every.drinks.slice(0, 4));
+    expect(first.pins).toEqual(every.pins!.slice(0, 4));
+    expect([first.more, every.more]).toEqual([2, 0]);
   });
 
   it('numbers the map’s pins as the rows, whatever type narrows them', () => {

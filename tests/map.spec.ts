@@ -384,7 +384,7 @@ test('Map: opening a drink from home adds its ring and leaves the rest of the ma
   const map = theMap(page);
   const numbers = map.getByText(/^[1-6]$/);
   await expect(page.getByTestId('home-list')).toBeVisible();
-  await expect(numbers).toHaveCount(6);
+  await expect(numbers).toHaveCount(4);
   const drinks = await map.getByRole('button').count();
   // One that is not numbered, then one that is.
   for (const numbered of [false, true]) {
@@ -392,7 +392,7 @@ test('Map: opening a drink from home adds its ring and leaves the rest of the ma
     await mark.focus();
     await page.keyboard.press('Enter');
     await expect(map.getByRole('button', { pressed: true })).toHaveCount(1);
-    await expect(numbers).toHaveCount(6);
+    await expect(numbers).toHaveCount(4);
     await expect(map.getByRole('button')).toHaveCount(drinks);
   }
 });
@@ -406,7 +406,7 @@ test('Map: a search is a filter — the map draws what it finds, and the numbere
   const numbers = map.getByText(/^[1-6]$/);
   const mojito = map.getByRole('button', { name: 'Mojito', exact: true });
   await expect(page.getByTestId('home-list')).toBeVisible();
-  await expect(numbers).toHaveCount(6);
+  await expect(numbers).toHaveCount(4);
   await expect(mojito).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
   // By what is in them: every mezcal drink, and nothing else.
@@ -419,9 +419,9 @@ test('Map: a search is a filter — the map draws what it finds, and the numbere
   await expect(mojito).toHaveCount(0);
   // Found nothing: the map is left as it was.
   await search.fill('zzzz');
-  await expect(numbers).toHaveCount(6);
+  await expect(numbers).toHaveCount(4);
   await search.fill('');
-  await expect(numbers).toHaveCount(6);
+  await expect(numbers).toHaveCount(4);
   await expect(mojito).toHaveCount(1);
   await expect(map.getByRole('button', { name: 'Mezcal Negroni', exact: true })).toHaveCount(0);
 });

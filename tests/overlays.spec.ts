@@ -77,8 +77,8 @@ test('Overlays: comparing with someone draws the comparison\'s drinks and the ta
   await page.getByTestId('people-button').click();
   await page.getByRole('button', { name: copy.remove('@surf.test') }).click();
   await page.getByRole('button', { name: copy.peopleDone }).click();
-  await expect(page.getByTestId('home-list').getByRole('listitem')).toHaveCount(6);
-  await expect(page.locator('.map-region').getByText(/^[1-6]$/)).toHaveCount(6);
+  await expect(page.getByTestId('home-list').getByRole('listitem')).toHaveCount(4);
+  await expect(page.locator('.map-region').getByText(/^[1-6]$/)).toHaveCount(4);
   await expect(drawn('Mojito')).toHaveCount(1);
 });
 
@@ -87,7 +87,7 @@ test('Overlays: a type filter narrows what to try next, in the card and on the m
   await page.goto(appPath);
 
   const list = page.getByTestId('home-list');
-  await expect(list.getByRole('listitem')).toHaveCount(6);
+  await expect(list.getByRole('listitem')).toHaveCount(4);
 
   // Filter bar is collapsed until toggled, then expands with drink-type chips below the app bar.
   await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
@@ -95,9 +95,9 @@ test('Overlays: a type filter narrows what to try next, in the card and on the m
   await expect(page.getByTestId('map-filter-bar')).toBeVisible();
   await page.getByTestId('overlay-type-wine').click();
   await expect(page).toHaveURL(/type=wine/);
-  await expect(list.getByRole('listitem')).toHaveCount(6);
+  await expect(list.getByRole('listitem')).toHaveCount(4);
   const pins = page.locator('.map-region [data-map-control]');
-  await expect(page.locator('.map-region').getByText(/^[1-6]$/)).toHaveCount(6);
+  await expect(page.locator('.map-region').getByText(/^[1-6]$/)).toHaveCount(4);
   // A mark is named by its entry's title, so the entries say which names are wines.
   const titleOf = (slug: string) => /^title: *["']?(.*?)["']?$/m.exec(readFileSync(`src/content/drinks/${slug}.md`, 'utf8'))?.[1];
   const wines = drinkDatabase.filter((d) => d.type === 'Wine').flatMap((d) => [d.name, existsSync(`src/content/drinks/${d.slug}.md`) ? titleOf(d.slug) : undefined]);

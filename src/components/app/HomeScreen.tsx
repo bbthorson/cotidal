@@ -13,7 +13,7 @@ import { WaitingPick } from './WaitingPick';
  * is read.
  */
 export function HomeScreen({ screen, kind }: { screen: MapScreenState; kind: 'waiting' | 'cold' | 'home' }) {
-  const { e, home, overlays, ratePour, places, showPours, startMenu } = screen;
+  const { e, home, showAll, overlays, ratePour, places, showPours, startMenu } = screen;
   /** Straight from the questions, with nothing rated: the picks are here to see, and the next thing is a couple of drinks from memory. */
   const inviting = e.known.invited && e.settled.size === 0;
   /** With no coordinate, home has no places to choose from, but the bar last open is a tap away. */
@@ -65,6 +65,8 @@ export function HomeScreen({ screen, kind }: { screen: MapScreenState; kind: 'wa
           e={e}
           overlays={overlays}
           home={home}
+          onMoreDrinks={showAll}
+          onMoreBars={() => places.setOpen(true)}
           onPours={e.isMember ? undefined : showPours}
           lead={
             <WaitingPick

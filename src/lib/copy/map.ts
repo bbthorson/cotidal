@@ -183,6 +183,9 @@ export const explore = {
   questionsTitle: 'Questions',
   yoursTitle: 'Your pours',
   barsNear: 'Bars near you',
+  /** Under the first few of each, for the rest. */
+  moreDrinks: 'More drinks',
+  moreBars: 'More bars',
   searchThisMenu: 'Search this menu',
   clear: 'Clear',
   /** A bar with nothing on its menu yet: the map is empty under it. */

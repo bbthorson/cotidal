@@ -573,8 +573,10 @@ the same people. It holds one of:
   to your taste, then three **Worth a shot**, further out where a rating would
   teach most and you would still likely reach. None you have rated (those are
   Your pours) until there is nothing else, and no two near enough to be the same
-  suggestion (`APART`). With people on the map it is one list for all of you.
-  Under it, a quiet **Rate drinks you know**, and **Your pours** beside it for a
+  suggestion (`APART`). The first four are listed and pinned, and **More
+  drinks** adds the rest to both. Under them, **Bars near you**, the three
+  nearest; **More bars** opens the places. With people on the map it is one
+  list for all of you, with no bars. Under it all, a quiet **Rate drinks you know**, and **Your pours** beside it for a
   guest. In a menu or a search, a drink you have rated shows your rating
   (`Manhattan · 9`). The cold state before a position.
 - **Your pours (`YourPours.tsx`):** reflection rather than finding, so it
@@ -607,7 +609,7 @@ bar open the box searches its menu.
 
 **Bars near you** come from OpenStreetMap's own search, Nominatim, which our
 server asks (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`): up to 40 bars and pubs within about
-1.2 km, listed among the [places](#a-place-is-the-title). Nothing is
+1.2 km, listed under home's drinks and among the [places](#a-place-is-the-title). Nothing is
 asked until **Show bars near me** (unless the browser already allows it). The
 point leaves the device rounded to about 100 m, goes on to OpenStreetMap without who
 asked, and is not kept or logged; the list says so.
