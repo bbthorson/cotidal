@@ -11,11 +11,13 @@ export interface KnownRow {
   hedonic?: number;
 }
 
-/** Pure view model for the drinks asked about (`KnownDrinks`), each with the score given so far. */
-export function knownRows(asked: readonly string[], drafts: readonly Remembered[], register: Register): KnownRow[] {
+/** Pure view model for the drinks asked about (`KnownDrinks`), each with the score given so far; one found by its brand is called that, over the kind it is. */
+export function knownRows(asked: readonly string[], drafts: readonly Remembered[], register: Register, brands: ReadonlyMap<string, string> = new Map()): KnownRow[] {
   const scores = new Map(drafts.map((d) => [d.drinkName, d.hedonic]));
   return asked.map((name) => {
     const hedonic = scores.get(name);
-    return { name, title: titleOf(register, name), note: hedonic ? pour.hedonic[hedonic - 1] : register[name]?.build, hedonic };
+    const kind = titleOf(register, name);
+    const brand = brands.get(name);
+    return { name, title: brand ?? kind, note: hedonic ? pour.hedonic[hedonic - 1] : brand ? kind : register[name]?.build, hedonic };
   });
 }

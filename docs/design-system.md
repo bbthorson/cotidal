@@ -504,7 +504,8 @@ a drink, a region or a menu goes on to that and is not asked.
 **Drinks you already know** (`KnownDrinks.tsx`, `useKnownDrinks`) is what that
 button opens, and is always at `/?known=1` and at the foot of the list. It lists eight staples, the
 ones whose rating would fill in the most of the map (`drinksToAsk`), with more on
-request; a drink tapped on the map or found in the search joins the list. A
+request; a drink tapped on the map or found in the search joins the list, a brand
+by its own name over its kind; another brand of that kind takes its row, unscored. A
 tap on a drink you have had opens the nine cells under it; one you don't know
 is left alone, which says nothing about it. The foot says how much of
 the map is filled in, once something is: never 0%. Scores are drafts: the map
@@ -704,7 +705,9 @@ or a new menu (**Scan a menu**, `/?menu=1`), fills the card.
 **One list, and the map is numbered from it.** `buildBarView` makes the rows
 and the pins together, so a filter or a companion that reorders one reorders
 the other. A row has the drink's number, name, price and one short reason;
-what is in it is in the open row. Every other drink on
+what is in it is in the open row. Two brands of one kind (White Claw, Truly) are two
+rows and one spot on the map, so they share its number and its pin; each opens,
+is picked and shows a rating as its own (`lineKey`). Every other drink on
 the map fades to a speck, and a name never covers another pin's number.
 
 - **Ranked for you** (`rankMenu`), with the best match in terracotta and every

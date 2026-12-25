@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { appPath, openSearch } from './app-path';
-import { compass, moved, recollection } from '../src/lib/copy';
+import { compass, known, moved, recollection } from '../src/lib/copy';
 
 /** A drink opened as a brand (`brand=`): the card, the address and what one tap keeps all say whose it is. */
 
@@ -59,4 +59,43 @@ test('a brand on a bar’s menu is picked and rated as printed', async ({ page }
   await page.getByRole('button', { name: 'Log it' }).click();
   await expect(page.getByRole('button', { name: moved.back })).toBeVisible();
   expect(await kept(page, 'guest_pours')).toEqual([whiteClaw]);
+});
+
+test('two brands of one kind are two lines on a menu, and the one opened is the one rated', async ({ page }) => {
+  await page.goto('/?menu=1&bar=Attaboy&item=White%20Claw&item=Truly&item=Guinness');
+  const list = page.getByTestId('menu-list');
+  await expect(list.getByRole('button', { name: /White Claw/ })).toBeVisible();
+  await list.getByRole('button', { name: /Truly/ }).click();
+  await expect(list.getByRole('button', { name: compass.atMenu.aboutBrand('Truly') })).toBeVisible();
+  await page.getByRole('button', { name: compass.atMenu.pick('Truly') }).click();
+  await expect(list.locator('li', { hasText: 'Truly' })).toContainText(compass.atMenu.having);
+  await expect(list.locator('li', { hasText: 'White Claw' })).not.toContainText(compass.atMenu.having);
+  await page.getByRole('button', { name: compass.atMenu.rate('Truly') }).click();
+  await page.getByRole('radio', { name: /^8:/ }).click();
+  await page.getByRole('button', { name: 'Log it' }).click();
+  await page.getByRole('button', { name: moved.back }).click();
+  // Back on the menu, the score is Truly's alone.
+  await expect(list.getByRole('button', { name: /Truly · 8/ })).toBeVisible();
+  await expect(list.getByRole('button', { name: /White Claw · 8/ })).toHaveCount(0);
+  expect(await kept(page, 'guest_pours')).toEqual([{ name: 'Truly', slug: 'hard-seltzer', producer: { name: 'Truly', domain: 'trulyhardseltzer.com' } }]);
+});
+
+test('a brand found in Drinks you already know is listed and kept as that brand', async ({ page }) => {
+  await page.goto('/?known=1');
+  const card = page.getByTestId('known-drinks');
+  await expect(card.getByRole('listitem').first()).toBeVisible();
+  const find = async (brand: string) => {
+    await (await openSearch(page)).fill(brand);
+    await page.locator('[data-result]').first().click();
+  };
+  await find('truly');
+  await card.getByRole('radio', { name: /^3:/ }).click();
+  // Another maker's takes the row, without the score that was not for it.
+  await find('white claw');
+  await expect(card.getByRole('button', { name: /Truly/ })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: known.save(1) })).toHaveCount(0);
+  await card.getByRole('radio', { name: /^7:/ }).click();
+  await card.getByRole('button', { name: known.save(1) }).click();
+  await expect(card).toHaveCount(0);
+  expect(await kept(page, 'guest_recollections')).toEqual([whiteClaw]);
 });

@@ -2,6 +2,7 @@ import { compass } from '../copy';
 import { drinkDatabase, type Drink, type Estimate, type PlacedDrink } from './data';
 import { classicInName, detectAversions, extractPrimitives, styleInName } from './ingredient-match';
 import type { MenuItem } from './menu-rank';
+import { producerOf } from './producers';
 import { baseName, matchDrink } from './search';
 
 /**
@@ -133,5 +134,7 @@ export function withReadings(items: readonly MenuItem[], likeOf: (item: MenuItem
   });
 }
 
-/** The same menu line, however it was placed since: a line has one name, with alcohol or without. */
-export const sameLine = (a: MenuItem, b: MenuItem): boolean => baseName(a.label) === baseName(b.label) && !!a.nonAlcoholic === !!b.nonAlcoholic;
+type Named = Pick<MenuItem, 'label' | 'brand' | 'nonAlcoholic'>;
+/** The same menu line, however it was placed since: a line has one name, of one maker, with alcohol or without. */
+export const sameLine = (a: Named, b: Named): boolean =>
+  baseName(a.label) === baseName(b.label) && producerOf(a.brand ?? '') === producerOf(b.brand ?? '') && !!a.nonAlcoholic === !!b.nonAlcoholic;

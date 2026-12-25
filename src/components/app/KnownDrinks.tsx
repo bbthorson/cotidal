@@ -67,7 +67,7 @@ export function KnownDrinks({
       >
         {asked ? (
           <ul className="border-t border-foreground">
-            {knownRows(asked, drafts, register).map((r) => (
+            {knownRows(asked, drafts, register, state.brands).map((r) => (
               <DrinkRow
                 key={r.name}
                 title={r.title}

@@ -6,7 +6,7 @@ import type { TerrainStart } from '@/lib/palate/terrain';
 import { clearOpenBar, loadOpenBar, saveOpenBar } from '@/lib/device-store';
 import { useMenuReadings } from '@/hooks/useMenuReadings';
 import type { MenuReadings } from '@/lib/drinks/house-drink';
-import { placedLines, rankMenu, type MenuItem, type PlacedLine, type TasteRecord } from '@/lib/drinks/menu-rank';
+import { drinksOnMenu, placedLines, rankMenu, type MenuItem, type PlacedLine, type TasteRecord } from '@/lib/drinks/menu-rank';
 import {
   barKeyOf,
   barMenuSource,
@@ -107,9 +107,9 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
       if (!profile) return [];
       const saved = loadOpenBar();
       const source = barMenuSource(targetBar, { venue, barName }, saved);
-      if (source === 'open') return placed.map((r) => r.drink.name);
+      if (source === 'open') return drinksOnMenu(placed);
       if (source !== 'saved' || !saved) return [];
-      return rankMenu(savedMenu(saved, register), profile, ratings, saved.name, terrainStart ?? undefined).map((r) => r.drink.name);
+      return drinksOnMenu(rankMenu(savedMenu(saved, register), profile, ratings, saved.name, terrainStart ?? undefined));
     },
     [venue, barName, placed, profile, register, ratings, terrainStart]
   );
@@ -129,7 +129,7 @@ export function useOpenBar(register: Register, profile: UserProfile | null, rati
         setReadings(saved.readings ?? {});
         setTypedBar('');
       }
-      const after = profile ? rankMenu(nextItems, profile, ratings, targetBar, terrainStart ?? undefined).map((r) => r.drink.name) : [];
+      const after = profile ? drinksOnMenu(rankMenu(nextItems, profile, ratings, targetBar, terrainStart ?? undefined)) : [];
       const risen = before && before.length > 0 ? risenDrink(before, after, ratedDrink) : null;
       setBarFeedback({ risen });
       setLine(null);

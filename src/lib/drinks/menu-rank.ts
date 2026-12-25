@@ -1,8 +1,8 @@
 import { showPrice, type MenuPrice } from '@/lib/drinks/menu-price';
 import { drinkDatabase, type Drink, type PlacedDrink, type User } from '@/lib/drinks/data';
-import { placeHouse } from '@/lib/drinks/house-drink';
+import { placeHouse, sameLine } from '@/lib/drinks/house-drink';
 import { baseName, matchDrink } from '@/lib/drinks/search';
-import { brandOf } from '@/lib/drinks/producers';
+import { brandKey, brandOf } from '@/lib/drinks/producers';
 import {
   extractMenuPrice,
   menuCautions,
@@ -57,7 +57,7 @@ export function placeDrink(label: string, register: Register): Drink | null {
   return matchDrink(label) ?? drinkDatabase.find((d) => baseName(register[d.name]?.title ?? '') === want) ?? null;
 }
 
-/** The list with one more line on it: a repeat of a line already there changes nothing. */
+/** The list with one more line on it: a repeat of a line already there changes nothing. Another maker's of the same kind is a line of its own. */
 export function addMenuLine(
   items: MenuItem[],
   entry: string,
@@ -71,8 +71,8 @@ export function addMenuLine(
   const nonAlcoholic = isNonAlcoholic(text, section);
   const drink = nonAlcoholic ? null : placeDrink(name, register);
   const shown = drink ? titleOf(register, drink.name) : name;
-  if (items.some((i) => baseName(i.label) === baseName(shown) && !!i.nonAlcoholic === nonAlcoholic)) return items;
-  const brand = brandOf(name, drink);
+  const brand = brandOf(name, drink) ?? undefined;
+  if (items.some((i) => sameLine(i, { label: shown, brand, nonAlcoholic }))) return items;
   const directional = !drink && description ? placeDirectional(text, undefined, { section, name }) : null;
   const relative =
     !drink && !nonAlcoholic
@@ -221,6 +221,12 @@ export interface PlacedLine {
   /** What it has that you avoid; empty with no taste to say. */
   cautions: (keyof Aversions)[];
 }
+
+/** Which line it is: its drink, and whose when it is printed as a brand (`brandKey`). */
+export const lineKey = ({ drink, item }: Pick<PlacedLine, 'drink' | 'item'>): string => brandKey(item.brand ?? '', drink.name);
+
+/** The drinks on a menu, in its order, each once: two brands of a kind are one drink on the map. */
+export const drinksOnMenu = (lines: readonly PlacedLine[]): string[] => [...new Set(lines.map((line) => line.drink.name))];
 
 export interface RankedDrink extends PlacedLine, Relevance {}
 
