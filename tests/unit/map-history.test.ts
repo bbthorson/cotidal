@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { isUnder, readEntry, stepTo, type OpenView } from '@/lib/map/map-history';
 
-const home: OpenView = { drink: null, region: null, pours: null, bar: null, known: false, rate: false, places: false, type: null, people: [] };
+const home: OpenView = { drink: null, brand: null, region: null, pours: null, bar: null, known: false, rate: false, places: false, type: null, people: [] };
 const open = (over: Partial<OpenView>): OpenView => ({ ...home, ...over });
 const drink = open({ drink: 'negroni' });
 const places = open({ places: true });

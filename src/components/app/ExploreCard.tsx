@@ -2,6 +2,7 @@ import { compass, explore } from '@/lib/copy';
 import type { DrinkEntryData } from '@/lib/drinks/drink-entry';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { RegionEntryData } from '@/lib/map/region-entry';
+import { ratedDrinkName } from '@/lib/palate/ratings';
 import { poursHref } from '@/lib/site-nav';
 import { rememberedLine } from '@/lib/views/moved-view';
 import type { MapScreenState } from '@/hooks/useMapScreen';
@@ -73,10 +74,11 @@ export function ExploreCard({
     case 'drink': {
       const { drink } = mode;
       // How its rating from memory went, when that was the last thing tapped.
-      const memory = e.memory.last?.ratings.some((r) => r.drinkName === drink.name) ? e.memory.last : null;
+      const memory = e.memory.last?.ratings.some((r) => ratedDrinkName({ drink: { name: r.drinkName } }) === drink.name) ? e.memory.last : null;
       return (
         <DrinkPanel
           drink={drink}
+          brand={e.brand}
           initialEntry={initialEntry}
           register={e.register}
           name={e.name}

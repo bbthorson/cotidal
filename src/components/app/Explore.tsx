@@ -28,6 +28,8 @@ type Props = {
   initialEntry: DrinkEntryData | null;
   /** The drink the address opens (`?drink=`), so the server draws its card. */
   initialDrink: string | null;
+  /** The brand it opens as (`?brand=`). */
+  initialBrand: string | null;
   /** The region the address narrows the map to (`?region=`), with its write-up, so the server draws its card. */
   initialRegion: { id: QuadrantId; entry: RegionEntryData } | null;
   /** The bar the address opens (`?venue=`), read by the server so its menu is drawn with the page. */
@@ -54,11 +56,11 @@ export default function Explore(props: Props) {
   return <ExploreScreen {...props} />;
 }
 
-function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialRegion, initialVenue, tasteExpected, initialPours, bar, barAccount }: Props) {
+function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, bar, barAccount }: Props) {
   const screen = useMapScreen({
     register,
     member,
-    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours },
+    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours },
     tasteExpected,
   });
   const { e, overlays, reveal } = screen;

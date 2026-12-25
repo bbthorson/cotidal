@@ -11,6 +11,8 @@ import type { QuadrantId } from './coordinates';
 export interface OpenView {
   /** A drink's slug. */
   drink: string | null;
+  /** The brand that drink was opened as (`brandSlug`). */
+  brand: string | null;
   region: QuadrantId | null;
   pours: PoursScreen | null;
   /** The bar open, by name in lower case; empty for a menu in hand that names none. */
@@ -33,7 +35,7 @@ export interface MapEntry {
 
 export type Step = { kind: 'stay' } | { kind: 'back'; by: number } | { kind: 'replace' } | { kind: 'push' };
 
-const FIELDS = ['drink', 'region', 'pours', 'bar', 'known', 'rate', 'places', 'type', 'people'] as const satisfies readonly (keyof OpenView)[];
+const FIELDS = ['drink', 'brand', 'region', 'pours', 'bar', 'known', 'rate', 'places', 'type', 'people'] as const satisfies readonly (keyof OpenView)[];
 
 /** One view as a string, the same for the same view. */
 export const viewKey = (view: OpenView): string => JSON.stringify(FIELDS.map((f) => view[f]));

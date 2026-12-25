@@ -38,6 +38,20 @@ export function producerOf(drinkName: string): string | null {
   return PRODUCERS.find((p) => namesOf(p).some((n) => typed.startsWith(`${n} `)))?.name ?? null;
 }
 
+/** A brand as an address writes it (`brand=`): "Mike's Hard Lemonade" is `mikes-hard-lemonade`. */
+export const brandSlug = (brand: string): string => normalizeName(brand).replace(/ /g, '-');
+
+/**
+ * The brand of a drink an address names, by its slug or its words, or null:
+ * only one of the drink's own aliases that begins with a producer's name, so
+ * a link can't make one up.
+ */
+export function brandOf(value: string | null | undefined, drink: Pick<Drink, 'aliases'> | null): string | null {
+  const wanted = brandSlug(value ?? '');
+  if (!wanted) return null;
+  return drink?.aliases?.find((alias) => producerOf(alias) !== null && brandSlug(alias) === wanted) ?? null;
+}
+
 /** The name to log a drink someone named elsewhere by: the map's spelling, or a brand's own words, which its kind would lose. */
 export const loggedName = (said: string, matched: Pick<Drink, 'name'> | null): string =>
   matched && producerOf(said) === null ? matched.name : said;

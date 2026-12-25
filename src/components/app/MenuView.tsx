@@ -110,10 +110,10 @@ export function MenuView({
             {place.hasCard && (
               <button
                 type="button"
-                onClick={() => e.chooseDrink(place.drink.name)}
+                onClick={() => e.chooseDrink(place.drink.name, item.brand)}
                 className="link-go flex"
               >
-                {compass.atMenu.about(e.name(place.drink.name))} &rarr;
+                {compass.atMenu.about(item.brand ?? e.name(place.drink.name))} &rarr;
               </button>
             )}
           </div>

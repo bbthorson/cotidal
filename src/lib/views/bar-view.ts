@@ -142,7 +142,7 @@ export function buildBarView({
     // Its note says how it lies from your taste; only a reader with none is told where it is instead.
     const why = own ?? (ranked ? null : compass.atMenu.sitsIn(region));
     const rating = ratings?.get(drink.name);
-    const title = titleOf(register, drink.name);
+    const title = item.brand ?? titleOf(register, drink.name);
     return [
       {
         item,
@@ -195,7 +195,7 @@ export function buildBarView({
     rows,
     pins,
     open,
-    action: acted?.place && ranked ? { kind: waiting ? 'rate' : 'pick', name: acted.place.drink.name, title: titleOf(register, acted.place.drink.name) } : null,
+    action: acted?.place && ranked ? { kind: waiting ? 'rate' : 'pick', name: acted.item.brand ?? acted.place.drink.name, title: acted.item.brand ?? titleOf(register, acted.place.drink.name) } : null,
     published: !!venue.published,
     placeHref: venue.osmId ? osmPlaceHref(venue.osmId) : null,
   };

@@ -57,7 +57,10 @@ cocktail the map knows, filled in when the drink's name begins with a producer
 in `src/lib/drinks/producers.ts`, so the record holds a name the drinker saw
 and could change. The listed domain goes with that name. Logged from chat, a brand
 keeps the words it was named in and brings its producer (`loggedName`). A
-drink tapped to rate, with no form, names no producer.
+one-tap rating, from memory or as a pour, keeps the brand on the card it was
+tapped on (`brand=` in the address, or the line on a bar's menu) and its
+producer. It is still one drink on the map: every brand's ratings count for
+its kind.
 
 ## Borrowed vocabulary
 

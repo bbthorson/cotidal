@@ -19,6 +19,14 @@ describe('reading an address', () => {
     expect(read('').drink).toBeNull();
   });
 
+  test('a brand of that drink’s own, by its slug or as the drink; never one made up, or another drink’s', () => {
+    expect(read('drink=hard-seltzer&brand=white-claw')).toMatchObject({ drink: { name: 'Hard Seltzer' }, brand: 'White Claw' });
+    expect(read('drink=White Claw')).toMatchObject({ drink: { name: 'Hard Seltzer' }, brand: 'White Claw' });
+    for (const query of ['drink=hard-seltzer', 'drink=hard-seltzer&brand=best-seltzer-ever', 'drink=hard-seltzer&brand=spiked-seltzer', 'drink=negroni&brand=white-claw', 'brand=white-claw', 'draft=1&drink=White Claw&brand=white-claw']) {
+      expect(read(query).brand, query).toBeNull();
+    }
+  });
+
   test('on a rating link, drink= belongs to the pour, not the view', () => {
     expect(read('rate=&drink=negroni').drink).toBeNull();
     expect(read('draft=1&drink=negroni').drink).toBeNull();
@@ -60,13 +68,19 @@ describe('writing an address', () => {
 
 describe('the address of what is open on the map', () => {
   const ORIGIN = 'https://cotidal.example';
-  const nothing: OpenView = { drink: null, region: null, pours: null, bar: null, known: false, rate: false, places: false, type: null, people: [] };
+  const nothing: OpenView = { drink: null, brand: null, region: null, pours: null, bar: null, known: false, rate: false, places: false, type: null, people: [] };
   const at = (path: string, open: Partial<OpenView>, sameBar = true) => addressOf(ORIGIN + path, { ...nothing, ...open }, sameBar);
 
   test('sets what is open and keeps every other parameter', () => {
     expect(at('/?palate=alice.bsky.social&q=gin#card', { drink: 'negroni', region: 'surf' })).toBe('/?palate=alice.bsky.social&q=gin&drink=negroni&region=surf#card');
     expect(at('/', { type: 'Wine', people: ['a.test'] })).toBe('/?with=a.test&type=wine');
     expect(at('/?with=a.test', { people: ['a.test', 'b.test'] })).toBe('/?table=a.test%2Cb.test');
+  });
+
+  test('a brand goes with its drink, and out with it', () => {
+    expect(at('/', { drink: 'hard-seltzer', brand: 'white-claw' })).toBe('/?drink=hard-seltzer&brand=white-claw');
+    expect(at('/?drink=hard-seltzer&brand=white-claw', { drink: 'negroni' })).toBe('/?drink=negroni');
+    expect(at('/?drink=hard-seltzer&brand=white-claw', {})).toBe('/');
   });
 
   test('closing takes it out', () => {

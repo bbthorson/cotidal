@@ -1,4 +1,5 @@
 import type { RecollectionRecord } from '@/lib/atproto/records';
+import { producerOf, producerRef } from '@/lib/drinks/producers';
 import { catalogSlug } from '@/lib/drinks/register';
 import { currentRecollections } from '@/lib/palate/ratings';
 
@@ -20,9 +21,10 @@ export const MAX_REMEMBERED = 200;
 /** A memory as the record that holds it, on the device or in a repository. */
 export function recollectionRecord({ drinkName, hedonic }: Remembered, createdAt: string): RecollectionRecord {
   const slug = catalogSlug(drinkName);
+  const producer = producerOf(drinkName);
   return {
     $type: 'app.cotidal.recollection',
-    drink: { name: drinkName, ...(slug ? { slug } : {}) },
+    drink: { name: drinkName, ...(slug ? { slug } : {}), ...(producer ? { producer: producerRef(producer) } : {}) },
     rating: { hedonic },
     createdAt,
   };

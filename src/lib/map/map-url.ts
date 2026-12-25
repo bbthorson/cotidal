@@ -2,6 +2,7 @@ import { isValidDid, isValidHandle } from '@atproto/syntax';
 import type { Drink } from '../drinks/data';
 import { KNOWN_PARAM, POURS_PARAM, POURS_RESET } from '../atproto/paths';
 import { drinkOf } from '../drinks/search';
+import { brandOf } from '../drinks/producers';
 import { withoutRateRequest } from '../pours/pour-draft';
 import { QUADRANT_ORDER, type QuadrantId } from './coordinates';
 import type { OpenView } from './map-history';
@@ -12,6 +13,9 @@ import type { OpenView } from './map-history';
  * written here and nowhere else:
  *
  * - `drink=<slug>` — a drink marked on the map, its card open.
+ * - `brand=<slug>` — the brand that drink was opened as (White Claw, a hard
+ *   seltzer), so rating it keeps whose it was. Only a brand of that drink's
+ *   own (`brandOf`), and nothing without one.
  * - `region=<id>` — a region washed on the map, its drinks named, and the
  *   region in the card (`regionPath`): a filter on the drinks, not a page.
  * - `palate=<handle or DID>` — whose taste the map draws and the card speaks
@@ -34,6 +38,7 @@ import type { OpenView } from './map-history';
  */
 export const VIEW_PARAMS = {
   drink: 'drink',
+  brand: 'brand',
   region: 'region',
   palate: 'palate',
   with: 'with',
@@ -55,6 +60,8 @@ const DRINK_TYPE_MAP: Record<string, DrinkTypeParam> = {
 export interface MapView {
   /** The drink the view is about, or null. */
   drink: Drink | null;
+  /** The brand it is opened as, in its own words, or null. */
+  brand: string | null;
   /** The region the map is narrowed to, or null. */
   region: QuadrantId | null;
   /** The part of the map the list is about, or null for all of it. */
@@ -110,8 +117,11 @@ const isRatingLink = (params: URLSearchParams) => params.has('rate') || params.g
 export function readMapView(params: URLSearchParams): MapView {
   const rating = isRatingLink(params);
   const drinkValue = rating ? '' : (params.get(VIEW_PARAMS.drink) ?? '').trim();
+  const drink = drinkValue ? drinkOf({ slug: drinkValue, name: drinkValue }) : null;
   return {
-    drink: drinkValue ? drinkOf({ slug: drinkValue, name: drinkValue }) : null,
+    drink,
+    // A brand given as the drink (`drink=White Claw`) is one as well.
+    brand: brandOf(params.get(VIEW_PARAMS.brand) ?? drinkValue, drink),
     region: regionParam(params.get(VIEW_PARAMS.region)),
     palate: actorParam(params.get(VIEW_PARAMS.palate)),
     with: actorParam(params.get(VIEW_PARAMS.with)),
@@ -224,6 +234,7 @@ export function addressOf(href: string, view: OpenView, sameBar: boolean): strin
   if (!sameBar) for (const key of ['venue', 'menu', 'bar', 'item']) url.searchParams.delete(key);
   if (!view.known) url.searchParams.delete(KNOWN_PARAM);
   set(VIEW_PARAMS.drink, view.drink);
+  set(VIEW_PARAMS.brand, view.drink && view.brand);
   set(VIEW_PARAMS.region, view.region);
   set(POURS_PARAM, view.pours && (view.pours === 'reset' ? POURS_RESET : '1'));
   set(VIEW_PARAMS.with, view.people.length === 1 ? view.people[0] : null);
