@@ -6,6 +6,7 @@ import { menuOf } from '../palate/taste-reading';
 import { rankForTable, widestContrastPair, type TableMember } from '../palate/overlays';
 import { cleanDraft, draftPath, type PourDraft } from '../pours/pour-draft';
 import { knownPath } from '../pours/known-draft';
+import { emptyAsk, fitsAsk, type Ask } from '../drinks/ask';
 import { aliasFor, foundAs, matchDrink, normalizeName } from '../drinks/search';
 import {
   bearing,
@@ -31,15 +32,22 @@ export async function getPalate(
   return { ok: true, data: { ...p.summary, menu } };
 }
 
+/** What the person asked for, as an assistant fills it in: an `Ask`, with drinks by name. */
+export type Wants = Partial<Pick<Ask, 'wine' | 'sweetness' | 'weight' | 'has' | 'hasNot' | 'with' | 'without'>> & { like?: string[] };
+
 export async function recommendDrinks(
   input: string,
-  options: { count?: number; type?: Drink['type'] },
+  options: { count?: number; type?: Drink['type']; wants?: Wants },
   ctx: ToolContext
 ): Promise<ToolResult<{ palate: PalateSummary; drinks: (DrinkSummary & Bearing)[] }>> {
   const found = await palateOf(input, ctx);
   if (!found.ok) return found;
   const p = found.data;
-  const pool = options.type ? drinkDatabase.filter((d) => d.type === options.type) : drinkDatabase;
+  const { like = [], ...wants } = options.wants ?? {};
+  const unknown = like.find((name) => !matchDrink(name));
+  if (unknown !== undefined) return { ok: false, message: mcp.noDrinkFound(unknown) };
+  const ask: Ask = { ...emptyAsk, ...wants, like: like.flatMap((name) => matchDrink(name) ?? []), types: options.type ? [options.type] : [], anything: true };
+  const pool = fitsAsk(ask, drinkDatabase.map((drink) => ({ drink })), ctx.register).map((c) => c.drink);
   const drinks = menuOf(p.terrain, p.point.aversions, p.rated, options.count ?? 5, pool).map((d) => ({
     ...summarize(d, ctx),
     ...bearing(p, d, ctx),

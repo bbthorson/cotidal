@@ -1,6 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { openPlaces } from './app-path';
 import { apiErrors, compass } from '../src/lib/copy';
+import { signedIn } from './signed-in';
 
 const GUEST_PALATE = {
   x: 4,
@@ -10,21 +11,6 @@ const GUEST_PALATE = {
   dislikesAnise: false,
   vibeTags: {},
 };
-
-/** The app as a member sees it: the server's page and first read, with somebody signed in. */
-async function signedIn(page: Page) {
-  const did = 'did:plc:abcdefghijklmnopqrstuvwx';
-  await page.route('**/api/me?*', (route) => route.fulfill({ json: { status: 'ok', profile: GUEST_PALATE, pours: [], quiz: null, recollections: [] } }));
-  await page.route((url) => url.pathname === '/' && (url.searchParams.has('menu') || url.searchParams.has('q')), async (route) => {
-    if (route.request().resourceType() !== 'document') return route.continue();
-    const response = await route.fetch();
-    const html = await response.text();
-    const member = `&quot;member&quot;:[0,{&quot;did&quot;:[0,&quot;${did}&quot;],&quot;handle&quot;:[0,&quot;fixture.example&quot;]}]`;
-    const fixture = html.replace('&quot;member&quot;:[0,null]', member);
-    expect(fixture).not.toBe(html);
-    await route.fulfill({ response, body: fixture });
-  });
-}
 
 test.describe('Menu capture & MCP handoff', () => {
   test.beforeEach(async ({ page }) => {
@@ -64,7 +50,7 @@ test.describe('Menu capture & MCP handoff', () => {
 
 test('a timed-out photo leaves paste usable and a partial scan keeps reviewable drinks', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signedIn(page);
+  await signedIn(page, GUEST_PALATE);
   let scans = 0;
   await page.route('**/api/menu/capture', (route) => {
     expect(route.request().postDataJSON()).toMatchObject({ mimeType: 'image/jpeg' });
@@ -146,7 +132,7 @@ test('a member’s unknown drinks are read, ranked, and kept without asking agai
   await page.waitForTimeout(1200);
   expect(asked).toEqual([]);
 
-  await signedIn(page);
+  await signedIn(page, GUEST_PALATE);
   await page.goto(menu);
   const wine = page.getByTestId('menu-list').getByRole('button', { name: /Vacheron 2022/ });
   await expect(wine).toBeVisible();
@@ -168,7 +154,7 @@ test('a member’s unknown drinks are read, ranked, and kept without asking agai
 
 test('a member’s button opens the camera with an empty menu, and offers the scan again there', async ({ page }) => {
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), GUEST_PALATE);
-  await signedIn(page);
+  await signedIn(page, GUEST_PALATE);
   await page.goto('/?q=');
   await expect(page.getByTestId('home-list')).toBeVisible();
   const chooser = page.waitForEvent('filechooser');

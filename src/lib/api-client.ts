@@ -1,3 +1,4 @@
+import type { Ask } from './drinks/ask';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { PourRecord, PerceivedIntensities, ElicitationRecord, RecollectionRecord } from '@/lib/atproto/records';
 import type { BaseSpirit, Glassware } from '@/lib/atproto/vocab';
@@ -264,6 +265,21 @@ export async function captureMenu(payload: {
       ocr: readPhotoOcrOutcome(data.ocr),
       outcome: res.headers.get('x-generation'),
     };
+  } catch {
+    return null;
+  }
+}
+
+/** What someone's own words ask for (`/api/ask`): `ask` is null when they say nothing to look for. Null when it could not be asked. */
+export async function askFor(question: string): Promise<{ ask: Ask | null } | null> {
+  try {
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    });
+    if (!res.ok || res.headers.get('x-generation') !== 'model') return null;
+    return (await res.json()) as { ask: Ask | null };
   } catch {
     return null;
   }

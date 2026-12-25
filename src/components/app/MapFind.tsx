@@ -15,7 +15,7 @@ const ICON = { viewBox: '0 0 24 24', className: 'h-5 w-5', fill: 'none', stroke:
  * holds (`CardFind`), which gives them their places. Which of them show is
  * `resolveFind`'s to say. They stay out as one list gives way to another.
  */
-export function MapFind({ screen, notices, children }: { screen: MapScreenState; /** Anything about the account that needs saying, under the title. */ notices: ReactNode; children: ReactNode }) {
+export function MapFind({ screen, signInEnabled, notices, children }: { screen: MapScreenState; signInEnabled: boolean; /** Anything about the account that needs saying, under the title. */ notices: ReactNode; children: ReactNode }) {
   const { e, overlays, mode, chooseDrink } = screen;
   const [typesOpen, setTypesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -69,7 +69,7 @@ export function MapFind({ screen, notices, children }: { screen: MapScreenState;
         <div>
           {find.box && (
             <div className="flex items-start gap-2">
-              <SearchBox e={{ ...e, chooseDrink }} focus={searchOpen} onDone={() => setSearchOpen(false)} />
+              <SearchBox e={{ ...e, chooseDrink }} signInEnabled={signInEnabled} focus={searchOpen} onDone={() => setSearchOpen(false)} />
               {!find.atPlace && typesButton}
             </div>
           )}

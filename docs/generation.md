@@ -1,5 +1,5 @@
 ---
-summary: What a model may do here (read a menu photo, say what an unknown drink tastes like), how a drink we do not have is placed on the map, how to check each against the real model, the taste comparison with a chatbot, the member gate and cost and privacy boundaries.
+summary: What a model may do here (read a menu photo, say what an unknown drink tastes like, read what someone asks the search for), how a drink we do not have is placed on the map, how to check each against the real model, the taste comparison with a chatbot, the member gate and cost and privacy boundaries.
 read_when: Changing a model, menu capture, how a house drink is placed, the session gate or rate limits, or asking whether a model works or whether Cotidal beats one.
 ---
 
@@ -9,7 +9,8 @@ read_when: Changing a model, menu capture, how a house drink is placed, the sess
 
 The quiz, coordinate, rankings and reasons are authored or computed. They do
 not call a model, on the web or in Cotidal's MCP tools. A model may read a
-menu photo, and may say which of our drinks an unknown one tastes like. It
+menu photo, may say which of our drinks an unknown one tastes like, and may
+read what someone asks for into things we can look for. It
 does not choose a drink, set a coordinate, sign a record or write on a public
 page.
 
@@ -109,6 +110,34 @@ Cloudflare's deprecation list, run the check on its successor, then change
 it. Until then a retired model means no readings, a `cotidal.menu_reading`
 warning, and menus placed by our own code.
 
+## Asking in your own words
+
+People ask a bar for "something smoky, not too sweet", not for a name. In the
+search, a member taps **Ask for "…"** (or presses Enter when nothing else was
+found) and `POST /api/ask` has a model read the words into an `Ask`
+(`src/lib/drinks/ask.ts`): lighter, drier, smoky, with this, without that, like
+a Margarita. Our own code finds the drinks that fit (`fitsAsk`), on the open
+bar's menu if there is one, and the asker's taste orders them. So a drink is
+never invented, and never one the menu lacks.
+
+- **For members,** metered with the menu readings. A guest is offered sign-in.
+  Nothing is sent as someone types, and only the words are sent.
+- **It is said back** (`askLine`), so a misreading shows.
+- **What we do not know, we say** (`UNKNOWNS`): strength, calories and price.
+  For an allergy or no alcohol **no drink is listed**, whatever else was asked:
+  a list would read as an answer. The bartender knows.
+- **Refusing an ingredient** leaves out a cocktail with no recipe written up,
+  since it cannot be said to be without it.
+- **In chat**, the assistant fills in the same thing (`recommend_drinks`,
+  `wants`), so it costs us nothing.
+
+`npm run eval:ask` asks the real model the 67 questions in
+`tests/fixtures/bar-questions.json`, in about a minute, and fails under 90%.
+December 25, 2026: 67 understood, 0.7 seconds typically. The prompt was
+written against these, so expect less of new ones: 15 were added after the
+first draft, and it got 12 of them at first sight. Add the ones it gets wrong. Sent faster than
+about one a second, the provider refused most of them (error 3021).
+
 ## Transport and privacy
 
 Every call goes through one AI Gateway, `cotidal`, by the binding or over
@@ -123,10 +152,10 @@ say. The one thing it always logs is a call paid with gateway credits (any
 model not hosted by Cloudflare), without its body. Workers AI may still record billing metadata depending on account
 settings.
 
-Both uses go through `callModel`, which emits one fixed event
-(`cotidal.menu_ocr`, `cotidal.menu_reading`) with model, outcome, duration,
+Every use goes through `callModel`, which emits one fixed event
+(`cotidal.menu_ocr`, `cotidal.menu_reading`, `cotidal.ask`) with model, outcome, duration,
 token counts and, when the call was refused, the
-provider's error code. It never includes the image, menu text, the member's
+provider's error code. It never includes the image, menu text, question, the member's
 identity, or the rest of the upstream error. A read that failed or ran out of
 time is logged as a warning. Where to look: `docs/operations.md`, Logs.
 

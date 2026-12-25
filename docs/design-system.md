@@ -605,7 +605,8 @@ any name typed), the whole library: what is ranked for you first, then
 drinks your menu leaves out (one you avoid, or rated low), which a search
 still finds (`searchLibrary`). While it finds drinks the map draws them,
 named, in place of the staples; finding none leaves the map as it was. With a
-bar open the box searches its menu.
+bar open the box searches its menu. Words that say what a drink is like are
+[asked about](generation.md#asking-in-your-own-words), on a tap, and the map draws what fits.
 
 **Bars near you** come from OpenStreetMap's own search, Nominatim, which our
 server asks (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`): up to 40 bars and pubs within about

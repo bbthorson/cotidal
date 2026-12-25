@@ -149,6 +149,35 @@ export const compass = {
   },
 } as const;
 
+/** Asking the search for a drink in your own words, and what was made of them. */
+export const asking = {
+  action: (words: string) => `Ask for “${words}”`,
+  note: 'An AI reads your words. Your map picks the drinks.',
+  waiting: 'Asking an AI what you mean…',
+  failed: 'That did not go through. Try again in a minute.',
+  signIn: 'Sign in to ask in your own words',
+  signInNote: '“Not too sweet, a little smoky”, and your map finds what fits.',
+  readAs: (line: string) => `Looking for: ${line}`,
+  nothingRead: 'Nothing there says what kind of drink. Try “light and not too sweet”.',
+  noneFit: 'No drink here fits all of that.',
+  like: (name: string) => `Like a ${name}`,
+  sweetness: { sweeter: 'Sweet', drier: 'Not sweet' },
+  weight: { crisper: 'Light and crisp', richer: 'Rich' },
+  has: { smoky: 'Smoky', bitter: 'Bitter', anise: 'Anise' },
+  hasNot: { smoky: 'Not smoky', bitter: 'Not bitter', anise: 'No anise' },
+  wine: { red: 'Red wine', white: 'White wine', rose: 'Rosé', orange: 'Orange wine', sparkling: 'Sparkling wine', fortified: 'Fortified wine', dessert: 'Dessert wine' },
+  with: (what: string) => `With ${what}`,
+  without: (what: string) => `No ${what}`,
+  /** What we do not know about a drink, and who does. */
+  unknown: {
+    strength: 'Cotidal does not know how strong a drink is. Ask the bartender.',
+    'alcohol-free': 'Cotidal has no alcohol-free drinks yet. Ask the bartender what they pour.',
+    allergy: 'Cotidal cannot say what is safe with an allergy or a diet. Ask the bartender.',
+    calories: 'Cotidal does not count calories or sugar.',
+    price: 'Cotidal does not compare prices.',
+  },
+} as const;
+
 /**
  * `/`, the one app screen: your terrain on the map, one search in the header
  * over drinks and bars, and one card for everything else (`Explore.tsx`).

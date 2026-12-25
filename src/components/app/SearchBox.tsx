@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { compass, explore } from '@/lib/copy';
 import { mapHref } from '@/lib/site-nav';
 import { menuMatching } from '@/lib/views/bar-view';
-import { foundAs } from '@/lib/drinks/search';
+import { foundAs, matchDrink } from '@/lib/drinks/search';
 import { formatDistance } from '@/lib/drinks/osm';
 import type { Explore } from '@/hooks/useExplore';
 import { useTypedEarly } from '@/hooks/useTypedEarly';
 import { cn } from '@/lib/utils';
+import { AskedLine, AskRow } from './AskRow';
 
 /** The search's id, which the server-rendered page is checked for. */
 const SEARCH_ID = 'map-search';
@@ -15,7 +16,7 @@ const SEARCH_ID = 'map-search';
  * The one search, under the card's title: drinks by name or what
  * is in them, bars by name (yours, near you, or any name typed, which opens as
  * a bar with no known menu), and a drink not on the map, which can still be
- * rated. With a bar open its name sits in the box, and the box searches its
+ * rated. Words that say what a drink is like are asked about (`AskRow`). With a bar open its name sits in the box, and the box searches its
  * menu.
  *
  * It is content, not navigation, so it lives in the card rather than the app
@@ -40,14 +41,20 @@ type SearchBoxProps = {
     | 'placed'
     | 'openBar'
     | 'rate'
+    | 'ask'
+    | 'asking'
+    | 'asked'
+    | 'menuAsked'
+    | 'isMember'
   >;
+  signInEnabled: boolean;
   /** It was just asked for: ready to type in. */
   focus?: boolean;
   /** A result was chosen, or Escape pressed. */
   onDone?: () => void;
 };
 
-export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
+export function SearchBox({ e, signInEnabled, focus = false, onDone }: SearchBoxProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -74,8 +81,13 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
     input.current?.blur();
   };
   const inMenu = !!e.venue;
-  const menuHits = inMenu && e.searching ? menuMatching(e.query, e.placed, e.drinkHits) : [];
+  const menuHits = !inMenu || !e.searching ? [] : (e.menuAsked ?? menuMatching(e.query, e.placed, e.drinkHits));
   const showResults = open && e.searching;
+  const hits = inMenu ? menuHits.length : e.drinkHits.length + e.barHits.length + e.nearHits.length;
+  /** Words read as asking for something: they name no bar, and no drink to rate. */
+  const understood = !!e.asked?.ask;
+  // A drink's whole name asks for nothing more.
+  const askRow = matchDrink(e.query) ? null : <AskRow e={e} first={hits === 0} signInEnabled={signInEnabled} />;
   // A brand's name first, when that is what found the drink.
   const noteFor = (d: Explore['drinkHits'][number]) => [foundAs(e.query, d, e.name(d.name)), e.reasonFor(d)].filter(Boolean).join(' · ');
 
@@ -129,6 +141,8 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
 
       {showResults && (
         <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-sheet overflow-y-auto border border-foreground bg-card shadow-mcm">
+          <AskedLine e={e} found={(inMenu ? menuHits : e.drinkHits).length > 0} />
+          {hits === 0 && askRow}
           {inMenu ? (
             menuHits.length > 0 ? (
               <Group title={compass.drinksTitle}>
@@ -137,7 +151,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
                 ))}
               </Group>
             ) : (
-              <p className="px-3.5 py-3 text-meta text-muted-foreground">{explore.nothing}</p>
+              !understood && <p className="px-3.5 py-3 text-meta text-muted-foreground">{explore.nothing}</p>
             )
           ) : (
             <>
@@ -148,7 +162,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
                   ))}
                 </Group>
               )}
-              {(e.barHits.length > 0 || e.nearHits.length > 0 || e.offerBar) && (
+              {!understood && (e.barHits.length > 0 || e.nearHits.length > 0 || e.offerBar) && (
                 <Group title={compass.barsTitle}>
                   {e.barHits.map((b) => (
                     <Result key={b.name} title={b.name} note={compass.barPours(b.pours)} onPick={() => { e.openBar({ name: b.name }); done(); }} />
@@ -166,7 +180,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
                   )}
                 </Group>
               )}
-              {e.searching && e.drinkHits.length === 0 && (
+              {!understood && e.drinkHits.length === 0 && (
                 <div className="border-t border-border px-3.5 py-3">
                   <p className="text-meta text-muted-foreground">{compass.noDrinks}</p>
                   <button
@@ -183,6 +197,7 @@ export function SearchBox({ e, focus = false, onDone }: SearchBoxProps) {
               )}
             </>
           )}
+          {hits > 0 && askRow}
         </div>
       )}
     </div>

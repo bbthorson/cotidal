@@ -23,7 +23,7 @@ host.
 | Tool | Answers |
 |---|---|
 | `get_palate` | How someone leans, what they avoid, pours rated, the top of their menu with what put each drink there |
-| `recommend_drinks` | Their menu, optionally one type, minus avoided and low-rated; each with its reason and which way it lies (`wayTo`) |
+| `recommend_drinks` | Their menu, optionally one type or what they asked for (`wants`, an [`Ask`](generation.md#asking-in-your-own-words)), minus avoided and low-rated; each with its reason and which way it lies (`wayTo`) |
 | `rank_menu` | A menu ordered by their taste; house drinks by an estimate; avoided flavours flagged and sunk; what says too little returned unplaced |
 | `compare_palates` | Shared top ten, a drink each would reach for that the other wouldn't, one for both |
 | `recommend_for_group` | Drinks best for whoever they suit least; the two who part most |

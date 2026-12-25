@@ -9,6 +9,7 @@ import { draftFromPick, pickAge } from '@/lib/pours/pick-age';
 import { arrivalFor } from '@/lib/map/arrival';
 import type { OpenView } from '@/lib/map/map-history';
 import { venueParam, type PoursScreen } from '@/lib/map/map-url';
+import { askMenu } from '@/lib/drinks/ask';
 import { drinkOf } from '@/lib/drinks/search';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
@@ -237,11 +238,16 @@ export function useExplore(
   const regionShown = useMemo(() => capMarks(regionDrinks), [regionDrinks]);
   const regionFocus = useMemo<ReadonlySet<string> | null>(() => (region ? new Set(regionShown.map((d) => d.name)) : null), [region, regionShown]);
 
+  /** The open menu's drinks that fit what was asked; null when nothing was. */
+  const { asked } = search;
+  const menuAsked = useMemo(() => (asked?.ask ? askMenu(asked.ask, bar.placed, register) : null), [asked, bar.placed, register]);
+
   const { open: _open, openAgain: _openAgain, putAway: _putAway, restore: _restore, ...openBarState } = bar;
   return {
     ...taste,
     ...search,
     ...openBarState,
+    menuAsked,
     hover,
     setHover,
 

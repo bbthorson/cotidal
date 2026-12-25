@@ -90,6 +90,19 @@ test('MCP: every way a read fails is a message, not a throw', async () => {
   }
 });
 
+test('MCP: what someone asked for narrows their recommendations, and a drink we lack is said to be one', async () => {
+  const wants = await recommendDrinks('alice.bsky.social', { count: 20, wants: { like: ['Margarita'], sweetness: 'drier', hasNot: ['smoky'] } }, ctx);
+  expect(wants.ok && wants.data.drinks.length).toBeGreaterThan(0);
+  if (!wants.ok) return;
+  const margarita = drinkDatabase.find((d) => d.name === 'Margarita')!;
+  for (const d of wants.data.drinks) {
+    expect(d.y).toBeLessThan(margarita.y);
+    expect(drinkDatabase.find((x) => x.name === d.name)!.hasSmoke).toBe(false);
+  }
+  const lacks = await recommendDrinks('alice.bsky.social', { wants: { like: ['Velvet Fox'] } }, ctx);
+  expect(lacks).toEqual({ ok: false, message: mcp.noDrinkFound('Velvet Fox') });
+});
+
 test('MCP: recommendations are nearest first, honour aversions and the type filter', async () => {
   const result = await recommendDrinks('alice.bsky.social', { count: 8, type: 'Cocktail' }, ctx);
   expect(result.ok).toBe(true);

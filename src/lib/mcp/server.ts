@@ -6,6 +6,7 @@ import { CATA, DEVIATIONS } from '../atproto/vocab';
 import { DRAFT_LIMITS } from '../pours/pour-draft';
 import { MAX_KNOWN_DRAFT } from '../pours/known-draft';
 import { regionPath } from '../map/coordinates';
+import { FLAVOURS, WINE_STYLES } from '../drinks/ask';
 import { DRINK_TYPES } from '../drinks/data';
 import { MAX_LIKE } from '../drinks/house-drink';
 import {
@@ -56,6 +57,18 @@ function answer<T>(result: ToolResult<T>): CallToolResult {
   };
 }
 
+const ingredient = z.string().trim().min(2).max(40);
+const wantsSchema = z.object({
+  like: z.array(z.string().trim().min(1).max(200)).max(5).optional().describe(mcp.tools.recommend.like),
+  sweetness: z.enum(['sweeter', 'drier']).optional(),
+  weight: z.enum(['crisper', 'richer']).optional(),
+  has: z.array(z.enum(FLAVOURS)).optional(),
+  hasNot: z.array(z.enum(FLAVOURS)).optional(),
+  wine: z.array(z.enum(WINE_STYLES)).optional(),
+  with: z.array(z.array(ingredient).min(1).max(24)).max(6).optional().describe(mcp.tools.recommend.with),
+  without: z.array(ingredient).max(24).optional(),
+});
+
 /** The tools that write as the member, and so need `pours:write` (step-up at `/mcp/me`). */
 export const WRITE_TOOLS: readonly string[] = ['log_pour'];
 
@@ -94,10 +107,11 @@ export function createMcpServer(ctx: ToolContext): McpServer {
         handle: who,
         count: z.number().int().min(1).max(20).optional().describe(t.recommend.count),
         type: z.enum(DRINK_TYPES).optional().describe(t.recommend.type),
+        wants: wantsSchema.optional().describe(t.recommend.wants),
       },
       annotations: readOnly,
     },
-    async ({ handle, count, type }) => answer(await recommendDrinks(actor(handle), { count, type }, ctx))
+    async ({ handle, count, type, wants }) => answer(await recommendDrinks(actor(handle), { count, type, wants }, ctx))
   );
 
   server.registerTool(
