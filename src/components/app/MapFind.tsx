@@ -19,6 +19,7 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
   const { e, overlays, mode, chooseDrink } = screen;
   const [typesOpen, setTypesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [resultsOpen, setResultsOpen] = useState(false);
   const find = resolveFind({
     kind: mode.kind,
     menu: e.venue ? { lines: e.items.length, placed: e.placed.length } : null,
@@ -69,7 +70,7 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
         <div>
           {find.box && (
             <div className="flex items-start gap-2">
-              <SearchBox e={{ ...e, chooseDrink }} signInEnabled={signInEnabled} focus={searchOpen} onDone={() => setSearchOpen(false)} />
+              <SearchBox e={{ ...e, chooseDrink }} signInEnabled={signInEnabled} focus={searchOpen} onDone={() => setSearchOpen(false)} open={resultsOpen} setOpen={setResultsOpen} />
               {!find.atPlace && typesButton}
             </div>
           )}

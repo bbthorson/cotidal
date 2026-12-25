@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { compass, explore } from '@/lib/copy';
 import { mapHref } from '@/lib/site-nav';
 import { menuMatching } from '@/lib/views/bar-view';
@@ -52,10 +52,12 @@ type SearchBoxProps = {
   focus?: boolean;
   /** A result was chosen, or Escape pressed. */
   onDone?: () => void;
+  /** Whether the results show, kept by the caller: the box goes while a drink is open, and comes back as it was. */
+  open: boolean;
+  setOpen: (open: boolean) => void;
 };
 
-export function SearchBox({ e, signInEnabled, focus = false, onDone }: SearchBoxProps) {
-  const [open, setOpen] = useState(false);
+export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOpen }: SearchBoxProps) {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   useTypedEarly(`#${SEARCH_ID} input`, e.query, (typed) => {
@@ -69,7 +71,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone }: SearchBox
     };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
-  }, []);
+  }, [setOpen]);
 
   useEffect(() => {
     if (focus) input.current?.focus();
@@ -79,6 +81,12 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone }: SearchBox
     onDone?.();
     setOpen(false);
     input.current?.blur();
+  };
+  /** A drink opens over the results, which are left out to come back to. */
+  const choose = (drinkName: string) => {
+    onDone?.();
+    input.current?.blur();
+    e.chooseDrink(drinkName);
   };
   const inMenu = !!e.venue;
   const menuHits = !inMenu || !e.searching ? [] : (e.menuAsked ?? menuMatching(e.query, e.placed, e.drinkHits));
@@ -147,7 +155,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone }: SearchBox
             menuHits.length > 0 ? (
               <Group title={compass.drinksTitle}>
                 {menuHits.map((r) => (
-                  <Result key={r.drink.name} title={e.name(r.drink.name)} note={e.reasonFor(r.drink)} onPick={() => { e.chooseDrink(r.drink.name); done(); }} />
+                  <Result key={r.drink.name} title={e.name(r.drink.name)} note={e.reasonFor(r.drink)} onPick={() => choose(r.drink.name)} />
                 ))}
               </Group>
             ) : (
@@ -158,7 +166,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone }: SearchBox
               {e.drinkHits.length > 0 && (
                 <Group title={compass.drinksTitle}>
                   {e.drinkHits.map((d) => (
-                    <Result key={d.name} title={e.name(d.name)} note={noteFor(d)} onPick={() => { e.chooseDrink(d.name); done(); }} />
+                    <Result key={d.name} title={e.name(d.name)} note={noteFor(d)} onPick={() => choose(d.name)} />
                   ))}
                 </Group>
               )}

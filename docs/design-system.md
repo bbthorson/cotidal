@@ -333,6 +333,8 @@ The browser's Back undoes the last thing opened, on `/` and in the questions
   rating, a filter, someone added to the map.
 - **Closing goes back that step**, so what was closed is never opened again by
   Back. Closing what a link opened, with nothing under it, takes its step.
+- **A drink closes back onto the search that found it**, its words and results
+  as they were, by the × or by Back. Picking it, or opening a bar, ends the search.
 - **The places and a rating are passed through**: what they lead to takes their
   step. A pour that was logged is not offered again by Forward.
 - **Each answer is a step**, and Forward keeps the ones after it. Where the
