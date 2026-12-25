@@ -1,0 +1,19 @@
+---
+/** Take one thing off a bar's list: a plain post of what to remove, told apart by `intent` (`bars.server.ts`). */
+interface Props {
+  action: string;
+  intent: string;
+  /** The field that names it, and which one it is. */
+  name: string;
+  value: string;
+  label: string;
+}
+
+const { action, intent, name, value, label } = Astro.props;
+---
+
+<form method="POST" action={action} class="shrink-0">
+  <input type="hidden" name="intent" value={intent} />
+  <input type="hidden" name={name} value={value} />
+  <button type="submit" class="btn btn-outline px-4">{label}</button>
+</form>

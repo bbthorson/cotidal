@@ -1,7 +1,7 @@
 import { drinks, quadrants, regionPage as copy } from '@/lib/copy';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { OnTheRecord } from './OnTheRecord';
-import { SectionTitle } from './ui';
+import { SectionTitle, SpecRow } from './ui';
 
 /**
  * A region's write-up, under its drinks in the map's card: what they share,
@@ -17,13 +17,9 @@ export function RegionEntry({ entry }: { entry: RegionEntryData }) {
           <SectionTitle>{copy.sharedLabel}</SectionTitle>
           <ul className="border-b border-border">
             {entry.shared.map((ingredient) => (
-              <li key={ingredient.name} className="menu-row dot-leader py-2.5 first:border-t-0">
-                <span className="font-serif text-ui text-foreground">{ingredient.name}</span>
-                <span className="leader" aria-hidden="true" />
-                <span className="shrink-0 font-condensed text-ui tabular-nums text-secondary">
-                  {copy.sharedCount(ingredient.count, entry.writtenUp)}
-                </span>
-              </li>
+              <SpecRow key={ingredient.name} figure={copy.sharedCount(ingredient.count, entry.writtenUp)}>
+                {ingredient.name}
+              </SpecRow>
             ))}
           </ul>
           <p className="mt-3 font-serif text-ui italic leading-relaxed text-muted-foreground">{copy.sharedNote(entry.writtenUp)}</p>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { formatAxis } from '@/lib/map/coordinates';
 import { reveal } from '@/lib/copy';
@@ -25,12 +25,7 @@ interface RevealProps {
  */
 export function Reveal({ x, y, main, also, onRetake, busy, note }: RevealProps) {
   const region = quadrantFor(x, y);
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  // Move focus to the region name so a screen reader announces the reveal.
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
+  const heading = useFocusOnOpen();
 
   return (
     <div className="flex grow flex-col">

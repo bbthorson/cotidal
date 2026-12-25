@@ -33,7 +33,7 @@ export function RemoveRow({
     <details data-testid="remove-row">
       <summary
         aria-label={label}
-        className="summary-plain focus-ring-inset absolute right-0 top-1 flex h-11 w-11 cursor-pointer items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
+        className="btn-remove summary-plain focus-ring-inset absolute right-0 top-1"
       >
         <span aria-hidden="true">&times;</span>
       </summary>

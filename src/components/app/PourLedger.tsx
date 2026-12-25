@@ -97,23 +97,17 @@ export function PourLedger({ pours, register = {}, empty, loading = false, track
               </span>
             }
           >
-            {p.deviations && p.deviations.length > 0 && (
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {p.deviations.map((dev) => (
-                  <span key={dev} className="tag">
-                    {pour.deviations[dev as Deviation] ?? dev}
+            {[p.deviations?.map((dev) => pour.deviations[dev as Deviation] ?? dev), p.cata?.map((desc) => pour.cata[desc as CataNote] ?? desc)].map(
+              (tags, line) =>
+                !!tags?.length && (
+                  <span key={line} className="mt-1 flex flex-wrap gap-1.5">
+                    {tags.map((tag) => (
+                      <span key={tag} className="tag">
+                        {tag}
+                      </span>
+                    ))}
                   </span>
-                ))}
-              </span>
-            )}
-            {p.cata && p.cata.length > 0 && (
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {p.cata.map((desc) => (
-                  <span key={desc} className="tag">
-                    {pour.cata[desc as CataNote] ?? desc}
-                  </span>
-                ))}
-              </span>
+                )
             )}
             {p.note && <span className="mt-1 font-serif text-ui italic text-foreground">“{p.note}”</span>}
           </DrinkRow>

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useDiscoveryQuiz } from '@/hooks/useDiscoveryQuiz';
+import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { useQuestions } from '@/hooks/useQuestions';
 import { START_OVER_PARAM } from '@/lib/atproto/paths';
 import { allAnswered, answered as answeredCopy, compass, explore, known, reveal } from '@/lib/copy';
@@ -176,10 +177,7 @@ function Asking({
 
 /** What a second visit's answers did, on the reveal's ground, as a rating's is told (`Moved`). */
 function MoreAnswered({ title, body, busy, onMap, onMore }: { title: string; body: string; busy: boolean; onMap: () => void; onMore: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
+  const heading = useFocusOnOpen();
   return (
     <div className="flex grow flex-col">
       <div className="flex flex-col gap-2.5 pt-7 pb-6">

@@ -273,6 +273,11 @@
     @apply border-reveal-foreground bg-reveal-foreground text-reveal hover:bg-reveal-muted focus-ring-reveal;
   }
 
+  /* The × that takes one thing away or clears a field: 44px square, quiet until hovered. */
+  .btn-remove {
+    @apply flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground;
+  }
+
   /* A caps link or text button: 44px tall, condensed, wide-set. `link-go` leads
      on (to a page, a form, more) and is forest; `link-quiet` steps back or
      aside (Cancel, Clear, Not now) and is grey-green. `link-caps` is the shape
@@ -375,7 +380,8 @@
   .chip {
     @apply min-h-11 border border-border px-2.5 font-body text-meta text-secondary transition-colors hover:border-foreground;
   }
-  .chip[aria-pressed='true'] {
+  .chip[aria-pressed='true'],
+  .chip[data-chosen] {
     @apply border-secondary bg-secondary text-secondary-foreground hover:border-secondary;
   }
 }

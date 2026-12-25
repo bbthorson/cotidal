@@ -18,7 +18,8 @@ import { usePourForm } from '@/hooks/usePourForm';
 import type { Sharing } from '@/lib/pours/pour-sharing';
 import { cn } from '@/lib/utils';
 import { CardFoot } from './CardScreen';
-import { Chip, Field } from './ui';
+import { RatingCells } from './RatingCells';
+import { Checkbox, Chip, Field } from './ui';
 
 interface PourFormProps {
   /** Quick picks shown under the drink field, e.g. the top of your menu. */
@@ -233,35 +234,7 @@ export function PourForm({
               {f.hedonic === null ? pour.tapRating : pour.hedonic[f.hedonic - 1]}
             </span>
           </div>
-          <div
-            ref={ratingRef}
-            role="radiogroup"
-            aria-label={pour.ratingLabel}
-            aria-describedby={describedBy('rating')}
-            className="segmented grid grid-cols-9"
-          >
-            {pour.hedonic.map((label, i) => {
-              const n = i + 1;
-              const active = n === f.hedonic;
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  aria-label={`${n}: ${label}`}
-                  onClick={() => f.setHedonic(n)}
-                  className="segment text-ui font-bold tabular-nums"
-                >
-                  {n}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex justify-between text-meta text-muted-foreground">
-            <span>{pour.hedonic[0]}</span>
-            <span>{pour.hedonic[8]}</span>
-          </div>
+          <RatingCells className="mt-0" value={f.hedonic} onRate={f.setHedonic} describedBy={describedBy('rating')} cellsRef={ratingRef} />
           {missingAt('rating')}
         </div>
 
@@ -272,15 +245,9 @@ export function PourForm({
           <p id={`${id}-felt`} className="text-ui">{pour.mouthDryness}</p>
           <div role="group" aria-labelledby={`${id}-felt`} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2">
             {MOUTH_DRYNESS.map((strength) => (
-              <button
-                key={strength}
-                type="button"
-                onClick={() => f.toggleMouthDryness(strength)}
-                aria-pressed={f.mouthDryness === strength}
-                className={cn('chip', f.mouthDryness === strength && 'border-foreground bg-foreground text-card')}
-              >
+              <Chip key={strength} active={f.mouthDryness === strength} onClick={() => f.toggleMouthDryness(strength)}>
                 {pour.mouthDrynessChoices[strength]}
-              </button>
+              </Chip>
             ))}
           </div>
         </fieldset>
@@ -447,16 +414,13 @@ export function PourForm({
 
         {f.sharing.offerPublicFeed && (
           <div className="space-y-1 border border-foreground p-3">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
-              <input
-                type="checkbox"
-                checked={f.sharing.publicFeed}
-                onChange={(e) => f.setPublicFeed(e.target.checked)}
-                aria-describedby={`${id}-public-feed-audience`}
-                className="h-4 w-4 shrink-0 cursor-pointer accent-secondary"
-              />
+            <Checkbox
+              checked={f.sharing.publicFeed}
+              onChange={(e) => f.setPublicFeed(e.target.checked)}
+              aria-describedby={`${id}-public-feed-audience`}
+            >
               {pour.publicFeedChoice}
-            </label>
+            </Checkbox>
             <p id={`${id}-public-feed-audience`} className="text-meta leading-relaxed text-muted-foreground">{pour.publicFeedAudience}</p>
           </div>
         )}

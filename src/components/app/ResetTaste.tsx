@@ -4,7 +4,7 @@ import { startOverPath } from '@/lib/atproto/paths';
 import { AVERSIONS, type ResetIntent } from '@/lib/palate/reset';
 import type { Palate } from '@/lib/atproto/records';
 import { DisclosureRow } from './DisclosureRow';
-import { Empty, SectionTitle } from './ui';
+import { Checkbox, Empty, SectionTitle } from './ui';
 
 /** Where a reset happens: posted to the server for an account, or done here on a guest's device. */
 export type ResetHow = { from: 'account'; action: string } | { from: 'device'; onReset: (intent: ResetIntent, form: FormData) => void };
@@ -53,10 +53,9 @@ export function ResetTaste({
     </button>
   );
   const check = (name: string, words: string, props: { defaultChecked?: boolean; required?: boolean }) => (
-    <label key={name} className="flex min-h-11 items-center gap-2 text-ui">
-      <input type="checkbox" name={name} value="yes" {...props} />
+    <Checkbox key={name} name={name} value="yes" {...props}>
       {words}
-    </label>
+    </Checkbox>
   );
 
   if (!aversions && pours === 0 && remembered === 0) return <Empty>{copy.nothing}</Empty>;

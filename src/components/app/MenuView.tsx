@@ -90,7 +90,7 @@ export function MenuView({
               type="button"
               aria-label={compass.atMenu.remove(item.label)}
               onClick={() => setItems((prev) => prev.filter((i) => !sameLine(i, item)))}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
+              className="btn-remove"
             >
               &times;
             </button>

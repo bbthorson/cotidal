@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { drinks as copy } from '@/lib/copy';
 import { DrinkRow } from './DrinkRow';
 import { OnTheRecord } from './OnTheRecord';
-import { SectionTitle } from './ui';
+import { SectionTitle, SpecRow } from './ui';
 
 export interface Neighbour {
   name: string;
@@ -42,14 +42,10 @@ export function DrinkEntry({
           {entry.ingredients.length > 0 && (
             <ul className="border-b border-border">
               {entry.ingredients.map((i) => (
-                <li key={i.name} className="menu-row dot-leader py-2.5 first:border-t-0">
-                  <span className="font-serif text-ui text-foreground">
-                    {i.name}
-                    {i.optional && <em className="ml-2 text-meta not-italic text-muted-foreground">{copy.optionalLabel}</em>}
-                  </span>
-                  <span className="leader" aria-hidden="true" />
-                  <span className="shrink-0 font-condensed text-ui tabular-nums text-secondary">{i.amount}</span>
-                </li>
+                <SpecRow key={i.name} figure={i.amount}>
+                  {i.name}
+                  {i.optional && <em className="ml-2 text-meta not-italic text-muted-foreground">{copy.optionalLabel}</em>}
+                </SpecRow>
               ))}
             </ul>
           )}

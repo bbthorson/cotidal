@@ -1,23 +1,39 @@
-import type { ReactNode, Ref } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { signIn } from '@/lib/site-nav';
 import { cn } from '@/lib/utils';
 
-/** A toggle in a wrapped row of choices: what was off, a recent bar. Pressed is forest. */
-export function Chip({
-  active,
-  onClick,
-  className,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  className?: string;
-  children: ReactNode;
-}) {
+/** A line icon, drawn on a 24-unit square in the ink around it. What it means is its button's to say. */
+export function Icon({ className = 'h-5 w-5', children }: { className?: string; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={cn('chip', className)}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
       {children}
-    </button>
+    </svg>
+  );
+}
+
+/** A toggle in a wrapped row of choices: what was off, a recent bar, a drink type. Pressed is forest. */
+export function Chip({ active, ...props }: { active: boolean } & Omit<ComponentProps<'button'>, 'type' | 'className'>) {
+  return <button type="button" aria-pressed={active} {...props} className="chip" />;
+}
+
+/** One box to tick, with its words beside it; the whole line is the target. */
+export function Checkbox({ children, ...props }: Omit<ComponentProps<'input'>, 'type' | 'className'>) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
+      <input type="checkbox" {...props} className="h-4 w-4 shrink-0 cursor-pointer accent-secondary" />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+/** A line of a spec sheet, for a `<ul>`: a name, and its figure at the end of a dot leader. Never something you open (that is `DrinkRow`). */
+export function SpecRow({ figure, children }: { figure: ReactNode; children: ReactNode }) {
+  return (
+    <li className="menu-row dot-leader py-2.5 first:border-t-0">
+      <span className="font-serif text-ui text-foreground">{children}</span>
+      <span className="leader" aria-hidden="true" />
+      <span className="shrink-0 font-condensed text-ui tabular-nums text-secondary">{figure}</span>
+    </li>
   );
 }
 

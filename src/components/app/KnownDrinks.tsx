@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { explore, known as copy, pour } from '@/lib/copy';
 import type { Register } from '@/lib/drinks/register';
 import type { Remembered } from '@/lib/pours/recollections';
@@ -31,10 +31,7 @@ export function KnownDrinks({
   isMember: boolean;
 }) {
   const { asked, active, saving, error } = state;
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
+  const heading = useFocusOnOpen();
 
   return (
     <div data-testid="known-drinks" className="flex grow flex-col">

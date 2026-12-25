@@ -141,7 +141,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
               e.setQuery('');
               input.current?.focus();
             }}
-            className="relative flex h-10 w-11 shrink-0 after:absolute after:inset-x-0 after:-inset-y-0.5 items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
+            className="btn-remove relative h-10 after:absolute after:inset-x-0 after:-inset-y-0.5"
           >
             &times;
           </button>
