@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { compare as compareCopy } from '@/lib/copy';
-import { brandSlug } from '@/lib/drinks/producers';
+import { brandKey, brandSlug } from '@/lib/drinks/producers';
 import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
-import { hedonicsOf, ratedDrinkName } from '@/lib/palate/ratings';
+import { brandScores, hedonicsOf, ratedDrinkName } from '@/lib/palate/ratings';
 import { entryFromDraft } from '@/lib/pours/pick-age';
 import { resolveMapLayers } from '@/lib/views/map-layers';
 import { cardComesUp, isPlace, resolveScreens } from '@/lib/views/map-screen-view';
@@ -78,6 +78,11 @@ export function useMapScreen({
     return visible;
   }, [e.settled, ratePour.pendingPour]);
   const scores = useMemo(() => hedonicsOf(ratings), [ratings]);
+  const ratedBrands = useMemo(() => {
+    const visible = brandScores(e.ratings);
+    if (ratePour.pendingPour) visible.set(brandKey(ratePour.pendingPour.drinkName, onMap(ratePour.pendingPour.drinkName)), ratePour.pendingPour.rating);
+    return visible;
+  }, [e.ratings, ratePour.pendingPour]);
 
   const overlays = useOverlays({
     mySide: e.side,
@@ -87,7 +92,7 @@ export function useMapScreen({
   });
 
   const { home, showAll } = useHomeList(e, overlays);
-  const barView = useBarView(e, overlays, scores, register);
+  const barView = useBarView(e, overlays, scores, ratedBrands, register);
 
   const showing = {
     rateRequest: e.rate.request,
@@ -154,13 +159,13 @@ export function useMapScreen({
     if (barView?.pins.some((pin) => pin.drink.name === drinkName)) {
       if (e.selected) e.closeDrink();
       e.setQuery('');
-      return e.openLine(drinkName);
+      return e.openLine(brandKey(brand ?? '', drinkName));
     }
     // While it asks which drinks you know, one tapped on the map or found in the search is one more to rate.
     // One you have poured has a better rating than memory, so it opens as ever.
     if (mode.kind === 'known' && !e.lastPour.has(drinkName)) {
       e.setQuery('');
-      return e.known.add(drinkName);
+      return e.known.add(drinkName, brand);
     }
     e.chooseDrink(drinkName, brand);
   };

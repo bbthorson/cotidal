@@ -52,6 +52,16 @@ export function brandOf(value: string | null | undefined, drink: Pick<Drink, 'al
   return drink?.aliases?.find((alias) => producerOf(alias) !== null && brandSlug(alias) === wanted) ?? null;
 }
 
+/**
+ * What tells one maker's drink from another's where the map has one drink:
+ * White Claw and Truly are both Hard Seltzer. The drink's own name when what
+ * was said names no producer; two spellings of one maker's are the same.
+ */
+export function brandKey(said: string, drinkName: string): string {
+  const producer = producerOf(said);
+  return producer ? `${drinkName} / ${producer}` : drinkName;
+}
+
 /** The name to log a drink someone named elsewhere by: the map's spelling, or a brand's own words, which its kind would lose. */
 export const loggedName = (said: string, matched: Pick<Drink, 'name'> | null): string =>
   matched && producerOf(said) === null ? matched.name : said;

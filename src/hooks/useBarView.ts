@@ -9,12 +9,14 @@ export function useBarView(
   e: Pick<Explore, 'venue' | 'barName' | 'items' | 'placed' | 'profile' | 'reasonFor' | 'likeFor' | 'line' | 'side' | 'picked' | 'waiting'>,
   overlays: Pick<OverlaysState, 'drinkType' | 'tableMembers'>,
   ratings: ReadonlyMap<string, number>,
+  /** The same, told apart by maker (`brandScores`). */
+  ratedBrands: ReadonlyMap<string, number>,
   register: Register
 ): BarView | null {
   const { venue, barName, items, placed, profile, reasonFor, likeFor, line, side, picked, waiting } = e;
   const { drinkType, tableMembers } = overlays;
   return useMemo(
-    () => (venue && !waiting ? buildBarView({ venue, bar: barName, items, placed, tasted: !!profile, ratings, drinkType, tableMembers, reasonFor, likeFor, register, line, side, picked }) : null),
-    [venue, barName, items, placed, profile, ratings, drinkType, tableMembers, reasonFor, likeFor, register, line, side, picked, waiting]
+    () => (venue && !waiting ? buildBarView({ venue, bar: barName, items, placed, tasted: !!profile, ratings, ratedBrands, drinkType, tableMembers, reasonFor, likeFor, register, line, side, picked }) : null),
+    [venue, barName, items, placed, profile, ratings, ratedBrands, drinkType, tableMembers, reasonFor, likeFor, register, line, side, picked, waiting]
   );
 }

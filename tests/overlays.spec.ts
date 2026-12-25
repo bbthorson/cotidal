@@ -218,6 +218,8 @@ test('Overlays: Escape closes the suggestions and leaves the handle as typed', a
   );
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
+  // As above: a tap before the script is there is lost.
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 
   await page.getByTestId('people-button').click();
   const field = page.getByRole('dialog').getByRole('combobox', { name: copy.handleLabel });

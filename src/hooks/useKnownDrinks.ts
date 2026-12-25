@@ -39,6 +39,8 @@ export function useKnownDrinks({
   const [open, setOpen] = useState(false);
   /** The drinks listed, by name: null until they can be chosen. Fixed once chosen, so nothing moves under a thumb. */
   const [asked, setAsked] = useState<readonly string[] | null>(null);
+  /** The brand a drink was found by, by its name on the map: what its score is kept under. */
+  const [brands, setBrands] = useState<ReadonlyMap<string, string>>(new Map());
   /** The one whose cells are out. */
   const [active, setActive] = useState<string | null>(null);
   /** How many a chat listed: 0 when the card chose them. */
@@ -62,6 +64,7 @@ export function useKnownDrinks({
   const leave = useCallback(() => {
     setOpen(false);
     setAsked(null);
+    setBrands(new Map());
     setActive(null);
     setFromChat(0);
     setAccepted(false);
@@ -93,26 +96,31 @@ export function useKnownDrinks({
     const next = drinksToAsk(side.terrain, side.aversions, new Set(asked));
     setAsked([...(asked ?? []), ...next.map((d) => d.name)]);
   };
-  const toggle = (drinkName: string) => setActive((a) => (a === drinkName ? null : drinkName));
-  /** One they thought of themselves, from the map or the search: first in the list, ready to rate. */
-  const add = (drinkName: string) => {
-    setAsked((names) => (names?.includes(drinkName) ? names : [drinkName, ...(names ?? [])]));
-    setActive(drinkName);
-  };
   const clear = useCallback(
     (drinkName: string) => setDrafts((d) => d.filter((r) => r.drinkName !== drinkName)),
     [setDrafts]
   );
+  const toggle = (drinkName: string) => setActive((a) => (a === drinkName ? null : drinkName));
+  /** One they thought of themselves, from the map or the search: first in the list, ready to rate. */
+  const add = (drinkName: string, brand: string | null = null) => {
+    if (brand && brands.get(drinkName) !== brand) {
+      // One row a drink, as the map has it: another maker's takes the row, and a score given before was not for it.
+      setBrands(new Map(brands).set(drinkName, brand));
+      clear(drinkName);
+    }
+    setAsked((names) => (names?.includes(drinkName) ? names : [drinkName, ...(names ?? [])]));
+    setActive(drinkName);
+  };
   const rate = (drinkName: string, hedonic: number) => {
     setDrafts((d) => [...d.filter((r) => r.drinkName !== drinkName), { drinkName, hedonic }]);
     setActive(null);
   };
   const finish = async () => {
     // Not kept: the scores stay, to try again.
-    if (await remember(drafts)) leave();
+    if (await remember(drafts.map((d) => ({ ...d, drinkName: brands.get(d.drinkName) ?? d.drinkName })))) leave();
   };
 
-  return { open, invited, accept, accepted, fromChat, start, leave, asked, active, toggle, add, more, rate, clear, finish, saving, error: last?.error ?? null };
+  return { open, invited, accept, accepted, fromChat, start, leave, asked, brands, active, toggle, add, more, rate, clear, finish, saving, error: last?.error ?? null };
 }
 
 export type KnownDrinksState = ReturnType<typeof useKnownDrinks>;

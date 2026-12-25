@@ -70,10 +70,10 @@ export function MenuView({
   );
 
   const row = ({ item, title, about, price, note, place, picked, removable }: MenuRow) => {
-    const open = !!place && place.drink.name === view.open;
+    const open = !!place?.open;
     return (
       <DrinkRow
-        key={`${item.label}-${item.nonAlcoholic ? 'zero' : 'regular'}`}
+        key={`${item.brand ?? item.label}-${item.nonAlcoholic ? 'zero' : 'regular'}`}
         rank={place?.rank ?? ''}
         title={title}
         figure={price ?? undefined}
@@ -83,12 +83,12 @@ export function MenuView({
         selected={open}
         lead={place?.lead}
         expanded={place ? open : undefined}
-        onSelect={place ? () => e.openLine(open ? null : place.drink.name) : undefined}
+        onSelect={place ? () => e.openLine(open ? null : place.key) : undefined}
         action={
           editing && removable ? (
             <button
               type="button"
-              aria-label={compass.atMenu.remove(item.label)}
+              aria-label={compass.atMenu.remove(item.brand ?? item.label)}
               onClick={() => setItems((prev) => prev.filter((i) => !sameLine(i, item)))}
               className="btn-remove"
             >
@@ -113,7 +113,7 @@ export function MenuView({
                 onClick={() => e.chooseDrink(place.drink.name, item.brand)}
                 className="link-go flex"
               >
-                {compass.atMenu.about(item.brand ?? e.name(place.drink.name))} &rarr;
+                {item.brand ? compass.atMenu.aboutBrand(item.brand) : compass.atMenu.about(e.name(place.drink.name))} &rarr;
               </button>
             )}
           </div>

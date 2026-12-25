@@ -140,6 +140,7 @@ export const compass = {
     findMine: 'Find my drink',
     /** An open row's way to the drink's own card. */
     about: (name: string) => `About the ${name}`,
+    aboutBrand: (brand: string) => `About ${brand}`,
     /** Putting a menu in, out of the way of reading one. The second is for a menu the bar put up itself. */
     edit: 'Edit this menu',
     missing: 'Something missing?',

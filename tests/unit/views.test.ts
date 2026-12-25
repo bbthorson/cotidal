@@ -7,7 +7,8 @@ import { chart, compass } from '@/lib/copy';
 import { addMenuLines, placedLines, rankMenu } from '@/lib/drinks/menu-rank';
 import { buildTerrain } from '@/lib/palate/terrain';
 import type { TableMember } from '@/lib/palate/overlays';
-import { buildBarView, type BarView } from '@/lib/views/bar-view';
+import { brandScores } from '@/lib/palate/ratings';
+import { buildBarView, menuMatching, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import { buildHomeList } from '@/lib/views/home-view';
 import { drinkMapLayers, menuMapLayers, personMapLayers, questionsMapLayers, resolveMapLayers } from '@/lib/views/map-layers';
@@ -107,6 +108,30 @@ describe('buildBarView', () => {
     expect(buildBarView({ ...ranked, picked: 'Paper Tiger', line: { name: manhattan.name } }).action).toMatchObject({ kind: 'pick', name: manhattan.name });
     // Taken off the menu since, it is not there to rate.
     expect(buildBarView({ ...ranked, picked: 'Gone' }).action?.kind).toBe('pick');
+  });
+
+  it('lists two brands of one kind as two lines of one spot on the map, each its own to open, pick and rate', () => {
+    const items = addMenuLines([], 'Daiquiri\nWhite Claw\nTruly $6\ntruly\nHard Seltzer', {});
+    const menu = { ...base, items, tasted: true, placed: rankMenu(items, profile, [], 'Attaboy') };
+    const view = buildBarView(menu);
+    const seltzers = view.rows.filter((r) => r.place?.drink.name === 'Hard Seltzer');
+    expect(seltzers.map((r) => r.title)).toEqual(['White Claw', 'Truly', 'Hard Seltzer']);
+    expect(new Set(seltzers.map((r) => r.place!.rank)).size).toBe(1);
+    expect(view.pins.map((p) => p.rank)).toEqual([1, 2]);
+
+    const truly = seltzers[1].place!.key;
+    const open = buildBarView({ ...menu, line: { name: truly } });
+    expect(open.rows.filter((r) => r.place?.open).map((r) => r.title)).toEqual(['Truly']);
+    expect(open).toMatchObject({ open: 'Hard Seltzer', action: { kind: 'pick', name: 'Truly' } });
+    // Its pin says only the drink.
+    expect(buildBarView({ ...menu, line: { name: 'Hard Seltzer' } }).rows.filter((r) => r.place?.open)).toHaveLength(1);
+    expect(buildBarView({ ...menu, picked: truly })).toMatchObject({ action: { kind: 'rate', name: 'Truly' } });
+
+    // An 8 for White Claw is not said of Truly.
+    const rated = [{ drink: { name: 'White Claw', slug: 'hard-seltzer' }, rating: { hedonic: 8 } }];
+    const titles = buildBarView({ ...menu, ratings: new Map([['Hard Seltzer', 8]]), ratedBrands: brandScores(rated) }).rows.map((r) => r.title);
+    expect(titles).toEqual(expect.arrayContaining(['White Claw · 8', 'Truly', 'Hard Seltzer · 8']));
+    expect(menuMatching('truly', menu.placed, [{ name: 'Hard Seltzer' }]).map((r) => r.item.brand)).toEqual(['Truly']);
   });
 
   it('with no taste, is the menu as printed: numbered, with no best match', () => {
