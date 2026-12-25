@@ -81,7 +81,7 @@ export function useMapScreen({
     myLabel: member?.handle ? `@${member.handle}` : compareCopy.you,
   });
 
-  const home = useHomeList(e, overlays);
+  const { home, showAll } = useHomeList(e, overlays);
   const barView = useBarView(e, overlays, scores, register);
 
   const showing = {
@@ -216,6 +216,8 @@ export function useMapScreen({
     ratePour,
     overlays,
     home,
+    /** The rest of home's drinks, listed and on the map. */
+    showAll,
     barView,
 
     // The card

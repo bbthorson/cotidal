@@ -1,3 +1,4 @@
+import { loggedName, producerOf } from '@/lib/drinks/producers';
 import { formatCoordinate } from '../map/coordinates';
 import { mcp, pour as pourCopy } from '../copy';
 import { readFollowedPalates, type FollowedOverlap } from '../atproto/follows-overlap';
@@ -12,6 +13,7 @@ export interface PourSummary {
   drink: string;
   /** The point tapped on the 9-point scale, and its words. */
   hedonic: number;
+  producer: string | null;
   liked: string;
   where: string | null;
   atHome: boolean;
@@ -25,6 +27,7 @@ export interface PourSummary {
 function summarizePour(p: PourRecord): PourSummary {
   return {
     drink: p.drink.name,
+    producer: p.drink.producer?.name ?? null,
     hedonic: p.rating.hedonic,
     liked: pourCopy.hedonic[p.rating.hedonic - 1] ?? pourCopy.scoreOf(p.rating.hedonic),
     where: p.isHomePour ? null : (p.venue?.entity.name ?? null),
@@ -139,7 +142,7 @@ export async function logMemberPour(
   }
   const onMap = matchDrink(input.drink);
   const draft = cleanDraft({
-    drink: onMap?.name ?? input.drink,
+    drink: loggedName(input.drink, onMap),
     atHome: input.atHome,
     bar: input.bar,
     deviations: input.whatWasOff,
@@ -148,8 +151,10 @@ export async function logMemberPour(
   });
   if (!draft) return { ok: false, message: mcp.noDrink };
 
+  const producer = producerOf(draft.drink);
   const options: Partial<LogDrinkOptions> = {
     drinkName: draft.drink,
+    ...(producer ? { producer } : {}),
     rating: hedonicToRating(input.hedonic),
     isHomePour: !!draft.atHome,
     ...(draft.bar ? { venue: { name: draft.bar } } : {}),
@@ -167,6 +172,7 @@ export async function logMemberPour(
     data: {
       logged: {
         drink: draft.drink,
+        producer,
         hedonic: input.hedonic,
         liked: pourCopy.hedonic[input.hedonic - 1],
         where: draft.atHome ? null : (draft.bar ?? null),

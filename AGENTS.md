@@ -144,7 +144,8 @@ not have is a `PlacedDrink` with an `estimate`, made only by `placeHouse`
 (`house-drink.ts`) from its ingredients, the drinks it tastes like or its
 style; it is ranked with the rest, held to less by `drinkHeight`, and always
 said to be an estimate. A model may only name drinks of ours it tastes like
-(`/api/menu/read`), never a coordinate: `docs/generation.md`, Placing any drink. Bars near you come from
+(`/api/menu/read`), never a coordinate: `docs/generation.md`, Placing any drink.
+It may read a member's question into an `Ask` (`/api/ask`, `src/lib/drinks/ask.ts`); `fitsAsk` finds the drinks. Bars near you come from
 OpenStreetMap through our server (`POST /api/nearby`, `src/lib/drinks/osm.server.ts`, `useNearby`). The one outside API the browser calls itself is Bluesky's handle search. "Pick this" saves a
 `DrinkPick` on the device.
 
@@ -338,13 +339,16 @@ its DID when it has one (Level 1).
   look yourself, `npm run dev:practice`, then sign in as `deep.test` or
   `174rich.test`): the dev server with a made-up sign-in, never built
   (`docs/operations.md`, Practice accounts).
+- Signing in for real, and what lands in the account, is `tests/account-server/`
+  (`npm run test:accounts`): an account server on this machine, throwaway accounts
+  (`docs/operations.md`, An account server of our own).
 - What the screens look like is `tests/visual/` (`npm run test:visual`, needs
   Docker): screenshots compared pixel for pixel in Playwright's pinned
   image. A change you meant updates them (`-- --update-snapshots`); review
   the images in the same commit (`docs/operations.md`, Screenshots).
 - Model routes are gated, metered, fall back deterministically and send
   `x-generation`; a new one inherits all four (`docs/generation.md`). Mock
-  model boundaries: the suite passes with no API key, so it can't say a model works; `npm run eval:menu -- --mode photos` and `npm run eval:placing` can.
+  model boundaries: the suite passes with no API key, so it can't say a model works; `npm run eval:menu -- --mode photos`, `npm run eval:placing` and `npm run eval:ask` can.
 - `npm run knip` fails on an unused file, dependency or export. Something only
   tests use passes it: delete it with its test unless a doc says it is staged.
 - Install scripts are approved by name (`allowScripts` in `package.json`);

@@ -90,6 +90,19 @@ test('MCP: every way a read fails is a message, not a throw', async () => {
   }
 });
 
+test('MCP: what someone asked for narrows their recommendations, and a drink we lack is said to be one', async () => {
+  const wants = await recommendDrinks('alice.bsky.social', { count: 20, wants: { like: ['Margarita'], sweetness: 'drier', hasNot: ['smoky'] } }, ctx);
+  expect(wants.ok && wants.data.drinks.length).toBeGreaterThan(0);
+  if (!wants.ok) return;
+  const margarita = drinkDatabase.find((d) => d.name === 'Margarita')!;
+  for (const d of wants.data.drinks) {
+    expect(d.y).toBeLessThan(margarita.y);
+    expect(drinkDatabase.find((x) => x.name === d.name)!.hasSmoke).toBe(false);
+  }
+  const lacks = await recommendDrinks('alice.bsky.social', { wants: { like: ['Velvet Fox'] } }, ctx);
+  expect(lacks).toEqual({ ok: false, message: mcp.noDrinkFound('Velvet Fox') });
+});
+
 test('MCP: recommendations are nearest first, honour aversions and the type filter', async () => {
   const result = await recommendDrinks('alice.bsky.social', { count: 8, type: 'Cocktail' }, ctx);
   expect(result.ok).toBe(true);
@@ -171,7 +184,10 @@ test('MCP: search puts the exact match first, then names containing the query', 
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   expect(result.data.drinks.length).toBeGreaterThan(1);
-  for (const d of result.data.drinks) expect(d.name.toLowerCase()).toContain('martini');
+  // A drink found by another of its names says which.
+  for (const d of result.data.drinks) expect((d.foundAs ?? d.name).toLowerCase()).toContain('martini');
+  const can = searchDrinks('austin eastciders', ctx);
+  expect(can.ok && can.data.drinks).toMatchObject([{ name: 'Cider (Off-Dry)', foundAs: 'Austin Eastciders Original Dry' }]);
   const daiquiri = searchDrinks('daiquiri', ctx);
   expect(daiquiri.ok && daiquiri.data.drinks[0].name).toBe('Daiquiri (Classic)');
   expect(searchDrinks('zzzz', ctx).ok).toBe(false);

@@ -4,6 +4,7 @@ import { isValidHandle, normalizeHandle } from '@bbthorson/atproto-cf-auth/serve
 import { PALATE_COLLECTION, PALATE_RKEY, decodeCoordinates } from './records';
 import { lexInteger } from './lex-string';
 import { readPublicTaste, type PublicTaste, type TasteCache } from './public-taste';
+import { sourceOf } from '../palate/ratings';
 import { samplePerson, sampleRepository } from './sample-people';
 import { logError } from '../log';
 
@@ -68,7 +69,7 @@ export interface PublicPalate {
   x: number;
   y: number;
   aversions: { smoke: boolean; bitter: boolean; anise: boolean };
-  /** Pours the filter has processed, when the record says. */
+  /** Pours the filter has processed, when the record says; with their taste read, at least as many as their log holds (`poursLogged`). */
   pours: number | null;
   updatedAt: string | null;
 }
@@ -244,6 +245,16 @@ export async function resolveHandleToDid(
   }
 }
 
+/**
+ * How many pours someone has logged. The filter's count leaves out a drink not
+ * on the map, which teaches it nothing; the public log leaves out a pour shared
+ * with a bar alone. So whichever is larger.
+ */
+function poursLogged(counted: number | null, taste: PublicTaste | null): number | null {
+  const logged = taste?.ratings.filter((r) => sourceOf(r) === 'pour').length ?? 0;
+  return logged > (counted ?? 0) ? logged : counted;
+}
+
 function toPalate(value: unknown): PublicPalate | null {
   const point = decodeCoordinates(value);
   const parsed = PublicPalateSchema.safeParse(value);
@@ -415,7 +426,7 @@ export async function readPublicPalate(
     if (!palate) return { status: 'no-palate', actor: repo.actor };
     if (!options.taste) return { status: 'ok', actor: repo.actor, palate };
     const taste = await readPublicTaste(repo, { aversions: palate.aversions, cache: options.tasteCache });
-    return { status: 'ok', actor: repo.actor, palate, taste };
+    return { status: 'ok', actor: repo.actor, palate: { ...palate, pours: poursLogged(palate.pours, taste) }, taste };
   } catch (e) {
     if (e instanceof Unavailable) return { status: 'unavailable', actor: repo.actor };
     logError('readPublicPalate', e);

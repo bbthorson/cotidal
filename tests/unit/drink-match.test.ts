@@ -50,6 +50,11 @@ test('Drink match: a name finds its drink without the parenthetical, its case or
   expect(matchDrink('spiked seltzer')?.slug).toBe('hard-seltzer');
   expect(matchDrink("Mike's Hard Lemonade")?.slug).toBe('hard-lemonade');
   expect(matchDrink('Twisted Tea')?.slug).toBe('hard-iced-tea');
+  // By the label's sugar, whatever the can calls itself; another flavour of the brand is not matched.
+  expect(matchDrink('Austin Eastciders Original Dry Cider')?.slug).toBe('cider-off-dry');
+  expect(matchDrink('Austin East Ciders Original Dry')?.slug).toBe('cider-off-dry');
+  expect(matchDrink('Austin Eastciders Blood Orange')).toBeNull();
+  expect(matchDrink('Angry Orchard')?.slug).toBe('sweet-cider');
   // A Kir is not a Kir Royal, nor a Vodka Martini a Martini.
   expect(matchDrink('Kir')?.name).toBe('Kir');
   expect(matchDrink('Vodka Martini')?.name).toBe('Vodka Martini');

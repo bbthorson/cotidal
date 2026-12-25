@@ -5,9 +5,13 @@ import type { HomeListView } from '@/lib/views/home-view';
 import type { Explore } from '@/hooks/useExplore';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { Comparison } from './Comparison';
+import { NearList } from './Near';
 import { QuestionsLink } from './QuestionsLink';
 import { RankedList } from './RankedList';
 import { Readout, SectionTitle } from './ui';
+
+/** How many bars near you home lists; the title has the rest. */
+const HOME_BARS = 3;
 
 type Lists = Pick<Explore, 'name' | 'selected' | 'chooseDrink' | 'setHover'>;
 
@@ -25,19 +29,25 @@ export function TablePicks({ home, e, children }: { home: HomeListView; e: Lists
 /**
  * The drinks with no bar chosen, straight under the card's title: what to try
  * next, numbered as the map's pins are (`buildHomeList`), or the table's picks
- * with others on the map; then quiet ways to `Rate drinks you know`, to more
- * questions and, for a guest, to their pours.
+ * with others on the map. Under the first few drinks, the bars near you: where
+ * you might be, a tap from the menu there. Then quiet ways to `Rate drinks you
+ * know`, to more questions and, for a guest, to their pours.
  */
 export function HomePanel({
   e,
   overlays,
   home,
+  onMoreDrinks,
+  onMoreBars,
   onPours,
   lead,
 }: {
-  e: Lists & Pick<Explore, 'known'>;
+  e: Lists & Pick<Explore, 'known' | 'nearby' | 'openBar'>;
   overlays: OverlaysState;
   home: HomeListView;
+  onMoreDrinks: () => void;
+  /** Every place: the rest of the bars near you, and your own. */
+  onMoreBars: () => void;
   /** A guest's pours, which only this device has; a member's are in the menu. */
   onPours?: () => void;
   /** Over the list: a pick waiting to be rated. */
@@ -75,9 +85,17 @@ export function HomePanel({
           )}
         </TablePicks>
       ) : (
-        <div data-testid="home-list">
-          <RankedList drinks={home.drinks} name={e.name} selected={e.selected} lead empty={home.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
-        </div>
+        <>
+          <div data-testid="home-list">
+            <RankedList drinks={home.drinks} name={e.name} selected={e.selected} lead empty={home.empty} onChoose={e.chooseDrink} onHover={e.setHover} />
+          </div>
+          {home.more > 0 && (
+            <button type="button" onClick={onMoreDrinks} data-testid="more-drinks" className="link-go flex">
+              {explore.moreDrinks} &rarr;
+            </button>
+          )}
+          <NearList nearby={e.nearby} most={HOME_BARS} onMore={onMoreBars} onOpen={(b) => e.openBar({ name: b.name, at: { lat: b.lat, lon: b.lon }, osmId: b.id })} />
+        </>
       )}
 
       <div className="mt-6 border-t border-border pt-2">

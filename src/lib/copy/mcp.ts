@@ -117,6 +117,10 @@ export const mcp = {
         'The drinks standing highest on someone’s taste, highest first, leaving out anything with a flavor they avoid or that they rated low. Each comes with what put it there (“Near their Manhattan (9)”) and which way it lies from the nearest of their high places (“crisper, more savory”).',
       count: 'How many drinks to return.',
       type: 'Only drinks of this kind.',
+      wants:
+        'What they said they want, when they said it: “smoky, not too sweet, no gin” is { has: ["smoky"], sweetness: "drier", without: ["gin"] }. Include only what they asked for. If nothing comes back, nothing on the map is all of that: say so. Cotidal does not know a drink’s strength, calories or price, has no alcohol-free drinks, and cannot say what is safe with an allergy: send those to the bartender.',
+      like: 'Drinks they want something similar to. Sweetness and weight are then measured from these.',
+      with: 'Ingredients it must have, one from each group: [["tequila"],["lime","lemon"]]. The words whiskey, citrus, fruit, spice, cream and bubbles cover all of their kind.',
     },
     rankMenu: {
       title: 'Rank a menu',
@@ -196,8 +200,8 @@ export const mcp = {
     searchDrinks: {
       title: 'Search drinks',
       description:
-        'Find drinks on the Cotidal map by name, with where each sits and the region it lands in.',
-      query: 'Part of a drink’s name.',
+        'Find drinks on the Cotidal map by name or by a brand’s, with where each sits and the region it lands in. A brand is listed as the kind of drink it is, and foundAs is the brand that was found. It knows names only: for what a drink is like (“not too sweet”), use recommend_drinks with wants.',
+      query: 'Part of a drink’s name, or a brand’s.',
     },
   },
   prompts: {

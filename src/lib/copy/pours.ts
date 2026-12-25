@@ -96,6 +96,8 @@ export const pour = {
   drinkPlaceholder: 'A drink on the map, or anything else',
   unlisted: (name: string) =>
     `${name} is not on the map yet. The pour goes in your log, but it cannot move your coordinate.`,
+  producerLabel: 'Who makes it',
+  producerPlaceholder: 'The cidery, brewery or winery',
   suggestionsLabel: 'From your menu',
   nearLabel: 'Close to you',
   whereLabel: 'Where',

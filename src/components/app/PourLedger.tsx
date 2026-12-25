@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { PourRecord, Deviation, CataNote } from '@/lib/atproto/records';
 import type { Register } from '@/lib/drinks/register';
+import { producerBeside } from '@/lib/drinks/producers';
 import { drinkOf } from '@/lib/drinks/search';
 import type { TrackPoint } from '@/lib/palate/track';
 import { formatCoordinate } from '@/lib/map/coordinates';
@@ -66,6 +67,7 @@ export function PourLedger({ pours, register = {}, empty, loading = false, track
         // The entry of the drink the pour means (by slug, then name), not of the name as typed.
         const entry = register[drinkOf(p.drink)?.name ?? p.drink.name];
         const name = entry?.title ?? p.drink.name;
+        const producer = producerBeside(p.drink, name);
         const where = p.isHomePour ? pour.home : p.venue?.entity?.name;
         const when = dateOf(p.createdAt);
         const how = removal && removePourBy(removal, p);
@@ -81,6 +83,7 @@ export function PourLedger({ pours, register = {}, empty, loading = false, track
             note={
               <span className="flex items-baseline justify-between gap-3">
                 <span>
+                  {producer ? `${producer} · ` : ''}
                   {where ? `${where} · ` : ''}
                   {when}
                   {' · '}

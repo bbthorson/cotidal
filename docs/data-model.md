@@ -15,6 +15,7 @@ examples: `docs/lexicon-adoption.md`.
 | **Rater** | Yes | The person drinking (`palate`) |
 | **Drink** (a Negroni) | **Never** | Folklore: a slug in an open catalog |
 | **Recipe** (a Penicillin spec) | Eventually | The authored, ownable work |
+| **Producer** (a cidery) | Eventually | Whoever makes what is sold under their name |
 | **Venue** | Eventually | A business, which owns a domain |
 | **Maker** | Eventually | A person who poured it |
 | **Pour** | No: it *is* the log | This drink, this bar, this night |
@@ -48,6 +49,15 @@ authors. The app view maps `domain → DID` at read time, so a bar that joins
 in two years lights up every old log at once. Handle-as-domain is the proof:
 publishing `app.cotidal.venue` at rkey `self` under `attaboy.nyc` *is* the
 claim.
+
+**A producer is named the same way** (`drinkRef.producer`), for a drink sold
+under its maker's name. The slug still says what kind of drink it is; the
+producer says whose. The pour form asks **Who makes it** of anything but a
+cocktail the map knows, filled in when the drink's name begins with a producer
+in `src/lib/drinks/producers.ts`, so the record holds a name the drinker saw
+and could change. The listed domain goes with that name. Logged from chat, a brand
+keeps the words it was named in and brings its producer (`loggedName`). A
+drink tapped to rate, with no form, names no producer.
 
 ## Borrowed vocabulary
 

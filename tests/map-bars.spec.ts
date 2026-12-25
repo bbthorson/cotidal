@@ -124,16 +124,39 @@ test('What to try next is numbered in the card as on the map, and a phone shows 
   await page.addInitScript(seedOnce, profile);
   await page.goto(appPath);
   const rows = page.getByTestId('home-list').getByRole('listitem');
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(4);
   // Numbered over the drinks a stranger's map has, not in place of them.
-  await expect(theMap(page).getByText(/^[1-6]$/)).toHaveCount(6);
+  await expect(theMap(page).getByText(/^[1-6]$/)).toHaveCount(4);
   expect(await theMap(page).getByRole('button').count()).toBeGreaterThan(40);
   // Drawn last, so no ring covers a number.
   const drawn = await theMap(page).getByRole('button').allTextContents();
-  expect(drawn.slice(-6).map((t) => t.trim()).sort()).toEqual(['1', '2', '3', '4', '5', '6']);
+  expect(drawn.slice(-4).map((t) => t.trim()).sort()).toEqual(['1', '2', '3', '4']);
   const foot = (await page.getByTestId('card-foot').boundingBox())!;
   const fourth = (await rows.nth(3).boundingBox())!;
   expect(fourth.y + fourth.height).toBeLessThanOrEqual(foot.y + 1);
+  // The rest are listed and numbered together.
+  await page.getByTestId('more-drinks').click();
+  await expect(rows).toHaveCount(6);
+  await expect(theMap(page).getByText(/^[1-6]$/)).toHaveCount(6);
+  await expect(page.getByTestId('more-drinks')).toHaveCount(0);
+});
+
+test('Home lists the bars nearest you under its drinks, and the title has the rest', async ({ browser }) => {
+  const context = await browser.newContext({ permissions: ['geolocation'], geolocation: here, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const bars = [...nearby.bars, ...['Bar Goto', 'Dante'].map((name, i) => ({ ...nearby.bars[0], id: `node/${i + 3}`, name, lat: 40.726 + i / 1000 }))];
+  await page.route('**/api/nearby', (r) => r.fulfill({ json: { bars } }));
+  await page.addInitScript(seedOnce, profile);
+  await page.goto(appPath);
+  const near = card(page).getByRole('region', { name: explore.barsNear });
+  await expect(near.getByRole('listitem')).toHaveCount(3);
+  expect((await near.boundingBox())!.y).toBeGreaterThan((await page.getByTestId('home-list').boundingBox())!.y);
+  await near.getByRole('button', { name: new RegExp(explore.moreBars) }).click();
+  await expect(page.getByTestId('place-picker').getByRole('button', { name: /^Dante/ })).toBeVisible();
+  await page.goBack();
+  await near.getByRole('button', { name: /^The Corner Pub/ }).click();
+  await expect(card(page).getByRole('heading', { name: 'The Corner Pub', level: 1 })).toBeVisible();
+  await context.close();
 });
 
 test('A menu with no bar named is a pick at home', async ({ page }) => {
@@ -228,6 +251,8 @@ test('Bars near you: nothing is sent until asked', async ({ page }) => {
   await page.route('**/api/nearby', (r) => ((asked = true), r.abort()));
   await page.addInitScript((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(appPath);
+  // On home, and among the places.
+  await expect(page.getByRole('button', { name: compass.showNear })).toBeVisible();
   await openPlaces(page);
   await expect(page.getByRole('button', { name: compass.showNear })).toBeVisible();
   await expect(page.getByText(compass.nearNote)).toBeVisible();

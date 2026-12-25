@@ -16,11 +16,13 @@
     "check": "npm run lint && npm run typecheck && npm run knip",
     "eval:menu": "tsx scripts/eval-menu-capture.mjs",
     "eval:taste": "tsx scripts/eval-taste.ts",
+    "eval:ask": "tsx scripts/eval-ask.mts",
     "eval:placing": "tsx scripts/eval-placing.mts",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build && CI=1 playwright test",
     "test:practice": "playwright test -c tests/practice/playwright.config.ts",
+    "test:accounts": "npm ci --prefix tests/account-server && playwright test -c tests/account-server/playwright.config.ts",
     "test:visual": "npm run build && bash scripts/visual.sh"
   },
   "dependencies": {

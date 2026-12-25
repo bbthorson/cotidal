@@ -126,9 +126,13 @@ places a wine, was tried and does not beat the first
   Pays d'Auge's) before an entry is written. No cider is in `CALIBRATION`,
   so a hand placement of one or two would show whether the wine-and-beer
   fit carries over. A plain "Cider" or "Hard Cider" on a menu is the
-  off-dry kind. Brands (Strongbow, Angry Orchard) are not on the map yet:
-  each is an instance of a style, a candidate alias once its flavours are
-  told apart. Cider is its own kind in the terrain (`kindOf`): a rating of
+  off-dry kind. A canned brand is an alias of the kind nearest its
+  label's sugar, not the kind on the can: Austin Eastciders Original Dry is
+  8 g in 12 oz (23 g/L), so off-dry; Angry Orchard Crisp Apple (26 g in
+  19.2 oz, 46 g/L) and Downeast Original Blend (14 g in 12 oz, 39 g/L) are
+  sweet (retailers' label listings, December 2026). Name the flavour, since
+  a brand's others differ; add one only with its label's figure, and its
+  maker in `src/lib/drinks/producers.ts`, with a domain only once seen to be theirs. Cider is its own kind in the terrain (`kindOf`): a rating of
   one carries to wine and beer at `KIN_ACROSS`, as between those two.
 - **Seltzer** (December 2026) is the type for what is sold by the can as its
   own kind: hard seltzer, hard lemonade and hard iced tea (Wikidata's hard

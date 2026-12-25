@@ -58,17 +58,39 @@ export function drinkOf(ref: { name: string; slug?: string }, drinks: readonly D
 }
 
 /**
- * The drinks a search names, in the order given: by name or alias
- * (`matchDrink`, "Prosecco DOC"), by the register's title, or by what is in
- * them ("mezcal", "lime"). Nothing for an empty search.
+ * The alias a search is after, when every word typed begins one of its words:
+ * "austin cider" is "Austin Eastciders Original Dry Cider". For finding a
+ * drink, never for matching one: a pour or a menu line goes by `matchDrink`.
  */
-export function searchDrinks<T extends { name: string }>(query: string, drinks: T[], register: Register): T[] {
+export function aliasFor(query: string, drink: { aliases?: readonly string[] }): string | null {
+  const typed = normalizeName(query).split(' ').filter(Boolean);
+  if (typed.length === 0) return null;
+  return (
+    drink.aliases?.find((alias) => {
+      const words = normalizeName(alias).split(' ');
+      return typed.every((t) => words.some((w) => w.startsWith(t)));
+    }) ?? null
+  );
+}
+
+/** The alias that found a drink, when the name shown for it does not hold what was typed: said beside it, so a brand is recognised. */
+export function foundAs(query: string, drink: { aliases?: readonly string[] }, shown: string): string | null {
+  return normalizeName(shown).includes(normalizeName(query)) ? null : aliasFor(query, drink);
+}
+
+/**
+ * The drinks a search names, in the order given: by name, by alias or part of
+ * one (`aliasFor`), by the register's title, or by what is in them ("mezcal",
+ * "lime"). Nothing for an empty search.
+ */
+export function searchDrinks<T extends { name: string; aliases?: readonly string[] }>(query: string, drinks: T[], register: Register): T[] {
   const q = foldName(query);
   if (!q) return [];
   const named = matchDrink(query)?.name ?? null;
   return drinks.filter(
     (d) =>
       d.name === named ||
+      aliasFor(query, d) !== null ||
       foldName(titleOf(register, d.name)).includes(q) ||
       foldName(register[d.name]?.build ?? '').includes(q)
   );

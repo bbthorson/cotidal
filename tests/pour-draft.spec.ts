@@ -74,3 +74,23 @@ test('Draft link: closing it logs nothing and clears the address, other queries 
   await expect(page.getByRole('heading', { name: explore.heading })).toBeVisible();
   await expect(sheet).toHaveCount(0);
 });
+
+test('A canned drink names its maker, which can be changed; a cocktail is not asked', async ({ page }) => {
+  await page.goto(draftPath({ drink: 'Austin Eastciders Blood Orange', atHome: true }));
+  const maker = page.getByLabel(pour.producerLabel);
+  await expect(maker).toHaveValue('Austin Eastciders');
+
+  // Cleared stays cleared, and what was typed is kept while the drink is still nobody's we know.
+  await maker.fill('');
+  await expect(maker).toHaveValue('');
+  await page.getByLabel(pour.drinkLabel).fill('Dry Cider');
+  await maker.fill('A Farm Down the Road');
+  await page.getByLabel(pour.drinkLabel).fill('Farm Cider');
+  await expect(maker).toHaveValue('A Farm Down the Road');
+  // Another maker's drink is that maker's, never the last one's.
+  await page.getByLabel(pour.drinkLabel).fill('White Claw');
+  await expect(maker).toHaveValue('White Claw');
+
+  await page.getByLabel(pour.drinkLabel).fill('Negroni');
+  await expect(maker).toHaveCount(0);
+});

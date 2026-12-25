@@ -128,6 +128,7 @@ export const DrinkRefSchema = z.object({
   slug: DrinkSlugSchema.optional(),
   baseSpirit: lexString({ maxLength: 32 }).optional(),
   recipe: EntityRefSchema.optional(),
+  producer: EntityRefSchema.optional(),
   stimulus: StimulusSchema.optional(),
 });
 

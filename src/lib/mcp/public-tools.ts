@@ -1,3 +1,4 @@
+import { loggedName } from '@/lib/drinks/producers';
 import { drinkDatabase, type Drink } from '../drinks/data';
 import { TOP } from '../palate/overlap';
 import { compareWith } from '../palate/compare';
@@ -6,7 +7,8 @@ import { menuOf } from '../palate/taste-reading';
 import { rankForTable, widestContrastPair, type TableMember } from '../palate/overlays';
 import { cleanDraft, draftPath, type PourDraft } from '../pours/pour-draft';
 import { knownPath } from '../pours/known-draft';
-import { matchDrink, normalizeName } from '../drinks/search';
+import { emptyAsk, fitsAsk, type Ask } from '../drinks/ask';
+import { aliasFor, foundAs, matchDrink, normalizeName } from '../drinks/search';
 import {
   bearing,
   clashes,
@@ -31,15 +33,22 @@ export async function getPalate(
   return { ok: true, data: { ...p.summary, menu } };
 }
 
+/** What the person asked for, as an assistant fills it in: an `Ask`, with drinks by name. */
+export type Wants = Partial<Pick<Ask, 'wine' | 'sweetness' | 'weight' | 'has' | 'hasNot' | 'with' | 'without'>> & { like?: string[] };
+
 export async function recommendDrinks(
   input: string,
-  options: { count?: number; type?: Drink['type'] },
+  options: { count?: number; type?: Drink['type']; wants?: Wants },
   ctx: ToolContext
 ): Promise<ToolResult<{ palate: PalateSummary; drinks: (DrinkSummary & Bearing)[] }>> {
   const found = await palateOf(input, ctx);
   if (!found.ok) return found;
   const p = found.data;
-  const pool = options.type ? drinkDatabase.filter((d) => d.type === options.type) : drinkDatabase;
+  const { like = [], ...wants } = options.wants ?? {};
+  const unknown = like.find((name) => !matchDrink(name));
+  if (unknown !== undefined) return { ok: false, message: mcp.noDrinkFound(unknown) };
+  const ask: Ask = { ...emptyAsk, ...wants, like: like.flatMap((name) => matchDrink(name) ?? []), types: options.type ? [options.type] : [], anything: true };
+  const pool = fitsAsk(ask, drinkDatabase.map((drink) => ({ drink })), ctx.register).map((c) => c.drink);
   const drinks = menuOf(p.terrain, p.point.aversions, p.rated, options.count ?? 5, pool).map((d) => ({
     ...summarize(d, ctx),
     ...bearing(p, d, ctx),
@@ -177,18 +186,21 @@ export async function getDrink(name: string, ctx: ToolContext, from?: string): P
   };
 }
 
-/** The drinks a query could mean: the one it names, then every one whose name holds it. */
+/** The drinks a query could mean: the one it names, then every one whose name holds it or whose alias it begins. */
 function drinksNamed(query: string, limit: number): Drink[] {
   const wanted = normalizeName(query);
   const exact = matchDrink(query);
   const hits = wanted
-    ? drinkDatabase.filter((d) => d !== exact && normalizeName(d.name).includes(wanted))
+    ? drinkDatabase.filter((d) => d !== exact && (normalizeName(d.name).includes(wanted) || aliasFor(query, d) !== null))
     : [];
   return [...(exact ? [exact] : []), ...hits.sort((a, b) => a.name.localeCompare(b.name))].slice(0, limit);
 }
 
-export function searchDrinks(query: string, ctx: ToolContext, limit = 10): ToolResult<{ drinks: DrinkSummary[] }> {
-  const drinks = drinksNamed(query, limit).map((d) => summarize(d, ctx));
+export function searchDrinks(query: string, ctx: ToolContext, limit = 10): ToolResult<{ drinks: (DrinkSummary & { foundAs?: string })[] }> {
+  const drinks = drinksNamed(query, limit).map((d) => {
+    const alias = foundAs(query, d, d.name);
+    return { ...summarize(d, ctx), ...(alias ? { foundAs: alias } : {}) };
+  });
   if (drinks.length === 0) return { ok: false, message: mcp.noMatches(query) };
   return { ok: true, data: { drinks } };
 }
@@ -211,7 +223,7 @@ export function draftPour(
 ): ToolResult<DraftResult> {
   const onMap = matchDrink(input.drink);
   const draft = cleanDraft({
-    drink: onMap?.name ?? input.drink,
+    drink: loggedName(input.drink, onMap),
     atHome: input.atHome,
     bar: input.bar,
     deviations: input.whatWasOff,

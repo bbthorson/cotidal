@@ -138,8 +138,8 @@ export function PourForm({
           {missingAt('drink')}
           {f.unlisted && <p className="text-meta text-muted-foreground">{pour.unlisted(f.drinkName.trim())}</p>}
           <datalist id={`${id}-catalog`}>
-            {drinkDatabase.map((d) => (
-              <option key={d.name} value={d.name} />
+            {drinkDatabase.flatMap((d) => [d.name, ...(d.aliases ?? [])]).map((name) => (
+              <option key={name} value={name} />
             ))}
           </datalist>
           {suggestions.length > 0 && (
@@ -153,6 +153,23 @@ export function PourForm({
                 </Chip>
               ))}
             </div>
+          )}
+          {f.offerProducer && (
+            <>
+              <FieldLabel htmlFor={`${id}-producer`}>
+                {pour.producerLabel} <span className="normal-case tracking-normal">({pour.optional})</span>
+              </FieldLabel>
+              <input
+                id={`${id}-producer`}
+                type="text"
+                value={f.producer}
+                onChange={(e) => f.setProducer(e.target.value)}
+                placeholder={pour.producerPlaceholder}
+                autoComplete="off"
+                maxLength={100}
+                className={inputClass}
+              />
+            </>
           )}
         </div>
 

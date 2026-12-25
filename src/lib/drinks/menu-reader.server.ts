@@ -12,7 +12,7 @@ import { MAX_LIKE } from './house-drink';
  */
 
 /** Named by date, so it retires: docs/generation.md, Placing any drink. */
-const MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
+export const MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
 /** Forty lines take about 5 seconds. */
 const BUDGET_MS = 15_000;
 const MAX_OUTPUT_TOKENS = 2500;

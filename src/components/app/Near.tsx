@@ -5,7 +5,8 @@ import { Empty, SectionTitle } from './ui';
 import { DrinkRow } from './DrinkRow';
 
 /**
- * Bars near you, in the map's card: a list, not a street map — a bar is found
+ * Bars near you, in the map's card, under home's drinks and among the places:
+ * a list, not a street map — a bar is found
  * by name and opened as a filter on your map, not panned to. Nothing is asked
  * for until the reader taps Show bars near me, unless the browser already
  * holds their yes for this site. The point leaves the device rounded, and
@@ -14,11 +15,16 @@ import { DrinkRow } from './DrinkRow';
 export function NearList({
   nearby,
   listed = [],
+  most = 8,
+  onMore,
   onOpen,
 }: {
   nearby: Nearby;
   /** Bars in the list above already, by name, so none is offered twice. */
   listed?: readonly string[];
+  /** How many are listed, and where the rest are. */
+  most?: number;
+  onMore?: () => void;
   onOpen: (bar: OsmBar) => void;
 }) {
   const { status, bars, locate } = nearby;
@@ -33,17 +39,24 @@ export function NearList({
         bars.length === 0 ? (
           <Empty>{compass.noneNear}</Empty>
         ) : (
-          <ol>
-            {more.slice(0, 8).map((b) => (
-              <DrinkRow
-                key={b.id}
-                title={b.name}
-                figure={formatDistance(b.distance)}
-                note={b.address?.street ?? b.address?.formatted}
-                onSelect={() => onOpen(b)}
-              />
-            ))}
-          </ol>
+          <>
+            <ol>
+              {more.slice(0, most).map((b) => (
+                <DrinkRow
+                  key={b.id}
+                  title={b.name}
+                  figure={formatDistance(b.distance)}
+                  note={b.address?.street ?? b.address?.formatted}
+                  onSelect={() => onOpen(b)}
+                />
+              ))}
+            </ol>
+            {onMore && more.length > most && (
+              <button type="button" onClick={onMore} className="link-go flex">
+                {explore.moreBars} &rarr;
+              </button>
+            )}
+          </>
         )
       ) : status === 'locating' ? (
         <p className="font-serif text-ui italic text-muted-foreground motion-safe:animate-pulse">{compass.locating}</p>

@@ -102,7 +102,7 @@ function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initi
     >
       {/* The reveal after a pour lays itself out, so there the notices go first; every other screen has them under its title. */}
       {reveal && notices}
-      <MapFind screen={screen} notices={reveal ? null : notices}>
+      <MapFind screen={screen} signInEnabled={signInEnabled} notices={reveal ? null : notices}>
         <ExploreCard screen={screen} member={member} signInEnabled={signInEnabled} publicFeedDrink={publicFeedDrink} initialEntry={initialEntry} initialRegion={initialRegion} />
       </MapFind>
     </MapScreen>
