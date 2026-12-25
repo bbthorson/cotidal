@@ -115,7 +115,7 @@ draws the staples or a filter's own drinks, with what to try next numbered over 
 (`drawnDrinks`, `src/lib/map/drawn.ts`). Screen and card behaviour: `docs/design-system.md`.
 
 **The address** (`src/lib/map/map-url.ts`): the path picks the card, the
-parameters pick what the map draws (`drink=`, `palate=`, `with=`, `region=`).
+parameters pick what the map draws (`drink=`, `brand=`, `palate=`, `with=`, `region=`).
 Read and write them only through `readMapView`, `viewHref` and `addressOf`. A drink is
 checked by `drinkOf`, a person by the protocol's syntax; anything else is
 dropped. `/?palate=` renders `/p/<handle>` (`Astro.rewrite`).

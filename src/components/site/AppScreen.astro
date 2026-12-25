@@ -61,7 +61,7 @@ const initialEntry = view.drink && register[view.drink.name] ? await loadDrinkEn
   image={region ? { path: shareImagePath(region.id), alt: share.regionAlt(region.name) } : undefined}
   canonical={region ? regionPath(region.id) : undefined}
 >
-  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialRegion={initialRegion} initialVenue={initialVenue} tasteExpected={hasTaste} initialPours={readPours(params)}>
+  <Explore client:load register={register} signInEnabled={authEnabled} member={member} publicFeedDrink={publicFeedDrink} initialQuery={initialQuery} initialEntry={initialEntry} initialDrink={view.drink?.name ?? null} initialBrand={view.brand} initialRegion={initialRegion} initialVenue={initialVenue} tasteExpected={hasTaste} initialPours={readPours(params)}>
     <AppBar slot="bar" currentPath={mapHref} account={account} title={nav.map} separateAccount />
     <AccountMenu slot="barAccount" currentPath={mapHref} account={account} />
   </Explore>

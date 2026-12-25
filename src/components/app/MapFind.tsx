@@ -7,8 +7,7 @@ import type { MapScreenState } from '@/hooks/useMapScreen';
 import type { OverlaysState } from '@/hooks/useOverlays';
 import { CardFind } from './CardScreen';
 import { SearchBox } from './SearchBox';
-
-const ICON = { viewBox: '0 0 24 24', className: 'h-5 w-5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+import { Chip, Icon } from './ui';
 
 /**
  * The search and the drink-type filter, handed to whichever screen the card
@@ -55,10 +54,10 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
           data-testid="search-toggle"
           className={cn('link-caps min-w-11 shrink-0 justify-center hover:text-secondary', find.searching ? 'text-secondary' : 'text-foreground')}
         >
-          <svg aria-hidden="true" {...ICON}>
+          <Icon>
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.5 4.5" />
-          </svg>
+          </Icon>
         </button>
       )}
       {typesButton}
@@ -98,11 +97,11 @@ function TypesButton({ open, active, icon, onToggle }: { open: boolean; active: 
         open || active ? 'text-secondary' : 'text-foreground'
       )}
     >
-      <svg aria-hidden="true" {...ICON}>
+      <Icon>
         <line x1="4" y1="7" x2="20" y2="7" />
         <line x1="7" y1="12" x2="17" y2="12" />
         <line x1="10" y1="17" x2="14" y2="17" />
-      </svg>
+      </Icon>
       {!icon && copy.typeButton}
       {active && <span aria-hidden="true" className={cn('absolute h-2 w-2 rounded-full bg-primary', icon ? 'right-1.5 top-2' : 'right-1 top-1')} />}
     </button>
@@ -115,23 +114,17 @@ function TypesRow({ open, overlays: { drinkType, setDrinkType } }: { open: boole
     <div role="group" aria-label={copy.typeLabel} data-testid="map-filter-bar" className="mt-2 flex flex-wrap items-center gap-1.5">
       {open
         ? DRINK_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setDrinkType(type)}
-              aria-pressed={drinkType === type}
-              className={cn('chip', drinkType === type && 'border-foreground bg-foreground text-card')}
-              data-testid={`overlay-type-${type.toLowerCase()}`}
-            >
+            <Chip key={type} active={drinkType === type} onClick={() => setDrinkType(type)} data-testid={`overlay-type-${type.toLowerCase()}`}>
               {copy.types[type]}
-            </button>
+            </Chip>
           ))
         : drinkType && (
             <button
               type="button"
               onClick={() => setDrinkType(drinkType)}
               aria-label={copy.remove(copy.types[drinkType])}
-              className="chip border-foreground bg-foreground text-card"
+              data-chosen
+              className="chip"
               data-testid={`overlay-type-${drinkType.toLowerCase()}`}
             >
               {copy.types[drinkType]} &times;

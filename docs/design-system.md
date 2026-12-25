@@ -113,14 +113,16 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 
 - **Dot leader**: `.dot-leader` with a `.leader` spacer (`Name …… Amount`).
 - **Menu row**: `.menu-row`, a hairline over a line of a spec sheet (an
-  ingredient), never something you open (that is `DrinkRow`).
+  ingredient), never something you open (that is `DrinkRow`). An ingredient
+  with its amount or count is `SpecRow` (`ui.tsx`).
 - **Option plate**: the whole plate is the button; chosen is an ink edge and
   `shadow-mcm`, struck through when the question asks what to push away.
 - **Segmented control**: `.segmented` with `.segment` cells (`aria-pressed`
   forest; a radio's `aria-checked` terracotta, for what is yours);
   `.segmented-stack` for a column.
 - **Tags**: axis (outline, forest), region (terracotta fill), status (sage).
-  Static is `.tag`, a toggle `.chip` (`<Chip>`). Sentence case, PT Sans.
+  Static is `.tag`, a toggle `.chip` (`<Chip>`), forest when pressed. Sentence
+  case, PT Sans.
 - **Tab** ("you are here"): `.tab`, bold ink over a 3px `foreground` rule
   when `aria-current`.
 - **Three text actions, no others:** `.btn` (`btn-primary` for the card's one
@@ -158,6 +160,12 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
   hairline; a list is an `<ol>`/`<ul>` of rows under a `SectionTitle`.
   A rating in your log ends in an × (`RemoveRow`, the row's `foot`): it opens
   what removing it does and the button that does it, and needs no script.
+- **One rating** (`RatingCells.tsx`): nine cells and the scale's two ends,
+  wherever a drink is scored, the pour form included.
+- **One checkbox** (`Checkbox`, `ui.tsx`): the box and its words, the whole
+  line the target.
+- **One icon** (`Icon`, `ui.tsx`): 24-unit line icons in one weight. The × that
+  takes something away or clears a field is `.btn-remove`.
 - **Text field**: `.field`, 16px, hairline border, terracotta on focus.
 - **Shared** (`ui.tsx`, `ColdState.tsx`): `ScreenHeader` (how a card opens),
   `Empty` (one italic sentence, at most one action), `GuestPrompt`,

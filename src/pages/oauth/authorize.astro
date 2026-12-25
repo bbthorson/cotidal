@@ -1,7 +1,7 @@
 ---
 import { publicSafety } from '../../lib/copy';
 import PlainPage from '../../layouts/PlainPage.astro';
-import { Field, Notice, ScreenHeader } from '../../components/app/ui';
+import { Checkbox, Field, Notice, ScreenHeader } from '../../components/app/ui';
 import { decide, showConsent, type AuthorizeView } from '@/lib/mcp/authorize.server';
 import { authorizeContext } from '@/lib/mcp/authorize-context.server';
 import { MEMBER_SCOPES, OAUTH_AUTHORIZE_PATH } from '@/lib/mcp/member-auth';
@@ -50,9 +50,7 @@ const label = 'label-caps';
     view.kind === 'refused' ? (
       <div class="space-y-6 pb-6">
         <ScreenHeader title={copy.refusedTitle} />
-        <p role="alert" class="text-meta text-destructive">
-          {view.message}
-        </p>
+        <Notice tone="alert">{view.message}</Notice>
       </div>
     ) : (
       <div class="space-y-10 pb-6">
@@ -80,25 +78,14 @@ const label = 'label-caps';
             <ul>
               <li class="border-b border-border py-3 text-meta text-foreground">{copy.scopes[MEMBER_SCOPES.read]}</li>
               <li class="border-b border-border py-3">
-                <label class="flex items-start gap-3 text-meta text-foreground">
-                  <input
-                    type="checkbox"
-                    name="scope"
-                    value={MEMBER_SCOPES.write}
-                    checked
-                    class="mt-0.5 shrink-0 accent-primary"
-                  />
-                  <span>{copy.scopes[MEMBER_SCOPES.write]}</span>
-                </label>
+                <Checkbox name="scope" value={MEMBER_SCOPES.write} defaultChecked>{copy.scopes[MEMBER_SCOPES.write]}</Checkbox>
               </li>
             </ul>
           </section>
 
           <section class="space-y-5">
             {view.error && (
-              <p role="alert" class="text-meta text-destructive">
-                {view.error}
-              </p>
+              <Notice tone="alert">{view.error}</Notice>
             )}
 
             {memberName && (

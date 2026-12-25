@@ -1,4 +1,5 @@
 ---
+import { Icon } from '../app/ui';
 import { a11y } from '../../lib/copy';
 import { menuFor, signInLinkFor } from '../../lib/site-nav';
 import { AUTH_BASE_PATH } from '../../lib/atproto/paths';
@@ -24,9 +25,9 @@ const quiet = 'text-muted-foreground hover:text-foreground';
         aria-label={a11y.accountMenu}
         class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <Icon>
           <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
+        </Icon>
       </summary>
       <nav
         aria-label={a11y.mainNav}

@@ -3,6 +3,7 @@ import { compass, explore } from '@/lib/copy';
 import { mapHref } from '@/lib/site-nav';
 import { menuMatching } from '@/lib/views/bar-view';
 import { foundAs, matchDrink } from '@/lib/drinks/search';
+import { brandOf } from '@/lib/drinks/producers';
 import { formatDistance } from '@/lib/drinks/osm';
 import type { Explore } from '@/hooks/useExplore';
 import { useTypedEarly } from '@/hooks/useTypedEarly';
@@ -83,10 +84,10 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
     input.current?.blur();
   };
   /** A drink opens over the results, which are left out to come back to. */
-  const choose = (drinkName: string) => {
+  const choose = (drinkName: string, brand: string | null = null) => {
     onDone?.();
     input.current?.blur();
-    e.chooseDrink(drinkName);
+    e.chooseDrink(drinkName, brand);
   };
   const inMenu = !!e.venue;
   const menuHits = !inMenu || !e.searching ? [] : (e.menuAsked ?? menuMatching(e.query, e.placed, e.drinkHits));
@@ -140,7 +141,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
               e.setQuery('');
               input.current?.focus();
             }}
-            className="relative flex h-10 w-11 shrink-0 after:absolute after:inset-x-0 after:-inset-y-0.5 items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
+            className="btn-remove relative h-10 after:absolute after:inset-x-0 after:-inset-y-0.5"
           >
             &times;
           </button>
@@ -155,7 +156,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
             menuHits.length > 0 ? (
               <Group title={compass.drinksTitle}>
                 {menuHits.map((r) => (
-                  <Result key={r.drink.name} title={e.name(r.drink.name)} note={e.reasonFor(r.drink)} onPick={() => choose(r.drink.name)} />
+                  <Result key={r.drink.name} title={r.item.brand ?? e.name(r.drink.name)} note={e.reasonFor(r.drink)} onPick={() => choose(r.drink.name)} />
                 ))}
               </Group>
             ) : (
@@ -166,7 +167,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
               {e.drinkHits.length > 0 && (
                 <Group title={compass.drinksTitle}>
                   {e.drinkHits.map((d) => (
-                    <Result key={d.name} title={e.name(d.name)} note={noteFor(d)} onPick={() => choose(d.name)} />
+                    <Result key={d.name} title={e.name(d.name)} note={noteFor(d)} onPick={() => choose(d.name, brandOf(foundAs(e.query, d, e.name(d.name)), d))} />
                   ))}
                 </Group>
               )}

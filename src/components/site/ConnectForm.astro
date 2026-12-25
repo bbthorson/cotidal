@@ -97,9 +97,7 @@ const { enabled, error } = Astro.props;
     ) : (
       <>
         {error && (
-          <p role="alert" class="text-meta text-destructive">
-            {error}
-          </p>
+          <Notice tone="alert" className="mb-4">{error}</Notice>
         )}
         <Notice>{connect.disabled}</Notice>
       </>

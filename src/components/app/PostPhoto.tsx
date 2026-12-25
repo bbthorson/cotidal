@@ -4,7 +4,7 @@ import type { MenuItem } from '@/lib/drinks/menu-rank';
 import type { Venue } from '@/lib/drinks/open-bar';
 import { usePostPhoto } from '@/hooks/usePostPhoto';
 import { connectionsHref, googleMapsHref } from '@/lib/site-nav';
-import { Field, Notice } from './ui';
+import { Checkbox, Field, Notice } from './ui';
 
 const copy = compass.atMenu.post;
 
@@ -72,10 +72,7 @@ export function PostPhoto({ photo, venue, bar, items }: { photo: CompressedPhoto
           <Field label={copy.textLabel}>
             <textarea value={p.text} onChange={(ev) => p.setText(ev.target.value)} rows={2} maxLength={280} required className="field py-2.5" />
           </Field>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
-            <input type="checkbox" checked={p.credit} onChange={(ev) => p.setCredit(ev.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-secondary" />
-            {copy.credit}
-          </label>
+          <Checkbox checked={p.credit} onChange={(ev) => p.setCredit(ev.target.checked)}>{copy.credit}</Checkbox>
           <p className="text-meta text-muted-foreground">
             {copy.agree(bar)} {venue.account && copy.tagsBar}
           </p>

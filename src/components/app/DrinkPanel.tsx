@@ -17,6 +17,8 @@ import { CardScreen } from './CardScreen';
 
 export interface DrinkPanelProps {
   drink: Drink;
+  /** The brand it was opened as, which is what a rating or a pick of it is kept under. */
+  brand: string | null;
   initialEntry: DrinkEntryData | null;
   register: Register;
   name: (drinkName: string) => string;
@@ -54,6 +56,7 @@ export interface DrinkPanelProps {
  */
 export function DrinkPanel({
   drink,
+  brand,
   initialEntry,
   register,
   name,
@@ -78,7 +81,8 @@ export function DrinkPanel({
 }: DrinkPanelProps) {
   const slug = register[drink.name]?.slug;
   const entry = usePrerendered(slug ? drinkEntryPath(slug) : null, initialEntry && { path: drinkEntryPath(initialEntry.slug), data: initialEntry });
-  const { region, comparison, neighbours, kind, lastLine, recalledLine } = buildDrinkView({ drink, side, lastPour, recalled, name, build: register[drink.name]?.build });
+  const called = brand ?? drink.name;
+  const { title, region, comparison, neighbours, kind, lastLine, recalledLine } = buildDrinkView({ drink, brand, side, lastPour, recalled, name, build: register[drink.name]?.build });
 
   const said = [
     { label: chart.lastPour, line: lastLine },
@@ -88,13 +92,13 @@ export function DrinkPanel({
   return (
     <CardScreen
       back={{ label: back, onBack: onClose }}
-      title={name(drink.name)}
+      title={title}
       line={kind}
       action={
         cold ? (
           <>
             {/* Here, not down the card: on a small phone the map leaves it no room above the foot. */}
-            <button type="button" onClick={() => onRate(drink.name)} className="link-go flex">
+            <button type="button" onClick={() => onRate(called)} className="link-go flex">
               {chart.logThis} &rarr;
             </button>
             <QuestionsLink className="btn btn-primary w-full">
@@ -102,7 +106,7 @@ export function DrinkPanel({
             </QuestionsLink>
           </>
         ) : (
-          <button type="button" onClick={() => onPick(drink.name)} className="btn btn-primary w-full">
+          <button type="button" onClick={() => onPick(called)} className="btn btn-primary w-full">
             {chart.pickThis}
           </button>
         )
@@ -143,16 +147,16 @@ export function DrinkPanel({
       {!cold && (
         <div className="mt-4">
           <DrinkRating
-            key={drink.name}
+            key={called}
             atBar={!!venue}
             place={ratingPlace}
             isMember={isMember}
             submitting={submitting}
             error={error}
             remembered={remembered}
-            onPour={(n) => onQuickRate(drink.name, n)}
-            onMemory={(n) => onRemember(drink.name, n)}
-            onForm={(opts) => onRate(drink.name, opts)}
+            onPour={(n) => onQuickRate(called, n)}
+            onMemory={(n) => onRemember(called, n)}
+            onForm={(opts) => onRate(called, opts)}
           />
         </div>
       )}

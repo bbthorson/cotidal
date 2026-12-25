@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
 import { matchDrink } from '@/lib/drinks/search';
 import { moved } from '@/lib/copy';
 import { CardFoot } from './CardScreen';
@@ -26,10 +26,7 @@ interface MovedProps {
  * the same drinks.
  */
 export function Moved({ view, drinkName, scoreLabel, menuChange, displayName, onDone, poursHref, onPours }: MovedProps) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
+  const heading = useFocusOnOpen();
 
   const drink = matchDrink(drinkName);
   const rows: { name: string; note: string }[] = [];

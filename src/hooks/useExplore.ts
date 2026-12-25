@@ -10,7 +10,8 @@ import { arrivalFor } from '@/lib/map/arrival';
 import type { OpenView } from '@/lib/map/map-history';
 import { venueParam, type PoursScreen } from '@/lib/map/map-url';
 import { askMenu } from '@/lib/drinks/ask';
-import { drinkOf } from '@/lib/drinks/search';
+import { drinkOf, matchDrink } from '@/lib/drinks/search';
+import { brandOf } from '@/lib/drinks/producers';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
@@ -59,7 +60,9 @@ export function useExplore(
   /** Whether the server expects a coordinate to be read (`readerHasTaste`). */
   tasteExpected = false,
   /** The address opens on your pours (`?pours=`). */
-  initialPours: PoursScreen | null = null
+  initialPours: PoursScreen | null = null,
+  /** The brand the drink in the address opens as (`?brand=`). */
+  initialBrand: string | null = null
 ) {
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
   // A chat's drinks, rated by someone who skipped the questions: the centre stands in for a coordinate until they are saved.
@@ -87,6 +90,9 @@ export function useExplore(
 
   // ---- What the card is about ------------------------------------------------------------
   const [selected, setSelected] = useState<string | null>(initialDrink);
+  // The brand it was opened as, for as long as that drink is the one open: what a rating of it is kept under.
+  const [openedAs, setOpenedAs] = useState({ drink: initialDrink, brand: initialBrand });
+  const brand = selected !== null && openedAs.drink === selected ? openedAs.brand : null;
   // A region is a filter on the map (`?region=`): it washes the region and names its drinks; a drink opened from it comes back to it.
   const [region, setRegion] = useState<QuadrantId | null>(initialRegion);
   const [hover, setHover] = useState<string | null>(null);
@@ -125,8 +131,9 @@ export function useExplore(
     if (saved) openBar(venueFromSaved(saved, true));
     setLastBar(null);
   };
-  const chooseDrink = (drinkName: string) => {
-    const next = selected === drinkName ? null : drinkName;
+  const chooseDrink = (drinkName: string, as: string | null = null) => {
+    const next = selected === drinkName && (as === null || as === brand) ? null : drinkName;
+    setOpenedAs({ drink: next, brand: as });
     // A search stays as it was, answer and all: the drink closes back onto what it found.
     setSelected(next);
     setPoursOpen(null);
@@ -164,7 +171,9 @@ export function useExplore(
 
   /** The browser's Back and Forward: what was open at that step, open again. */
   const restoreView = (view: OpenView) => {
-    setSelected(view.drink && (drinkOf({ slug: view.drink, name: view.drink })?.name ?? null));
+    const drink = view.drink ? drinkOf({ slug: view.drink, name: view.drink }) : null;
+    setSelected(drink?.name ?? null);
+    setOpenedAs({ drink: drink?.name ?? null, brand: brandOf(view.brand, drink) });
     setRegion(view.region);
     setPoursOpen(view.pours);
     setUp(false);
@@ -259,6 +268,7 @@ export function useExplore(
     setUp,
     selected,
     selectedDrink,
+    brand,
     chooseDrink,
     closeDrink,
     region,
@@ -272,7 +282,8 @@ export function useExplore(
     reopenBar,
     leaveBar,
     pick,
-    picked: pickHere?.drink ?? null,
+    /** By its name on the map; the pick itself keeps a brand's. */
+    picked: pickHere ? (matchDrink(pickHere.drink)?.name ?? pickHere.drink) : null,
     ratePick,
     dropPick,
     rateDrink,

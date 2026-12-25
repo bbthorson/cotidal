@@ -1,7 +1,7 @@
 import { createContext, useContext, useId, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { explore, places } from '@/lib/copy';
 import { cn } from '@/lib/utils';
-import type { ScreenHeader } from './ui';
+import { Icon, type ScreenHeader } from './ui';
 
 const lineLink =
   // The line is shorter than a finger, so the target reaches past it, mostly down over the title, which takes no taps.
@@ -81,9 +81,9 @@ function PlaceTitle({ title, place, hint }: { title: string; place: Place; hint:
       className="flex min-h-11 max-w-full items-center gap-1.5 text-left focus-ring-inset"
     >
       <span className="truncate">{title}</span>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className={cn('mt-1 h-5 w-5 shrink-0', place.open && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <Icon className={cn('mt-1 h-5 w-5 shrink-0', place.open && 'rotate-180')}>
         <path d="M6 9l6 6 6-6" />
-      </svg>
+      </Icon>
     </button>
   );
 }
@@ -127,9 +127,9 @@ export function CardScreen({
         {place && !place.open && tools}
         {back && (
           <button type="button" onClick={back.onBack} aria-label={explore.backTo(back.label)} data-way-out className="link-caps h-13 min-w-11 shrink-0 justify-center self-start text-foreground hover:text-secondary">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+            <Icon>
               <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            </Icon>
           </button>
         )}
       </div>

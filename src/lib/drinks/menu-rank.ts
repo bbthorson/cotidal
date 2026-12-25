@@ -2,6 +2,7 @@ import { showPrice, type MenuPrice } from '@/lib/drinks/menu-price';
 import { drinkDatabase, type Drink, type PlacedDrink, type User } from '@/lib/drinks/data';
 import { placeHouse } from '@/lib/drinks/house-drink';
 import { baseName, matchDrink } from '@/lib/drinks/search';
+import { brandOf } from '@/lib/drinks/producers';
 import {
   extractMenuPrice,
   menuCautions,
@@ -39,6 +40,8 @@ export interface MenuItem {
   /** True when the line or its section indicates a non-alcoholic / zero-proof drink. */
   nonAlcoholic?: boolean;
   drink: Drink | null;
+  /** The brand it was printed as (White Claw), when `drink` is the kind it is. */
+  brand?: string;
   /** Directional placement from listed ingredients when `drink` is null. */
   directional?: DirectionalPlacement | null;
   /** Closest structural classic when `drink` is null and ingredients give a clear signal. */
@@ -69,6 +72,7 @@ export function addMenuLine(
   const drink = nonAlcoholic ? null : placeDrink(name, register);
   const shown = drink ? titleOf(register, drink.name) : name;
   if (items.some((i) => baseName(i.label) === baseName(shown) && !!i.nonAlcoholic === nonAlcoholic)) return items;
+  const brand = brandOf(name, drink);
   const directional = !drink && description ? placeDirectional(text, undefined, { section, name }) : null;
   const relative =
     !drink && !nonAlcoholic
@@ -82,6 +86,7 @@ export function addMenuLine(
     ...(price ? { price } : {}),
     ...(nonAlcoholic ? { nonAlcoholic: true } : {}),
     drink,
+    ...(brand ? { brand } : {}),
     ...(directional ? { directional } : {}),
     ...(relative ? { relative } : {}),
   };

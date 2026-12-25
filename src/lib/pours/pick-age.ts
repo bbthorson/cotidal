@@ -1,4 +1,5 @@
 import { waitingPick } from '@/lib/copy';
+import { producerOf } from '@/lib/drinks/producers';
 import type { DrinkPick } from '@/lib/device-store';
 import { cleanDraft, type PourDraft } from '@/lib/pours/pour-draft';
 import type { PourEntry } from '@/lib/pours/pour-entry';
@@ -49,6 +50,12 @@ export function draftFromPick(pick: DrinkPick): PourDraft | null {
   });
 }
 
+/** A drink rated in one tap, by the name on its card, and with a brand whose it is. */
+function named(drinkName: string): Pick<PourEntry, 'drinkName' | 'producer'> {
+  const producer = producerOf(drinkName);
+  return { drinkName, ...(producer ? { producer } : {}) };
+}
+
 /**
  * A one-tap rating of a drink as a draft says it (`rateRequestFor`, or a pick's
  * draft): at the draft's bar, or at home when it names none.
@@ -56,7 +63,7 @@ export function draftFromPick(pick: DrinkPick): PourDraft | null {
 export function entryFromDraft(draft: PourDraft, hedonic: number): PourEntry {
   const isHomePour = !!draft.atHome || !draft.bar;
   return {
-    drinkName: draft.drink,
+    ...named(draft.drink),
     hedonic,
     isHomePour,
     venue: isHomePour ? '' : (draft.bar ?? ''),
@@ -70,7 +77,7 @@ export function entryFromDraft(draft: PourDraft, hedonic: number): PourEntry {
 export function entryFromPick(pick: DrinkPick, hedonic: number, wouldOrderAgain?: boolean): PourEntry {
   const isHomePour = !!pick.atHome || !pick.bar;
   return {
-    drinkName: pick.drink,
+    ...named(pick.drink),
     hedonic,
     isHomePour,
     venue: isHomePour ? '' : (pick.bar ?? ''),

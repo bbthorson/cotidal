@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest';
 import { isValidHandle } from '@atproto/syntax';
-import { asksProducer, loggedName, producerBeside, producerOf, producerRef, PRODUCERS } from '../../src/lib/drinks/producers';
+import { asksProducer, brandOf, brandSlug, loggedName, producerBeside, producerOf, producerRef, PRODUCERS } from '../../src/lib/drinks/producers';
 import { drinkDatabase } from '../../src/lib/drinks/data';
 import { matchDrink } from '../../src/lib/drinks/search';
 import { entryFromFields, guestPourRecord, pourRecordToLogOptions, toLogOptions, type PourFields } from '../../src/lib/pours/pour-entry';
+import { addMenuLines } from '../../src/lib/drinks/menu-rank';
+import { entryFromDraft, entryFromPick } from '../../src/lib/pours/pick-age';
+import { buildRecollections } from '../../src/lib/pours/recollections.server';
 import { buildPour } from '../../src/lib/pours/pours.server';
 
 const CIDER = 'Austin Eastciders Original Dry Cider';
@@ -61,6 +64,29 @@ test('a guest’s pour and a member’s name the same producer, and it survives 
     expect(built.pour.record.drink).toMatchObject({ name: CIDER, slug: 'cider-off-dry', producer: { name: 'Austin Eastciders', domain: 'austineastciders.com' } });
     expect(kept.drink.producer).toEqual(built.pour.record.drink.producer);
   }
+});
+
+test('every brand has an address of its own that reads back', () => {
+  for (const d of drinkDatabase) {
+    for (const alias of (d.aliases ?? []).filter((a) => producerOf(a) !== null)) expect(brandOf(brandSlug(alias), d), alias).toBe(alias);
+  }
+});
+
+test('one tap keeps the brand and its maker, as a pour or from memory; a drink with no brand names nobody', () => {
+  const whiteClaw = { name: 'White Claw', slug: 'hard-seltzer', producer: { name: 'White Claw', domain: 'whiteclaw.com' } };
+  for (const entry of [entryFromDraft({ drink: 'White Claw' }, 7), entryFromPick({ drink: 'White Claw', atHome: true, pickedAt: '2026-12-25T20:00:00.000Z' }, 7)]) {
+    const built = buildPour(toLogOptions(entry));
+    expect(built.ok && built.pour.record.drink).toEqual(whiteClaw);
+  }
+  const memories = buildRecollections({ ratings: [{ drinkName: 'White Claw', hedonic: 7 }, { drinkName: 'Negroni', hedonic: 7 }] });
+  expect(memories.ok && memories.records.map((r) => r.drink)).toEqual([whiteClaw, { name: 'Negroni', slug: 'negroni' }]);
+  expect(entryFromDraft({ drink: 'Negroni' }, 7)).not.toHaveProperty('producer');
+});
+
+test('a bar’s line keeps the brand printed on it, and is still the kind of drink it is', () => {
+  const [claw, negroni] = addMenuLines([], 'White Claw $7\nNegroni $14', {});
+  expect(claw).toMatchObject({ brand: 'White Claw', price: '$7', drink: { name: 'Hard Seltzer' } });
+  expect(negroni).not.toHaveProperty('brand');
 });
 
 test('nothing left in the field, nothing in the record', () => {

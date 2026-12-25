@@ -1,7 +1,7 @@
 ---
 import PlainPage from '../../layouts/PlainPage.astro';
 import { DisclosureRow } from '../app/DisclosureRow';
-import { Notice, ScreenHeader } from '../app/ui';
+import { Checkbox, Notice, ScreenHeader } from '../app/ui';
 import { connections as copy, publicSafety, site } from '../../lib/copy';
 import { connectionsHref } from '../../lib/site-nav';
 import type { Account } from '../../lib/atproto/session';
@@ -95,11 +95,8 @@ const action = 'link-inline min-h-11 shrink-0 flex items-center font-bold text-m
       <DisclosureRow title={copy.revoke} note={copy.revokeNote} open={revokeFailed} data-testid="connections-revoke">
         <form method="POST" action={connectionsHref} class="pb-3">
           <input type="hidden" name="intent" value="revoke" />
-          <label class="flex min-h-11 items-center gap-2 text-meta">
-            <input type="checkbox" name="confirmRevoke" value="yes" required />
-            {copy.revokeConfirm}
-          </label>
-          <button type="submit" class="btn btn-outline mt-2 text-destructive">{copy.revoke}</button>
+          <Checkbox name="confirmRevoke" value="yes" required>{copy.revokeConfirm}</Checkbox>
+          <button type="submit" class="btn btn-outline mt-2 px-4 text-destructive">{copy.revoke}</button>
         </form>
       </DisclosureRow>
     </section>

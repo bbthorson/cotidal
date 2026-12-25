@@ -1,9 +1,10 @@
 ---
-import { Field, Notice, ScreenHeader } from '../app/ui';
+import { Checkbox, Field, Notice, ScreenHeader } from '../app/ui';
 import BarDetailsFields from './BarDetailsFields.astro';
 import BarMenuFields from './BarMenuFields.astro';
 import { DisclosureRow } from '../app/DisclosureRow';
 import GrantPublishing from './GrantPublishing.astro';
+import RemoveForm from './RemoveForm.astro';
 import { barDashboard as copy, barLook as lookCopy, barPhotos as photosCopy, barPublish, barSpace as spaceCopy, venuePage } from '../../lib/copy';
 import type { BarSiteView } from '../../lib/pages/bars-look.server';
 import type { BarsView } from '../../lib/pages/bars.server';
@@ -72,9 +73,7 @@ const verbs = { open: copy.change, close: copy.close };
             {barSite.photo && (
               <div class="space-y-2">
                 <img src={barSite.photo.src} alt={barSite.photo.alt} loading="lazy" referrerpolicy="no-referrer" class="w-full border border-border" />
-                <label class="flex min-h-11 items-center gap-2 text-ui">
-                  <input type="checkbox" name="removePhoto" value="yes" class="size-5" /> {lookCopy.removePhoto}
-                </label>
+                <Checkbox name="removePhoto" value="yes">{lookCopy.removePhoto}</Checkbox>
               </div>
             )}
             <Field label={barSite.photo ? lookCopy.newPhotoLabel : lookCopy.photoLabel} hint={lookCopy.photoHint} hintId="photo-hint">
@@ -107,11 +106,7 @@ const verbs = { open: copy.change, close: copy.close };
                         venuePage.photoByPatron
                       )}
                     </span>
-                    <form method="POST" action={`${barsHref}#photos`}>
-                      <input type="hidden" name="intent" value="photo-remove" />
-                      <input type="hidden" name="post" value={photo.ref.uri} />
-                      <button type="submit" class="btn btn-outline px-4">{photosCopy.remove}</button>
-                    </form>
+                    <RemoveForm action={`${barsHref}#photos`} intent="photo-remove" name="post" value={photo.ref.uri} label={photosCopy.remove} />
                   </li>
                 ))}
               </ul>
@@ -120,12 +115,10 @@ const verbs = { open: copy.change, close: copy.close };
               <div class="space-y-3">
                 <p class="text-meta text-muted-foreground">{photosCopy.unreadable}</p>
                 {photos.unreadable.map((uri) => (
-                  <form method="POST" action={`${barsHref}#photos`} class="flex items-center justify-between gap-3">
-                    <input type="hidden" name="intent" value="photo-remove" />
-                    <input type="hidden" name="post" value={uri} />
+                  <div class="flex items-center justify-between gap-3">
                     <span class="break-all text-meta text-muted-foreground">{uri}</span>
-                    <button type="submit" class="btn btn-outline px-4">{photosCopy.remove}</button>
-                  </form>
+                    <RemoveForm action={`${barsHref}#photos`} intent="photo-remove" name="post" value={uri} label={photosCopy.remove} />
+                  </div>
                 ))}
               </div>
             )}
@@ -184,11 +177,7 @@ const verbs = { open: copy.change, close: copy.close };
                   {staffRows.map((row) => (
                     <li class="menu-row flex items-center justify-between gap-3 py-3">
                       <span class="text-ui text-foreground break-all">{row.label}</span>
-                      <form method="POST" action={`${barsHref}#space`}>
-                        <input type="hidden" name="intent" value="staff-remove" />
-                        <input type="hidden" name="did" value={row.did} />
-                        <button type="submit" class="btn btn-outline px-4">{spaceCopy.removeStaff}</button>
-                      </form>
+                      <RemoveForm action={`${barsHref}#space`} intent="staff-remove" name="did" value={row.did} label={spaceCopy.removeStaff} />
                     </li>
                   ))}
                 </ul>

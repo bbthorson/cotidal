@@ -5,7 +5,7 @@ import { MAX_COMPANIONS, type OverlaysState } from '@/hooks/useOverlays';
 import { useHandleTypeahead } from '@/hooks/useHandleTypeahead';
 import { HandleSuggestions, suggestionId } from './HandleSuggestions';
 import { Sheet } from './Sheet';
-import { Field, Notice } from './ui';
+import { Field, Icon, Notice } from './ui';
 
 /**
  * Who the map is for, in the app bar beside the menu: a button, with a count
@@ -73,11 +73,11 @@ export function People({
         data-testid="people-button"
         className="relative flex h-11 w-11 items-center justify-center text-foreground transition-colors hover:text-secondary"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <Icon>
           <circle cx="10" cy="8" r="4" />
           <path d="M3 20a7 7 0 0 1 14 0" />
           <path d="M20 8v6M17 11h6" />
-        </svg>
+        </Icon>
         {companions.length > 0 && (
           <span aria-hidden="true" data-testid="people-count" className="absolute right-0 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary font-condensed text-label font-bold text-card">
             {companions.length}
@@ -108,7 +108,7 @@ export function People({
                 type="button"
                 onClick={() => overlays.removeCompanion(c.did)}
                 aria-label={copy.remove(`@${c.handle}`)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center font-condensed text-title leading-none text-muted-foreground hover:text-foreground"
+                className="btn-remove"
               >
                 &times;
               </button>

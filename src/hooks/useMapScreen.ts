@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { compare as compareCopy } from '@/lib/copy';
+import { brandSlug } from '@/lib/drinks/producers';
 import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
 import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
-import { hedonicsOf } from '@/lib/palate/ratings';
+import { hedonicsOf, ratedDrinkName } from '@/lib/palate/ratings';
 import { entryFromDraft } from '@/lib/pours/pick-age';
 import { resolveMapLayers } from '@/lib/views/map-layers';
 import { cardComesUp, isPlace, resolveScreens } from '@/lib/views/map-screen-view';
@@ -17,10 +18,14 @@ import { useOverlays } from './useOverlays';
 import { usePlaces } from './usePlaces';
 import { useRatePour } from './useRatePour';
 
+/** The map's name for a drink that may have been rated under its brand's. */
+const onMap = (name: string) => ratedDrinkName({ drink: { name } });
+
 /** What the server read from the address, so the page is drawn with it open. */
 export interface MapArrival {
   query: string;
   drink: string | null;
+  brand: string | null;
   region: QuadrantId | null;
   venue: Venue | null;
   pours: PoursScreen | null;
@@ -44,7 +49,7 @@ export function useMapScreen({
   arrival: MapArrival;
   tasteExpected: boolean;
 }) {
-  const e = useExplore(register, member, arrival.query, arrival.drink, arrival.region, arrival.venue, tasteExpected, arrival.pours);
+  const e = useExplore(register, member, arrival.query, arrival.drink, arrival.region, arrival.venue, tasteExpected, arrival.pours, arrival.brand);
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
 
@@ -64,12 +69,12 @@ export function useMapScreen({
   // What a pour just moved, while the reveal has the card: the map draws those drinks.
   const moved =
     ratePour.reveal && ratePour.lastPour
-      ? { drinkName: ratePour.lastPour.drinkName, drinks: ratePour.effect?.drinks ?? [] }
+      ? { drinkName: onMap(ratePour.lastPour.drinkName), drinks: ratePour.effect?.drinks ?? [] }
       : null;
 
   const ratings = useMemo(() => {
     const visible = new Map(e.settled);
-    if (ratePour.pendingPour) visible.set(ratePour.pendingPour.drinkName, { hedonic: ratePour.pendingPour.rating, source: 'pour' });
+    if (ratePour.pendingPour) visible.set(onMap(ratePour.pendingPour.drinkName), { hedonic: ratePour.pendingPour.rating, source: 'pour' });
     return visible;
   }, [e.settled, ratePour.pendingPour]);
   const scores = useMemo(() => hedonicsOf(ratings), [ratings]);
@@ -139,11 +144,11 @@ export function useMapScreen({
     e.rate.close(!!finished);
     e.setUp(false);
     if (finished?.bar && !finished.keepPick) {
-      e.returnToBar(finished.bar, finished.barMenuBefore, finished.drinkName);
+      e.returnToBar(finished.bar, finished.barMenuBefore, onMap(finished.drinkName));
     }
   };
 
-  const chooseDrink = (drinkName: string) => {
+  const chooseDrink = (drinkName: string, brand: string | null = null) => {
     places.setOpen(false);
     // On an open bar's menu, a drink opens there, in its row; its own card is a tap further.
     if (barView?.pins.some((pin) => pin.drink.name === drinkName)) {
@@ -157,7 +162,7 @@ export function useMapScreen({
       e.setQuery('');
       return e.known.add(drinkName);
     }
-    e.chooseDrink(drinkName);
+    e.chooseDrink(drinkName, brand);
   };
 
   /** Your pours, for a guest: over whatever the rating was opened from. */
@@ -181,7 +186,7 @@ export function useMapScreen({
   };
   /** The same from memory, in place of any score drafted for it in Drinks you already know. */
   const rememberDrink = (drinkName: string, hedonic: number) => {
-    e.known.clear(drinkName);
+    e.known.clear(onMap(drinkName));
     void e.memory.remember([{ drinkName, hedonic }]);
   };
 
@@ -189,6 +194,7 @@ export function useMapScreen({
   useMapHistory(
     {
       drink: e.selectedDrink?.slug ?? null,
+      brand: e.brand && brandSlug(e.brand),
       region: e.region,
       pours: e.poursOpen,
       bar: e.barKey,
