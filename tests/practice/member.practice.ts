@@ -6,11 +6,6 @@ import { samplePerson } from '../../src/lib/atproto/sample-people';
 
 /** What someone signed in sees, as a made-up member and a made-up bar (`auth.ts`). */
 
-test.beforeEach(async ({ page }) => {
-  // Nobody made up is on Bluesky: don't ask it.
-  await page.route('https://**', (route) => route.abort());
-});
-
 async function signInAs(page: Page, handle: string, then: string) {
   await page.goto('/sign-in', { waitUntil: 'networkidle' });
   await page.locator('input[name="handle"]').fill(handle);
