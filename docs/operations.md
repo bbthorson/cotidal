@@ -62,7 +62,7 @@ deployed. `npm run test:practice` runs its tests, as CI does.
 
 `npm run test:accounts` signs in for real with no real account. It starts AT
 Protocol's own account server and account directory on this machine
-(`tests/account-server/server.mjs`), makes a throwaway account
+(`tests/account-server/server.mjs`), makes a throwaway account for each test
 (`accounts.mjs`), and runs the dev server with the site's own sign-in sent
 there (`network.ts`). A test types the password, gives permission, logs a pour
 and reads the record back from the account. Everything is deleted at the end.
@@ -73,7 +73,7 @@ nowhere, and a server's own rules may differ. The account server's address
 is under `.zz`, which does not exist, and the test's browser can reach nothing
 else outside this machine. The server's packages have their own `package.json`
 there, so the site never depends on them; the site's config refuses to build.
-CI does not run it yet.
+CI runs it as a job of its own.
 
 ## Isolated signed-in preview
 

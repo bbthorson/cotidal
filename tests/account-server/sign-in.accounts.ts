@@ -1,14 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { moved, pour } from '../../src/lib/copy';
-import { ACCOUNTS, HOST, PASSWORD, PORTS } from './accounts.mjs';
+import { HOST, PASSWORD, PORTS, newAccount } from './accounts.mjs';
 
 /** What only a real account shows: signing in, permission given, and records that are there afterwards. */
 
 const CIDER = 'Austin Eastciders Original Dry Cider';
-const handle = ACCOUNTS.member;
 
 /** What the account server itself holds, asked without the site. */
-async function recordsOf(collection: string): Promise<Record<string, unknown>[]> {
+async function recordsOf(handle: string, collection: string): Promise<Record<string, unknown>[]> {
   const res = await fetch(`http://127.0.0.1:${PORTS.accounts}/xrpc/com.atproto.repo.listRecords?repo=${handle}&collection=${collection}`);
   return ((await res.json()) as { records: { value: Record<string, unknown> }[] }).records.map((r) => r.value);
 }
@@ -23,6 +22,7 @@ async function log(page: Page, drink: string) {
 }
 
 test('signing in with a password, and a pour that is in the account and on its public page', async ({ page, browser }) => {
+  const handle = await newAccount();
   await page.goto('/sign-in', { waitUntil: 'networkidle' });
   await page.locator('input[name="handle"]').fill(handle);
   await page.locator('input[name="handle"]').press('Enter');
@@ -37,13 +37,13 @@ test('signing in with a password, and a pour that is in the account and on its p
   await log(page, CIDER);
   await expect(page.getByText(moved.rankOnMenu(1))).toBeVisible();
   await expect(page.getByText(moved.offMenu)).toHaveCount(0);
-  expect(await recordsOf('app.cotidal.pour')).toMatchObject([{ drink: { name: CIDER, slug: 'cider-off-dry', producer: { name: 'Austin Eastciders', domain: 'austineastciders.com' } }, rating: { hedonic: 8 } }]);
-  expect(await recordsOf('app.cotidal.palate')).toMatchObject([{ dynamicState: { eventCount: 1 } }]);
+  expect(await recordsOf(handle, 'app.cotidal.pour')).toMatchObject([{ drink: { name: CIDER, slug: 'cider-off-dry', producer: { name: 'Austin Eastciders', domain: 'austineastciders.com' } }, rating: { hedonic: 8 } }]);
+  expect(await recordsOf(handle, 'app.cotidal.palate')).toMatchObject([{ dynamicState: { eventCount: 1 } }]);
 
   // Not on the map: it teaches the palate nothing, and is a pour all the same.
   await log(page, 'Grandma’s Punch');
-  expect(await recordsOf('app.cotidal.pour')).toHaveLength(2);
-  expect(await recordsOf('app.cotidal.palate')).toMatchObject([{ dynamicState: { eventCount: 1 } }]);
+  expect(await recordsOf(handle, 'app.cotidal.pour')).toHaveLength(2);
+  expect(await recordsOf(handle, 'app.cotidal.palate')).toMatchObject([{ dynamicState: { eventCount: 1 } }]);
 
   // Someone else, not signed in.
   const stranger = await browser.newPage({ ignoreHTTPSErrors: true });
