@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * What the main screens look like, pixel for pixel, on a phone and a desktop
- * (playwright.visual.config.ts). Behaviour is the other specs' business: these
+ * What the main screens look like, pixel for pixel, on a phone, the first
+ * screen of a short one, and a desktop (playwright.visual.config.ts). Behaviour is the other specs' business: these
  * catch what no assertion names, such as a default ring, radius, shadow or
  * border changing under a Tailwind upgrade. A difference is either a change
  * you meant (update the images and review them) or a regression.
@@ -48,6 +48,7 @@ const shots: Shot[] = [
   { name: 'reset', path: '/?pours=reset', seeded: true },
   { name: 'known-drinks', path: '/?known=1', seeded: true },
   { name: 'drink-card', path: '/?drink=negroni', seeded: true },
+  { name: 'drink-new', path: '/?drink=negroni' },
   { name: 'region', path: '/?region=surf', seeded: true },
   {
     name: 'bar-menu',
@@ -60,12 +61,14 @@ const shots: Shot[] = [
 ];
 
 for (const shot of shots) {
-  test(shot.name, async ({ page }) => {
+  test(shot.name, async ({ page }, { project }) => {
+    // All of a page is on the taller phone already: a short one's question is what its first screen holds.
+    const fullPage = !!shot.fullPage && project.name !== 'phone-short';
     if (shot.seeded) await page.addInitScript(seed, profile);
     await page.goto(shot.path);
     await settle(page);
     // The card scrolls inside the screen on a phone: laid out whole, so a full page is all of it.
-    if (shot.fullPage) await page.addStyleTag({ content: '@media (width < 64rem) { .map-screen { animation: none !important; position: static !important; height: auto !important; overflow: visible !important } }' });
-    await expect(page).toHaveScreenshot(`${shot.name}.png`, { fullPage: shot.fullPage ?? false });
+    if (fullPage) await page.addStyleTag({ content: '@media (width < 64rem) { .map-screen { animation: none !important; position: static !important; height: auto !important; overflow: visible !important } }' });
+    await expect(page).toHaveScreenshot(`${shot.name}.png`, { fullPage });
   });
 }

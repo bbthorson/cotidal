@@ -19,7 +19,8 @@ built preview, not the dev server.
 ## Screenshots
 
 `npm run test:visual` builds, starts the preview and compares the main
-screens (`tests/visual/screens.visual.ts`) on a phone and a desktop with the
+screens (`tests/visual/screens.visual.ts`) on a phone, the first
+screen of a short one (375×553, the smallest with its browser's bars out) and a desktop with the
 images in `tests/visual/__screenshots__/`. Pixels depend on the browser build
 and the system drawing them, so the browser runs in Playwright's own image at
 the version in `package-lock.json` (`scripts/visual.sh`, Docker), on any

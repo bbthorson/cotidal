@@ -7,6 +7,15 @@
 @source '../layouts';
 
 @custom-variant data-open (&[data-state="open"]);
+/* `short:` an upright phone with only a line's height between its full-width
+   map and the card's button. 40rem is between the smallest phone with its
+   browser's bars away and the next one up with them out, so nothing changes
+   as a bar goes. */
+@custom-variant short {
+  @media (width < theme(--breakpoint-md)) and (height < 40rem) and (orientation: portrait) {
+    @slot;
+  }
+}
 
 /* The tokens as Tailwind utilities: every value a class may name. A colour
    here points at its token in the base layer below; a size or a spacing is
@@ -599,6 +608,13 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* A title keeps to one line on a short phone, above the button. */
+  :root {
+    @variant short {
+      --text-title: var(--text-subtitle);
+      --text-title--line-height: var(--text-subtitle--line-height);
+    }
   }
 }
 
