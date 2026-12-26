@@ -99,3 +99,18 @@ test('a brand found in Drinks you already know is listed and kept as that brand'
   await expect(card).toHaveCount(0);
   expect(await kept(page, 'guest_recollections')).toEqual([whiteClaw]);
 });
+
+test('two wines of one style are two lines on a menu, picked and kept as printed', async ({ page }) => {
+  await page.goto('/?menu=1&bar=Attaboy&item=Lambrusco%20di%20Sorbara&item=Lambrusco%20Grasparossa');
+  const list = page.getByTestId('menu-list');
+  await expect(list.getByRole('button', { name: /Lambrusco di Sorbara/ })).toBeVisible();
+  await list.getByRole('button', { name: /Lambrusco Grasparossa/ }).click();
+  await page.getByRole('button', { name: compass.atMenu.pick('Lambrusco Grasparossa') }).click();
+  await page.getByRole('button', { name: compass.atMenu.rate('Lambrusco Grasparossa') }).click();
+  await page.getByRole('radio', { name: /^8:/ }).click();
+  await page.getByRole('button', { name: 'Log it' }).click();
+  await page.getByRole('button', { name: moved.back }).click();
+  await expect(list.getByRole('button', { name: /Lambrusco Grasparossa · 8/ })).toBeVisible();
+  await expect(list.getByRole('button', { name: /Sorbara · 8/ })).toHaveCount(0);
+  expect(await kept(page, 'guest_pours')).toEqual([{ name: 'Lambrusco Grasparossa', slug: 'lambrusco' }]);
+});

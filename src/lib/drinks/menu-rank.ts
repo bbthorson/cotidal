@@ -1,8 +1,8 @@
 import { showPrice, type MenuPrice } from '@/lib/drinks/menu-price';
 import { drinkDatabase, type Drink, type PlacedDrink, type User } from '@/lib/drinks/data';
 import { placeHouse, sameLine } from '@/lib/drinks/house-drink';
-import { baseName, matchDrink } from '@/lib/drinks/search';
-import { brandKey, brandOf } from '@/lib/drinks/producers';
+import { baseName, matchDrink, normalizeName } from '@/lib/drinks/search';
+import { nameKey } from '@/lib/drinks/producers';
 import {
   extractMenuPrice,
   menuCautions,
@@ -40,8 +40,8 @@ export interface MenuItem {
   /** True when the line or its section indicates a non-alcoholic / zero-proof drink. */
   nonAlcoholic?: boolean;
   drink: Drink | null;
-  /** The brand it was printed as (White Claw), when `drink` is the kind it is. */
-  brand?: string;
+  /** The name it was printed under (White Claw, Lambrusco di Sorbara), when that is not `drink`'s own. */
+  printed?: string;
   /** Directional placement from listed ingredients when `drink` is null. */
   directional?: DirectionalPlacement | null;
   /** Closest structural classic when `drink` is null and ingredients give a clear signal. */
@@ -57,7 +57,14 @@ export function placeDrink(label: string, register: Register): Drink | null {
   return matchDrink(label) ?? drinkDatabase.find((d) => baseName(register[d.name]?.title ?? '') === want) ?? null;
 }
 
-/** The list with one more line on it: a repeat of a line already there changes nothing. Another maker's of the same kind is a line of its own. */
+/** What a menu calls a drink, when it is neither its name nor its title: an alias as we spell it. */
+function printedAs(name: string, drink: Drink | null, title: string): string | undefined {
+  const said = baseName(name);
+  if (!drink || said === baseName(drink.name) || said === baseName(title)) return undefined;
+  return drink.aliases?.find((alias) => normalizeName(alias) === normalizeName(name)) ?? name;
+}
+
+/** The list with one more line on it: a repeat of a line already there changes nothing. The same kind of drink under another name (another maker's, another Lambrusco) is a line of its own. */
 export function addMenuLine(
   items: MenuItem[],
   entry: string,
@@ -71,8 +78,8 @@ export function addMenuLine(
   const nonAlcoholic = isNonAlcoholic(text, section);
   const drink = nonAlcoholic ? null : placeDrink(name, register);
   const shown = drink ? titleOf(register, drink.name) : name;
-  const brand = brandOf(name, drink) ?? undefined;
-  if (items.some((i) => sameLine(i, { label: shown, brand, nonAlcoholic }))) return items;
+  const printed = printedAs(name, drink, shown);
+  if (items.some((i) => sameLine(i, { label: shown, printed, nonAlcoholic }))) return items;
   const directional = !drink && description ? placeDirectional(text, undefined, { section, name }) : null;
   const relative =
     !drink && !nonAlcoholic
@@ -86,7 +93,7 @@ export function addMenuLine(
     ...(price ? { price } : {}),
     ...(nonAlcoholic ? { nonAlcoholic: true } : {}),
     drink,
-    ...(brand ? { brand } : {}),
+    ...(printed ? { printed } : {}),
     ...(directional ? { directional } : {}),
     ...(relative ? { relative } : {}),
   };
@@ -222,10 +229,10 @@ export interface PlacedLine {
   cautions: (keyof Aversions)[];
 }
 
-/** Which line it is: its drink, and whose when it is printed as a brand (`brandKey`). */
-export const lineKey = ({ drink, item }: Pick<PlacedLine, 'drink' | 'item'>): string => brandKey(item.brand ?? '', drink.name);
+/** Which line it is: its drink, and the name it is printed under when that is another (`nameKey`). */
+export const lineKey = ({ drink, item }: Pick<PlacedLine, 'drink' | 'item'>): string => nameKey(item.printed, drink.name);
 
-/** The drinks on a menu, in its order, each once: two brands of a kind are one drink on the map. */
+/** The drinks on a menu, in its order, each once: two brands of a kind, or two names for it, are one drink on the map. */
 export const drinksOnMenu = (lines: readonly PlacedLine[]): string[] => [...new Set(lines.map((line) => line.drink.name))];
 
 export interface RankedDrink extends PlacedLine, Relevance {}

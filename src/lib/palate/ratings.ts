@@ -1,5 +1,5 @@
 import { RECOLLECTION_COLLECTION } from '../atproto/vocab';
-import { brandKey } from '../drinks/producers';
+import { nameKey } from '../drinks/producers';
 import { drinkOf } from '../drinks/search';
 
 /**
@@ -84,9 +84,9 @@ export function settledRatings(ratings: readonly RatedRecord[]): Map<string, Dri
   return new Map([...settle(ratings, ratedDrinkName, sourceOf)].map(([name, r]) => [name, { hedonic: r.rating.hedonic, source: sourceOf(r) }]));
 }
 
-/** The score that speaks for each maker's drink (`brandKey`): what you gave White Claw is not what you gave Truly. */
-export const brandScores = (ratings: readonly RatedRecord[]): Map<string, number> =>
-  new Map([...settle(ratings, (r) => brandKey(r.drink.name, ratedDrinkName(r)), sourceOf)].map(([key, r]) => [key, r.rating.hedonic]));
+/** The score that speaks for each name a drink was rated under (`nameKey`): what you gave White Claw is not what you gave Truly. */
+export const nameScores = (ratings: readonly RatedRecord[]): Map<string, number> =>
+  new Map([...settle(ratings, (r) => nameKey(r.drink.name, ratedDrinkName(r)), sourceOf)].map(([key, r]) => [key, r.rating.hedonic]));
 
 /** Only the scores, for rules that treat a drink as rated however it was. */
 export const hedonicsOf = (settled: ReadonlyMap<string, DrinkRating>): Map<string, number> =>

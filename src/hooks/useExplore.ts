@@ -11,7 +11,7 @@ import type { OpenView } from '@/lib/map/map-history';
 import { venueParam, type PoursScreen } from '@/lib/map/map-url';
 import { askMenu } from '@/lib/drinks/ask';
 import { drinkOf, matchDrink } from '@/lib/drinks/search';
-import { brandKey, brandOf } from '@/lib/drinks/producers';
+import { nameKey, brandOf } from '@/lib/drinks/producers';
 import { neutralProfile } from '@/lib/palate/guest-palate';
 import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
@@ -283,7 +283,7 @@ export function useExplore(
     leaveBar,
     pick,
     /** Which line of the menu it is (`lineKey`). */
-    picked: pickHere ? brandKey(pickHere.drink, matchDrink(pickHere.drink)?.name ?? pickHere.drink) : null,
+    picked: pickHere ? nameKey(pickHere.drink, matchDrink(pickHere.drink)?.name ?? pickHere.drink) : null,
     ratePick,
     dropPick,
     rateDrink,

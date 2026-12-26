@@ -85,8 +85,8 @@ test('one tap keeps the brand and its maker, as a pour or from memory; a drink w
 
 test('a bar’s line keeps the brand printed on it, and is still the kind of drink it is', () => {
   const [claw, negroni] = addMenuLines([], 'White Claw $7\nNegroni $14', {});
-  expect(claw).toMatchObject({ brand: 'White Claw', price: '$7', drink: { name: 'Hard Seltzer' } });
-  expect(negroni).not.toHaveProperty('brand');
+  expect(claw).toMatchObject({ printed: 'White Claw', price: '$7', drink: { name: 'Hard Seltzer' } });
+  expect(negroni).not.toHaveProperty('printed');
 });
 
 test('nothing left in the field, nothing in the record', () => {

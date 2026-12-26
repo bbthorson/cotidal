@@ -51,3 +51,15 @@ test('Layout: a page with little on it has its footer at the bottom of the scree
   expect(footer.y - text.y).toBeGreaterThan(500);
   expect(card.y + card.height - (footer.y + footer.height)).toBeLessThan(120);
 });
+
+test('the map is the full width of an upright phone, on every page and however short the screen', async ({ page }) => {
+  // A tall phone, one with the browser's bars out, and the smallest with them out.
+  for (const [width, height] of [[390, 844], [390, 664], [375, 553]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/', '/?type=wine', '/?drink=negroni', '/?venue=174rich.test', '/drinks/negroni', '/p/deep.test', '/questions']) {
+      await page.goto(path);
+      const map = (await page.locator('.map-plane').first().boundingBox())!;
+      expect([map.x, map.width], `${path} at ${width}×${height}`).toEqual([0, width]);
+    }
+  }
+});

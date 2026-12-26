@@ -156,7 +156,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
             menuHits.length > 0 ? (
               <Group title={compass.drinksTitle}>
                 {menuHits.map((r) => (
-                  <Result key={r.item.brand ?? r.drink.name} title={r.item.brand ?? e.name(r.drink.name)} note={e.reasonFor(r.drink)} onPick={() => choose(r.drink.name, r.item.brand)} />
+                  <Result key={r.item.printed ?? r.drink.name} title={r.item.printed ?? e.name(r.drink.name)} note={e.reasonFor(r.drink)} onPick={() => choose(r.drink.name, r.item.printed)} />
                 ))}
               </Group>
             ) : (
