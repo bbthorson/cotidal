@@ -63,3 +63,15 @@ test('the map is the full width of an upright phone, on every page and however s
     }
   }
 });
+
+test('a title is whole above the button on the first screen of the smallest phones', async ({ page }) => {
+  for (const [width, height] of [[375, 553], [360, 560]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/', '/bars', '/?known=1', '/?drink=negroni', '/?venue=174rich.test', '/p/deep.test']) {
+      await page.goto(path);
+      const title = (await page.locator('.map-card h1').first().boundingBox())!;
+      const foot = (await page.locator('.map-card .card-foot').first().boundingBox())!;
+      expect(title.y + title.height, `${path} at ${width}×${height}`).toBeLessThanOrEqual(foot.y);
+    }
+  }
+});

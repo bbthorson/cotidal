@@ -36,6 +36,11 @@ export default defineConfig({
       use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
     },
     {
+      // The smallest phone we draw for, with its browser's bars out: a first screen with the least room.
+      name: 'phone-short',
+      use: { browserName: 'chromium', viewport: { width: 375, height: 553 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+    },
+    {
       name: 'desktop',
       use: { browserName: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
     },

@@ -71,7 +71,7 @@ Sizes are named for the role, not the number. Tailwind's own sizes (`text-sm`, `
 | `text-plate` | 19px / 1.3 | — | Option and drink names |
 | `text-heading` | 20px / 1.3 | — | A section heading |
 | `text-subtitle` | 24px / 1.2 | — | A card's title; the region in the chart's cartouche |
-| `text-title` | 30px / 1.15 | — | A question, a drink, a sheet title |
+| `text-title` | 30px / 1.15 | — | A question, a drink, a sheet title. The size of `text-subtitle` on a short upright phone (`short:`, under 640px tall), so it fits between the map and the button |
 | `text-display` / `text-display-lg` | 36px / 48px, 1.05 | — | A page title (phone / from `md`) |
 | `text-hero` / `text-hero-lg` | 40px / 60px, 1.05 | — | Landing headline (phone / from `md`) |
 | `text-region` | 56px / 1 | — | A region, revealed (Playfair 400 italic) |
@@ -602,7 +602,7 @@ the same people. It holds one of:
 - **A drink** or **a region**, in [the one order](#one-order). A drink on the
   same spot as another is first in **Near it on the map**. A drink's rating row
   is **Had it? Rate it**; with no coordinate yet, **Rate this** is a quiet
-  link over the button at the foot, and opens the form on the drink. Nothing
+  link over the button at the foot (beside it on a short phone, `short:`), and opens the form on the drink. Nothing
   is kept until a pour is logged: only that puts a guest on the map, measured from the
   centre. Ringed on the map.
 - **A bar's menu** and **rating a pour** (below).
