@@ -8,11 +8,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PDS, envToCfg, envToSecrets } from '@atproto/pds';
 import plcServer from '@did-plc/server';
-import { ACCOUNTS, HOST, PASSWORD, PORTS } from './accounts.mjs';
+import { HOST, PORTS } from './accounts.mjs';
 
 /**
  * AT Protocol's own account server and account directory, on this machine
- * alone, with throwaway accounts (`accounts.mjs`). Everything is new at each
+ * alone, for throwaway accounts (`accounts.mjs`). Everything is new at each
  * start and deleted at the end. Nothing outside is asked for anything.
  */
 const dir = mkdtempSync(join(tmpdir(), 'cotidal-accounts-'));
@@ -80,14 +80,5 @@ http
   })
   .listen(PORTS.proxy, '127.0.0.1');
 
-for (const handle of Object.values(ACCOUNTS)) {
-  const response = await fetch(`http://127.0.0.1:${PORTS.accounts}/xrpc/com.atproto.server.createAccount`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ handle, email: `${handle.split('.')[0]}@example.com`, password: PASSWORD }),
-  });
-  if (!response.ok) throw new Error(`${handle}: ${await response.text()}`);
-}
-
-// Answers once the accounts exist, which is what the tests wait for.
+// Answers once everything above is up, which is what the tests wait for.
 http.createServer((_, response) => response.end('ready')).listen(PORTS.ready, '127.0.0.1');
