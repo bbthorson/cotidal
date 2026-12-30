@@ -26,7 +26,7 @@ test('Header: signed out, the bar has one link, Sign in, and no menu to open', a
   for (const path of ['/', appPath, '/drinks/negroni']) {
     await page.goto(path);
     const header = page.locator('header');
-    await expect(header.locator('summary'), path).toHaveCount(0);
+    await expect(header.getByRole('button', { name: a11y.accountMenu }), path).toHaveCount(0);
     const links = header.getByRole('navigation', { name: a11y.mainNav }).getByRole('link');
     await expect(links, path).toHaveText([nav.signIn]);
     await expect(links, path).toHaveAttribute('href', '/sign-in');

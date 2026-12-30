@@ -214,6 +214,7 @@ export const a11y = {
   accountMenu: 'Account menu',
   breadcrumb: 'Breadcrumb',
   progress: 'Progress',
+  loading: 'Loading',
   answerOptions: 'Answer options',
 } as const;
 

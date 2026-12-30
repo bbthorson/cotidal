@@ -104,6 +104,9 @@ export const connectionsHref = '/connections';
 export const isCurrent = (currentPath: string, match: string) =>
   match === mapHref ? currentPath === mapHref : currentPath.startsWith(match);
 
+/** The account menu's id: its button opens it by this, and the sheet for who is on the map shuts it. */
+export const ACCOUNT_MENU_ID = 'account-menu';
+
 /** One row of the menu. Sign out is a form post, the rest are links. */
 export type MenuItem = { label: string; current: boolean } & ({ href: string } | { signOut: true });
 

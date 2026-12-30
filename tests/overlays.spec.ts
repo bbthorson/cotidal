@@ -111,6 +111,25 @@ test('Overlays: a type filter narrows what to try next, in the card and on the m
   await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
 });
 
+test('Overlays: the search and the types are never out together, and an empty menu has neither', async ({ page }) => {
+  await page.addInitScript(seedOnce, profile);
+  await page.goto('/?q=', { waitUntil: 'networkidle' });
+  const search = page.getByTestId('search-toggle');
+  const types = page.getByTestId('map-filter-toggle');
+  await types.click();
+  await expect(types).toHaveAttribute('aria-expanded', 'true');
+  await search.click();
+  await expect(search).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
+  await types.click();
+  await expect(types).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#map-search')).toHaveCount(0);
+
+  await page.goto('/?menu=1&type=beer', { waitUntil: 'networkidle' });
+  await expect(page.getByTestId('place-title')).toBeVisible();
+  await expect(page.getByTestId('map-filter-bar')).toHaveCount(0);
+});
+
 test('Overlays: a type filter narrows a bar\'s list and its pins together, with the same numbers', async ({ page }) => {
   await page.addInitScript(seedOnce, profile);
   await page.goto('/?menu=1&bar=Attaboy&item=Negroni&item=Sancerre&item=Daiquiri&item=Pilsner');

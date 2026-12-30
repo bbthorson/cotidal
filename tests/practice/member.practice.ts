@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { a11y, accountRead, answered, barDashboard, barPublish, barSpace, account, coldState, connect, connections, explore, nav, pour, quiz, recollection, reset, reveal, shareMap, signOut } from '../../src/lib/copy';
+import { a11y, accountRead, answered, barDashboard, barPublish, barSpace, account, coldState, connect, connections, explore, nav, overlays, pour, quiz, recollection, reset, reveal, shareMap, signOut } from '../../src/lib/copy';
 import { UNSAVED_COOKIE } from '../../src/lib/device-presence';
 import { quizStart, replayTrack } from '../../src/lib/palate/track';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
@@ -65,7 +65,7 @@ test('a member’s map holds what their account does, and a new rating joins it'
 
   // Theirs are on their own link, from the menu or the address a guest's are at.
   const yours = `/p/deep.test#yours`;
-  await page.locator('header summary').click();
+  await page.getByRole('button', { name: a11y.accountMenu }).click();
   await expect(page.locator('header').getByRole('navigation').getByRole('link')).toHaveText([explore.yoursTitle, connections.title]);
   await expect(page.locator('header').getByRole('link', { name: explore.yoursTitle })).toHaveAttribute('href', yours);
   await page.goto('/?pours=1');
@@ -91,6 +91,46 @@ test('a member with nothing yet is not spoken to as a guest', async ({ page }) =
   await expect(card.getByRole('button', { name: coldState.memberCta })).toBeVisible();
   await expect(card.getByText(coldState.guestNote)).toHaveCount(0);
   await expect(page.getByRole('link', { name: nav.signIn, exact: true })).toHaveCount(0);
+});
+
+test.describe('the account menu, on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('it shuts on a tap anywhere else, and never sits over who is on the map', async ({ page }) => {
+    await signInAs(page, 'deep.test', '/?q=');
+    const button = page.getByRole('button', { name: a11y.accountMenu });
+    const menu = page.getByRole('navigation', { name: a11y.mainNav });
+    await expect(menu).toBeHidden();
+    await button.tap();
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const [b, m] = [(await button.boundingBox())!, (await menu.boundingBox())!];
+    expect(m.y).toBeGreaterThanOrEqual(b.y + b.height);
+    expect(Math.abs(m.x + m.width - (b.x + b.width))).toBeLessThan(2);
+    await page.touchscreen.tap(60, 700);
+    await expect(menu).toBeHidden();
+
+    await button.tap();
+    await expect(menu).toBeVisible();
+    await page.getByTestId('people-button').tap();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(menu).toBeHidden();
+    await page.getByRole('dialog').getByRole('button', { name: overlays.peopleDone }).tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(menu).toBeHidden();
+
+    // By key, nothing is tapped to shut it.
+    await button.press('Enter');
+    await expect(menu).toBeVisible();
+    await page.getByTestId('people-button').press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(menu).toBeHidden();
+  });
+});
+
+test('your own link says your ratings are yours, and someone else’s are theirs', async ({ page }) => {
+  await signInAs(page, 'deep.test', '/p/deep.test');
+  await expect(page.locator('article')).toContainText(/near your (Manhattan|Old Fashioned)/i);
+  await expect(page.locator('article')).not.toContainText(/their (Manhattan|Old Fashioned)|their answers/i);
 });
 
 test('a claimed bar changes its menu, takes shared pours and adds staff', async ({ page }) => {
@@ -235,7 +275,7 @@ test('a drink’s page knows a member, and is not kept', async ({ page }) => {
   await signInAs(page, 'deep.test', '/');
   const res = await page.goto('/drinks/negroni');
   expect(res!.headers()['cache-control']).toBe('private, no-store');
-  await page.locator('header summary').click();
+  await page.getByRole('button', { name: a11y.accountMenu }).click();
   await expect(page.locator('header').getByRole('link', { name: connections.title })).toBeVisible();
   await expect(page.locator('header').getByRole('link', { name: nav.signIn })).toHaveCount(0);
 });
@@ -246,7 +286,7 @@ test('Connections names the account; signing out, from the menu, asks before los
   await expect(page.getByTestId('connections-revoke')).toBeVisible();
 
   const leave = async () => {
-    await page.locator('header summary').click();
+    await page.getByRole('button', { name: a11y.accountMenu }).click();
     await page.locator('header').getByRole('button', { name: signOut.action, exact: true }).click();
   };
   const session = async () => (await page.request.get('/api/auth/atproto/session')).json();

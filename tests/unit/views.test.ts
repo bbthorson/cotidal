@@ -370,7 +370,7 @@ describe('the card on the map', () => {
     expect(resolveFind({ ...find, kind: 'drink', query: 'gin', typed: true })).toMatchObject({ tools: false, box: false, types: false });
     expect(resolveFind({ ...find, typed: true }).types).toBe(true);
     const venue = { ...find, kind: 'venue' as const, searchOpen: true };
-    expect(resolveFind({ ...venue, menu: { lines: 0, placed: 0 } }).tools).toBe(false);
+    expect(resolveFind({ ...venue, typed: true, menu: { lines: 0, placed: 0 } })).toMatchObject({ tools: false, types: false });
     expect(resolveFind({ ...venue, menu: { lines: 5, placed: 5 } })).toMatchObject({ tools: true, searchTool: false, box: false });
     expect(resolveFind({ ...venue, menu: { lines: 30, placed: 30 } })).toMatchObject({ searchTool: true, box: true });
   });

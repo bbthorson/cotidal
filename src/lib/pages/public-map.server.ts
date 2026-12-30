@@ -1,5 +1,5 @@
 import type { Drink } from '../drinks/data';
-import { compare as compareCopy, publicMap, publicSafety, shareMap, site, taste as taste_ } from '../copy';
+import { chart, compare as compareCopy, publicMap, publicSafety, shareMap, site, taste as taste_ } from '../copy';
 import { readPublicPalate, type PublicPalateResult } from '../atproto/public-read';
 import { getLatestElicitation } from '../atproto/elicitation-repo';
 import { getKeptPours } from '../atproto/pour-repo';
@@ -92,7 +92,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
 
   const reasonFor = (d: Drink) =>
     terrain
-      ? publicMap.reason(
+      ? (isSelf ? chart.reason : publicMap.reason)(
           evidenceFor(terrain, d).map((e) => ({ ...e, name: titleOf(register, e.name) })),
           settled.get(d.name)
         )

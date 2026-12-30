@@ -101,12 +101,13 @@ export function menuCautions(item: {
   ));
 }
 
-const TRAILING_PRICE_RE = /\s*(?:[·|•–—-]\s*)?((?:\$|€|£)\s*\d+(?:\.\d{1,2})?)\s*$/;
+/** A price at a line's end, bare or in parentheses of its own (`($18)`). */
+const TRAILING_PRICE_RE = /\s*(?:[·|•–—-]\s*)?(?:((?:\$|€|£)\s*\d+(?:\.\d{1,2})?)|\(\s*((?:\$|€|£)\s*\d+(?:\.\d{1,2})?)\s*\))\s*$/;
 
-/** Extract a trailing menu price (`$18`, `€15.50`, `£14`) if present on a raw line. */
+/** Extract a trailing menu price (`$18`, `€15.50`, `(£14)`) if present on a raw line. */
 export function extractMenuPrice(raw: string): string | undefined {
   const m = raw.trim().match(TRAILING_PRICE_RE);
-  return m ? m[1].replace(/\s+/g, '') : undefined;
+  return m ? (m[1] ?? m[2]).replace(/\s+/g, '') : undefined;
 }
 
 /**

@@ -303,3 +303,12 @@ test('Drinks: the disabled pilot does not render a feed or change recipe metadat
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(notFound.title);
 });
+
+test('An entry sets its foreign words in italics, with no asterisks left in it', async ({ page }) => {
+  for (const slug of ['spritz-veneziano', 'sambuca', 'pedro-ximenez']) {
+    await page.goto(`/drinks/${slug}`);
+    await expect(page.locator('main')).not.toContainText('*');
+  }
+  await page.goto('/drinks/spritz-veneziano');
+  await expect(page.locator('em', { hasText: 'bàcari' })).toBeVisible();
+});

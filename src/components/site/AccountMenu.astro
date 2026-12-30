@@ -1,7 +1,7 @@
 ---
 import { Icon } from '../app/ui';
 import { a11y } from '../../lib/copy';
-import { menuFor, signInLinkFor } from '../../lib/site-nav';
+import { ACCOUNT_MENU_ID, menuFor, signInLinkFor } from '../../lib/site-nav';
 import { AUTH_BASE_PATH } from '../../lib/atproto/paths';
 import type { Account } from '../../lib/atproto/session';
 
@@ -10,7 +10,13 @@ interface Props {
   account: Account;
 }
 
-/** The rightmost thing in the app bar: a member's menu, or for anyone else the one link they need. */
+/**
+ * The rightmost thing in the app bar: a member's menu, or for anyone else the
+ * one link they need. The menu is a native popover, so with no script it
+ * shuts on a tap anywhere else, on Escape, and as a sheet opens. It is drawn
+ * over the page, not in the bar, so it is placed by the bar's own height and
+ * inset.
+ */
 const { currentPath, account } = Astro.props;
 const link = account.kind === 'member' ? null : signInLinkFor(account.kind, currentPath);
 const row = 'flex min-h-11 w-full items-center px-3.5 text-left text-meta transition-colors hover:bg-background';
@@ -20,18 +26,22 @@ const quiet = 'text-muted-foreground hover:text-foreground';
 
 {
   account.kind === 'member' && (
-    <details class="relative shrink-0" data-testid="account-menu">
-      <summary
+    <div class="shrink-0" data-testid="account-menu">
+      <button
+        type="button"
+        popovertarget={ACCOUNT_MENU_ID}
         aria-label={a11y.accountMenu}
-        class="summary-plain flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
+        class="flex h-11 w-11 cursor-pointer items-center justify-center text-foreground transition-colors hover:text-secondary"
       >
         <Icon>
           <path d="M4 7h16M4 12h16M4 17h16" />
         </Icon>
-      </summary>
+      </button>
       <nav
+        id={ACCOUNT_MENU_ID}
+        popover
         aria-label={a11y.mainNav}
-        class="absolute right-0 top-full z-50 mt-1 flex w-56 flex-col divide-y divide-border border border-foreground bg-card shadow-mcm"
+        class="fixed inset-auto right-4 top-app-bar mt-1 w-56 flex-col divide-y divide-border border border-foreground bg-card text-foreground shadow-mcm open:flex lg:right-5"
       >
         {
           menuFor(account, currentPath).map((item) =>
@@ -47,7 +57,7 @@ const quiet = 'text-muted-foreground hover:text-foreground';
           )
         }
       </nav>
-    </details>
+    </div>
   )
 }
 {

@@ -169,15 +169,15 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 - **Text field**: `.field`, 16px, hairline border, terracotta on focus.
 - **Shared** (`ui.tsx`, `ColdState.tsx`): `ScreenHeader` (how a card opens),
   `Empty` (one italic sentence, at most one action), `GuestPrompt`,
-  `Loading`, `Chip`, `ColdState` (no coordinate yet).
+  `Loading` (blank rows in a list's place), `Chip`, `ColdState` (no coordinate yet).
 - **Paper grain**: `.bar-texture`.
 
 ---
 
 ## Navigation
 
-Signed in, the rightmost control is the menu, a native `<details>` that works
-without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
+Signed in, the rightmost control is the menu, a native popover, so without
+JavaScript it opens, and shuts on a tap anywhere else; signed out it is one link, **Sign in**. `menuFor` and
 `signInLinkFor` (`src/lib/site-nav.ts`) say what each holds.
 
 1. **The app bar** sits above the map and card: logo + brand name on the
@@ -575,7 +575,8 @@ script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 its title the [place](#a-place-is-the-title). Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the
 filter as a row of chips (an active chip stays visible when collapsed); opening
-it puts a search away, since each says what the map draws. The
+it puts the search away, and the search it, since each says what the map draws. An empty menu
+has neither. The
 filter narrows what the map draws, and stays on under a drink opened from the
 list, whose card doesn't show it. An open bar's menu takes the same type, and
 the same people. It holds one of:

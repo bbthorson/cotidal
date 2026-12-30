@@ -40,11 +40,16 @@ describe('ingredient-match', () => {
     });
     // Preserves known parenthetical names on the map.
     expect(splitMenuLine('Daiquiri (Classic) $16')).toEqual({ name: 'Daiquiri (Classic)' });
+    // A price in parentheses is a price; a size in them is not.
+    expect(splitMenuLine('The Crystal Clear Espresso Martini ($20)')).toEqual({ name: 'The Crystal Clear Espresso Martini' });
+    expect(splitMenuLine('Daiquiri (Classic) ($16)')).toEqual({ name: 'Daiquiri (Classic)' });
   });
 
   it('extracts trailing prices and parses section headers cleanly', () => {
     expect(extractMenuPrice('Chaplin — bourbon, sherry, Ramazotti · $17')).toBe('$17');
     expect(extractMenuPrice('Daiquiri (Classic) $16.50')).toBe('$16.50');
+    expect(extractMenuPrice('The Crystal Clear Espresso Martini ($20)')).toBe('$20');
+    expect(extractMenuPrice('Negroni (large $20)')).toBeUndefined();
     expect(extractMenuPrice('Negroni')).toBeUndefined();
 
     expect(parseSectionHeader('## Non-Alcoholic')).toBe('Non-Alcoholic');
