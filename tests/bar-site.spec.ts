@@ -17,7 +17,7 @@ test('a bar’s site works without an account or JavaScript', async ({ browser }
     await expect(page.getByRole('heading', { level: 1, name: '174 Rich' })).toBeVisible();
     await expect(page.getByText('A made-up bar', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Winter drinks' })).toBeVisible();
-    await expect(page.getByText('Gin, dry vermouth, pepperoncini brine')).toBeVisible();
+    await expect(page.getByText('Rye, Averna, fernet, orange bitters')).toBeVisible();
     await expect(page.getByText('$16', { exact: true }).first()).toBeVisible();
     // The bar's own color, not Cotidal's.
     await expect(page.locator('header')).toHaveCSS('background-color', 'rgb(32, 56, 84)');
@@ -32,9 +32,10 @@ test('a bar’s site works without an account or JavaScript', async ({ browser }
 test('Find my drink asks a stranger the questions, and shows everyone else the menu', async ({ page, baseURL }) => {
   await page.goto(path);
   await page.getByRole('link', { name: 'Find my drink' }).click();
-  await expect(page).toHaveURL(/\/questions\?venue=174rich\.test/);
+  // Over the menu itself, which is there under them.
   await expect(page.getByRole('group', { name: 'Answer options' })).toBeVisible();
-  // Left first: a coordinate the questions find as they start sends the page on by itself.
+  // The menu waits for the answers.
+  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(0);
   await page.goto(path);
   // A coordinate on the device, as well as the mark that says so: the app drops a mark with nothing behind it.
   await page.evaluate(
@@ -44,9 +45,10 @@ test('Find my drink asks a stranger the questions, and shows everyone else the m
   await page.context().addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
   await page.getByRole('link', { name: 'Find my drink' }).click();
   await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
-  await expect(page.getByText('Beaujolais').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Pick / })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Answer options' })).toHaveCount(0);
   // One of the bar's own, placed from what is in it.
-  await expect(page.getByText('Fire Escape').first()).toBeVisible();
+  await expect(page.getByText('Quiet Hours').first()).toBeVisible();
 });
 
 test('an account with no bar has no site, and the page about a bar links to its site', async ({ page }) => {
@@ -71,8 +73,8 @@ test('Find my drink: the map on top draws the bar\'s drinks before any questions
   await expect(list.getByRole('listitem')).toHaveCount(8);
   await expect(page.locator('.map-region [data-map-control]')).toHaveCount(8);
   await expect(page.getByText('174 Rich', { exact: true })).toHaveCount(1);
-  await expect(page.getByRole('link', { name: compass.atMenu.findMine })).toBeInViewport();
-  await expect(list.getByRole('button', { name: /Pepperoncini Martini/ })).toContainText('$16');
+  await expect(page.getByRole('button', { name: compass.atMenu.findMine })).toBeInViewport();
+  await expect(list.getByRole('button', { name: /Quiet Hours/ })).toContainText('$16');
   await expect(page.getByText(compass.atMenu.bestMatch)).toHaveCount(0);
 
   // The bar's own menu is read, not edited: something missing can be added, and only that taken off again.

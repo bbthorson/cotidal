@@ -7,9 +7,11 @@ import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
+import type { GuessArrival } from '@/hooks/useFirstGuess';
 import { useMapScreen } from '@/hooks/useMapScreen';
 import { AccountNotice } from './AccountNotice';
 import { ExploreCard } from './ExploreCard';
+import { GuessPlates } from './FirstGuess';
 import { MapFind } from './MapFind';
 import { MapScreen } from './MapScreen';
 import { PalateMap } from './PalateMap';
@@ -38,6 +40,8 @@ type Props = {
   tasteExpected: boolean;
   /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
   initialPours: PoursScreen | null;
+  /** The two questions asked over a menu: the first, and whether the address opens it (`?guess=1`). */
+  initialGuess: GuessArrival;
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
   barAccount?: ReactNode;
@@ -56,11 +60,11 @@ export default function Explore(props: Props) {
   return <ExploreScreen {...props} />;
 }
 
-function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, bar, barAccount }: Props) {
+function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, initialGuess, bar, barAccount }: Props) {
   const screen = useMapScreen({
     register,
     member,
-    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours },
+    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours, guess: initialGuess },
     tasteExpected,
   });
   const { e, overlays, reveal } = screen;
@@ -88,7 +92,8 @@ function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initi
       tone={reveal ? 'reveal' : 'card'}
       cardRef={screen.card}
       bodyRef={screen.body}
-      map={
+      asking={screen.asking}
+      map={screen.asking ? <GuessPlates guess={e.guess} /> : (
         <>
           {/* The ground shows which way you lean; this says it to someone who can't see it. */}
           {saysTaste && e.leanings.length > 0 && <p className="sr-only">{taste.sentence(e.leanings)}</p>}
@@ -100,7 +105,7 @@ function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initi
             caption={saysTaste && !e.selected && e.leanings.length === 0 ? <span className="label-caps">{explore.ringsCaption}</span> : undefined}
           />
         </>
-      }
+      )}
     >
       {/* The reveal after a pour lays itself out, so there the notices go first; every other screen has them under its title. */}
       {reveal && notices}

@@ -23,7 +23,7 @@ function quizRecord() {
   let belief = createInitialBelief();
   const asked = new Set<string>();
   for (let i = 0; i < 6; i++) {
-    const q = selectNextQuestion(belief, asked)!;
+    const q = selectNextQuestion(belief)!;
     asked.add(q.id);
     belief = answerQuestion(belief, q, q.options[0]);
   }

@@ -720,9 +720,36 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       height: 100vw;
     }
   }
+  /* The answers over the map (`GuessPlates`), a quarter each. Below `lg` they are its
+     full width, and no taller than leaves the question in sight under them; taller only
+     to fit their words. They scroll away with the page. */
+  .map-question {
+    width: 100%;
+  }
+  @media (width < theme(--breakpoint-lg)) {
+    .map-screen[data-asking] {
+      --card-at-rest: 16rem;
+    }
+    .map-screen[data-asking] .map-region {
+      position: relative;
+      top: auto;
+      display: flex;
+      align-items: stretch;
+      height: auto;
+      min-height: min(100vw, calc(100svh - var(--card-at-rest)));
+      container-type: normal;
+    }
+  }
   .map-workspace > .map-card {
     position: relative;
     min-height: calc(100svh - var(--spacing-app-bar));
+  }
+
+  @media (width >= theme(--breakpoint-lg)) {
+    .map-question {
+      width: min(100cqw, 100cqh);
+      aspect-ratio: 1;
+    }
   }
 
   /* From `lg` the card is a panel down the left, `card-inset` from the

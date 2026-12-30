@@ -114,6 +114,7 @@ export function ExploreCard({
           isMember={e.isMember}
           signInEnabled={signInEnabled}
           place={place}
+          asking={screen.asking}
           scan={screen.scan && !mode.venue.name}
         />
       ) : (

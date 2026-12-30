@@ -3,6 +3,7 @@ import { publishElicitation } from '@/lib/api-client';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import { START_OVER_PARAM } from '@/lib/atproto/paths';
 import { loadLastQuiz, loadOpenBar, saveProfile } from '@/lib/device-store';
+import { isSampleBar } from '@/lib/drinks/open-bar';
 import type { AxisBelief } from '@/lib/palate/belief-state';
 import type { Side } from '@/lib/palate/compare';
 import { answersEffect, type AnswersEffect } from '@/lib/palate/answers-effect';
@@ -41,7 +42,7 @@ const sideOf = (start: TerrainStart, profile: UserProfile, ratings: Parameters<t
  */
 export function useQuestions({ did, startOver, expected }: { did: string | null; startOver: boolean; /** The server's word that there is a coordinate to read (`readerHasTaste`). */ expected: boolean }) {
   const data = useMemberData(did);
-  const { profile, read, pours, recollections, quiz, quizSave, accountIssue, forgetProfile } = data;
+  const { profile, read, pours, recollections, quiz, quizSave, accountIssue, forgetProfile, place } = data;
   const [held, setHeld] = useState<'first' | 'more' | null>(null);
   const [axes, setAxes] = useState<Record<'x' | 'y', AxisBelief> | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
@@ -51,9 +52,10 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
   useLayoutEffect(() => {
     if (startOver) forgetProfile();
     const to = afterQuestions(new URLSearchParams(window.location.search));
-    const open = loadOpenBar();
-    // A menu left open on the map is where they were: it opens again with the map.
-    setCame({ to: to ?? (open && !open.away ? resumeMenuHref : null), bar: !!to?.includes('venue=') || (!to && !!open && !open.away) });
+    const kept = loadOpenBar();
+    // A menu left open on the map is where they were: it opens again with the map. A made-up bar's was only for a look.
+    const open = !!kept && !kept.away && !isSampleBar(kept);
+    setCame({ to: to ?? (open ? resumeMenuHref : null), bar: !!to?.includes('venue=') || (!to && open) });
     // Arrival only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -81,18 +83,11 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
 
   const onAnswered = useCallback(() => setHeld((was) => was ?? (state === 'more' ? 'more' : 'first')), [state]);
 
-  const onLanded = useCallback((placed: UserProfile, answers: ElicitationRecord | null) => {
+  const onLanded = useCallback((placed: UserProfile, answers: ElicitationRecord | null, first: boolean) => {
     // Started over, and done: reading this address again must not clear what was just answered.
     takeParam(START_OVER_PARAM);
     if (!adding || !profile || !answers) {
-      // Account quiz recovery is separate from guest migration: a failed
-      // member write must never become a draft for another account.
-      if (did) {
-        if (answers) quizSave.submit(placed, answers);
-      } else {
-        saveProfile(placed);
-        if (answers) void publishElicitation(answers);
-      }
+      place(placed, answers);
       setLanded({ kind: 'first', point: { x: placed.x, y: placed.y }, unsaved: !answers });
       return;
     }
@@ -110,10 +105,15 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
       saveProfile(next);
       void publishElicitation(all);
     }
+    // Going on from a first guess ends as any first visit does: where they put you.
+    if (quiz && first) {
+      setLanded({ kind: 'first', point: { x: next.x, y: next.y }, unsaved: false });
+      return;
+    }
     const before = sideOf(quiz ? quizStart(quiz) : profile, profile, ratings);
     const side = sideOf(quizStart(all), next, ratings);
     setLanded({ kind: 'more', effect: answersEffect(before, side), side });
-  }, [adding, did, pours, profile, quiz, quizSave, ratings]);
+  }, [adding, did, place, pours, profile, quiz, quizSave, ratings]);
 
   const ground = useMemo(() => {
     if (landed?.kind === 'more') return sampleTerrain(landed.side.terrain);

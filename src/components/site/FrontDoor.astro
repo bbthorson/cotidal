@@ -1,20 +1,18 @@
 ---
 import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../app/PalateMap';
-import { Icon } from '../app/ui';
 import type { Account } from '../../lib/atproto/session';
-import { explore, hero, howItWorks, nav, site } from '../../lib/copy';
+import { explore, hero, nav, site } from '../../lib/copy';
 import { sampleMapLayers } from '../../lib/views/map-layers';
-import { frontDoorHref, mapHref, mapMenuHref, questionsHref, sampleMenuMapHref, signIn } from '../../lib/site-nav';
+import { howItWorksHref, mapHref, mapMenuHref, newMenuHref, signIn } from '../../lib/site-nav';
 
 /**
  * The front door is the map, as every page that is a place on it is
- * (docs/map-first.md, Decided): a sample palate gaining
- * ratings behind, labelled as one, and the card. At rest the card asks a
- * stranger one thing — find your coordinate — with what it costs; pulled up
- * (on a phone, scrolled), it says how it works in three steps, with the whole
- * account folded beneath, and offers sign-in to someone
- * whose map is on another device.
+ * (docs/map-first.md, Decided): a sample palate gaining ratings, labelled as
+ * one, and the card. The card says what this is, and its button shows how it
+ * works on a made-up bar's menu (`/how-it-works`). Someone with a menu in hand
+ * goes straight to it. Sign in is in the app bar, for whoever is coming back,
+ * and said again under the fold.
  *
  * The sample's frames are the real terrain code's, worked out here; the
  * animation is CSS. Ships zero JavaScript: `tests/landing-static.spec.ts`
@@ -25,79 +23,25 @@ interface Props {
 }
 
 const { account } = Astro.props;
-const member = account.kind === 'member';
 const canSignIn = account.kind === 'guest' && account.canSignIn;
 ---
 
-<MapPage title={`${site.name} — ${hero.headline} ${hero.headlineAccent}`} currentPath={frontDoorHref} label={site.name} rest="tall" account={account} asksForCoordinate>
+<MapPage title={`${site.name} — ${hero.headline} ${hero.headlineAccent}`} currentPath={mapHref} label={site.name} rest="tall" account={account} asksForCoordinate>
   <PalateMap slot="map" label={explore.chartLabel} layers={sampleMapLayers()}>
     <span slot="caption" class="label-caps">{hero.sampleLabel}</span>
   </PalateMap>
-  <a slot="action" href={member ? mapHref : questionsHref} class="btn btn-primary w-full">
-    {member ? hero.memberCta : hero.primaryCta}
-  </a>
+  <a slot="action" href={howItWorksHref} class="btn btn-primary w-full">{hero.cta}</a>
 
   <section>
     <h1 class="font-serif text-title font-bold text-foreground">
       {hero.headline}{' '}
-      <em class="font-normal italic text-primary">{hero.headlineAccent}</em>
+      <em class="whitespace-nowrap font-normal italic text-primary">{hero.headlineAccent}</em>
     </h1>
     <p class="mt-1 text-ui text-muted-foreground">{hero.body}</p>
-    {!member && <p class="mt-2 text-meta text-muted-foreground">{hero.cost}</p>}
-    {
-      !member && (
-        <p class="mt-2 flex flex-wrap gap-x-6">
-          <a href={sampleMenuMapHref} class="link-go">{hero.sampleMenu} &rarr;</a>
-          <a href={mapMenuHref} class="link-go">{hero.lookAround} &rarr;</a>
-        </p>
-      )
-    }
-  </section>
-
-  <!-- How it works: three steps and the trust line for someone deciding whether to start; folded beneath, the public account of the questions and the ratings (`howItWorks`), here and nowhere else. A <details> needs no script. -->
-  <section id="how-it-works" class="card-section scroll-mt-20" data-testid="how-it-works">
-    <h2 class="section-title">{hero.howTitle}</h2>
-    <ol class="mt-3 space-y-4" data-testid="how-steps">
-      {
-        hero.steps.map((step, i) => (
-          <li class="flex gap-3">
-            <span class="w-4 shrink-0 font-serif text-ui font-bold text-muted-foreground" aria-hidden="true">{i + 1}</span>
-            <div class="space-y-1">
-              <h3 class="font-serif text-ui font-bold text-foreground">{step.title}</h3>
-              <p class="text-meta leading-relaxed text-muted-foreground">{step.body}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-    <p class="mt-6 font-serif text-ui italic leading-relaxed text-foreground">{hero.noModel}</p>
-    <details id="the-whole-account" class="mt-6 border-t border-border pt-4">
-      <summary class="link-go summary-plain flex cursor-pointer justify-between gap-3">
-        {hero.wholeAccount}
-        <Icon className="summary-chevron h-4 w-4 shrink-0">
-          <path d="M6 9l6 6 6-6" />
-        </Icon>
-      </summary>
-      <p class="mt-4 font-serif text-ui italic leading-relaxed text-muted-foreground">{howItWorks.lede}</p>
-      <div class="mt-6 space-y-6">
-        {
-          howItWorks.sections.map((s) => (
-            <div id={s.id} class="scroll-mt-20 space-y-2">
-              <h3 class="font-serif text-ui font-bold text-foreground">{s.title}</h3>
-              {s.paragraphs.map((p) => (
-                <p class="text-meta leading-relaxed text-muted-foreground">{p}</p>
-              ))}
-            </div>
-          ))
-        }
-        <div class="space-y-2">
-          <h3 class="font-serif text-ui font-bold text-foreground">{howItWorks.laterTitle}</h3>
-          {howItWorks.later.map((line) => (
-            <p class="text-meta leading-relaxed text-muted-foreground">{line}</p>
-          ))}
-        </div>
-      </div>
-    </details>
+    <p class="mt-2 flex flex-wrap gap-x-6">
+      <a href={newMenuHref} class="link-go">{hero.realMenu} &rarr;</a>
+      <a href={mapMenuHref} class="link-go">{hero.lookAround} &rarr;</a>
+    </p>
   </section>
 
   {

@@ -29,7 +29,7 @@ function quiz(seed = 0) {
   let belief = createInitialBelief();
   const ids = new Set<string>();
   while (!isComplete(belief)) {
-    const q = selectNextQuestion(belief, ids);
+    const q = selectNextQuestion(belief);
     if (!q) break;
     ids.add(q.id);
     belief = answerQuestion(belief, q, q.options[(seed + ids.size) % q.options.length]);

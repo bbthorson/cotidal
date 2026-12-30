@@ -154,6 +154,7 @@ export function resolveFind(input: {
     searchTool,
     searching,
     box: list && (!atPlace || (searchTool && searching)),
-    types: list && (input.typesOpen || input.typed),
+    // An empty menu has nothing to narrow, whatever was chosen before it.
+    types: list && menu?.lines !== 0 && (input.typesOpen || input.typed),
   };
 }

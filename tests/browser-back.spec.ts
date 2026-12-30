@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { compass, explore, pour, quiz, recollection } from '../src/lib/copy';
+import { a11y, compass, explore, pour, quiz, recollection } from '../src/lib/copy';
 import { openPlaces } from './app-path';
 
 /**
@@ -135,7 +135,7 @@ test('the questions: Back is the one before, Forward the one after, and landing 
   const answer = async () => {
     const now = (await heading.textContent())!;
     asked.push(now);
-    await page.getByRole('main').getByRole('button', { name: /^I(?!I)/ }).first().click();
+    await page.getByRole('group', { name: a11y.answerOptions }).getByRole('button').first().click();
     await expect(heading).not.toHaveText(now);
   };
   await answer();

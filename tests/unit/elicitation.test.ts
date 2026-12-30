@@ -22,7 +22,7 @@ function answerQuiz(n: number, pick: (i: number, q: Question) => number) {
   const asked = new Set<string>();
   const taken: { id: string; index: number }[] = [];
   for (let i = 0; i < n; i++) {
-    const q = selectNextQuestion(belief, asked)!;
+    const q = selectNextQuestion(belief)!;
     asked.add(q.id);
     const index = pick(i, q);
     taken.push({ id: q.id, index });

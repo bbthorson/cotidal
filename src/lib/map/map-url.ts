@@ -26,6 +26,8 @@ import type { OpenView } from './map-history';
  *   names anyone, so a comparison of two other people is a link too.
  * - `venue=<handle or DID>` — a bar's published menu, drawn as numbered pins
  *   and open in the card (`venueParam`). The server reads it.
+ * - `guess=1` — with `venue=`, and for someone with no coordinate: the two
+ *   questions, asked over that menu as it opens (`GUESS_PARAM`).
  *
  * They combine: `/?palate=alice.bsky.social&drink=negroni` is where a
  * Negroni sits for Alice. Rating links (`?rate=`, `?draft=1&…`,
@@ -200,6 +202,9 @@ export function menuHandoffHref(
 /** The bar an address opens (`?venue=`), or null. */
 export const venueParam = (params: URLSearchParams): string | null => actorParam(params.get('venue'));
 
+/** Asks the two questions over the bar's menu as it opens (`useFirstGuess`). */
+export const GUESS_PARAM = 'guess';
+
 /** Your pours in the card: the log, or resetting your taste from its foot. */
 export type PoursScreen = 'log' | 'reset';
 
@@ -231,7 +236,7 @@ export function addressOf(href: string, view: OpenView, sameBar: boolean): strin
   if (rating && view.rate) return here.pathname + here.search + here.hash;
   const url = rating ? withoutRateRequest(here) : here;
   const set = (key: string, value: string | null) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
-  if (!sameBar) for (const key of ['venue', 'menu', 'bar', 'item']) url.searchParams.delete(key);
+  if (!sameBar) for (const key of ['venue', 'menu', 'bar', 'item', GUESS_PARAM]) url.searchParams.delete(key);
   if (!view.known) url.searchParams.delete(KNOWN_PARAM);
   set(VIEW_PARAMS.drink, view.drink);
   set(VIEW_PARAMS.brand, view.drink && view.brand);

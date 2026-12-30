@@ -1,6 +1,6 @@
 import { account as accountCopy, connections, explore, nav, signOut } from './copy';
 import { KNOWN_PARAM, PLACED_PARAM, POURS_PARAM, POURS_RESET, publicMapPath, QUESTIONS_PATH, RESUME_PARAM } from './atproto/paths';
-import { viewHref } from './map/map-url';
+import { GUESS_PARAM, viewHref } from './map/map-url';
 
 /**
  * Every address a page links to, and the menu (`menuFor`) or the link in its place (`signInLinkFor`). The footer is one
@@ -16,27 +16,25 @@ import { viewHref } from './map/map-url';
 export const mapHref = '/';
 /** The app outright, even for a first-time guest: Look around, on the front door. */
 export const mapMenuHref = `${mapHref}?q=`;
-/**
- * `/` is the front door for someone with nothing on the map, and the app for
- * everyone else; `?about=1` asks for the front door outright, so How it works
- * reaches it from inside the app too.
- */
-export const FRONT_DOOR_PARAM = 'about';
-export const frontDoorHref = `/?${FRONT_DOOR_PARAM}=1`;
-export const howItWorksHref = `${frontDoorHref}#how-it-works`;
+/** The front door's button, and at the foot of Your pours: a menu that is hard to read, then what we do about it. */
+export const howItWorksHref = '/how-it-works';
 export const barsHref = '/bars';
+/** The made-up bar (`sample-people.ts`). */
+export const SAMPLE_BAR_HANDLE = '174rich.test';
 /** A bar's own site, drawn from its records: the address it gives out. */
 export const barSiteHref = (actor: { handle: string | null; did: string }) => `${barsHref}/${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** The made-up bar's site (`sample-people.ts`). */
-export const sampleBarHref = `${barsHref}/174rich.test`;
+export const sampleBarHref = `${barsHref}/${SAMPLE_BAR_HANDLE}`;
 /** Cotidal's page about a bar: its menu on the map. */
 export const venueHref = (actor: { handle: string | null; did: string }) => `/v/${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** The made-up bar's menu on the map. */
-export const sampleMenuHref = '/v/174rich.test';
+export const sampleMenuHref = `/v/${SAMPLE_BAR_HANDLE}`;
 /** The map with a bar's published menu open. */
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
-/** The made-up bar's menu, open in the app: the front door's one-minute look at what a menu gets you. */
-export const sampleMenuMapHref = venueMapHref({ handle: '174rich.test', did: '' });
+/** The same, asking someone with no coordinate the two questions that rank it. */
+export const venueGuessHref = (actor: { handle: string | null; did: string }) => `${venueMapHref(actor)}&${GUESS_PARAM}=1`;
+/** The button of How it works: the made-up bar's menu, and the questions over it. */
+export const sampleGuessHref = venueGuessHref({ handle: SAMPLE_BAR_HANDLE, did: '' });
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */
@@ -74,8 +72,6 @@ export const questionsFrom = (params: URLSearchParams) => onTheWay(questionsHref
 export const afterQuestions = (params: URLSearchParams) => onTheWay(mapHref, params);
 /** The questions, from a drink: they finish (or, with a coordinate already, go straight) on that drink on the map. */
 export const questionsForDrink = (slug: string) => viewHref(questionsHref, { drink: slug });
-/** The questions, from a bar's page: they finish on its published menu in the card (`?venue=`). */
-export const questionsForVenue = (handle: string) => `${questionsHref}?venue=${encodeURIComponent(handle)}`;
 /** Rating several drinks you know, in the card. */
 export const knownHref = `${mapHref}?${KNOWN_PARAM}=1`;
 /** The map, from the reveal: its picks first, then the ask to rate a couple of drinks (`useKnownDrinks`). */
@@ -103,6 +99,9 @@ export const connectionsHref = '/connections';
 /** `/` is current only on itself: every path starts with it. */
 export const isCurrent = (currentPath: string, match: string) =>
   match === mapHref ? currentPath === mapHref : currentPath.startsWith(match);
+
+/** The account menu's id: its button opens it by this, and the sheet for who is on the map shuts it. */
+export const ACCOUNT_MENU_ID = 'account-menu';
 
 /** One row of the menu. Sign out is a form post, the rest are links. */
 export type MenuItem = { label: string; current: boolean } & ({ href: string } | { signOut: true });

@@ -2,6 +2,11 @@ import type { Sourced } from '@/lib/drinks/drink-entry';
 import { drinks as copy } from '@/lib/copy';
 import { SectionTitle } from './ui';
 
+/** A line of frontmatter, which nothing renders as Markdown, with its `*foreign words*` set in italics: every second piece is between asterisks. */
+function Line({ children }: { children: string }) {
+  return children.split(/\*([^*]+)\*/).map((piece, i) => (i % 2 ? <em key={i}>{piece}</em> : piece));
+}
+
 /**
  * The three closing sections of every sourced entry — what is on the record,
  * what is only told, and where it comes from. Drinks and regions share the
@@ -15,7 +20,7 @@ export function OnTheRecord({ documented, claimed, sources }: Sourced) {
         <ul>
           {documented.map((item) => (
             <li key={item.claim} className="menu-row py-4 first:border-t-0">
-              <p className="font-serif text-ui leading-relaxed text-foreground">{item.claim}</p>
+              <p className="font-serif text-ui leading-relaxed text-foreground"><Line>{item.claim}</Line></p>
               <p className="mt-2 text-meta text-secondary">{item.source}</p>
             </li>
           ))}
@@ -28,8 +33,8 @@ export function OnTheRecord({ documented, claimed, sources }: Sourced) {
           <ul>
             {claimed.map((item) => (
               <li key={item.claim} className="menu-row py-4 first:border-t-0">
-                <p className="font-serif text-meta italic leading-relaxed text-muted-foreground">{item.claim}</p>
-                <p className="mt-2 border-t border-border pt-2 text-meta leading-relaxed text-muted-foreground">{item.note}</p>
+                <p className="font-serif text-meta italic leading-relaxed text-muted-foreground"><Line>{item.claim}</Line></p>
+                <p className="mt-2 border-t border-border pt-2 text-meta leading-relaxed text-muted-foreground"><Line>{item.note}</Line></p>
               </li>
             ))}
           </ul>

@@ -2,8 +2,9 @@ import { useCallback, useMemo } from 'react';
 import type { PlacedDrink } from '@/lib/drinks/data';
 import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
-import { neutralProfile } from '@/lib/palate/guest-palate';
-import { userFromProfile } from '@/lib/palate/profile';
+import { userFromProfile, type UserProfile } from '@/lib/palate/profile';
+import { isFirstGuess } from '@/lib/palate/with-answers';
+import { openAversions } from '@/lib/palate/without-pours';
 import { lastPourByDrink } from '@/lib/pours/pour-history';
 import { clearPercentOf } from '@/lib/palate/fog';
 import { recollectionRecord, withRecollections, type Remembered } from '@/lib/pours/recollections';
@@ -29,12 +30,14 @@ export function useTaste(
   drafts: readonly Remembered[],
   /** The server's word that there is a coordinate to read (`readerHasTaste`). */
   expected: boolean,
-  /** Rating drinks from memory with no coordinate: read from the centre meanwhile, and not kept. */
-  fromCentre: boolean
+  /** What stands in for a coordinate until there is one, and is not kept: the centre while rating drinks from memory. */
+  meanwhile: UserProfile | null
 ) {
   const isMember = !!member;
-  const { profile: kept, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
-  const profile = kept ?? (fromCentre ? neutralProfile : null);
+  const { profile: kept, read, setProfile, place, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, quiz, start, reload, quizSave, accountIssue, retryAccountRead } = useMemberData(member?.did ?? null);
+  /** Whether there is a coordinate is known: none is stood in for one still being read. */
+  const settledRead = read || !expected;
+  const profile = kept ?? (settledRead ? meanwhile : null);
   const history = useMemo(() => pours ?? [], [pours]);
   // Everything you have rated, poured or remembered: what the terrain, the menus and the map read.
   // `history` is pours alone, for what is about occasions: the log, the track, your bars.
@@ -43,6 +46,7 @@ export function useTaste(
     return tasteRatings(history, withRecollections(recollections, drafts.map((d) => recollectionRecord(d, now))));
   }, [history, recollections, drafts]);
   const user = useMemo(() => userFromProfile(profile), [profile]);
+  const rough = useMemo(() => (kept && quiz && isFirstGuess(quiz) && ratings.length === 0 ? openAversions(quiz) : null), [kept, quiz, ratings]);
   const { scored, menu } = useMenu(user, profile?.vibeTags, ratings, start);
   const { track, fromQuiz } = useTrack(isMember, profile, pours, start);
   const name = useCallback((n: string) => titleOf(register, n), [register]);
@@ -104,6 +108,7 @@ export function useTaste(
     isMember,
     profile,
     setProfile,
+    place,
     quizSave,
     accountIssue,
     retryAccountRead,
@@ -123,7 +128,11 @@ export function useTaste(
     /** There should be a coordinate, and it is still being read: nothing is asked or ranked until it is. */
     waiting: expected && !profile && !read,
     /** No coordinate: the map shows the drinks and the card asks the questions. */
-    cold: !profile && (read || !expected),
+    cold: !profile && settledRead,
+    /** No coordinate is kept, whatever stands in for one. */
+    unplaced: !kept && settledRead,
+    /** All there is to go on is a first guess's answers: what they left unsettled. */
+    rough,
 
     // The map
     ground,

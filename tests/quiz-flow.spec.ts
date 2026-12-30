@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { answerQuestion, beliefToProfile, createInitialBelief } from '../src/lib/palate/belief-state';
 import { toElicitationRecord } from '../src/lib/palate/elicitation';
-import { selectNextQuestion } from '../src/lib/palate/question-selector';
+import { OPENER_IDS, selectNextQuestion } from '../src/lib/palate/question-selector';
 import { quizStart, replayTrack } from '../src/lib/palate/track';
 import { appPath, openSearch } from './app-path';
 import { questionsForDrink } from '../src/lib/site-nav';
@@ -16,10 +16,10 @@ import { a11y, quadrants, explore, allAnswered, answered as answeredCopy, known,
  * The mathematical scoring underneath is covered directly in `belief-state.spec.ts`.
  */
 
-// The four openers are fixed (CALIBRATION_IDS); their words are not this file's to know.
+// The openers are fixed (OPENER_IDS); their words are not this file's to know.
 const opener = (id: string) => questions.find((q) => q.id === id)!;
-const first = opener('triad_sugar_texture');
-const second = opener('triad_bitter_botanical');
+const first = opener(OPENER_IDS[0]);
+const second = opener(OPENER_IDS[1]);
 
 test('Questionnaire: opens directly with calibration question and selectable options', async ({ page }) => {
   await page.goto('/questions');
@@ -156,7 +156,8 @@ test('Questionnaire: on an upright phone the map is the full width, and every pl
     for (let i = 0; i < 3; i++) {
       const last = plates.getByRole('button').last();
       await last.scrollIntoViewIfNeeded();
-      await expect(last).toBeInViewport({ ratio: 1 });
+      // Whole, but for the part of a pixel a scroll can't stop at.
+      await expect(last).toBeInViewport({ ratio: 0.99 });
       await last.click();
       await expect(plates.getByRole('button', { pressed: true })).toHaveCount(0);
       // The next question is read from its start, wherever the last one was scrolled to.
@@ -208,7 +209,7 @@ async function answeredGuest(page: Page, n: number) {
   let belief = createInitialBelief();
   const ids = new Set<string>();
   while (ids.size < n) {
-    const q = selectNextQuestion(belief, ids)!;
+    const q = selectNextQuestion(belief)!;
     ids.add(q.id);
     belief = answerQuestion(belief, q, q.options[0]);
   }
@@ -273,7 +274,8 @@ test('A second visit can stop after one answer and keep it, or leave with nothin
 });
 
 test('With every question answered, the page points to rating drinks instead', async ({ page }) => {
-  await answeredGuest(page, questions.length);
+  // All but the one that another stands in for.
+  await answeredGuest(page, questions.filter((q) => !q.insteadOf).length);
   await page.goto('/questions');
   await expect(page.getByRole('heading', { name: allAnswered.title })).toBeVisible();
   await page.getByRole('link', { name: known.link }).click();

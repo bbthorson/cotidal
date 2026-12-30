@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { appPath } from './app-path';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 import { coldState, compass, footer, hero } from '../src/lib/copy';
-import { frontDoorHref, questionsForVenue, questionsHref } from '../src/lib/site-nav';
+import { questionsHref } from '../src/lib/site-nav';
 import { signedOutPath } from '../src/lib/atproto/paths';
 
 /**
@@ -17,16 +17,12 @@ const mark = { name: COORDINATE_COOKIE, value: '1', url: 'http://localhost:9002'
 const hasMark = async (page: Page) =>
   (await page.context().cookies()).some((c) => c.name === COORDINATE_COOKIE && c.value === '1');
 
-test('Front door: a device with a coordinate gets the app at /, and How it works still reaches the front door', async ({ page }) => {
+test('Front door: a device with a coordinate gets the app at /', async ({ page }) => {
   await page.context().addCookies([mark]);
 
   const app = await (await page.request.get('/')).text();
   expect(app).toContain('astro-island');
   expect(app).not.toContain(hero.headline);
-
-  const front = await (await page.request.get(frontDoorHref)).text();
-  expect(front).toContain(hero.headline);
-  expect(front).not.toContain('astro-island');
 });
 
 test('Front door: the cookie follows the coordinate kept on the device', async ({ page }) => {
@@ -41,15 +37,6 @@ test('Front door: the cookie follows the coordinate kept on the device', async (
   await expect(page.getByRole('link', { name: coldState.quizCta })).toBeVisible();
   await expect.poll(() => hasMark(page)).toBe(false);
   expect(await (await page.request.get('/')).text()).toContain(hero.headline);
-});
-
-test('Front door: a sample menu is one tap away, and the questions finish on it, ranked', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: hero.sampleMenu }).click();
-  await expect(page.getByTestId('menu-list').getByText('Fire Escape')).toBeVisible();
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
-  await page.getByTestId('card-foot').getByRole('link', { name: compass.atMenu.findMine }).click();
-  await finishOnTheMenu(page);
 });
 
 test('Front door: there is one address; /map is gone, and anything asked of the map is the app', async ({ request }) => {
@@ -87,7 +74,7 @@ test('Find yours: at the foot of a page for someone with no coordinate, and not 
 });
 
 test('Find yours: from a bar, the questions finish on its menu, ranked', async ({ page }) => {
-  await page.goto(questionsForVenue('174rich.test'));
+  await page.goto(`${questionsHref}?venue=174rich.test`);
   await finishOnTheMenu(page);
 });
 
@@ -106,5 +93,5 @@ async function finishOnTheMenu(page: Page) {
 
   await expect(page.getByRole('heading', { name: '174 Rich', exact: true })).toBeVisible();
   await expect(page.getByTestId('card-foot').getByRole('button', { name: /^Pick / })).toBeVisible();
-  await expect(page.getByText('Fire Escape').first()).toBeVisible();
+  await expect(page.getByText('Quiet Hours').first()).toBeVisible();
 }

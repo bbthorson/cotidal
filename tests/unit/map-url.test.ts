@@ -90,6 +90,7 @@ describe('the address of what is open on the map', () => {
   test('a bar in the address goes with the bar', () => {
     expect(at('/?venue=174rich.test', { drink: 'negroni', bar: '174 rich' })).toBe('/?venue=174rich.test&drink=negroni');
     expect(at('/?venue=174rich.test', {}, false)).toBe('/');
+    expect(at('/?venue=174rich.test&guess=1', {}, false)).toBe('/');
   });
 
   test('leaves a rating link alone until the rating is closed: its drink= is the pour’s', () => {

@@ -1,3 +1,4 @@
+import { SAMPLE_BAR_DID } from '../atproto/sample-bar';
 import type { DrinkPick, OpenBar } from '../device-store';
 import type { Register } from './register';
 import { drinksRead, readingLine, withReadings, type MenuReadings } from './house-drink';
@@ -69,6 +70,9 @@ export interface Venue {
   /** The lines the bar put up itself, when it did: they are read, not edited. */
   published?: string[];
 }
+
+/** The made-up bar (`sample-bar.ts`): its menu is there to try, and nobody is having anything at it. */
+export const isSampleBar = ({ account }: Pick<Venue, 'account'>): boolean => account?.did === SAMPLE_BAR_DID;
 
 /** Whether a line is the bar's own, not one a reader added to it. */
 export const isBarsLine = (venue: Venue, item: MenuItem): boolean => !!item.source && !!venue.published?.includes(item.source);

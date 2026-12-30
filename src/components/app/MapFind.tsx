@@ -21,7 +21,7 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
   const [resultsOpen, setResultsOpen] = useState(false);
   const find = resolveFind({
     kind: mode.kind,
-    menu: e.venue ? { lines: e.items.length, placed: e.placed.length } : null,
+    menu: screen.asking ? { lines: 0, placed: 0 } : e.venue ? { lines: e.items.length, placed: e.placed.length } : null,
     searchOpen,
     query: e.query,
     typesOpen,
@@ -34,8 +34,11 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
       active={overlays.drinkType !== null}
       icon={find.atPlace}
       onToggle={() => {
-        // A search and a type each say what the map draws: opening the types puts the search away, words and all.
-        if (!typesOpen) e.setQuery('');
+        // A search and a type each say what the map draws: opening either puts the other away, words and all.
+        if (!typesOpen) {
+          e.setQuery('');
+          setSearchOpen(false);
+        }
         setTypesOpen(!typesOpen);
       }}
     />
@@ -47,6 +50,7 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
           type="button"
           onClick={() => {
             setSearchOpen(!find.searching);
+            setTypesOpen(false);
             e.setQuery('');
           }}
           aria-expanded={find.searching}

@@ -138,6 +138,32 @@ export const compass = {
     pick: (drink: string) => `Pick ${drink}`,
     /** For a guest with no taste yet, over a menu and on the bar's own site. */
     findMine: 'Find my drink',
+    /** The two questions asked over a menu, and what they make of it. */
+    guess: {
+      /** Under the menu's name, before they are asked. */
+      offer: 'Two questions, and this menu is ranked for you.',
+      sampleOffer: 'A made-up bar’s menu. Two questions rank it for you.',
+      /** The made-up bar's menu, ranked. */
+      sampleLine: 'A made-up bar’s menu, to try this on.',
+      close: 'Not now',
+      closeLabel: 'Close the question and read the menu',
+      eyebrow: 'A first guess, from two answers',
+      sampleTitle: (drink: string) => `From this menu, you’d likely reach for ${drink}.`,
+      /** What some people avoid, which two answers may not have settled. */
+      has: (what: string) => `It has ${what}, if that’s one you avoid.`,
+      /** Under the made-up bar's first guess: what its menu didn't say. `tests/unit/sample-bar.test.ts` holds it true. */
+      sampleSurprise: 'Quiet Hours is bitter and savory. Small Hours is close to dessert. Their names don’t say so.',
+      /** How a drink tastes, in the axes' words, to someone who has just met them: "Rich and very savory". */
+      tastes: (x: { word: 'rich' | 'crisp'; very: boolean } | null, y: { word: 'sweet' | 'savory'; very: boolean } | null) => {
+        const words = [x, y].flatMap((lean) => (lean ? [`${lean.very ? 'very ' : ''}${taste.axis[lean.word]}`] : []));
+        const said = words.join(' and ') || taste.middle;
+        return said.charAt(0).toUpperCase() + said.slice(1);
+      },
+      realMenu: 'Use a real menu',
+      keepBuilding: 'Keep building my map',
+      /** To a guest, once something is picked. */
+      keep: 'Sign in to keep your taste for next time',
+    },
     /** An open row's way to the drink's own card. */
     about: (name: string) => `About the ${name}`,
     aboutBrand: (brand: string) => `About ${brand}`,

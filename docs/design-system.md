@@ -112,6 +112,9 @@ screens, shared pieces in `ui.tsx`, all server-rendered with no directive on
 static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 
 - **Dot leader**: `.dot-leader` with a `.leader` spacer (`Name …… Amount`).
+- **Rules in the card**: a heavy one under the title and one over the foot, and
+  hairlines between the rows of a list. Nothing else is ruled off: a line under
+  the title, a message and a list's own links are set apart by space.
 - **Menu row**: `.menu-row`, a hairline over a line of a spec sheet (an
   ingredient), never something you open (that is `DrinkRow`). An ingredient
   with its amount or count is `SpecRow` (`ui.tsx`).
@@ -169,15 +172,15 @@ static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 - **Text field**: `.field`, 16px, hairline border, terracotta on focus.
 - **Shared** (`ui.tsx`, `ColdState.tsx`): `ScreenHeader` (how a card opens),
   `Empty` (one italic sentence, at most one action), `GuestPrompt`,
-  `Loading`, `Chip`, `ColdState` (no coordinate yet).
+  `Loading` (blank rows in a list's place), `Chip`, `ColdState` (no coordinate yet).
 - **Paper grain**: `.bar-texture`.
 
 ---
 
 ## Navigation
 
-Signed in, the rightmost control is the menu, a native `<details>` that works
-without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
+Signed in, the rightmost control is the menu, a native popover, so without
+JavaScript it opens, and shuts on a tap anywhere else; signed out it is one link, **Sign in**. `menuFor` and
 `signInLinkFor` (`src/lib/site-nav.ts`) say what each holds.
 
 1. **The app bar** sits above the map and card: logo + brand name on the
@@ -196,8 +199,8 @@ without JavaScript; signed out it is one link, **Sign in**. `menuFor` and
    for nothing. A prerendered page (not found) can't know who is reading and
    says **Account**. A guest's pours are on this device, so the way to them is
    at the foot of the list (`/?pours=1`), and **How it works**
-   (`/?about=1#how-it-works`) is at the foot of Your pours for everyone; a
-   stranger has it on the front door. **Sign out** is a plain
+   (`/how-it-works`) is at the foot of Your pours for everyone; a
+   stranger has it as the front door's button. **Sign out** is a plain
    form post. If a finished quiz has not reached the account, it asks first
    (`/sign-out`): the device says only that there is one (`UNSAVED_COOKIE`).
 4. **Current page:** bold ink in the menu.
@@ -267,7 +270,7 @@ that is none of them:
 | **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating |
 | **The questions** (`questions.astro`, one island) | `/questions` |
 | **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, the For bars pitch, not found |
-| **A plain page** (`PlainPage.astro`, no script) | Settings and forms: Sign in, Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
+| **A plain page** (`PlainPage.astro`, no script) | Settings and forms, and How it works, whose menu is one with no map: Sign in, Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
 | **A bar's site** (`BarSite.astro`) | `/bars/<handle>` |
 
 A plain page is a page on the map without the map, for when the map would say
@@ -301,8 +304,8 @@ cards and the coaster preview.
   card, a quiet line above the footer's line, never a second button. Not on
   a page whose own action is the questions (the front door, someone's map),
   on `/sign-in`, or on a prerendered page, which cannot know (`MapPage`'s
-  `asksForCoordinate`). A bar's page asks under its menu instead, and the
-  questions finish on that menu, ranked (`questionsForVenue`). A page that
+  `asksForCoordinate`). A bar's page asks under its menu instead, for the two
+  questions that rank it (`venueGuessHref`). A page that
   answers per reader and is cached publicly sends `Vary: Cookie`.
 - Between pages the map holds still (`view-transition-name: map`). The card
   comes first in reading order; CSS draws the map above it.
@@ -407,8 +410,10 @@ its details.
 | Screen | Its button |
 |---|---|
 | Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
-| No coordinate yet (the cold state, a drink, a region, the front door, someone's map) | Find your coordinate |
-| A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet |
+| No coordinate yet (the cold state, a drink, a region, someone's map) | Find your coordinate |
+| A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet, and none while it asks; Keep building my map on the made-up bar's menu, after [a first guess](#a-first-guess) |
+| The front door | See how it works |
+| How it works | Answer two questions; Open your map, to someone with one |
 | A drink | Pick this |
 | Rating a pour | Log it |
 | Signing in | Sign in with Bluesky, under the line saying what is saved is public |
@@ -461,7 +466,7 @@ The screens show what the model knows rather than describe it: your terrain,
 what put each drink where it stands, your track, what a rating did to the drinks near it,
 and the ground tightening while the questions run.
 
-- **Signed out is one thing per screen:** find your coordinate. A guest with
+- **Signed out is one thing per screen:** a question, or the way to them. A guest with
   a coordinate sees what a member sees; what signing in keeps is said once,
   after the first pour.
 - **Which way and how far, never a predicted score.** The filter's
@@ -493,6 +498,35 @@ counts: the coordinate is worked out from every answer, then the pours are repla
 from it (`with-answers.ts`). It ends by saying which drinks rose and fell, as a
 rating does. With none left to ask, it points to Drinks you already know. If a
 member's account can't be read, nothing is asked, since new answers would leave the old ones behind.
+
+### A first guess
+
+Two questions, asked over an open menu, for someone with no coordinate
+(`useFirstGuess`, `FirstGuess.tsx`; `tests/first-visit.spec.ts`). The menu is there to read first, and **Find my
+drink** opens the questions: each answer covers a quarter of the map (`GuessPlates`), and what is asked is in the card (`GuessQuestion`); `?guess=1` opens them on
+arrival, which is how a bar's page (`venueGuessHref`) and How it works
+(`sampleGuessHref`) lead here. Until both are answered
+no drink, no region's name and no menu shows, on the map or in the card, so an
+answer is about a flavor and nothing else. Then the map comes back with the menu
+ranked on it. **Not now** puts the questions away.
+
+- **One flavor to reach for, one to send back** (`OPENER_IDS`), never a drink's
+  name. The first question's four answers are where they lie on the map. The second
+  rules out smoke, bitterness or licorice and says little else of where someone
+  sits; it asks about sour in place of bitter to someone who just reached for
+  bitter. "None of these" is no place on the map, so it is a button in the card.
+  They open the full questions too.
+- **It is said to be a guess.** The drink at the top is "A first guess, from two
+  answers", with what is in it that they may avoid and haven't settled. Until
+  more is answered or rated, every drink says how it tastes in the axes' words
+  ("Rich and very savory"), not which way it lies from a taste two answers old.
+- **The answers are kept as any first visit's are** (`place`), so the taste is
+  there for the next bar. **Answer a few more** goes on from them: the questions
+  start at the third, finish as a first visit does, on the reveal, and lead back to the menu.
+- **On the made-up bar's menu nothing is picked**, since nobody is having
+  anything there: its button is **Keep building my map**, and **Use a real
+  menu** is the quiet link. The questions don't lead back to it.
+- **Signing in is offered once something is picked**, not before.
 
 **The picks come before the next ask.** The reveal's button, **See my taste
 map**, opens the map with what to try next (`/?placed=1`), never a form; **Add
@@ -575,7 +609,8 @@ script arrives. `MapScreen` is `live` on `/`, `static` elsewhere.
 its title the [place](#a-place-is-the-title). Drink-type filters
 (`Cocktails`, `Wine`, `Beer`, `Cider`, `Seltzers`, `Spirits`) open from the
 filter as a row of chips (an active chip stays visible when collapsed); opening
-it puts a search away, since each says what the map draws. The
+it puts the search away, and the search it, since each says what the map draws. An empty menu
+has neither. The
 filter narrows what the map draws, and stays on under a drink opened from the
 list, whose card doesn't show it. An open bar's menu takes the same type, and
 the same people. It holds one of:

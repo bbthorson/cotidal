@@ -6,23 +6,25 @@ import { SAMPLE_PEOPLE } from '@/lib/atproto/sample-people';
 import { getLatestElicitation, publishElicitation, publishMoreAnswers } from '@/lib/atproto/elicitation-repo';
 import { getPalateProfile, publishPalateProfile } from '@/lib/atproto/palate-repo';
 import { getKeptPours } from '@/lib/atproto/pour-repo';
-import { answerQuestion, beliefToProfile, createInitialBelief } from '@/lib/palate/belief-state';
+import { answerQuestion, beliefToProfile, createInitialBelief, MAX_QUESTIONS, MIN_QUESTIONS } from '@/lib/palate/belief-state';
 import { questions } from '@/lib/palate/discovery-questions';
 import { toElicitationRecord } from '@/lib/palate/elicitation';
 import { quizStart, replayTrack } from '@/lib/palate/track';
 import { quizAversions } from '@/lib/palate/without-pours';
-import { sinceFor, withAnswers } from '@/lib/palate/with-answers';
+import { isFirstGuess, sinceFor, withAnswers } from '@/lib/palate/with-answers';
 import { logPour, sessionStore } from '@/lib/pours/pours.server';
 import { toLogOptions, type PourEntry } from '@/lib/pours/pour-entry';
-import { MORE_QUESTIONS, nextStep, type GivenAnswer } from '@/lib/palate/question-step';
+import { GUESS_QUESTIONS, MORE_QUESTIONS, nextStep, type GivenAnswer } from '@/lib/palate/question-step';
 import type { PourRecord } from '@/lib/atproto/records';
 
 /** More answers add to a taste: where they put you is where answering them all first, then rating the same drinks, would have. */
 
 const at = (day: number) => new Date(Date.parse('2026-11-10T20:00:00.000Z') + day * 86_400_000).toISOString();
+/** Any questions but the openers, one of which stands in for another. */
+const bank = questions.filter((q) => !q.id.startsWith('flavor_send_back') && q.id !== 'flavor_best');
 const quizOf = (count: number, createdAt: string) => {
   let belief = createInitialBelief();
-  for (const q of questions.slice(0, count)) belief = answerQuestion(belief, q, q.options[0]);
+  for (const q of bank.slice(0, count)) belief = answerQuestion(belief, q, q.options[0]);
   return { record: toElicitationRecord(belief.responses, createdAt)!, profile: beliefToProfile(belief) };
 };
 const entry = (drinkName: string, hedonic: number, deviations: PourEntry['deviations'] = []): PourEntry => ({
@@ -89,7 +91,7 @@ it('keeps counting drinks from when the first answers were given, however many v
 
 it('lets the latest answer say what you avoid, and leaves the rest as it was', () => {
   const before = quizOf(5, at(0)).record;
-  const all = quizOf(questions.length, at(1)).record;
+  const all = quizOf(bank.length, at(1)).record;
   const now = { x: 0, y: 0, aversions: { smoke: true, bitter: true, anise: true }, vibeTags: { mine: 4 } };
   const same = withAnswers(now, before, before, [], 'device');
   expect(same).toMatchObject({ aversions: now.aversions, vibeTags: now.vibeTags });
@@ -114,6 +116,26 @@ describe('the questions of a second visit', () => {
     }
     expect(nextStep(given, 6)!.question).toBeNull();
     expect(new Set(given.map((a) => a.questionId)).size).toBe(6 + MORE_QUESTIONS);
+  });
+
+  it('after a first guess, go on to finish the first visit instead', () => {
+    let given: GivenAnswer[] = [{ questionId: nextStep([], 0, true)!.question!.id, option: 1 }];
+    const second = nextStep(given, 0, true)!;
+    expect(second).toMatchObject({ number: 2, atMost: GUESS_QUESTIONS, adding: false, result: null });
+    given = [...given, { questionId: second.question!.id, option: 0 }];
+    const { question, result } = nextStep(given, 0, true)!;
+    expect(question).toBeNull();
+    expect(result).toMatchObject({ first: true });
+    expect(isFirstGuess(result!.answers)).toBe(true);
+
+    expect(nextStep(given, GUESS_QUESTIONS)).toMatchObject({ number: 3, atMost: MAX_QUESTIONS, adding: false, result: null });
+    while (nextStep(given, GUESS_QUESTIONS)!.question) given = answer(given, GUESS_QUESTIONS)!;
+    expect(given.length).toBeGreaterThanOrEqual(MIN_QUESTIONS);
+    const done = nextStep(given, GUESS_QUESTIONS)!.result!;
+    expect(done.first).toBe(true);
+    expect(isFirstGuess(done.answers)).toBe(false);
+    // The same place as answering them all in one go.
+    expect(done).toEqual({ ...nextStep(given)!.result!, answers: { ...nextStep(given)!.result!.answers, createdAt: done.answers!.createdAt } });
   });
 
   it('run out', () => {

@@ -63,7 +63,7 @@ export function WaitingPick({
     <section
       aria-label={stale ? waitingPick.pastWaiting : waitingPick.waiting}
       data-testid="waiting-pick"
-      className="mb-2 border-b border-foreground py-3"
+      className="pb-2 pt-3"
     >
       <div className="flex min-w-0 flex-col">
         <span className="label-caps">{stale ? waitingPick.pastWaiting : waitingPick.waiting}</span>

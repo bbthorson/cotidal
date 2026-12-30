@@ -32,6 +32,7 @@ interface Shot {
 const shots: Shot[] = [
   // Script-free pages
   { name: 'front-door', path: '/', fullPage: true },
+  { name: 'how-it-works', path: '/how-it-works', fullPage: true },
   { name: 'drink-page', path: '/drinks/negroni', fullPage: true },
   { name: 'public-map', path: '/?palate=deep.test' },
   { name: 'compare', path: '/?palate=deep.test&with=surf.test' },
@@ -56,6 +57,7 @@ const shots: Shot[] = [
     seeded: true,
   },
   { name: 'bar-open', path: '/?venue=174rich.test' },
+  { name: 'bar-asking', path: '/?venue=174rich.test&guess=1' },
   { name: 'bar-ranked', path: '/?venue=174rich.test', seeded: true },
   { name: 'rate', path: '/?rate=negroni', seeded: true },
 ];

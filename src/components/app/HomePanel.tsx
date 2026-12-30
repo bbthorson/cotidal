@@ -98,7 +98,7 @@ export function HomePanel({
         </>
       )}
 
-      <div className="mt-6 border-t border-border pt-2">
+      <div className="pt-6">
         <button
           type="button"
           onClick={e.known.start}

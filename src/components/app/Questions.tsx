@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
 import { useDiscoveryQuiz } from '@/hooks/useDiscoveryQuiz';
 import { useFocusOnOpen } from '@/hooks/useFocusOnOpen';
@@ -146,7 +146,6 @@ function Asking({
   useEffect(() => {
     if (answered) onAnswered();
   }, [answered, onAnswered]);
-  const [adding] = useState(earlier.length > 0);
 
   if (!step) return quiz.stalled ? <Stalled onRetry={quiz.retry} /> : <Loading />;
   if (!step.question && !answered) {
@@ -170,7 +169,6 @@ function Asking({
       onBack={quiz.handleBack}
       onSkip={onSkip}
       onFinish={quiz.finish}
-      adding={adding}
     />
   );
 }

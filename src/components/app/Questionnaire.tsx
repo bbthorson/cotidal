@@ -1,8 +1,8 @@
 import { useEffect, useCallback, useState } from 'react';
 import type { AskedQuestion, QuestionStep } from '@/lib/palate/question-step';
 import { a11y, quiz } from '@/lib/copy';
-import { cn } from '@/lib/utils';
 import { CardLine } from './CardScreen';
+import { Plate, platesClass, QuestionHead } from './Plate';
 import { Notice } from './ui';
 
 interface QuestionnaireProps {
@@ -18,11 +18,7 @@ interface QuestionnaireProps {
   onSkip: () => void;
   /** Stop here and keep the answers, in place of skip, when they are enough. */
   onFinish: (() => void) | null;
-  /** They add to a taste already there: a few, and the count is exact. */
-  adding: boolean;
 }
-
-const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /**
  * One question at a time, in the card over the map: where the answers point
@@ -32,7 +28,7 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
  * the question asks what to push away — and the quiz advances on its own.
  */
 export function Questionnaire({
-  step: { question, number, atMost, progress },
+  step: { question, number, atMost, progress, adding },
   isNavigating,
   stalled,
   onRetry,
@@ -41,7 +37,6 @@ export function Questionnaire({
   onBack,
   onSkip,
   onFinish,
-  adding,
 }: QuestionnaireProps) {
   if (!question) return null;
 
@@ -103,6 +98,25 @@ export function Stalled({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** Keys 1–9 pick a plate and Backspace goes back, with no hint on screen: hints crowded every plate. */
+export function usePlateKeys(count: number, pick: (index: number) => void, back: (() => void) | null) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const num = parseInt(e.key, 10);
+      if (!isNaN(num) && num >= 1 && num <= count) {
+        e.preventDefault();
+        pick(num - 1);
+      } else if (e.key === 'Backspace' && back) {
+        e.preventDefault();
+        back();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [count, pick, back]);
+}
+
 interface QuestionStageProps {
   question: AskedQuestion;
   isNavigating: boolean;
@@ -111,12 +125,9 @@ interface QuestionStageProps {
   onBack: () => void;
 }
 
-function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBack }: QuestionStageProps) {
+/** The question and its plates. Key it by the question, so the chosen plate resets between them. */
+export function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBack }: QuestionStageProps) {
   const [picked, setPicked] = useState<number | null>(null);
-  const isElimination = question.type === 'triad';
-  // Two glasses side by side, even on a phone: the choice is a comparison,
-  // so the plates should be read together rather than down a list.
-  const isPair = question.type === 'pair' && question.options.length === 2;
 
   const pick = useCallback(
     (index: number) => {
@@ -127,74 +138,22 @@ function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBa
     [isNavigating, picked, onSelectOption]
   );
 
-  // Keys 1–9 pick a plate; Backspace goes back. Kept from the previous
-  // version, without the on-screen hints that crowded every plate.
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const num = parseInt(e.key, 10);
-      if (!isNaN(num) && num >= 1 && num <= question.options.length) {
-        e.preventDefault();
-        pick(num - 1);
-      } else if (e.key === 'Backspace' && canGoBack && !isNavigating) {
-        e.preventDefault();
-        onBack();
-      }
-    },
-    [question, pick, canGoBack, isNavigating, onBack]
-  );
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+  usePlateKeys(question.options.length, pick, canGoBack && !isNavigating ? onBack : null);
 
   return (
     <>
-      {/* On a phone the type is a size smaller and the plates tighter than from `lg`, so as much as can shows under the full-width map. */}
-      <div className="flex flex-col gap-1.5 pt-3 lg:gap-3.5 lg:pt-6">
-        <span className="label-caps">{question.label}</span>
-        <h1 className="font-serif text-subtitle font-bold text-foreground lg:text-title">{question.text}</h1>
-        {question.subtitle && <p className="text-meta text-muted-foreground lg:text-ui">{question.subtitle}</p>}
-      </div>
-
-      <div
-        className={cn('pb-3 pt-3 lg:pb-5 lg:pt-5', isPair ? 'grid grid-cols-2 gap-2 lg:gap-3' : 'flex flex-col gap-2 lg:gap-3')}
-        role="group"
-        aria-label={a11y.answerOptions}
-      >
-        {question.options.map((option, index) => {
-          const isPicked = picked === index;
-          return (
-            <button
-              key={option.text}
-              type="button"
-              onClick={() => pick(index)}
-              disabled={isNavigating && !isPicked}
-              aria-pressed={isPicked}
-              className={cn(
-                'flex border bg-card px-3 py-2.5 text-left transition-colors duration-150 lg:p-4.5',
-                isPair ? 'flex-col gap-1 lg:gap-2' : 'items-start gap-3 lg:gap-3.5',
-                isPicked ? 'border-foreground shadow-mcm' : 'border-border hover:border-foreground'
-              )}
-            >
-              <span className="w-4.5 shrink-0 pt-0.5 font-condensed text-ui font-semibold tracking-label text-muted-foreground">
-                {ROMAN_NUMERALS[index] ?? index + 1}
-              </span>
-              <span className="flex flex-1 flex-col gap-0.5 lg:gap-1">
-                <span
-                  className={cn(
-                    'font-serif text-prose font-bold text-foreground lg:text-plate',
-                    isPicked && isElimination && 'line-through decoration-primary'
-                  )}
-                >
-                  {option.text}
-                </span>
-                {option.note && <span className="text-meta leading-snug text-muted-foreground">{option.note}</span>}
-              </span>
-            </button>
-          );
-        })}
+      <QuestionHead question={question} />
+      <div className={platesClass(question)} role="group" aria-label={a11y.answerOptions}>
+        {question.options.map((option, index) => (
+          <Plate
+            key={option.text}
+            question={question}
+            index={index}
+            picked={picked === index}
+            onClick={() => pick(index)}
+            disabled={isNavigating && picked !== index}
+          />
+        ))}
       </div>
     </>
   );

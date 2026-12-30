@@ -1,0 +1,93 @@
+---
+import PlainPage from '../layouts/PlainPage.astro';
+import { DrinkRow } from '../components/app/DrinkRow';
+import { Icon, ScreenHeader } from '../components/app/ui';
+import { accountFor } from '../lib/atproto/session';
+import { readPublicVenue } from '../lib/atproto/venue-read';
+import { howItWorks, howPage, nav, site } from '../lib/copy';
+import { readerHasTaste } from '../lib/device-presence';
+import { menuItemsFrom } from '../lib/drinks/open-bar';
+import { venueFromPublished } from '../lib/map/arrival';
+import { howItWorksHref, mapHref, SAMPLE_BAR_HANDLE, sampleGuessHref } from '../lib/site-nav';
+
+/**
+ * How it works, from the front door: the problem, then what we do about it.
+ * First a made-up bar's menu as a bar prints it, names and ingredients and
+ * nothing of ours, which is why there is no map on this page. Its button is
+ * the same menu in the app, on the first of the two questions that rank it
+ * (`sampleGuessHref`), so the two are read one after the other. Beneath, the
+ * three steps, and the public account of how answers and ratings count.
+ *
+ * No script (`tests/how-it-works.spec.ts`).
+ */
+export const prerender = false;
+// Its button depends on who is reading.
+Astro.response.headers.set('Vary', 'Cookie');
+
+const account = await accountFor(Astro.request, false);
+const hasTaste = readerHasTaste(account, Astro.request.headers.get('cookie'));
+const sample = venueFromPublished(await readPublicVenue(SAMPLE_BAR_HANDLE));
+const menu = menuItemsFrom(sample?.initialLines ?? [], {});
+---
+
+<PlainPage title={`${nav.howItWorks} — ${site.name}`} currentPath={howItWorksHref} label={nav.howItWorks} eyebrow={nav.howItWorks} account={account} asksForCoordinate>
+  <a slot="action" href={hasTaste ? mapHref : sampleGuessHref} class="btn btn-primary w-full">{hasTaste ? howPage.memberCta : howPage.cta}</a>
+
+  <ScreenHeader title={howPage.title} line={howPage.line} />
+  <section data-testid="printed-menu">
+    <div class="flex items-baseline justify-between gap-3 border-b border-foreground pb-2 pt-3">
+      <h2 class="font-serif text-subtitle font-bold text-foreground">{sample?.name}</h2>
+      <span class="label-caps">{howPage.madeUp}</span>
+    </div>
+    <ol>
+      {menu.map((item) => <DrinkRow title={item.printed ?? item.label} figure={item.price} note={item.description} />)}
+    </ol>
+    {!hasTaste && <p class="mt-4 text-ui text-foreground">{howPage.offer}</p>}
+  </section>
+
+  <!-- What Cotidal does: three steps and the trust line for someone deciding whether to start; folded beneath, the public account of the questions and the ratings (`howItWorks`), here and nowhere else. A <details> needs no script. -->
+  <section id="how-it-works" class="card-section scroll-mt-20" data-testid="how-it-works">
+    <h2 class="section-title">{howPage.stepsTitle}</h2>
+    <ol class="mt-3 space-y-4" data-testid="how-steps">
+      {
+        howPage.steps.map((step, i) => (
+          <li class="flex gap-3">
+            <span class="w-4 shrink-0 font-serif text-ui font-bold text-muted-foreground" aria-hidden="true">{i + 1}</span>
+            <div class="space-y-1">
+              <h3 class="font-serif text-ui font-bold text-foreground">{step.title}</h3>
+              <p class="text-meta leading-relaxed text-muted-foreground">{step.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="mt-6 font-serif text-ui italic leading-relaxed text-foreground">{howPage.noModel}</p>
+    <details id="the-whole-account" class="mt-6 border-t border-border pt-4">
+      <summary class="link-go summary-plain flex cursor-pointer justify-between gap-3">
+        {howPage.wholeAccount}
+        <Icon className="summary-chevron h-4 w-4 shrink-0">
+          <path d="M6 9l6 6 6-6" />
+        </Icon>
+      </summary>
+      <p class="mt-4 font-serif text-ui italic leading-relaxed text-muted-foreground">{howItWorks.lede}</p>
+      <div class="mt-6 space-y-6">
+        {
+          howItWorks.sections.map((s) => (
+            <div id={s.id} class="scroll-mt-20 space-y-2">
+              <h3 class="font-serif text-ui font-bold text-foreground">{s.title}</h3>
+              {s.paragraphs.map((p) => (
+                <p class="text-meta leading-relaxed text-muted-foreground">{p}</p>
+              ))}
+            </div>
+          ))
+        }
+        <div class="space-y-2">
+          <h3 class="font-serif text-ui font-bold text-foreground">{howItWorks.laterTitle}</h3>
+          {howItWorks.later.map((line) => (
+            <p class="text-meta leading-relaxed text-muted-foreground">{line}</p>
+          ))}
+        </div>
+      </div>
+    </details>
+  </section>
+</PlainPage>

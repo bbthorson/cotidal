@@ -1,26 +1,35 @@
 import { test, expect } from '@playwright/test';
-import { hero, howItWorks } from '../src/lib/copy';
-import { howItWorksHref } from '../src/lib/site-nav';
+import { howItWorks, howPage } from '../src/lib/copy';
+import { COORDINATE_COOKIE } from '../src/lib/device-presence';
+import { howItWorksHref, mapHref, sampleGuessHref } from '../src/lib/site-nav';
 
 /**
- * How it works is the front door's card, pulled up (`/?about=1#how-it-works`): the
- * public account of how answers and ratings move a coordinate, never a page
- * of its own. A page like that is only worth having if it is true, so its
+ * How it works (`/how-it-works`): a made-up bar's menu as a bar prints it, the
+ * way to the same menu ranked, and the public account of how answers and
+ * ratings move a coordinate. That is only worth having if it is true, so its
  * numbers are held to the code's in tests/unit/how-it-works.test.ts.
  */
 
-test('How it works: three steps on the front door, the whole account folded beneath, with no script and none of the code’s words', async ({ page }) => {
+test('How it works: a menu that is hard to read, three steps under it, the whole account folded beneath, with no script and none of the code’s words', async ({ page }) => {
   const scripts: string[] = [];
   page.on('response', (res) => {
     if (res.request().resourceType() === 'script' && res.url().includes('/_astro/')) scripts.push(res.url());
   });
-  await page.goto('/?about=1#how-it-works', { waitUntil: 'networkidle' });
+  await page.goto(howItWorksHref, { waitUntil: 'networkidle' });
+
+  // The menu as a bar prints it: names, ingredients and prices, with no number, place or map of ours.
+  await expect(page.getByRole('heading', { level: 1, name: howPage.title })).toBeVisible();
+  const menu = page.getByTestId('printed-menu');
+  await expect(menu.getByRole('listitem')).toHaveCount(8);
+  await expect(menu.getByRole('listitem').first()).toHaveText(/^Low Tide\$17Mezcal, fino sherry, dry vermouth, saline$/);
+  await expect(menu.getByText(howPage.madeUp)).toBeVisible();
+  await expect(page.locator('.map-plane')).toHaveCount(0);
 
   const account = page.getByTestId('how-it-works');
-  await expect(account.getByRole('heading', { level: 2, name: hero.howTitle })).toBeVisible();
+  await expect(account.getByRole('heading', { level: 2, name: howPage.stepsTitle })).toBeVisible();
   // Three steps and the trust line first; the whole account folded beneath, there to open.
-  for (const step of hero.steps) await expect(account.getByRole('heading', { level: 3, name: step.title })).toBeVisible();
-  await expect(account.getByText(hero.noModel, { exact: true })).toBeVisible();
+  for (const step of howPage.steps) await expect(account.getByRole('heading', { level: 3, name: step.title })).toBeVisible();
+  await expect(account.getByText(howPage.noModel, { exact: true })).toBeVisible();
   const whole = account.locator('details');
   await expect(whole).not.toHaveAttribute('open');
   await expect(account.getByText(howItWorks.lede, { exact: true })).toBeHidden();
@@ -39,7 +48,16 @@ test('How it works: three steps on the front door, the whole account folded bene
   }
 });
 
-test('How it works: a section of the front door; there is no page of its own', async ({ request }) => {
-  expect(await (await request.get(howItWorksHref)).text()).toContain('id="how-it-works"');
-  expect((await request.get('/how-it-works')).status()).toBe(404);
+test('How it works: its button asks a stranger the questions over that menu, and opens the map of someone who has one', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(howItWorksHref);
+  const button = page.getByTestId('card-foot').getByRole('link');
+  await expect(button).toHaveText(howPage.cta);
+  await expect(button).toHaveAttribute('href', sampleGuessHref);
+  await expect(button).toBeInViewport({ ratio: 1 });
+
+  await page.context().addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
+  await page.goto(howItWorksHref);
+  await expect(button).toHaveText(howPage.memberCta);
+  await expect(button).toHaveAttribute('href', mapHref);
 });

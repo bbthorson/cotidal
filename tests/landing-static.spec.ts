@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { QUADRANT_ORDER, quadrantIdFor, regionPath } from '../src/lib/map/coordinates';
 import { drinkDatabase } from '../src/lib/drinks/data';
-import { axes, quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
+import { axes, quadrants, drinks, explore, hero, howPage, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
 import { SAMPLE_FRAMES, SAMPLE_POURS } from '../src/lib/palate/sample-palate';
 import { AUTH_ERROR_MESSAGES } from '@bbthorson/atproto-cf-auth/client';
 
@@ -161,10 +161,10 @@ test('Sign in: works without JavaScript, from its own page', async ({ browser })
   }
 
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /find your coordinate/i })).toHaveAttribute(
-    'href',
-    '/questions'
-  );
+  await page.getByRole('link', { name: hero.cta }).click();
+  await expect(page).toHaveURL(/\/how-it-works$/);
+  await page.getByRole('link', { name: howPage.cta }).click();
+  await expect(page).toHaveURL(/\?venue=174rich\.test&guess=1$/);
   await context.close();
 });
 
@@ -239,13 +239,14 @@ test('Landing: the map, then the one action, on the first screen of any phone; t
     await page.setViewportSize(viewport);
     await page.goto('/');
     const map = (await page.getByRole('group', { name: explore.chartLabel }).boundingBox())!;
-    const cta = (await page.getByRole('link', { name: hero.primaryCta }).boundingBox())!;
+    const cta = (await page.getByRole('link', { name: hero.cta }).boundingBox())!;
+    const body = (await page.getByText(hero.body).boundingBox())!;
     const size = `${viewport.width}×${viewport.height}`;
     expect(map.width, size).toBeGreaterThan(250);
     expect(cta.y + cta.height, size).toBeLessThanOrEqual(viewport.height);
-    // How it works and the footer are in the card, under its fold.
+    // What it is, whole, above the button.
+    expect(body.y + body.height, size).toBeLessThanOrEqual(cta.y);
     const card = page.getByRole('region', { name: site.name });
-    await expect(card.getByRole('heading', { name: hero.howTitle })).toBeAttached();
     await expect(card.locator('footer')).toHaveCount(1);
   }
 });
@@ -264,11 +265,6 @@ test('Landing: the sample palate is the terrain code\'s, labelled as a sample, a
   // Every other frame is out of sight.
   await expect(frames.first()).toHaveCSS('opacity', '0');
   await context.close();
-});
-
-test('Landing: one primary action, with its cost stated', async ({ page }) => {
-  const html = await (await page.request.get('/')).text();
-  expect(html).toContain(hero.cost);
 });
 
 test('Not found: an unknown address answers 404 with the site, not the framework', async ({ page }) => {
@@ -302,4 +298,13 @@ test('Drinks: the disabled pilot does not render a feed or change recipe metadat
   const missing = await page.request.get('/drinks/absent-drink/');
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain(notFound.title);
+});
+
+test('An entry sets its foreign words in italics, with no asterisks left in it', async ({ page }) => {
+  for (const slug of ['spritz-veneziano', 'sambuca', 'pedro-ximenez']) {
+    await page.goto(`/drinks/${slug}`);
+    await expect(page.locator('main')).not.toContainText('*');
+  }
+  await page.goto('/drinks/spritz-veneziano');
+  await expect(page.locator('em', { hasText: 'bàcari' })).toBeVisible();
 });

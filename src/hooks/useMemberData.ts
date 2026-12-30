@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { PourRecord, RecollectionRecord } from '@/lib/atproto/records';
 import type { UserProfile } from '@/lib/palate/profile';
-import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishPalate, saveRecollections, type AccountReadIssue } from '@/lib/api-client';
+import { flushPendingElicitation, getConnectedPours, getMemberSnapshot, logDrinkFeedback, publishElicitation, publishPalate, saveRecollections, type AccountReadIssue } from '@/lib/api-client';
 import { guestWithout } from '@/lib/palate/guest-palate';
 import { aversionsFrom, type ResetIntent } from '@/lib/palate/reset';
 import { ratedDrinkName } from '@/lib/palate/ratings';
@@ -160,6 +160,22 @@ export function useMemberData(did: string | null) {
     setDeviceQuiz(loadLastQuiz());
   }, [did]);
 
+  /**
+   * Keep where a first visit's answers put you, and the answers: in the account,
+   * or on this device. Account quiz recovery is separate from guest migration: a
+   * failed member write must never become a draft for another account.
+   */
+  const { submit } = quizSave;
+  const place = useCallback((placed: UserProfile, answers: ElicitationRecord | null) => {
+    if (did) {
+      if (answers) submit(placed, answers);
+      return;
+    }
+    // The answers first: `setProfile` picks them up from the device.
+    if (answers) void publishElicitation(answers);
+    setProfile(placed);
+  }, [did, submit, setProfile]);
+
   /** Forget this device's coordinate, to start over (`?startover=1`). */
   const forgetProfile = useCallback(() => {
     clearProfile(did);
@@ -230,5 +246,5 @@ export function useMemberData(did: string | null) {
   const quiz = quizSave.pending?.answers ?? accountQuiz ?? deviceQuiz;
   const start: TrackStart | null = useMemo(() => (quiz ? quizStart(quiz) : null), [quiz]);
 
-  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, quiz, start, reload, quizSave, accountIssue, retryAccountRead };
+  return { profile: quizSave.pending?.profile ?? profile, read, setProfile, place, forgetProfile, pours, recollections, remember, removePour, forgetDrink, resetGuest, quiz, start, reload, quizSave, accountIssue, retryAccountRead };
 }

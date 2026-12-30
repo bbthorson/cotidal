@@ -12,7 +12,7 @@ import { barSite, explore, site, venuePage as copy } from '../../lib/copy';
 import { accountFor } from '../../lib/atproto/session';
 import { readerHasTaste } from '../../lib/device-presence';
 import { showPrice } from '../../lib/drinks/menu-price';
-import { barSiteHref, questionsForVenue, drinkPagePath, venueHref, venueMapHref } from '../../lib/site-nav';
+import { barSiteHref, drinkPagePath, venueGuessHref, venueHref, venueMapHref } from '../../lib/site-nav';
 import { loadDrinkEntry } from '../../lib/drinks/drink-entry.server';
 import PublicPours from '../../components/site/PublicPours.astro';
 import { venuePublicPours } from '../../lib/pours/public-feed.server';
@@ -23,9 +23,8 @@ import { venuePublicPours } from '../../lib/pours/public-feed.server';
  * in the card. Server-rendered directly from the venue's own PDS
  * (`app.cotidal.venue` + `app.cotidal.menu`), shipping zero client JavaScript.
  *
- * Under the menu, a reader with no coordinate is asked to find theirs: the
- * questions, finishing on this menu ranked (`questionsForVenue`). The page asks,
- * so the footer does not.
+ * Under the menu, a reader with no coordinate is asked the two questions that
+ * rank it (`venueGuessHref`). The page asks, so the footer does not.
  */
 export const prerender = false;
 
@@ -148,7 +147,7 @@ const formatDate = (iso: string) => {
               <p class="text-meta text-muted-foreground" data-testid="find-yours">
                 {copy.findYoursLead}{' '}
                 <a
-                  href={questionsForVenue(result.actor.handle ?? result.actor.did)}
+                  href={venueGuessHref(result.actor)}
                   class="link-go whitespace-nowrap"
                 >
                   {copy.findYoursCta} &rarr;

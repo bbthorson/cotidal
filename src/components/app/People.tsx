@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import type { HandleSuggestion } from '@bbthorson/atproto-cf-auth/client';
 import { overlays as copy } from '@/lib/copy';
+import { ACCOUNT_MENU_ID } from '@/lib/site-nav';
 import { MAX_COMPANIONS, type OverlaysState } from '@/hooks/useOverlays';
 import { useHandleTypeahead } from '@/hooks/useHandleTypeahead';
 import { HandleSuggestions, suggestionId } from './HandleSuggestions';
@@ -30,6 +31,8 @@ export function People({
   const listOpen = typeahead.suggestions.length > 0;
 
   const toggle = (next: boolean) => {
+    // A tap here shuts the account menu; a key does not, and it would sit over the sheet.
+    if (next) document.getElementById(ACCOUNT_MENU_ID)?.hidePopover?.();
     setOpen(next);
     setHandle('');
     typeahead.close();
@@ -168,10 +171,10 @@ export function People({
                 {error}
               </Notice>
             )}
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 text-meta text-muted-foreground">
               <span>{copy.trySample}</span>
               {[copy.sampleSurf, copy.sampleDeep].map((sample) => (
-                <button key={sample} type="button" onClick={() => void add(sample)} className="link-inline">
+                <button key={sample} type="button" onClick={() => void add(sample)} className="link-inline inline-flex min-h-11 items-center">
                   {sample}
                 </button>
               ))}

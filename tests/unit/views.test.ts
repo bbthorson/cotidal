@@ -5,6 +5,7 @@ import type { PourRecord } from '@/lib/atproto/records';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { chart, compass } from '@/lib/copy';
 import { addMenuLines, placedLines, rankMenu } from '@/lib/drinks/menu-rank';
+import { SAMPLE_BAR_DID } from '@/lib/atproto/sample-bar';
 import { buildTerrain } from '@/lib/palate/terrain';
 import type { TableMember } from '@/lib/palate/overlays';
 import { nameScores } from '@/lib/palate/ratings';
@@ -101,6 +102,24 @@ describe('buildBarView', () => {
     expect(buildBarView({ ...ranked, line: { name: 'Gone' } }).open).toBeNull();
   });
 
+  it('names a first guess as one, and says what is in each drink that some avoid', () => {
+    expect(buildBarView(ranked).guess).toBeNull();
+    const open = { smoke: true, bitter: true, anise: true };
+    const view = buildBarView({ ...ranked, rough: open });
+    expect(view.guess!.title).toBe(view.rows[0].title);
+    // How each tastes, in the axes' words, whichever way it lies from a taste two answers old.
+    expect(view.rows.find((r) => r.item.label === 'Manhattan')!.note).toMatch(/^(Very r|R)ich and (very )?savory/);
+    // A drink is not said to have what the answers settled they like.
+    const paper = { ...ranked, placed: ranked.placed.filter((l) => l.item.label === 'Paper Tiger') };
+    expect(buildBarView({ ...paper, rough: open }).guess!.has).toBe('smoke and bitterness');
+    expect(buildBarView({ ...paper, rough: { ...open, bitter: false } }).guess!.has).toBe('smoke');
+    expect(view.rows.find((r) => r.item.label === 'Paper Tiger')!.note).toContain(compass.atMenu.clashes(['smoke', 'bitterness']));
+    // On the made-up bar's menu, it says so.
+    const sample = { name: '174 Rich', account: { did: SAMPLE_BAR_DID } };
+    expect(buildBarView({ ...printed, venue: sample })).toMatchObject({ sample: true, lede: compass.atMenu.guess.sampleOffer });
+    expect(buildBarView({ ...ranked, venue: sample }).lede).toBe(compass.atMenu.guess.sampleLine);
+  });
+
   it('marks the drink picked here and offers to rate it, until another row is open', () => {
     const picked = buildBarView({ ...ranked, picked: 'Paper Tiger' });
     expect(picked.rows.filter((r) => r.picked).map((r) => [r.item.label, r.note])).toEqual([['Paper Tiger', compass.atMenu.having]]);
@@ -158,7 +177,7 @@ describe('buildBarView', () => {
     expect(view.pins.some((p) => p.lead)).toBe(false);
     expect(view.open).toBeNull();
     expect(view.action).toBeNull();
-    expect(view.lede).toBeNull();
+    expect(view.lede).toBe(compass.atMenu.guess.offer);
   });
 
   it('says how each drink lies from the nearest thing you like, in words, unless you have rated it', () => {
@@ -370,7 +389,7 @@ describe('the card on the map', () => {
     expect(resolveFind({ ...find, kind: 'drink', query: 'gin', typed: true })).toMatchObject({ tools: false, box: false, types: false });
     expect(resolveFind({ ...find, typed: true }).types).toBe(true);
     const venue = { ...find, kind: 'venue' as const, searchOpen: true };
-    expect(resolveFind({ ...venue, menu: { lines: 0, placed: 0 } }).tools).toBe(false);
+    expect(resolveFind({ ...venue, typed: true, menu: { lines: 0, placed: 0 } })).toMatchObject({ tools: false, types: false });
     expect(resolveFind({ ...venue, menu: { lines: 5, placed: 5 } })).toMatchObject({ tools: true, searchTool: false, box: false });
     expect(resolveFind({ ...venue, menu: { lines: 30, placed: 30 } })).toMatchObject({ searchTool: true, box: true });
   });

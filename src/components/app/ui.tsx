@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode, Ref } from 'react';
 import { signIn } from '@/lib/site-nav';
+import { a11y } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 
 /** A line icon, drawn on a 24-unit square in the ink around it. What it means is its button's to say. */
@@ -186,9 +187,19 @@ export function Empty({
   );
 }
 
-/** Held in a list's place while it loads. */
+/** Held in a list's place while it loads: blank rows, said aloud. */
 export function Loading() {
-  return <p className="py-6 font-serif text-ui italic text-muted-foreground motion-safe:animate-pulse">…</p>;
+  return (
+    <div role="status" data-testid="loading" className="motion-safe:animate-pulse">
+      <span className="sr-only">{a11y.loading}</span>
+      {['w-1/2', 'w-2/3', 'w-2/5'].map((width) => (
+        <div key={width} aria-hidden="true" className="flex flex-col gap-2.5 border-b border-border py-4">
+          <div className={cn('h-4 bg-border', width)} />
+          <div className="h-3 w-3/4 bg-border" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export interface ReadoutCell {
