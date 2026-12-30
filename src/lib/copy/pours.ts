@@ -29,6 +29,8 @@ export const quiz = {
   stalled: 'Couldn’t get the next question. Your answers are still here.',
   tryAgain: 'Try again',
   /** The small chart over the running foot: where the answers so far put you, and how surely. */
+  /** Over a line of taste science, about the question before (`taste-notes.ts`). */
+  noteLabel: 'About your last question',
   narrowing: 'On the map: where your answers point so far',
   adding: 'On the map: your taste, as these answers change it',
 } as const;

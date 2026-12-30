@@ -4,7 +4,7 @@ import { DrinkRow } from '../components/app/DrinkRow';
 import { Icon, ScreenHeader } from '../components/app/ui';
 import { accountFor } from '../lib/atproto/session';
 import { readPublicVenue } from '../lib/atproto/venue-read';
-import { howItWorks, howPage, nav, site } from '../lib/copy';
+import { howItWorks, howPage, nav, site, tasteNotes } from '../lib/copy';
 import { readerHasTaste } from '../lib/device-presence';
 import { menuItemsFrom } from '../lib/drinks/open-bar';
 import { venueFromPublished } from '../lib/map/arrival';
@@ -16,7 +16,8 @@ import { howItWorksHref, mapHref, SAMPLE_BAR_HANDLE, sampleGuessHref } from '../
  * nothing of ours, which is why there is no map on this page. Its button is
  * the same menu in the app, on the first of the two questions that rank it
  * (`sampleGuessHref`), so the two are read one after the other. Beneath, the
- * three steps, and the public account of how answers and ratings count.
+ * three steps, the taste science the questions say a line of (`tasteNotes`) with
+ * its sources, and the public account of how answers and ratings count.
  *
  * No script (`tests/how-it-works.spec.ts`).
  */
@@ -88,6 +89,29 @@ const menu = menuItemsFrom(sample?.initialLines ?? [], {});
           ))}
         </div>
       </div>
+    </details>
+  </section>
+
+  <section id="taste-science" class="card-section scroll-mt-20" data-testid="taste-science">
+    <h2 class="section-title">{howPage.scienceTitle}</h2>
+    <p class="mt-3 text-ui text-foreground">{howPage.scienceLine}</p>
+    <ul class="mt-3 list-disc space-y-2 pl-4 text-meta leading-relaxed text-muted-foreground">
+      {tasteNotes.map((note) => <li>{note.text}</li>)}
+    </ul>
+    <details class="mt-3">
+      <summary class="link-go summary-plain flex cursor-pointer justify-between gap-3">
+        {howPage.scienceSources}
+        <Icon className="summary-chevron h-4 w-4 shrink-0">
+          <path d="M6 9l6 6 6-6" />
+        </Icon>
+      </summary>
+      <ul class="mt-2 space-y-2">
+        {tasteNotes.flatMap((note) => note.sources).map((s) => (
+          <li class="text-meta leading-relaxed text-muted-foreground">
+            <a href={s.url} rel="noopener noreferrer" class="link-inline">{s.title}</a> · {s.author} · <span class="tabular-nums">{s.year}</span>
+          </li>
+        ))}
+      </ul>
     </details>
   </section>
 </PlainPage>

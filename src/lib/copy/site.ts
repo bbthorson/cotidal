@@ -46,6 +46,10 @@ export const howPage = {
   cta: 'Answer two questions',
   /** The button, to someone who has a map already. */
   memberCta: 'Open your map',
+  /** Taste science (`taste-notes.ts`), all of it, and the papers it is from. */
+  scienceTitle: 'Why a menu is hard to read',
+  scienceLine: 'What’s in a drink is only part of how it tastes.',
+  scienceSources: 'Where this comes from',
   stepsTitle: 'What Cotidal does',
   /** How it works in three steps, for someone deciding whether to start; the whole account (`howItWorks`) is folded beneath. */
   steps: [

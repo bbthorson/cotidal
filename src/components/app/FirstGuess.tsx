@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Explore } from '@/hooks/useExplore';
 import { a11y, answered, compass, quiz } from '@/lib/copy';
-import { newMenuHref, questionsHref } from '@/lib/site-nav';
+import { newMenuHref, questionsHref, tasteScienceHref } from '@/lib/site-nav';
 import type { BarView } from '@/lib/views/bar-view';
 import { CardLine } from './CardScreen';
 import { QuarterPlate } from './Plate';
@@ -100,7 +100,10 @@ export function FirstGuess({ guess, sample, landed }: { guess: NonNullable<BarVi
       {guess.has && <p className="mt-1 text-meta text-muted-foreground">{copy.has(guess.has)}</p>}
       {sample && <p className="mt-1 text-meta text-muted-foreground">{copy.sampleSurprise}</p>}
       {sample ? (
-        <a href={newMenuHref} className="link-go flex">{copy.realMenu} &rarr;</a>
+        <div className="flex flex-wrap gap-x-6">
+          <a href={newMenuHref} className="link-go flex">{copy.realMenu} &rarr;</a>
+          <a href={tasteScienceHref} className="link-go flex">{copy.whyHard} &rarr;</a>
+        </div>
       ) : (
         <a href={questionsHref} className="link-go flex">{answered.more} &rarr;</a>
       )}

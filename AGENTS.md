@@ -91,6 +91,7 @@ first, silently.
 | What a rating counts for | `src/lib/palate/ratings.ts` (`RATING_SD`, `settledOf`) | `tests/unit/ratings.test.ts` |
 | Styling | `globals.css`: the tokens and their `@theme` | `npm run lint`: in classes (ESLint), arbitrary values, raw colours, opacity modifiers and Tailwind's own type sizes; in CSS (Stylelint), raw colours, sizes and faces off the scale, and widths for breakpoints |
 | Interface copy | `src/lib/copy/` | `npm run lint`: words in JSX text or a literal `placeholder` / `aria-label` / `title` / `alt` are errors. Exceptions: quiz questions (`palate/discovery-questions.ts`, beside their scoring) and the drink and region prose |
+| Taste science | `src/lib/copy/taste-notes.ts` (`docs/sensory-science.md`, Taste notes) | `tests/unit/taste-notes.test.ts` |
 | Drink prose | `src/content/drinks/*.md` | `tests/unit/drink-content.test.ts` |
 | Region prose | `src/content/regions/*.md` | `tests/unit/region-content.test.ts` |
 | What the device keeps | `src/lib/device-store.ts`; what a kept value must be, `device-schema.ts` | `npm run lint`: nothing else touches `localStorage`, `sessionStorage` or `document.cookie` (`device-presence.ts`: `1` or absent, never what is kept); `tests/unit/device-store.test.ts` |

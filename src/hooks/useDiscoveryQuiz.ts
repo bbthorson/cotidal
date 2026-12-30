@@ -128,6 +128,8 @@ export function useDiscoveryQuiz({
     /** An answer has been given, whether or not the next question is here. */
     answered: at > 0 || (!!step && pending !== null),
     canGoBack: at > 0,
+    /** The question answered just before this one, on this visit. */
+    justAnswered: at > 0 ? (answers.at(-1)?.questionId ?? null) : null,
     handleAnswer,
     retry,
     handleBack,

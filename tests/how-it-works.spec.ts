@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { howItWorks, howPage } from '../src/lib/copy';
+import { howItWorks, howPage, tasteNotes } from '../src/lib/copy';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 import { howItWorksHref, mapHref, sampleGuessHref } from '../src/lib/site-nav';
 
@@ -39,6 +39,11 @@ test('How it works: a menu that is hard to read, three steps under it, the whole
     await expect(account.getByRole('heading', { level: 3, name: section.title })).toBeAttached();
     for (const p of section.paragraphs) await expect(account.getByText(p, { exact: true })).toBeAttached();
   }
+  // The taste science the questions say a line of, all of it, each paper a tap away.
+  const science = page.getByTestId('taste-science');
+  for (const note of tasteNotes) await expect(science.getByText(note.text, { exact: true })).toBeVisible();
+  await science.locator('summary').click();
+  for (const { url } of tasteNotes.flatMap((n) => n.sources)) await expect(science.locator(`a[href="${url}"]`)).toBeVisible();
   expect(scripts).toHaveLength(0);
 
   // docs/brand.md, Vocabulary: internal names stay internal.

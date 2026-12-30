@@ -159,6 +159,7 @@ export const compass = {
         const said = words.join(' and ') || taste.middle;
         return said.charAt(0).toUpperCase() + said.slice(1);
       },
+      whyHard: 'Why a menu is hard to read',
       realMenu: 'Use a real menu',
       keepBuilding: 'Keep building my map',
       /** To a guest, once something is picked. */
