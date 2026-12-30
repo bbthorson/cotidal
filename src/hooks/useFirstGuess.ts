@@ -5,10 +5,10 @@ import type { UserProfile } from '@/lib/palate/profile';
 import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
 import { ADVANCE_MS, useQuestionSteps, type Asked } from './useQuestionSteps';
 
-/** What the page brings of it: the first question, and the next when the address carried its answer. */
+/** What the page brings of it: the first question. */
 export interface GuessArrival {
-  steps: readonly Asked[];
-  /** The address asks for it (`?guess=`); otherwise it waits for a tap. */
+  first: QuestionStep;
+  /** The address asks for it (`?guess=1`); otherwise it waits for a tap. */
   open: boolean;
 }
 
@@ -32,7 +32,7 @@ type Land = (profile: UserProfile, answers: ElicitationRecord | null) => void;
  * before is on the card.
  */
 export function useFirstGuess(arrival: GuessArrival | null) {
-  const [steps, setSteps] = useState<readonly Asked[]>(arrival?.steps ?? []);
+  const [steps, setSteps] = useState<readonly Asked[]>(arrival ? [{ step: arrival.first, answers: [] }] : []);
   const [open, setOpen] = useState(arrival?.open ?? false);
   const [pending, setPending] = useState<readonly GivenAnswer[] | null>(null);
   const [stalled, setStalled] = useState(false);

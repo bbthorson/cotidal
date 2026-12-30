@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { drinkDatabase } from '@/lib/drinks/data';
 import type { OpenView } from '@/lib/map/map-history';
-import { actorParam, addressOf, readGuess, readMapView, readPours, viewHref } from '@/lib/map/map-url';
+import { actorParam, addressOf, readMapView, readPours, viewHref } from '@/lib/map/map-url';
 
 /**
  * The map's address (`map-url.ts`): one vocabulary, `drink=` and `palate=`,
@@ -64,14 +64,6 @@ describe('writing an address', () => {
   test('a palate that does not check is left out rather than written', () => {
     expect(viewHref('/', { palate: 'not a handle' })).toBe('/');
   });
-});
-
-test('the two questions over a menu: not asked for, asked for, or with the first answered', () => {
-  const read = (query: string) => readGuess(new URLSearchParams(query));
-  expect(read('venue=174rich.test')).toBeNull();
-  expect(read('guess=')).toEqual({ option: null });
-  expect(read('guess=2')).toEqual({ option: 2 });
-  expect(read('guess=-1')).toEqual({ option: null });
 });
 
 describe('the address of what is open on the map', () => {

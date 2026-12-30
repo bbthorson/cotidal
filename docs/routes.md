@@ -10,13 +10,14 @@ and why.
 
 ## The front door asks one thing
 
-`/` is the map with a made-up bar's menu on it as numbered pins, labelled as a
-sample, and a card that opens on a question: the first of the two that rank
-that menu. Someone who has never seen this wants to know what it does before
-giving it two minutes, and an empty map says nothing, so the menu, the map and
-the question are there at once. Each answer is a plain link to the same menu in
-the app, on the second question ([A first guess](design-system.md#a-first-guess)). Two
-quiet links go elsewhere: a real menu (`/?menu=1`) and the map as it is.
+`/` is a made-up bar's menu, labelled as a sample: its drinks as numbered pins
+on the map, and in the card, under a line saying what this is, the menu itself.
+The one button, **Find my drink**, opens the same menu in the app with the two
+questions that rank it over it ([A first guess](design-system.md#a-first-guess)). The menu
+comes before the question because "Which glass do you push away first?" means
+nothing until there is something to rank. It is not the bar's own page: a
+stranger there would take this for the bar's app. Two quiet links go elsewhere:
+a real menu (`/?menu=1`) and the map as it is.
 
 Pulled up, it says how it works (`/?about=1#how-it-works`) in three steps and
 one trust line (only your answers and ratings move your point; no AI model
@@ -29,7 +30,7 @@ rules, and how far to trust them, are for after. The map is its one large move.
 | | From a bar's menu | From the home page |
 |---|---|---|
 | They want | A drink now | To see what this is, or to map their taste |
-| First | That bar's menu, to read; two questions are offered, never forced | The sample menu's pins and the first question |
+| First | That bar's menu, to read; two questions are offered, never forced | A sample menu, to read; the same offer |
 | After two answers | The menu, ranked, and a pick, said to be a first guess | The same, on the sample |
 | Then | Pick it, or answer a few more | Use a real menu, or keep building the map |
 

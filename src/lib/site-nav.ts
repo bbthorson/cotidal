@@ -37,10 +37,10 @@ export const venueHref = (actor: { handle: string | null; did: string }) => `/v/
 export const sampleMenuHref = `/v/${SAMPLE_BAR_HANDLE}`;
 /** The map with a bar's published menu open. */
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
-/** The same, asking someone with no coordinate the two questions that rank it; `answer` is their first, given already. */
-export const venueGuessHref = (actor: { handle: string | null; did: string }, answer?: number) => `${venueMapHref(actor)}&${GUESS_PARAM}=${answer ?? ''}`;
-/** The front door's question: each answer goes on over the made-up bar's menu. */
-export const sampleGuessHref = (answer: number) => venueGuessHref({ handle: SAMPLE_BAR_HANDLE, did: '' }, answer);
+/** The same, asking someone with no coordinate the two questions that rank it. */
+export const venueGuessHref = (actor: { handle: string | null; did: string }) => `${venueMapHref(actor)}&${GUESS_PARAM}=1`;
+/** The front door's button: the made-up bar's menu, and the questions over it. */
+export const sampleGuessHref = venueGuessHref({ handle: SAMPLE_BAR_HANDLE, did: '' });
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */

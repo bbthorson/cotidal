@@ -14,7 +14,7 @@ import { quizAversions } from '@/lib/palate/without-pours';
 import { isFirstGuess, sinceFor, withAnswers } from '@/lib/palate/with-answers';
 import { logPour, sessionStore } from '@/lib/pours/pours.server';
 import { toLogOptions, type PourEntry } from '@/lib/pours/pour-entry';
-import { GUESS_QUESTIONS, guessSteps, MORE_QUESTIONS, nextStep, type GivenAnswer } from '@/lib/palate/question-step';
+import { GUESS_QUESTIONS, MORE_QUESTIONS, nextStep, type GivenAnswer } from '@/lib/palate/question-step';
 import type { PourRecord } from '@/lib/atproto/records';
 
 /** More answers add to a taste: where they put you is where answering them all first, then rating the same drinks, would have. */
@@ -117,9 +117,10 @@ describe('the questions of a second visit', () => {
   });
 
   it('after a first guess, go on to finish the first visit instead', () => {
-    const guess = guessSteps(1)[1];
-    expect(guess.step).toMatchObject({ number: 2, atMost: GUESS_QUESTIONS, adding: false, result: null });
-    let given: GivenAnswer[] = [...guess.answers, { questionId: guess.step.question!.id, option: 0 }];
+    let given: GivenAnswer[] = [{ questionId: nextStep([], 0, true)!.question!.id, option: 1 }];
+    const second = nextStep(given, 0, true)!;
+    expect(second).toMatchObject({ number: 2, atMost: GUESS_QUESTIONS, adding: false, result: null });
+    given = [...given, { questionId: second.question!.id, option: 0 }];
     const { question, result } = nextStep(given, 0, true)!;
     expect(question).toBeNull();
     expect(result).toMatchObject({ first: true });
@@ -133,11 +134,6 @@ describe('the questions of a second visit', () => {
     expect(isFirstGuess(done.answers)).toBe(false);
     // The same place as answering them all in one go.
     expect(done).toEqual({ ...nextStep(given)!.result!, answers: { ...nextStep(given)!.result!.answers, createdAt: done.answers!.createdAt } });
-  });
-
-  it('opens on the first question when the address answers it with an option it has not got', () => {
-    expect(guessSteps(9)).toHaveLength(1);
-    expect(guessSteps()).toHaveLength(1);
   });
 
   it('run out', () => {

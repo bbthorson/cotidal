@@ -21,8 +21,8 @@ export const nav = {
 export const hero = {
   headline: 'Find your drink',
   headlineAccent: 'on any menu.',
-  /** Over the first question: the cost, known up front. */
-  body: 'Two questions, no account needed.',
+  /** Over the sample menu: what the button does, and the cost, known up front. */
+  body: 'Two questions rank this sample menu for you. No account needed.',
   /** The same to someone who has a map already, over the way to it. */
   memberBody: 'Your answers and ratings are a map of your taste. Show it a drink menu and it says what to have.',
   /** For someone with a menu in front of them. */

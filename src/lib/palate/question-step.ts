@@ -74,18 +74,6 @@ const shown = ({ id, type, category, text, subtitle, options }: Question): Asked
 });
 
 /**
- * The two questions of a first guess, as a page brings them: the first, and
- * the next one too when its answer (`option`) came with the address. An option
- * it hasn't got is as good as none.
- */
-export function guessSteps(option: number | null = null): { step: QuestionStep; answers: GivenAnswer[] }[] {
-  const first = nextStep([], 0, true)!;
-  const answers = option === null ? [] : [{ questionId: first.question!.id, option }];
-  const second = answers.length > 0 ? nextStep(answers, 0, true) : null;
-  return [{ step: first, answers: [] }, ...(second ? [{ step: second, answers }] : [])];
-}
-
-/**
  * `earlier` is how many of the answers, from the first, were given on earlier
  * visits. With any, this visit adds to them: a few questions not asked before
  * (`MORE_QUESTIONS`), those that would tell the most. Too few to have placed

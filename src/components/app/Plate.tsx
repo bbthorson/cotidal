@@ -23,26 +23,26 @@ export function QuestionHead({ question, as: Heading = 'h1' }: { question: Asked
   );
 }
 
-/**
- * One answer. The whole plate is the target: a button where the answer is
- * taken in place, a link (`href`) on the front door, which has no script.
- */
+/** One answer. The whole plate is the target. */
 export function Plate({
   question,
   index,
   picked = false,
-  href,
   ...button
-}: { question: AskedQuestion; index: number; picked?: boolean; href?: string } & Pick<ComponentProps<'button'>, 'onClick' | 'disabled'>) {
+}: { question: AskedQuestion; index: number; picked?: boolean } & Pick<ComponentProps<'button'>, 'onClick' | 'disabled'>) {
   const option = question.options[index];
   const pair = isPair(question);
-  const className = cn(
-    'flex border bg-card px-3 py-2.5 text-left transition-colors duration-150 lg:p-4.5',
-    pair ? 'flex-col gap-1 lg:gap-2' : 'items-start gap-3 lg:gap-3.5',
-    picked ? 'border-foreground shadow-mcm' : 'border-border hover:border-foreground'
-  );
-  const words = (
-    <>
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      className={cn(
+        'flex border bg-card px-3 py-2.5 text-left transition-colors duration-150 lg:p-4.5',
+        pair ? 'flex-col gap-1 lg:gap-2' : 'items-start gap-3 lg:gap-3.5',
+        picked ? 'border-foreground shadow-mcm' : 'border-border hover:border-foreground'
+      )}
+      {...button}
+    >
       <span className="w-4.5 shrink-0 pt-0.5 font-condensed text-ui font-semibold tracking-label text-muted-foreground">
         {ROMAN_NUMERALS[index] ?? index + 1}
       </span>
@@ -58,11 +58,6 @@ export function Plate({
         </span>
         {option.note && <span className="text-meta leading-snug text-muted-foreground">{option.note}</span>}
       </span>
-    </>
-  );
-  return href ? (
-    <a href={href} className={className}>{words}</a>
-  ) : (
-    <button type="button" aria-pressed={picked} className={className} {...button}>{words}</button>
+    </button>
   );
 }

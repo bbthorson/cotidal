@@ -28,8 +28,8 @@ the server with no directive, so there is one copy of the map.
   content-negotiated at `/api/auth/atproto/login`: JSON in, JSON out for
   `<bsky-sign-in>`; form-encoded in, 303 out for the plain form (including `signUp=1`).
   Don't break the second path.
-- A stranger's first two questions are asked over a menu, in the card (`useFirstGuess`, `?guess=`;
-  `docs/design-system.md`, A first guess). The front door asks the first as plain links.
+- A stranger's first two questions are asked over a menu, in the card (`useFirstGuess`, `?guess=1`;
+  `docs/design-system.md`, A first guess).
   The questions are also a page (`/questions`, `Questions.tsx`, the one other React
   island): a first visit places a coordinate, a later one asks three more and adds them
   (`with-answers.ts`; `docs/design-system.md`, The questions). Link to it with

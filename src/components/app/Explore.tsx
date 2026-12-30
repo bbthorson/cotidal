@@ -39,7 +39,7 @@ type Props = {
   tasteExpected: boolean;
   /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
   initialPours: PoursScreen | null;
-  /** The two questions asked over a menu: the first, and the next when the address carried its answer (`?guess=`). */
+  /** The two questions asked over a menu: the first, and whether the address opens it (`?guess=1`). */
   initialGuess: GuessArrival;
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;

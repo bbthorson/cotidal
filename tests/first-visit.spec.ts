@@ -15,12 +15,12 @@ const kept = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localS
 /** A bar's menu that isn't the made-up one's. */
 const realMenu = '/?menu=1&bar=Attaboy&item=Negroni&item=Mojito&item=Paloma&item=Last+Word';
 
-test('From the home page: the first answer is a link, the second ranks the sample menu, and what follows is a real menu or more of the map', async ({ page }) => {
+test('From the home page: the sample menu is there to read, two questions rank it, and what follows is a real menu or more of the map', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('group', { name: a11y.answerOptions }).getByRole('link').nth(1).click();
-  // The second question, over the made-up bar's menu, which the first answer has ranked already.
-  await expect(asked(page).getByText(`2 ${quiz.countJoinerExact} 2`)).toBeVisible();
-  await expect(page.getByText(copy.guess.sampleLine)).toBeVisible();
+  await page.getByRole('link', { name: copy.findMine }).click();
+  // The first question, over the same menu.
+  await expect(asked(page).getByText(`1 ${quiz.countJoinerExact} 2`)).toBeVisible();
+  await expect(page.getByText(copy.guess.sampleOffer)).toBeVisible();
   await expect(list(page)).toHaveCount(8);
   await expect(page.locator('.btn-primary')).toHaveCount(0);
   await firstGuess(page);
@@ -93,7 +93,7 @@ test('From a bar’s menu: it is there to read first; two questions rank it, a d
 test('With no signal the answer is held over the menu, and trying again goes on from it', async ({ page }) => {
   let offline = true;
   await page.route('**/api/questions', (route) => (offline ? route.abort() : route.continue()));
-  await page.goto('/?venue=174rich.test&guess=');
+  await page.goto('/?venue=174rich.test&guess=1');
   await ready(page);
   const plates = asked(page).getByRole('group', { name: a11y.answerOptions });
   await plates.getByRole('button').first().click();

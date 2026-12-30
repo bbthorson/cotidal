@@ -1,27 +1,27 @@
 ---
 import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../app/PalateMap';
-import { Plate, platesClass, QuestionHead } from '../app/Plate';
+import { DrinkRow } from '../app/DrinkRow';
 import { Icon } from '../app/ui';
 import type { Account } from '../../lib/atproto/session';
 import { readPublicVenue } from '../../lib/atproto/venue-read';
-import { a11y, explore, hero, howItWorks, nav, site } from '../../lib/copy';
+import { compass, explore, hero, howItWorks, nav, site } from '../../lib/copy';
 import { placedLines } from '../../lib/drinks/menu-rank';
 import { menuItemsFrom } from '../../lib/drinks/open-bar';
 import { titleOf } from '../../lib/drinks/register';
 import { loadRegister } from '../../lib/drinks/register.server';
 import { venueFromPublished } from '../../lib/map/arrival';
-import { guessSteps } from '../../lib/palate/question-step';
+import { buildBarView } from '../../lib/views/bar-view';
 import { menuMapLayers } from '../../lib/views/map-layers';
 import { frontDoorHref, mapHref, mapMenuHref, newMenuHref, SAMPLE_BAR_HANDLE, sampleGuessHref, signIn } from '../../lib/site-nav';
 
 /**
  * The front door is the map, as every page that is a place on it is
  * (docs/map-first.md, Decided): a made-up bar's menu on it as numbered pins,
- * labelled as one, and the card. The card opens on the first of the two
- * questions that rank that menu; each answer is a link to the same menu in the
- * app, on the second (`sampleGuessHref`). Someone with a map already gets the
- * way to it instead. Pulled up (on a phone, scrolled), it says how it works in three steps, with the whole
+ * labelled as one, and the card. The card says what this is, over that menu as
+ * printed, and its button is the same menu in the app, on the first of the two
+ * questions that rank it (`sampleGuessHref`). Someone with a map already gets
+ * the way to it instead. Pulled up (on a phone, scrolled), it says how it works in three steps, with the whole
  * account folded beneath, and offers sign-in to someone
  * whose map is on another device.
  *
@@ -37,8 +37,10 @@ interface Props {
 const { account, hasTaste } = Astro.props;
 const register = await loadRegister();
 const sample = venueFromPublished(await readPublicVenue(SAMPLE_BAR_HANDLE));
-const layers = menuMapLayers(placedLines(menuItemsFrom(sample?.initialLines ?? [], register)).map((line) => line.drink));
-const question = hasTaste ? null : guessSteps()[0].step.question;
+const items = menuItemsFrom(sample?.initialLines ?? [], register);
+// The menu as the app draws it to someone with no taste yet.
+const menu = buildBarView({ venue: sample ?? { name: null }, bar: null, items, placed: placedLines(items), tasted: false, reasonFor: () => null, likeFor: () => null, register });
+const layers = menuMapLayers(menu.pins.map((pin) => pin.drink));
 const canSignIn = account.kind === 'guest' && account.canSignIn;
 ---
 
@@ -47,7 +49,7 @@ const canSignIn = account.kind === 'guest' && account.canSignIn;
     <span slot="caption" class="label-caps">{hero.sampleLabel}</span>
   </PalateMap>
   <Fragment slot="action">
-    {hasTaste && <a href={mapHref} class="btn btn-primary w-full">{hero.memberCta}</a>}
+    <a href={hasTaste ? mapHref : sampleGuessHref} class="btn btn-primary w-full">{hasTaste ? hero.memberCta : compass.atMenu.findMine}</a>
   </Fragment>
 
   <section>
@@ -57,11 +59,10 @@ const canSignIn = account.kind === 'guest' && account.canSignIn;
     </h1>
     <p class="mt-1 text-ui text-muted-foreground">{hasTaste ? hero.memberBody : hero.body}</p>
     {
-      question && (
-        <QuestionHead question={question} as="h2" />
-        <div class={platesClass(question)} role="group" aria-label={a11y.answerOptions}>
-          {question.options.map((_, index) => <Plate question={question} index={index} href={sampleGuessHref(index)} />)}
-        </div>
+      !hasTaste && (
+        <ol class="mt-3 border-t border-foreground" data-testid="sample-menu">
+          {menu.rows.map((row) => <DrinkRow rank={row.place?.rank} title={row.title} figure={row.price ?? undefined} note={row.about ?? undefined} />)}
+        </ol>
         <p class="flex flex-wrap gap-x-6">
           <a href={newMenuHref} class="link-go">{hero.realMenu} &rarr;</a>
           <a href={mapMenuHref} class="link-go">{hero.lookAround} &rarr;</a>

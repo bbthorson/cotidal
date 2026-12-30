@@ -70,9 +70,8 @@ test('a title is whole above the button on the first screen of the smallest phon
     for (const path of ['/', '/bars', '/?known=1', '/?drink=negroni', '/?venue=174rich.test', '/p/deep.test']) {
       await page.goto(path);
       const title = (await page.locator('.map-card h1').first().boundingBox())!;
-      // The front door has no button: its title is whole above the edge of the screen.
-      const edge = path === '/' ? height : (await page.locator('.map-card .card-foot').first().boundingBox())!.y;
-      expect(title.y + title.height, `${path} at ${width}×${height}`).toBeLessThanOrEqual(edge);
+      const foot = (await page.locator('.map-card .card-foot').first().boundingBox())!;
+      expect(title.y + title.height, `${path} at ${width}×${height}`).toBeLessThanOrEqual(foot.y);
     }
   }
 });

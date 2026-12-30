@@ -26,9 +26,8 @@ import type { OpenView } from './map-history';
  *   names anyone, so a comparison of two other people is a link too.
  * - `venue=<handle or DID>` — a bar's published menu, drawn as numbered pins
  *   and open in the card (`venueParam`). The server reads it.
- * - `guess=` — with `venue=`, and for someone with no coordinate: the two
- *   questions, asked over that menu (`readGuess`). `guess=1` has the first
- *   answered, with its second option: how the front door's links answer it.
+ * - `guess=1` — with `venue=`, and for someone with no coordinate: the two
+ *   questions, asked over that menu as it opens (`GUESS_PARAM`).
  *
  * They combine: `/?palate=alice.bsky.social&drink=negroni` is where a
  * Negroni sits for Alice. Rating links (`?rate=`, `?draft=1&…`,
@@ -203,17 +202,8 @@ export function menuHandoffHref(
 /** The bar an address opens (`?venue=`), or null. */
 export const venueParam = (params: URLSearchParams): string | null => actorParam(params.get('venue'));
 
-/** The two questions, asked over the bar's menu (`useFirstGuess`). */
+/** Asks the two questions over the bar's menu as it opens (`useFirstGuess`). */
 export const GUESS_PARAM = 'guess';
-
-/**
- * Read `?guess=`: null when it isn't asked for; `option` is the answer already
- * given to the first question, counted from 0, or null when it is still to ask.
- */
-export function readGuess(params: URLSearchParams): { option: number | null } | null {
-  const value = params.get(GUESS_PARAM);
-  return value === null ? null : { option: /^\d$/.test(value) ? Number(value) : null };
-}
 
 /** Your pours in the card: the log, or resetting your taste from its foot. */
 export type PoursScreen = 'log' | 'reset';

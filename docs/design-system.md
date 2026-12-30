@@ -187,7 +187,7 @@ JavaScript it opens, and shuts on a tap anywhere else; signed out it is one link
    the card's, beside the search (rule 7).
 2. **The logo is the way to the map**, so the menu has no row for it. For a
    stranger it opens the front door, which offers **Look around the map**
-   (`/?q=`) under its question. The footer is one line: Built on AT
+   (`/?q=`) under its sample menu. The footer is one line: Built on AT
    Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or
    Regions menu items, and the interactive map has no footer.
 3. **The menu** is a member's: **Your pours** (`poursHref`, their own link),
@@ -409,7 +409,7 @@ its details.
 | Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
 | No coordinate yet (the cold state, a drink, a region, someone's map) | Find your coordinate |
 | A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet, and none while it asks; Keep building my map on the made-up bar's menu, after [a first guess](#a-first-guess) |
-| The front door | None: its question's plates are the action. Open your map, to someone with one |
+| The front door | Find my drink; Open your map, to someone with one |
 | A drink | Pick this |
 | Rating a pour | Log it |
 | Signing in | Sign in with Bluesky, under the line saying what is saved is public |
@@ -499,9 +499,9 @@ member's account can't be read, nothing is asked, since new answers would leave 
 
 Two questions, asked over an open menu, for someone with no coordinate
 (`useFirstGuess`, `FirstGuess.tsx`; `tests/first-visit.spec.ts`). The menu is there to read first, and **Find my
-drink** opens the questions above it, in the card; `?guess=` opens them on
+drink** opens the questions above it, in the card; `?guess=1` opens them on
 arrival, which is how a bar's page (`venueGuessHref`) and the front door
-(`sampleGuessHref`) lead here, the front door with the first already answered. The menu and
+(`sampleGuessHref`) lead here. The menu and
 its pins are ranked again after each. **Not now** puts them away.
 
 - **It is said to be a guess.** The drink at the top is "A first guess, from two
@@ -882,7 +882,7 @@ as a class (`min-h-app-bar`) in one and `var()` in the other.
 `astro check`, `tsc --noEmit`, `knip`.
 
 **Tests:** `tests/landing-static.spec.ts` (no script on `/`, a drink's page or
-`/sign-in`; the front door's question on a phone's first screen; regions as
+`/sign-in`; the front door's one action on a phone's first screen; regions as
 filters; sign-in with JavaScript off), `tests/visual-identity.spec.ts` (paper
 `rgb(244, 241, 230)` and forest ink `rgb(35, 52, 43)` computed as tokened),
 `tests/unit/class-merge.test.ts` (`FONT_SIZES` equals the `@theme`'s sizes),
