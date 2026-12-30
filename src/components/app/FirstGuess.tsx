@@ -6,19 +6,21 @@ import type { BarView } from '@/lib/views/bar-view';
 import { CardLine } from './CardScreen';
 import { QuestionStage, Stalled } from './Questionnaire';
 
-/** One of the two questions, over the menu it ranks (`useFirstGuess`). */
+/** One of the two questions (`useFirstGuess`), in the map's place: no drink and no region shows until both are answered. */
 export function GuessQuestion({ guess }: { guess: Explore['guess'] }) {
   const { step } = guess;
   const section = useRef<HTMLElement>(null);
   const id = step?.question?.id;
-  // Under a phone's full-width map its plates are out of sight: the card comes up as far as they need.
   useEffect(() => {
     const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    if (id) section.current?.scrollIntoView({ block: 'nearest', behavior });
+    if (!id) return;
+    // The button that asked, or the plate that answered, is gone: go on from the question.
+    section.current?.focus({ preventScroll: true });
+    section.current?.scrollIntoView({ block: 'nearest', behavior });
   }, [id]);
   if (!step?.question) return null;
   return (
-    <section ref={section} data-testid="guess-question" className="mb-4 scroll-mt-16 border-b border-foreground pt-3">
+    <section ref={section} tabIndex={-1} aria-label={step.question.text} data-testid="guess-question" className="map-question flex scroll-mt-16 flex-col p-4 outline-hidden">
       <CardLine
         back={{ label: quiz.back, describe: quiz.backLabel, onBack: () => guess.back?.(), disabled: !guess.back }}
         aside={{ label: compass.atMenu.guess.close, describe: compass.atMenu.guess.closeLabel, onSelect: guess.close }}
@@ -31,7 +33,7 @@ export function GuessQuestion({ guess }: { guess: Explore['guess'] }) {
       <QuestionStage
         key={step.question.id}
         question={step.question}
-        as="h2"
+        onMap
         isNavigating={guess.isNavigating}
         canGoBack={!!guess.back}
         onSelectOption={guess.answer}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { firstGuess, goAnywhere } from './app-path';
-import { a11y, answered, compass, hero, howPage, quiz, reveal } from '../src/lib/copy';
+import { a11y, answered, compass, explore, hero, howPage, quiz, reveal } from '../src/lib/copy';
 import { newMenuHref } from '../src/lib/site-nav';
 
 /**
@@ -10,6 +10,7 @@ import { newMenuHref } from '../src/lib/site-nav';
 const copy = compass.atMenu;
 const list = (page: Page) => page.getByTestId('menu-list').getByRole('listitem');
 const asked = (page: Page) => page.getByTestId('guess-question');
+const map = (page: Page) => page.getByRole('group', { name: explore.mapLabel });
 const ready = (page: Page) => expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 const kept = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
 /** A bar's menu that isn't the made-up one's. */
@@ -20,11 +21,14 @@ test('From the home page: a menu that is hard to read, two questions, the same m
   await page.getByRole('link', { name: hero.cta }).click();
   await expect(page.getByTestId('printed-menu')).toContainText('Quiet Hours');
   await page.getByRole('link', { name: howPage.cta }).click();
-  // The first question, over the same menu.
+  // The first question, in the map's place: no drink and no region to answer by.
   await expect(asked(page).getByText(`1 ${quiz.countJoinerExact} 2`)).toBeVisible();
-  await expect(list(page)).toHaveCount(8);
+  await expect(map(page)).toHaveCount(0);
+  await expect(page.getByRole('main')).not.toContainText('Quiet Hours');
   await expect(page.locator('.btn-primary')).toHaveCount(0);
   await firstGuess(page);
+  await expect(map(page)).toBeVisible();
+  await expect(list(page)).toHaveCount(8);
 
   const guess = page.getByTestId('first-guess');
   await expect(guess).toContainText(copy.guess.eyebrow);
@@ -68,17 +72,19 @@ test('From a bar’s menu: it is there to read first; two questions rank it, a d
   await expect(asked(page)).toBeVisible();
   await page.getByRole('button', { name: copy.guess.closeLabel }).click();
   await expect(asked(page)).toHaveCount(0);
+  await expect(map(page)).toBeVisible();
+  await expect(list(page)).toHaveCount(4);
   expect(await kept(page, 'user_profile')).toBeNull();
 
-  // The menu is ranked by the first answer, and as printed again when it is taken back.
+  // Nothing is ranked until both are answered, and the first can be taken back.
   await page.getByRole('button', { name: copy.findMine }).click();
   const plates = asked(page).getByRole('group', { name: a11y.answerOptions });
   await plates.getByRole('button').nth(1).click();
   await expect(asked(page).getByText(`2 ${quiz.countJoinerExact} 2`)).toBeVisible();
-  await expect(list(page).first().getByText(/^(very )?(rich|crisp|sweet|savory|balanced)/i)).toBeVisible();
+  await expect(map(page)).toHaveCount(0);
+  await expect(list(page)).toHaveCount(0);
   await page.getByRole('button', { name: quiz.backLabel }).click();
   await expect(asked(page).getByText(`1 ${quiz.countJoinerExact} 2`)).toBeVisible();
-  expect((await names())[0]).toContain('Negroni');
   expect(await kept(page, 'user_profile')).toBeNull();
 
   await firstGuess(page);
@@ -94,7 +100,23 @@ test('From a bar’s menu: it is there to read first; two questions rank it, a d
   expect(await (await page.request.get('/')).text()).not.toContain(hero.body);
 });
 
-test('With no signal the answer is held over the menu, and trying again goes on from it', async ({ page }) => {
+test('On any screen every answer is in sight as the question is asked', async ({ browser }) => {
+  for (const viewport of [{ width: 375, height: 553 }, { width: 390, height: 844 }, { width: 667, height: 375 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
+    const page = await (await browser.newContext({ viewport })).newPage();
+    await page.goto('/?venue=174rich.test&guess=1');
+    await ready(page);
+    const plates = asked(page).getByRole('group', { name: a11y.answerOptions }).getByRole('button');
+    await expect(plates).toHaveCount(4);
+    for (const plate of await plates.all()) await expect(plate).toBeInViewport({ ratio: 0.99 });
+    // Bright and juicy: the second question then has all five answers.
+    await plates.nth(1).click();
+    await expect(plates).toHaveCount(5);
+    for (const plate of await plates.all()) await expect(plate, `${viewport.width}x${viewport.height}`).toBeInViewport({ ratio: 0.99 });
+    await page.context().close();
+  }
+});
+
+test('With no signal the answer is held, and trying again goes on from it', async ({ page }) => {
   let offline = true;
   await page.route('**/api/questions', (route) => (offline ? route.abort() : route.continue()));
   await page.goto('/?venue=174rich.test&guess=1');

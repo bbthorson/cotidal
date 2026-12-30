@@ -144,6 +144,9 @@ export function useMapScreen({
   const places = usePlaces();
   const placesOpen = places.place.open && isPlace(mode.kind);
 
+  /** The two questions have the map's place: nothing they rank is shown until both are answered. */
+  const asking = mode.kind === 'venue' && !!e.guess.step && !!barView?.pins.length;
+
   const closeRate = () => {
     const finished = ratePour.lastPour;
     ratePour.reset();
@@ -245,6 +248,7 @@ export function useMapScreen({
     /** The list of places has the screen. */
     placesOpen,
     scan,
+    asking,
 
     // The map
     layers,

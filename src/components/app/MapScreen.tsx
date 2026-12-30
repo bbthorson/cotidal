@@ -26,6 +26,7 @@ export function MapScreen({
   bodyRef,
   rest = 'standard',
   plain = false,
+  asking = false,
   bar,
   barAccount,
   children,
@@ -40,6 +41,8 @@ export function MapScreen({
   rest?: 'standard' | 'tall' | 'quiz';
   /** No map: a page of settings or forms (`PlainPage.astro`), its card under the bar and centered from `lg`. */
   plain?: boolean;
+  /** A question has the map's place (`GuessQuestion`), and is as tall as it needs. */
+  asking?: boolean;
   /**
    * The app bar (`AppBar.astro`), pinned to the top of the screen across mobile
    * and desktop. Optional only to the type checker: an Astro page passes it as
@@ -63,7 +66,7 @@ export function MapScreen({
   const Bar = barAccount ? 'header' : 'div';
   const ground = tone === 'reveal' ? 'bg-reveal text-reveal-foreground' : 'bg-card text-foreground';
   return (
-    <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest} data-plain={plain || undefined}>
+    <div className="map-screen" data-rest={rest === 'standard' ? undefined : rest} data-plain={plain || undefined} data-asking={asking || undefined}>
       {bar && (
         <Bar
           className="map-top-bar sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-foreground bg-card px-4 text-foreground lg:px-5"

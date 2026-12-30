@@ -100,8 +100,8 @@ export function Stalled({ onRetry }: { onRetry: () => void }) {
 
 interface QuestionStageProps {
   question: AskedQuestion;
-  /** The level of its heading (`QuestionHead`). */
-  as?: 'h1' | 'h2';
+  /** It has the map's place, over a menu: its plates fill it. */
+  onMap?: boolean;
   isNavigating: boolean;
   canGoBack: boolean;
   onSelectOption: (index: number) => void;
@@ -109,7 +109,7 @@ interface QuestionStageProps {
 }
 
 /** The question and its plates. Key it by the question, so the chosen plate resets between them. */
-export function QuestionStage({ question, as, isNavigating, canGoBack, onSelectOption, onBack }: QuestionStageProps) {
+export function QuestionStage({ question, onMap, isNavigating, canGoBack, onSelectOption, onBack }: QuestionStageProps) {
   const [picked, setPicked] = useState<number | null>(null);
 
   const pick = useCallback(
@@ -145,8 +145,8 @@ export function QuestionStage({ question, as, isNavigating, canGoBack, onSelectO
 
   return (
     <>
-      <QuestionHead question={question} as={as} />
-      <div className={platesClass(question)} role="group" aria-label={a11y.answerOptions}>
+      <QuestionHead question={question} onMap={onMap} />
+      <div className={platesClass(question, onMap)} role="group" aria-label={a11y.answerOptions}>
         {question.options.map((option, index) => (
           <Plate
             key={option.text}

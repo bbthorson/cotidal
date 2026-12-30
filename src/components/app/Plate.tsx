@@ -11,15 +11,16 @@ const isPair = ({ type, options }: AskedQuestion) => type === 'pair' && options.
 const isQuarters = ({ options }: AskedQuestion) => options.length >= 4;
 
 /** The box a question's plates are laid out in. */
-export const platesClass = (question: AskedQuestion) =>
-  cn('pb-3 pt-3 lg:pb-5 lg:pt-5', isPair(question) || isQuarters(question) ? 'grid grid-cols-2 gap-2 lg:gap-3' : 'flex flex-col gap-2 lg:gap-3');
+export const platesClass = (question: AskedQuestion, onMap = false) =>
+  cn(onMap ? 'flex-1 grid-rows-2 pt-3' : 'pb-3 pt-3 lg:pb-5 lg:pt-5', isPair(question) || isQuarters(question) ? 'grid grid-cols-2 gap-2 lg:gap-3' : 'flex flex-col gap-2 lg:gap-3');
 
 /** A question's words. Its heading is the page's own on `/questions`, and under a menu's name on a menu. */
-export function QuestionHead({ question, as: Heading = 'h1' }: { question: AskedQuestion; as?: 'h1' | 'h2' }) {
+export function QuestionHead({ question, onMap = false }: { question: AskedQuestion; onMap?: boolean }) {
+  const Heading = onMap ? 'h2' : 'h1';
   return (
     // On a phone the type is a size smaller and the plates tighter than from `lg`, so as much as can shows under the full-width map.
-    <div className="flex flex-col gap-1.5 pt-3 lg:gap-3.5 lg:pt-6">
-      <span className="label-caps">{question.label}</span>
+    <div className={cn('flex flex-col gap-1.5 pt-3', !onMap && 'lg:gap-3.5 lg:pt-6')}>
+      {!onMap && <span className="label-caps">{question.label}</span>}
       <Heading className="font-serif text-subtitle font-bold text-foreground lg:text-title">{question.text}</Heading>
       {question.subtitle && <p className="text-meta text-muted-foreground lg:text-ui">{question.subtitle}</p>}
     </div>

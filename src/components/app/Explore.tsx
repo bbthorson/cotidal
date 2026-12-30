@@ -11,6 +11,7 @@ import type { GuessArrival } from '@/hooks/useFirstGuess';
 import { useMapScreen } from '@/hooks/useMapScreen';
 import { AccountNotice } from './AccountNotice';
 import { ExploreCard } from './ExploreCard';
+import { GuessQuestion } from './FirstGuess';
 import { MapFind } from './MapFind';
 import { MapScreen } from './MapScreen';
 import { PalateMap } from './PalateMap';
@@ -91,7 +92,8 @@ function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initi
       tone={reveal ? 'reveal' : 'card'}
       cardRef={screen.card}
       bodyRef={screen.body}
-      map={
+      asking={screen.asking}
+      map={screen.asking ? <GuessQuestion guess={e.guess} /> : (
         <>
           {/* The ground shows which way you lean; this says it to someone who can't see it. */}
           {saysTaste && e.leanings.length > 0 && <p className="sr-only">{taste.sentence(e.leanings)}</p>}
@@ -103,7 +105,7 @@ function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initi
             caption={saysTaste && !e.selected && e.leanings.length === 0 ? <span className="label-caps">{explore.ringsCaption}</span> : undefined}
           />
         </>
-      }
+      )}
     >
       {/* The reveal after a pour lays itself out, so there the notices go first; every other screen has them under its title. */}
       {reveal && notices}

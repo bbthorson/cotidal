@@ -30,7 +30,7 @@ export function useTaste(
   drafts: readonly Remembered[],
   /** The server's word that there is a coordinate to read (`readerHasTaste`). */
   expected: boolean,
-  /** What stands in for a coordinate until there is one, and is not kept: the centre while rating drinks from memory, or where the first answers point. */
+  /** What stands in for a coordinate until there is one, and is not kept: the centre while rating drinks from memory. */
   meanwhile: UserProfile | null
 ) {
   const isMember = !!member;

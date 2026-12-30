@@ -144,7 +144,7 @@ export function buildBarView({
   picked?: string | null;
   /** Your taste, for how each drink lies from it. */
   side?: Side | null;
-  /** Your taste is a first guess, or the start of one, so every drink says how it tastes and what it has. True for what it leaves unsettled. */
+  /** Your taste is a first guess, so every drink says how it tastes and what it has. True for each flavor it leaves unsettled. */
   rough?: Aversions | null;
 }): BarView {
   const group = tableMembers && hasCompany(tableMembers) ? [...tableMembers] : null;

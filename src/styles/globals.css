@@ -720,9 +720,42 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       height: 100vw;
     }
   }
+  /* A question in the map's place, a quarter to an answer: as tall as it needs, and it scrolls away with the page. */
+  .map-question {
+    width: 100%;
+    min-height: 100%;
+  }
+  @media (width < theme(--breakpoint-lg)) {
+    .map-screen[data-asking] .map-region {
+      position: relative;
+      top: auto;
+      display: flex;
+      align-items: stretch;
+      height: auto;
+      min-height: min(100vw, calc(100svh - var(--card-at-rest)));
+      container-type: normal;
+    }
+    .map-question {
+      min-height: auto;
+    }
+  }
+  @media (width < theme(--breakpoint-md)) and (orientation: portrait) {
+    .map-screen[data-asking] .map-region {
+      min-height: 100vw;
+    }
+  }
   .map-workspace > .map-card {
     position: relative;
     min-height: calc(100svh - var(--spacing-app-bar));
+  }
+
+  @media (width >= theme(--breakpoint-lg)) {
+    .map-question {
+      width: min(100cqw, 100cqh);
+      min-height: 0;
+      aspect-ratio: 1;
+      overflow-y: auto;
+    }
   }
 
   /* From `lg` the card is a panel down the left, `card-inset` from the

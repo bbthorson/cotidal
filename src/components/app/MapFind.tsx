@@ -21,7 +21,7 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
   const [resultsOpen, setResultsOpen] = useState(false);
   const find = resolveFind({
     kind: mode.kind,
-    menu: e.venue ? { lines: e.items.length, placed: e.placed.length } : null,
+    menu: screen.asking ? { lines: 0, placed: 0 } : e.venue ? { lines: e.items.length, placed: e.placed.length } : null,
     searchOpen,
     query: e.query,
     typesOpen,

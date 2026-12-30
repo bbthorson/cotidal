@@ -500,13 +500,15 @@ member's account can't be read, nothing is asked, since new answers would leave 
 
 Two questions, asked over an open menu, for someone with no coordinate
 (`useFirstGuess`, `FirstGuess.tsx`; `tests/first-visit.spec.ts`). The menu is there to read first, and **Find my
-drink** opens the questions above it, in the card; `?guess=1` opens them on
+drink** opens the questions in the map's place (`MapScreen`'s `asking`); `?guess=1` opens them on
 arrival, which is how a bar's page (`venueGuessHref`) and How it works
-(`sampleGuessHref`) lead here. The menu and
-its pins are ranked again after each. **Not now** puts them away.
+(`sampleGuessHref`) lead here. Until both are answered
+no drink, no region's name and no menu shows, on the map or in the card, so an
+answer is about a flavor and nothing else. Then the map comes back with the menu
+ranked on it. **Not now** puts the questions away.
 
 - **One flavor to reach for, one to send back** (`OPENER_IDS`), never a drink's
-  name. The first question's four plates are laid out as the map is, a quarter
+  name. The first question's four plates cover the map, a quarter
   each. The second rules out smoke, bitterness or licorice and says nothing else of
   where someone sits; it leaves bitter out for someone who just reached for it.
   They open the full questions too.

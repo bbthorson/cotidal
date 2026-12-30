@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
-import { neutralProfile } from '@/lib/palate/guest-palate';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
 import { ADVANCE_MS, useQuestionSteps, type Asked } from './useQuestionSteps';
@@ -12,21 +11,13 @@ export interface GuessArrival {
   open: boolean;
 }
 
-/** Where the answers point so far, to rank by until they are in. */
-const pointed = ({ axes }: QuestionStep): UserProfile => ({
-  ...neutralProfile,
-  x: axes.x.mean,
-  y: axes.y.mean,
-  variance: { x: axes.x.variance, y: axes.y.variance },
-});
-
 /** Keeps where the answers landed: `place` (`useMemberData`). */
 type Land = (profile: UserProfile, answers: ElicitationRecord | null) => void;
 
 /**
  * The two questions asked over an open menu, for someone with no coordinate:
- * enough for a first guess at it (`GUESS_QUESTIONS`). The menu under them is
- * ranked again after each (`meanwhile`), and the last one's answers are kept
+ * enough for a first guess at it (`GUESS_QUESTIONS`). The menu waits for both,
+ * so neither answer is about a drink, and the last one's answers are kept
  * as any are, so more questions later go on from them. They are not steps in the
  * browser's history: Back leaves what was opened, and the way to the question
  * before is on the card.
@@ -81,8 +72,6 @@ export function useFirstGuess(arrival: GuessArrival | null) {
     isNavigating: pending !== null,
     stalled,
     landed,
-    /** With an answer in and more to come: where it points. */
-    meanwhile: up && steps.length > 1 ? pointed(up.step) : null,
     start: () => setOpen(true),
     close,
     answer: (option: number, land: Land) => {

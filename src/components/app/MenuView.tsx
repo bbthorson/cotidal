@@ -10,7 +10,7 @@ import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { QuestionsLink } from './QuestionsLink';
 import { CardScreen, type Place } from './CardScreen';
 import { DrinkRow } from './DrinkRow';
-import { FirstGuess, GuessQuestion } from './FirstGuess';
+import { FirstGuess } from './FirstGuess';
 import { MenuEditor } from './MenuEditor';
 import { Empty, Notice } from './ui';
 
@@ -19,7 +19,7 @@ import { Empty, Notice } from './ui';
  * map's pins are (`buildBarView`), one row opening at a tap for what to say of
  * it. The button picks a drink, then rates it, and the menu stays. Someone with
  * no taste yet gets the menu as printed, and a button that asks two questions
- * over it and ranks it (`FirstGuess.tsx`). Putting a menu in is `MenuEditor`, out only when asked for
+ * in the map's place and ranks it (`FirstGuess.tsx`). Putting a menu in is `MenuEditor`, out only when asked for
  * or when there is nothing to read.
  */
 export function MenuView({
@@ -30,6 +30,7 @@ export function MenuView({
   isMember,
   signInEnabled,
   place,
+  asking,
   scan = false,
 }: {
   venue: Venue;
@@ -39,12 +40,13 @@ export function MenuView({
   isMember: boolean;
   signInEnabled: boolean;
   place: Place;
+  /** The two questions are up, in the map's place: the menu waits for both. */
+  asking: boolean;
   /** Opened to scan a menu: the camera opens with it. */
   scan?: boolean;
 }) {
   const { items, setItems, barFeedback } = e;
   const { cold, guess } = e;
-  const asking = !!guess.step && view.pins.length > 0;
   const empty = items.length === 0;
   const [editing, setEditing] = useState(empty);
   const capture = useMenuCapture(isMember, register, setItems);
@@ -125,7 +127,7 @@ export function MenuView({
     <CardScreen
       place={place}
       title={view.bar ?? compass.atMenu.homeTitle}
-      line={empty ? compass.atMenu.body : asking ? undefined : (view.lede ?? undefined)}
+      line={empty ? compass.atMenu.body : (view.lede ?? undefined)}
       action={
         asking ? undefined : cold && view.pins.length > 0 ? (
           <button type="button" onClick={guess.start} className="btn btn-primary w-full">{compass.atMenu.findMine}</button>
@@ -144,7 +146,6 @@ export function MenuView({
         ) : undefined
       }
     >
-      {asking && <GuessQuestion guess={guess} />}
       {!asking && view.guess && <FirstGuess guess={view.guess} sample={view.sample} landed={guess.landed} />}
       {action?.kind === 'rate' && !isMember && signInEnabled && !view.sample && (
         <a href={signIn.href} className="link-go flex">{compass.atMenu.guess.keep} &rarr;</a>
@@ -158,13 +159,13 @@ export function MenuView({
       )}
       {e.reading && <p className="my-3 text-meta text-muted-foreground" role="status">{compass.atMenu.readingDrinks}</p>}
 
-      {view.rows.length > 0 && (
+      {!asking && view.rows.length > 0 && (
         <ol ref={list} data-testid="menu-list">
           {view.rows.map(row)}
         </ol>
       )}
 
-      {editing && (
+      {!asking && editing && (
         <MenuEditor
           venue={venue}
           bar={view.bar}
@@ -180,23 +181,25 @@ export function MenuView({
       )}
       {cold && empty && <Empty>{menu.coldBody}</Empty>}
 
-      <div className="mt-4 border-t border-border pt-2">
-        {!empty && (
-          <button
-            type="button"
-            onClick={() => setEditing((v) => !v)}
-            aria-expanded={editing}
-            className="link-quiet flex"
-          >
-            {editing ? compass.atMenu.editDone : view.published ? compass.atMenu.missing : compass.atMenu.edit}
-          </button>
-        )}
-        {view.placeHref && (
-          <a href={view.placeHref} className="link-go flex">
-            {venuePage.placePageLabel} &rarr;
-          </a>
-        )}
-      </div>
+      {!asking && (
+        <div className="mt-4 border-t border-border pt-2">
+          {!empty && (
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              aria-expanded={editing}
+              className="link-quiet flex"
+            >
+              {editing ? compass.atMenu.editDone : view.published ? compass.atMenu.missing : compass.atMenu.edit}
+            </button>
+          )}
+          {view.placeHref && (
+            <a href={view.placeHref} className="link-go flex">
+              {venuePage.placePageLabel} &rarr;
+            </a>
+          )}
+        </div>
+      )}
     </CardScreen>
   );
 }

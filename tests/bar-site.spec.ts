@@ -34,7 +34,8 @@ test('Find my drink asks a stranger the questions, and shows everyone else the m
   await page.getByRole('link', { name: 'Find my drink' }).click();
   // Over the menu itself, which is there under them.
   await expect(page.getByRole('group', { name: 'Answer options' })).toBeVisible();
-  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(8);
+  // The menu waits for the answers.
+  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(0);
   await page.goto(path);
   // A coordinate on the device, as well as the mark that says so: the app drops a mark with nothing behind it.
   await page.evaluate(
