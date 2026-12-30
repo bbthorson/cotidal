@@ -17,7 +17,8 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
   retries: 0,
   workers: 2,
-  reporter: process.env.CI ? 'line' : 'html',
+  // CI keeps the report when it fails: expected, actual and diff.
+  reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'html',
   use: {
     baseURL: 'http://localhost:9002',
     trace: 'off',
