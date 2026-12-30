@@ -1,6 +1,6 @@
 import { account as accountCopy, connections, explore, nav, signOut } from './copy';
 import { KNOWN_PARAM, PLACED_PARAM, POURS_PARAM, POURS_RESET, publicMapPath, QUESTIONS_PATH, RESUME_PARAM } from './atproto/paths';
-import { viewHref } from './map/map-url';
+import { GUESS_PARAM, viewHref } from './map/map-url';
 
 /**
  * Every address a page links to, and the menu (`menuFor`) or the link in its place (`signInLinkFor`). The footer is one
@@ -25,18 +25,22 @@ export const FRONT_DOOR_PARAM = 'about';
 export const frontDoorHref = `/?${FRONT_DOOR_PARAM}=1`;
 export const howItWorksHref = `${frontDoorHref}#how-it-works`;
 export const barsHref = '/bars';
+/** The made-up bar (`sample-people.ts`). */
+export const SAMPLE_BAR_HANDLE = '174rich.test';
 /** A bar's own site, drawn from its records: the address it gives out. */
 export const barSiteHref = (actor: { handle: string | null; did: string }) => `${barsHref}/${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** The made-up bar's site (`sample-people.ts`). */
-export const sampleBarHref = `${barsHref}/174rich.test`;
+export const sampleBarHref = `${barsHref}/${SAMPLE_BAR_HANDLE}`;
 /** Cotidal's page about a bar: its menu on the map. */
 export const venueHref = (actor: { handle: string | null; did: string }) => `/v/${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** The made-up bar's menu on the map. */
-export const sampleMenuHref = '/v/174rich.test';
+export const sampleMenuHref = `/v/${SAMPLE_BAR_HANDLE}`;
 /** The map with a bar's published menu open. */
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
-/** The made-up bar's menu, open in the app: the front door's one-minute look at what a menu gets you. */
-export const sampleMenuMapHref = venueMapHref({ handle: '174rich.test', did: '' });
+/** The same, asking someone with no coordinate the two questions that rank it; `answer` is their first, given already. */
+export const venueGuessHref = (actor: { handle: string | null; did: string }, answer?: number) => `${venueMapHref(actor)}&${GUESS_PARAM}=${answer ?? ''}`;
+/** The front door's question: each answer goes on over the made-up bar's menu. */
+export const sampleGuessHref = (answer: number) => venueGuessHref({ handle: SAMPLE_BAR_HANDLE, did: '' }, answer);
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';
 /** A drink on your map: the map's address (`map-url.ts`). */
@@ -74,8 +78,6 @@ export const questionsFrom = (params: URLSearchParams) => onTheWay(questionsHref
 export const afterQuestions = (params: URLSearchParams) => onTheWay(mapHref, params);
 /** The questions, from a drink: they finish (or, with a coordinate already, go straight) on that drink on the map. */
 export const questionsForDrink = (slug: string) => viewHref(questionsHref, { drink: slug });
-/** The questions, from a bar's page: they finish on its published menu in the card (`?venue=`). */
-export const questionsForVenue = (handle: string) => `${questionsHref}?venue=${encodeURIComponent(handle)}`;
 /** Rating several drinks you know, in the card. */
 export const knownHref = `${mapHref}?${KNOWN_PARAM}=1`;
 /** The map, from the reveal: its picks first, then the ask to rate a couple of drinks (`useKnownDrinks`). */

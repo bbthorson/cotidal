@@ -7,6 +7,7 @@ import type { QuadrantId } from '@/lib/map/coordinates';
 import type { PoursScreen } from '@/lib/map/map-url';
 import type { RegionEntryData } from '@/lib/map/region-entry';
 import { useAccountOnDevice } from '@/hooks/useAccountOnDevice';
+import type { GuessArrival } from '@/hooks/useFirstGuess';
 import { useMapScreen } from '@/hooks/useMapScreen';
 import { AccountNotice } from './AccountNotice';
 import { ExploreCard } from './ExploreCard';
@@ -38,6 +39,8 @@ type Props = {
   tasteExpected: boolean;
   /** The address opens on a guest's pours (`?pours=1`), so the server draws that screen. */
   initialPours: PoursScreen | null;
+  /** The two questions asked over a menu: the first, and the next when the address carried its answer (`?guess=`). */
+  initialGuess: GuessArrival;
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
   barAccount?: ReactNode;
@@ -56,11 +59,11 @@ export default function Explore(props: Props) {
   return <ExploreScreen {...props} />;
 }
 
-function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, bar, barAccount }: Props) {
+function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, initialGuess, bar, barAccount }: Props) {
   const screen = useMapScreen({
     register,
     member,
-    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours },
+    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours, guess: initialGuess },
     tasteExpected,
   });
   const { e, overlays, reveal } = screen;

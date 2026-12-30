@@ -1,53 +1,69 @@
 ---
 import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../app/PalateMap';
+import { Plate, platesClass, QuestionHead } from '../app/Plate';
 import { Icon } from '../app/ui';
 import type { Account } from '../../lib/atproto/session';
-import { explore, hero, howItWorks, nav, site } from '../../lib/copy';
-import { sampleMapLayers } from '../../lib/views/map-layers';
-import { frontDoorHref, mapHref, mapMenuHref, questionsHref, sampleMenuMapHref, signIn } from '../../lib/site-nav';
+import { readPublicVenue } from '../../lib/atproto/venue-read';
+import { a11y, explore, hero, howItWorks, nav, site } from '../../lib/copy';
+import { placedLines } from '../../lib/drinks/menu-rank';
+import { menuItemsFrom } from '../../lib/drinks/open-bar';
+import { titleOf } from '../../lib/drinks/register';
+import { loadRegister } from '../../lib/drinks/register.server';
+import { venueFromPublished } from '../../lib/map/arrival';
+import { guessSteps } from '../../lib/palate/question-step';
+import { menuMapLayers } from '../../lib/views/map-layers';
+import { frontDoorHref, mapHref, mapMenuHref, newMenuHref, SAMPLE_BAR_HANDLE, sampleGuessHref, signIn } from '../../lib/site-nav';
 
 /**
  * The front door is the map, as every page that is a place on it is
- * (docs/map-first.md, Decided): a sample palate gaining
- * ratings behind, labelled as one, and the card. At rest the card asks a
- * stranger one thing — find your coordinate — with what it costs; pulled up
- * (on a phone, scrolled), it says how it works in three steps, with the whole
+ * (docs/map-first.md, Decided): a made-up bar's menu on it as numbered pins,
+ * labelled as one, and the card. The card opens on the first of the two
+ * questions that rank that menu; each answer is a link to the same menu in the
+ * app, on the second (`sampleGuessHref`). Someone with a map already gets the
+ * way to it instead. Pulled up (on a phone, scrolled), it says how it works in three steps, with the whole
  * account folded beneath, and offers sign-in to someone
  * whose map is on another device.
  *
- * The sample's frames are the real terrain code's, worked out here; the
- * animation is CSS. Ships zero JavaScript: `tests/landing-static.spec.ts`
+ * The pins are placed by the code that places any menu. Ships zero JavaScript: `tests/landing-static.spec.ts`
  * fails if it does.
  */
 interface Props {
   account: Account;
+  /** They have a map: a member, or a device that holds a coordinate (`readerHasTaste`). */
+  hasTaste: boolean;
 }
 
-const { account } = Astro.props;
-const member = account.kind === 'member';
+const { account, hasTaste } = Astro.props;
+const register = await loadRegister();
+const sample = venueFromPublished(await readPublicVenue(SAMPLE_BAR_HANDLE));
+const layers = menuMapLayers(placedLines(menuItemsFrom(sample?.initialLines ?? [], register)).map((line) => line.drink));
+const question = hasTaste ? null : guessSteps()[0].step.question;
 const canSignIn = account.kind === 'guest' && account.canSignIn;
 ---
 
 <MapPage title={`${site.name} — ${hero.headline} ${hero.headlineAccent}`} currentPath={frontDoorHref} label={site.name} rest="tall" account={account} asksForCoordinate>
-  <PalateMap slot="map" label={explore.chartLabel} layers={sampleMapLayers()}>
+  <PalateMap slot="map" label={explore.chartLabel} layers={layers} name={(n) => titleOf(register, n)}>
     <span slot="caption" class="label-caps">{hero.sampleLabel}</span>
   </PalateMap>
-  <a slot="action" href={member ? mapHref : questionsHref} class="btn btn-primary w-full">
-    {member ? hero.memberCta : hero.primaryCta}
-  </a>
+  <Fragment slot="action">
+    {hasTaste && <a href={mapHref} class="btn btn-primary w-full">{hero.memberCta}</a>}
+  </Fragment>
 
   <section>
     <h1 class="font-serif text-title font-bold text-foreground">
       {hero.headline}{' '}
-      <em class="font-normal italic text-primary">{hero.headlineAccent}</em>
+      <em class="whitespace-nowrap font-normal italic text-primary">{hero.headlineAccent}</em>
     </h1>
-    <p class="mt-1 text-ui text-muted-foreground">{hero.body}</p>
-    {!member && <p class="mt-2 text-meta text-muted-foreground">{hero.cost}</p>}
+    <p class="mt-1 text-ui text-muted-foreground">{hasTaste ? hero.memberBody : hero.body}</p>
     {
-      !member && (
-        <p class="mt-2 flex flex-wrap gap-x-6">
-          <a href={sampleMenuMapHref} class="link-go">{hero.sampleMenu} &rarr;</a>
+      question && (
+        <QuestionHead question={question} as="h2" />
+        <div class={platesClass(question)} role="group" aria-label={a11y.answerOptions}>
+          {question.options.map((_, index) => <Plate question={question} index={index} href={sampleGuessHref(index)} />)}
+        </div>
+        <p class="flex flex-wrap gap-x-6">
+          <a href={newMenuHref} class="link-go">{hero.realMenu} &rarr;</a>
           <a href={mapMenuHref} class="link-go">{hero.lookAround} &rarr;</a>
         </p>
       )

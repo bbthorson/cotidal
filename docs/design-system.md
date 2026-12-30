@@ -187,7 +187,7 @@ JavaScript it opens, and shuts on a tap anywhere else; signed out it is one link
    the card's, beside the search (rule 7).
 2. **The logo is the way to the map**, so the menu has no row for it. For a
    stranger it opens the front door, which offers **Look around the map**
-   (`/?q=`) beside its one button. The footer is one line: Built on AT
+   (`/?q=`) under its question. The footer is one line: Built on AT
    Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or
    Regions menu items, and the interactive map has no footer.
 3. **The menu** is a member's: **Your pours** (`poursHref`, their own link),
@@ -280,7 +280,7 @@ cards and the coaster preview.
 
 - **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
   name says what it draws. A line the drawing can't say itself ("A sample
-  palate", "Each ring is a drink") is its `caption`, lower left. Which way you lean
+  menu", "Each ring is a drink") is its `caption`, lower left. Which way you lean
   is the ground's to show, so it is in words only for a screen reader.
 - **The card** opens with the app bar, carrying the page's name; where that
   is the only title (Connections) it is the `h1` (`heading`). What follows has
@@ -301,8 +301,8 @@ cards and the coaster preview.
   card, a quiet line above the footer's line, never a second button. Not on
   a page whose own action is the questions (the front door, someone's map),
   on `/sign-in`, or on a prerendered page, which cannot know (`MapPage`'s
-  `asksForCoordinate`). A bar's page asks under its menu instead, and the
-  questions finish on that menu, ranked (`questionsForVenue`). A page that
+  `asksForCoordinate`). A bar's page asks under its menu instead, for the two
+  questions that rank it (`venueGuessHref`). A page that
   answers per reader and is cached publicly sends `Vary: Cookie`.
 - Between pages the map holds still (`view-transition-name: map`). The card
   comes first in reading order; CSS draws the map above it.
@@ -407,8 +407,9 @@ its details.
 | Screen | Its button |
 |---|---|
 | Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
-| No coordinate yet (the cold state, a drink, a region, the front door, someone's map) | Find your coordinate |
-| A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet |
+| No coordinate yet (the cold state, a drink, a region, someone's map) | Find your coordinate |
+| A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet, and none while it asks; Keep building my map on the made-up bar's menu, after [a first guess](#a-first-guess) |
+| The front door | None: its question's plates are the action. Open your map, to someone with one |
 | A drink | Pick this |
 | Rating a pour | Log it |
 | Signing in | Sign in with Bluesky, under the line saying what is saved is public |
@@ -461,7 +462,7 @@ The screens show what the model knows rather than describe it: your terrain,
 what put each drink where it stands, your track, what a rating did to the drinks near it,
 and the ground tightening while the questions run.
 
-- **Signed out is one thing per screen:** find your coordinate. A guest with
+- **Signed out is one thing per screen:** a question, or the way to them. A guest with
   a coordinate sees what a member sees; what signing in keeps is said once,
   after the first pour.
 - **Which way and how far, never a predicted score.** The filter's
@@ -493,6 +494,26 @@ counts: the coordinate is worked out from every answer, then the pours are repla
 from it (`with-answers.ts`). It ends by saying which drinks rose and fell, as a
 rating does. With none left to ask, it points to Drinks you already know. If a
 member's account can't be read, nothing is asked, since new answers would leave the old ones behind.
+
+### A first guess
+
+Two questions, asked over an open menu, for someone with no coordinate
+(`useFirstGuess`, `FirstGuess.tsx`; `tests/first-visit.spec.ts`). The menu is there to read first, and **Find my
+drink** opens the questions above it, in the card; `?guess=` opens them on
+arrival, which is how a bar's page (`venueGuessHref`) and the front door
+(`sampleGuessHref`) lead here, the front door with the first already answered. The menu and
+its pins are ranked again after each. **Not now** puts them away.
+
+- **It is said to be a guess.** The drink at the top is "A first guess, from two
+  answers", and until more is answered or rated every drink says if it has
+  smoke, bitterness or anise, since two answers may not settle what someone avoids.
+- **The answers are kept as any first visit's are** (`place`), so the taste is
+  there for the next bar. **Answer a few more** goes on from them: the questions
+  start at the third, finish as a first visit does, on the reveal, and lead back to the menu.
+- **On the made-up bar's menu nothing is picked**, since nobody is having
+  anything there: its button is **Keep building my map**, and **Use a real
+  menu** is the quiet link. The questions don't lead back to it.
+- **Signing in is offered once something is picked**, not before.
 
 **The picks come before the next ask.** The reveal's button, **See my taste
 map**, opens the map with what to try next (`/?placed=1`), never a form; **Add
@@ -861,7 +882,7 @@ as a class (`min-h-app-bar`) in one and `var()` in the other.
 `astro check`, `tsc --noEmit`, `knip`.
 
 **Tests:** `tests/landing-static.spec.ts` (no script on `/`, a drink's page or
-`/sign-in`; the front door's one action on a phone's first screen; regions as
+`/sign-in`; the front door's question on a phone's first screen; regions as
 filters; sign-in with JavaScript off), `tests/visual-identity.spec.ts` (paper
 `rgb(244, 241, 230)` and forest ink `rgb(35, 52, 43)` computed as tokened),
 `tests/unit/class-merge.test.ts` (`FONT_SIZES` equals the `@theme`'s sizes),

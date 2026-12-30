@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Monogram from '../../components/site/Monogram.astro';
 import ChartFigure from '../../components/site/ChartFigure.astro';
-import { site, hero, quadrants } from '../../lib/copy';
+import { site, share, quadrants } from '../../lib/copy';
 import { SHARE_CARDS, type ShareCard } from '../../lib/share';
 
 /**
@@ -48,9 +48,9 @@ const lede = region ? region.gloss.split('. ')[0] + '.' : null;
           </div>
         ) : (
           <p class="font-serif text-display font-bold">
-            {hero.headline}
+            {share.headline}
             <br />
-            <em class="font-normal italic text-primary">{hero.headlineAccent}</em>
+            <em class="font-normal italic text-primary">{share.headlineAccent}</em>
           </p>
         )
       }

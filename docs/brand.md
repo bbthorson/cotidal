@@ -17,7 +17,7 @@ a menu, a specimen card, a wine list.
 - **Bold is one move per screen.** On a map page it is the map; on a reading
   page, the title plate.
 - **Mysterious is withholding** how, never what: the front door is the map,
-  its axes named, a sample palate gaining ratings on it.
+  its axes named, with a sample menu on it and the first question under it.
 
 ## Vocabulary
 

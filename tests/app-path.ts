@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { compass, explore } from '../src/lib/copy';
+import { a11y, compass, explore } from '../src/lib/copy';
 
 /**
  * The app as a stranger reaches it with nothing on the map: a bare `/` is
@@ -36,6 +36,21 @@ export async function openPlaces(page: Page) {
   const list = page.getByTestId('place-picker');
   await expect(list).toBeVisible();
   return list;
+}
+
+/** Answer the two questions over an open menu, from whichever is up, taking a plate of each. */
+export async function firstGuess(page: Page, plate = 0) {
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  const asked = page.getByTestId('guess-question');
+  const plates = asked.getByRole('group', { name: a11y.answerOptions });
+  await expect(asked).toBeVisible();
+  for (let i = 0; i < 2 && (await asked.isVisible()); i++) {
+    const heading = asked.getByRole('heading');
+    const text = (await heading.textContent())!;
+    await plates.getByRole('button').nth(plate).click();
+    await expect(heading.filter({ hasText: text })).toHaveCount(0);
+  }
+  await expect(page.getByTestId('first-guess')).toBeVisible();
 }
 
 /** From a bar to every drink there is. */

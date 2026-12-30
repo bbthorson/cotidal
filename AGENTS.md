@@ -28,10 +28,12 @@ the server with no directive, so there is one copy of the map.
   content-negotiated at `/api/auth/atproto/login`: JSON in, JSON out for
   `<bsky-sign-in>`; form-encoded in, 303 out for the plain form (including `signUp=1`).
   Don't break the second path.
-- The questions are a page (`/questions`, `Questions.tsx`, the one other React
+- A stranger's first two questions are asked over a menu, in the card (`useFirstGuess`, `?guess=`;
+  `docs/design-system.md`, A first guess). The front door asks the first as plain links.
+  The questions are also a page (`/questions`, `Questions.tsx`, the one other React
   island): a first visit places a coordinate, a later one asks three more and adds them
   (`with-answers.ts`; `docs/design-system.md`, The questions). Link to it with
-  `questionsFrom` or `questionsFor…`, which say where it finishes. Rating a pour is in the card
+  `questionsFrom` or `questionsForDrink`, which say where it finishes. Rating a pour is in the card
   (`RatePanel.tsx`, `useRateSheet`; `?rate=<drink>` or `?draft=1&…` opens it
   once; a new trigger calls `open()` and does not navigate). The URL contract
   is `docs/design-system.md`, Rating a pour. Rating several drinks you already
@@ -44,7 +46,7 @@ the server with no directive, so there is one copy of the map.
   and lands on `/?signed_out=1`, where
   `useAccountOnDevice` clears the device's palate but keeps remembered accounts.
 - **An app screen is a hook, a view model, and a drawing.** Hooks in
-  `src/hooks/` (`useMapScreen`, `useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuestions`, `useRatePour`,
+  `src/hooks/` (`useMapScreen`, `useExplore`, `useBarView`, `useMenuReadings`, `useMemberData`, `useQuestions`, `useFirstGuess`, `useRatePour`,
   `useRemember`, `useKnownDrinks`, `usePourForm`, `useAccountOnDevice`) hold state and what a tap does; pure isomorphic
   view models in `src/lib/views/` (`home-view.ts`, `bar-view.ts`,
   `drink-view.ts`, `pours-view.ts`, `map-screen-view.ts`, `map-layers.ts`) shape data into
@@ -208,8 +210,8 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
 - **The server asks the questions.** `nextStep` (`question-step.ts`) takes every
   answer so far and says what to ask next or where they landed; `POST
   /api/questions` is that function for anyone, and keeps and logs nothing sent.
-  `useDiscoveryQuiz` holds the answers and fetches what follows each option
-  ahead of the tap; hooks and components import only types from these modules
+  `useDiscoveryQuiz` and `useFirstGuess` hold the answers, and `useQuestionSteps` fetches what
+  follows each option ahead of the tap; hooks and components import only types from these modules
   (ESLint). The first question comes with the page.
 - **Only the first four questions (`CALIBRATION_IDS`) are fixed.** Never
   hard-code a path through the quiz in a test.
@@ -221,7 +223,7 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
   calls a model.
 - How it works (`/?about=1#how-it-works`, `howItWorks` in `copy/`) is the public
   account of this; `tests/unit/how-it-works.test.ts` holds it to
-  `MIN_QUESTIONS`, `MAX_QUESTIONS`, `MAX_POUR_STEP` and the 7/3 rating
+  `GUESS_QUESTIONS`, `MIN_QUESTIONS`, `MAX_QUESTIONS`, `MAX_POUR_STEP` and the 7/3 rating
   thresholds. Change one, update the copy in the same commit.
 
 ### Drink and region prose — `src/content/`

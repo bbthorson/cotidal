@@ -2,8 +2,7 @@ import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { QUADRANT_ORDER, quadrantIdFor, regionPath } from '../src/lib/map/coordinates';
 import { drinkDatabase } from '../src/lib/drinks/data';
-import { axes, quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
-import { SAMPLE_FRAMES, SAMPLE_POURS } from '../src/lib/palate/sample-palate';
+import { a11y, axes, quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
 import { AUTH_ERROR_MESSAGES } from '@bbthorson/atproto-cf-auth/client';
 
 /**
@@ -53,7 +52,9 @@ test('Landing: the front door is server-rendered, and asks one thing', async ({ 
   for (const word of Object.values(axes)) expect(html).toContain(word);
 
   await page.goto('/');
-  await expect(page.locator('main a.btn')).toHaveCount(1);
+  // One question, whose plates are links; no button beside them.
+  await expect(page.getByRole('group', { name: a11y.answerOptions })).toHaveCount(1);
+  await expect(page.locator('main a.btn')).toHaveCount(0);
   await expect(page.locator('main form')).toHaveCount(0);
 });
 
@@ -161,10 +162,9 @@ test('Sign in: works without JavaScript, from its own page', async ({ browser })
   }
 
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /find your coordinate/i })).toHaveAttribute(
-    'href',
-    '/questions'
-  );
+  // The front door's question is answered by a plain link.
+  await page.getByRole('group', { name: a11y.answerOptions }).getByRole('link').first().click();
+  await expect(page).toHaveURL(/\?venue=174rich\.test&guess=0$/);
   await context.close();
 });
 
@@ -234,15 +234,18 @@ test('Header: signed out on a phone, Sign in is in the bar, without JavaScript',
   await context.close();
 });
 
-test('Landing: the map, then the one action, on the first screen of any phone; the footer is the card\'s foot', async ({ page }) => {
+test('Landing: the map, then the question, on the first screen of any phone; the footer is the card\'s foot', async ({ page }) => {
   for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport);
     await page.goto('/');
     const map = (await page.getByRole('group', { name: explore.chartLabel }).boundingBox())!;
-    const cta = (await page.getByRole('link', { name: hero.primaryCta }).boundingBox())!;
+    const question = (await page.locator('main h2').first().boundingBox())!;
+    const plate = (await page.getByRole('group', { name: a11y.answerOptions }).getByRole('link').first().boundingBox())!;
     const size = `${viewport.width}×${viewport.height}`;
     expect(map.width, size).toBeGreaterThan(250);
-    expect(cta.y + cta.height, size).toBeLessThanOrEqual(viewport.height);
+    expect(question.y + question.height, size).toBeLessThanOrEqual(viewport.height);
+    // On anything taller than the smallest iPhone, an answer too.
+    if (viewport.height > 700) expect(plate.y + plate.height, size).toBeLessThanOrEqual(viewport.height);
     // How it works and the footer are in the card, under its fold.
     const card = page.getByRole('region', { name: site.name });
     await expect(card.getByRole('heading', { name: hero.howTitle })).toBeAttached();
@@ -250,25 +253,13 @@ test('Landing: the map, then the one action, on the first screen of any phone; t
   }
 });
 
-test('Landing: the sample palate is the terrain code\'s, labelled as a sample, and still for less motion', async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: 'reduce', javaScriptEnabled: false });
-  const page = await context.newPage();
+test('Landing: the map draws the sample menu, labelled as a sample, and the cost is stated', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText(hero.sampleLabel)).toBeVisible();
+  await expect(page.getByTestId('map-caption')).toHaveText(hero.sampleLabel);
   const map = page.getByRole('group', { name: explore.chartLabel });
-  // One frame per pour and one for the start, the last held: every sample pour is named with its rating.
-  const frames = map.locator('div.tide-frame');
-  await expect(frames).toHaveCount(SAMPLE_FRAMES);
-  const last = map.locator('div.tide-frame[data-last]');
-  for (const p of SAMPLE_POURS) await expect(last.getByText(explore.ratedMark(p.drink, p.rating))).toBeVisible();
-  // Every other frame is out of sight.
-  await expect(frames.first()).toHaveCSS('opacity', '0');
-  await context.close();
-});
-
-test('Landing: one primary action, with its cost stated', async ({ page }) => {
-  const html = await (await page.request.get('/')).text();
-  expect(html).toContain(hero.cost);
+  // One of its own drinks, and one everyone knows.
+  for (const drink of ['Fire Escape', 'Dry Cider']) await expect(map.getByText(drink, { exact: true })).toBeVisible();
+  await expect(page.getByText(hero.body)).toBeVisible();
 });
 
 test('Not found: an unknown address answers 404 with the site, not the framework', async ({ page }) => {

@@ -12,6 +12,7 @@ import { cardComesUp, isPlace, resolveScreens } from '@/lib/views/map-screen-vie
 import { useBarView } from './useBarView';
 import { useCardScroll } from './useCardScroll';
 import { useExplore } from './useExplore';
+import type { GuessArrival } from './useFirstGuess';
 import { useHomeList } from './useHomeList';
 import { useMapHistory } from './useMapHistory';
 import { useOverlays } from './useOverlays';
@@ -29,6 +30,7 @@ export interface MapArrival {
   region: QuadrantId | null;
   venue: Venue | null;
   pours: PoursScreen | null;
+  guess: GuessArrival;
 }
 
 /**
@@ -49,7 +51,7 @@ export function useMapScreen({
   arrival: MapArrival;
   tasteExpected: boolean;
 }) {
-  const e = useExplore(register, member, arrival.query, arrival.drink, arrival.region, arrival.venue, tasteExpected, arrival.pours, arrival.brand);
+  const e = useExplore(register, member, arrival.query, arrival.drink, arrival.region, arrival.venue, tasteExpected, arrival.pours, arrival.brand, arrival.guess);
   const body = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
 

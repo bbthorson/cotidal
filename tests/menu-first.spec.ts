@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goAnywhere } from './app-path';
-import { a11y, compass, reveal } from '../src/lib/copy';
+import { firstGuess, goAnywhere } from './app-path';
+import { a11y, answered, compass, reveal } from '../src/lib/copy';
 
 const viewport = { width: 390, height: 844 };
 const profile = { x:4, y:-2, dislikesSmoke:false, dislikesBitter:false, dislikesAnise:false, vibeTags:{} };
@@ -29,7 +29,12 @@ test('Menu-first: guest pastes before taking the quiz and returns to the same me
   await page.getByRole('button', { name: compass.atMenu.pasteAdd }).click();
   await expect(page.getByRole('button', { name: compass.atMenu.photoNeedsAccount })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Pick / })).toHaveCount(0);
-  await page.getByRole('link', { name: compass.atMenu.findMine }).click();
+  // The two questions are asked over the menu; a few more finish on their own page and lead back.
+  await page.getByRole('button', { name: compass.atMenu.findMine }).click();
+  await firstGuess(page);
+  await expect(page.getByRole('button', { name: /^Pick / })).toBeVisible();
+  await page.getByRole('link', { name: answered.more }).click();
+  await expect(page.getByText('3 of about 8')).toBeVisible();
   await finishQuiz(page);
   await page.getByRole('button', { name: compass.atMenu.resume }).click();
   await expect(page.getByRole('heading', { name: 'Sample bar', level: 1 })).toBeVisible();

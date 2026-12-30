@@ -32,9 +32,9 @@ test('a bar’s site works without an account or JavaScript', async ({ browser }
 test('Find my drink asks a stranger the questions, and shows everyone else the menu', async ({ page, baseURL }) => {
   await page.goto(path);
   await page.getByRole('link', { name: 'Find my drink' }).click();
-  await expect(page).toHaveURL(/\/questions\?venue=174rich\.test/);
+  // Over the menu itself, which is there under them.
   await expect(page.getByRole('group', { name: 'Answer options' })).toBeVisible();
-  // Left first: a coordinate the questions find as they start sends the page on by itself.
+  await expect(page.getByTestId('menu-list').getByRole('listitem')).toHaveCount(8);
   await page.goto(path);
   // A coordinate on the device, as well as the mark that says so: the app drops a mark with nothing behind it.
   await page.evaluate(
@@ -44,6 +44,8 @@ test('Find my drink asks a stranger the questions, and shows everyone else the m
   await page.context().addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
   await page.getByRole('link', { name: 'Find my drink' }).click();
   await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Pick / })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Answer options' })).toHaveCount(0);
   await expect(page.getByText('Beaujolais').first()).toBeVisible();
   // One of the bar's own, placed from what is in it.
   await expect(page.getByText('Fire Escape').first()).toBeVisible();
@@ -71,7 +73,7 @@ test('Find my drink: the map on top draws the bar\'s drinks before any questions
   await expect(list.getByRole('listitem')).toHaveCount(8);
   await expect(page.locator('.map-region [data-map-control]')).toHaveCount(8);
   await expect(page.getByText('174 Rich', { exact: true })).toHaveCount(1);
-  await expect(page.getByRole('link', { name: compass.atMenu.findMine })).toBeInViewport();
+  await expect(page.getByRole('button', { name: compass.atMenu.findMine })).toBeInViewport();
   await expect(list.getByRole('button', { name: /Pepperoncini Martini/ })).toContainText('$16');
   await expect(page.getByText(compass.atMenu.bestMatch)).toHaveCount(0);
 

@@ -96,12 +96,12 @@ export async function publishPalate(profile: UserProfile, did?: string): Promise
 const QUESTION_WAIT_MS = 8000;
 
 /** What to ask after these answers (`/api/questions`), the first `earlier` of them from earlier visits, or `null` when it could not be asked. */
-export async function nextQuestion(answers: readonly GivenAnswer[], earlier: number): Promise<QuestionStep | null> {
+export async function nextQuestion(answers: readonly GivenAnswer[], earlier: number, guess = false): Promise<QuestionStep | null> {
   try {
     const res = await fetch('/api/questions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answers, earlier }),
+      body: JSON.stringify({ answers, earlier, guess }),
       signal: AbortSignal.timeout(QUESTION_WAIT_MS),
     });
     const step = res.ok ? await res.json() : null;

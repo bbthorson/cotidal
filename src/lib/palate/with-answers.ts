@@ -1,6 +1,6 @@
 import type { ElicitationRecord } from '../atproto/elicitation-record';
 import type { Palate, PourRecord } from '../atproto/records';
-import { flagsOf } from './belief-state';
+import { flagsOf, MIN_QUESTIONS } from './belief-state';
 import type { PalateState } from './palate-state';
 import { quizStart, replayPours, type Keeping } from './track';
 import { optionsTaken, quizAversions, type Moved } from './without-pours';
@@ -16,6 +16,9 @@ export function sinceFor(before: ElicitationRecord | null, pours: readonly PourR
   if (pours.length === 0) return undefined;
   return new Date(Math.min(...pours.map((p) => Date.parse(p.createdAt))) - 1).toISOString();
 }
+
+/** Whether these answers are a first guess's: too few to have placed anyone (`GUESS_QUESTIONS`). */
+export const isFirstGuess = (quiz: ElicitationRecord | null): boolean => !!quiz && quiz.answers.length < MIN_QUESTIONS;
 
 /**
  * Your taste with more questions answered. `quiz` holds every answer, the

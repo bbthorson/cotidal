@@ -3,20 +3,23 @@ import { compass, menu, venuePage, waitingPick } from '@/lib/copy';
 import { sameLine } from '@/lib/drinks/house-drink';
 import type { Venue } from '@/lib/drinks/open-bar';
 import type { Register } from '@/lib/drinks/register';
+import { questionsHref, signIn } from '@/lib/site-nav';
 import type { BarView, MenuRow } from '@/lib/views/bar-view';
 import type { Explore } from '@/hooks/useExplore';
 import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { QuestionsLink } from './QuestionsLink';
 import { CardScreen, type Place } from './CardScreen';
 import { DrinkRow } from './DrinkRow';
+import { FirstGuess, GuessQuestion } from './FirstGuess';
 import { MenuEditor } from './MenuEditor';
 import { Empty, Notice } from './ui';
 
 /**
  * A bar open on the map, in the card: its menu as one list, numbered as the
  * map's pins are (`buildBarView`), one row opening at a tap for what to say of
- * it. The button picks a drink, then rates it, and the menu stays. Someone with no taste yet gets the menu as printed and the way to
- * have it ranked. Putting a menu in is `MenuEditor`, out only when asked for
+ * it. The button picks a drink, then rates it, and the menu stays. Someone with
+ * no taste yet gets the menu as printed, and a button that asks two questions
+ * over it and ranks it (`FirstGuess.tsx`). Putting a menu in is `MenuEditor`, out only when asked for
  * or when there is nothing to read.
  */
 export function MenuView({
@@ -32,7 +35,7 @@ export function MenuView({
   venue: Venue;
   view: BarView;
   register: Register;
-  e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'cold' | 'chooseDrink' | 'pick' | 'ratePick' | 'dropPick' | 'name'>;
+  e: Pick<Explore, 'items' | 'setItems' | 'typedBar' | 'setTypedBar' | 'reading' | 'barFeedback' | 'line' | 'openLine' | 'cold' | 'chooseDrink' | 'pick' | 'ratePick' | 'dropPick' | 'name' | 'guess'>;
   isMember: boolean;
   signInEnabled: boolean;
   place: Place;
@@ -40,7 +43,8 @@ export function MenuView({
   scan?: boolean;
 }) {
   const { items, setItems, barFeedback } = e;
-  const { cold } = e;
+  const { cold, guess } = e;
+  const asking = !!guess.step && view.pins.length > 0;
   const empty = items.length === 0;
   const [editing, setEditing] = useState(empty);
   const capture = useMenuCapture(isMember, register, setItems);
@@ -62,12 +66,6 @@ export function MenuView({
     const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     list.current?.querySelector('[data-open]')?.scrollIntoView({ block: 'nearest', behavior });
   }, [line]);
-
-  const toQuiz = (label: string) => (
-    <QuestionsLink className="btn btn-primary w-full">
-      {label}
-    </QuestionsLink>
-  );
 
   const row = ({ item, title, about, price, note, place, picked, removable }: MenuRow) => {
     const open = !!place?.open;
@@ -129,8 +127,12 @@ export function MenuView({
       title={view.bar ?? compass.atMenu.homeTitle}
       line={empty ? compass.atMenu.body : (view.lede ?? undefined)}
       action={
-        cold ? (
-          toQuiz(empty ? compass.findYours : compass.atMenu.findMine)
+        asking ? undefined : cold && view.pins.length > 0 ? (
+          <button type="button" onClick={guess.start} className="btn btn-primary w-full">{compass.atMenu.findMine}</button>
+        ) : cold ? (
+          <QuestionsLink className="btn btn-primary w-full">{compass.findYours}</QuestionsLink>
+        ) : view.guess && view.sample ? (
+          <a href={questionsHref} className="btn btn-primary w-full">{compass.atMenu.guess.keepBuilding}</a>
         ) : scanInFoot ? (
           <button type="button" disabled={capture.scanning} onClick={start} className="btn btn-primary w-full">
             {capture.scanning ? compass.atMenu.scanningPhoto : compass.atMenu.scan}
@@ -142,6 +144,11 @@ export function MenuView({
         ) : undefined
       }
     >
+      {asking && <GuessQuestion guess={guess} />}
+      {!asking && view.guess && <FirstGuess guess={view.guess} sample={view.sample} landed={guess.landed} />}
+      {action?.kind === 'rate' && !isMember && signInEnabled && !view.sample && (
+        <a href={signIn.href} className="link-go flex">{compass.atMenu.guess.keep} &rarr;</a>
+      )}
       {barFeedback && (
         <div data-testid="bar-reranked" className="my-3">
           <Notice tone="status">

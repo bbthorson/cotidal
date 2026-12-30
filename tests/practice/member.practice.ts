@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { a11y, accountRead, answered, barDashboard, barPublish, barSpace, account, coldState, connect, connections, explore, nav, overlays, pour, quiz, recollection, reset, reveal, shareMap, signOut } from '../../src/lib/copy';
+import { a11y, accountRead, answered, barDashboard, barPublish, barSpace, account, coldState, compass, connect, connections, explore, nav, overlays, pour, quiz, recollection, reset, reveal, shareMap, signOut } from '../../src/lib/copy';
+import { firstGuess } from '../app-path';
 import { UNSAVED_COOKIE } from '../../src/lib/device-presence';
 import { quizStart, replayTrack } from '../../src/lib/palate/track';
 import { samplePerson } from '../../src/lib/atproto/sample-people';
@@ -182,6 +183,18 @@ test('your own link holds sharing and the way to reset your taste; a friend sees
   await page.goto('/p/surf.test');
   await expect(page.getByTestId('public-map')).toBeVisible();
   for (const id of ['share-map', 'self-foot']) await expect(page.getByTestId(id)).toHaveCount(0);
+});
+
+test('a member with no coordinate takes a first guess over a menu, and the account keeps it', async ({ page }) => {
+  await signInAs(page, '174rich.test', '/?menu=1&bar=Attaboy&item=Negroni&item=Mojito&item=Paloma');
+  await page.getByRole('button', { name: compass.atMenu.findMine }).click();
+  await firstGuess(page);
+  await expect(page.getByRole('status').getByText(reveal.saved)).toBeVisible();
+  const kept = await (await page.request.get('/api/me')).json();
+  expect(kept.quiz.answers).toHaveLength(2);
+  expect(kept.profile).toBeTruthy();
+  await page.reload();
+  await expect(page.getByTestId('first-guess')).toBeVisible();
 });
 
 test('a member with ratings answers the questions, then a few more: nothing they had is lost', async ({ page }) => {

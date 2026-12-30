@@ -5,6 +5,7 @@ import type { PourRecord } from '@/lib/atproto/records';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { chart, compass } from '@/lib/copy';
 import { addMenuLines, placedLines, rankMenu } from '@/lib/drinks/menu-rank';
+import { SAMPLE_BAR_DID } from '@/lib/atproto/sample-bar';
 import { buildTerrain } from '@/lib/palate/terrain';
 import type { TableMember } from '@/lib/palate/overlays';
 import { nameScores } from '@/lib/palate/ratings';
@@ -101,6 +102,17 @@ describe('buildBarView', () => {
     expect(buildBarView({ ...ranked, line: { name: 'Gone' } }).open).toBeNull();
   });
 
+  it('names a first guess as one, and says what is in each drink that some avoid', () => {
+    expect(buildBarView(ranked).guess).toBeNull();
+    const view = buildBarView({ ...ranked, rough: true });
+    expect(view.guess!.title).toBe(view.rows[0].title);
+    expect(view.rows.find((r) => r.item.label === 'Paper Tiger')!.note).toContain(compass.atMenu.clashes(['smoke', 'bitterness']));
+    // On the made-up bar's menu, it says so.
+    const sample = { name: '174 Rich', account: { did: SAMPLE_BAR_DID } };
+    expect(buildBarView({ ...printed, venue: sample })).toMatchObject({ sample: true, lede: compass.atMenu.guess.sampleOffer });
+    expect(buildBarView({ ...ranked, venue: sample }).lede).toBe(compass.atMenu.guess.sampleLine);
+  });
+
   it('marks the drink picked here and offers to rate it, until another row is open', () => {
     const picked = buildBarView({ ...ranked, picked: 'Paper Tiger' });
     expect(picked.rows.filter((r) => r.picked).map((r) => [r.item.label, r.note])).toEqual([['Paper Tiger', compass.atMenu.having]]);
@@ -158,7 +170,7 @@ describe('buildBarView', () => {
     expect(view.pins.some((p) => p.lead)).toBe(false);
     expect(view.open).toBeNull();
     expect(view.action).toBeNull();
-    expect(view.lede).toBeNull();
+    expect(view.lede).toBe(compass.atMenu.guess.offer);
   });
 
   it('says how each drink lies from the nearest thing you like, in words, unless you have rated it', () => {

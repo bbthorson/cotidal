@@ -10,15 +10,28 @@ and why.
 
 ## The front door asks one thing
 
-`/` is the map with a sample palate gaining ratings, and a card that asks one
-thing: find your coordinate. Pulled up, it says how it works
-(`/?about=1#how-it-works`) in three steps and one trust line (only your
-answers and ratings move your point; no AI model does), with the whole
-account folded beneath them for whoever wants the rules, and links to
-sign-in. Two quiet links let someone look first: a sample menu
-(`/?venue=174rich.test`, whose button is the questions, finishing on that menu ranked)
-and the map as it is. Someone deciding whether to start wants the steps; the rules, and
-how far to trust them, are for after. The map is its one large move.
+`/` is the map with a made-up bar's menu on it as numbered pins, labelled as a
+sample, and a card that opens on a question: the first of the two that rank
+that menu. Someone who has never seen this wants to know what it does before
+giving it two minutes, and an empty map says nothing, so the menu, the map and
+the question are there at once. Each answer is a plain link to the same menu in
+the app, on the second question ([A first guess](design-system.md#a-first-guess)). Two
+quiet links go elsewhere: a real menu (`/?menu=1`) and the map as it is.
+
+Pulled up, it says how it works (`/?about=1#how-it-works`) in three steps and
+one trust line (only your answers and ratings move your point; no AI model
+does), with the whole account folded beneath them for whoever wants the rules,
+and links to sign-in. Someone deciding whether to start wants the steps; the
+rules, and how far to trust them, are for after. The map is its one large move.
+
+**There are two ways in, and they meet at a first guess.**
+
+| | From a bar's menu | From the home page |
+|---|---|---|
+| They want | A drink now | To see what this is, or to map their taste |
+| First | That bar's menu, to read; two questions are offered, never forced | The sample menu's pins and the first question |
+| After two answers | The menu, ranked, and a pick, said to be a first guess | The same, on the sample |
+| Then | Pick it, or answer a few more | Use a real menu, or keep building the map |
 
 **It is the front door only for a stranger.** The front door and the app
 were one page in two states, so they share one address. Whether there is a
@@ -47,7 +60,7 @@ one earns promotion.
 |---|---|---|
 | **The map** (`/`) | Everything: your terrain, every drink, and the card (search, your menu, a bar's menu, a drink, your pours) | Header, Menu, the front door |
 | **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
-| **The questions** (`/questions`) | Placing the coordinate; later, adding to it | The front door, a drink's page, the foot of your list, Reset your taste |
+| **The questions** (`/questions`) | Placing the coordinate; later, adding to it | A first guess, a drink's page, the foot of your list, Reset your taste |
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Menu (Your pours), a link someone sent |
 | **Reset your taste** (`/reset`; a guest's in the card, `/?pours=reset`) | Changing or clearing what the map is drawn from ([design](design-system.md#reset-your-taste)) | The foot of Your pours |
 | **Connections** (`/connections`) | What can use the account: assistants, posting, Cotidal's own access | Menu |

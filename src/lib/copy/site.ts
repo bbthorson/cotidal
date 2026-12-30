@@ -19,21 +19,20 @@ export const nav = {
 } as const;
 
 export const hero = {
-  headline: 'Every palate has',
-  headlineAccent: 'a coordinate.',
-  body:
-    'A few questions put a point on the chart. Show it a drink menu and it says what to have.',
-  primaryCta: 'Find your coordinate',
+  headline: 'Find your drink',
+  headlineAccent: 'on any menu.',
+  /** Over the first question: the cost, known up front. */
+  body: 'Two questions, no account needed.',
+  /** The same to someone who has a map already, over the way to it. */
+  memberBody: 'Your answers and ratings are a map of your taste. Show it a drink menu and it says what to have.',
+  /** For someone with a menu in front of them. */
+  realMenu: 'Use a real menu',
   /** For someone who would rather see it first: the map, with no questions. */
   lookAround: 'Look around the map',
-  /** A made-up bar's menu, which the questions then finish on, ranked. */
-  sampleMenu: 'Try a sample menu',
-  /** Stated under the one primary action, so the cost is known up front. */
-  cost: 'About two minutes · no account needed',
   /** A member at the front door already has a map: the one action opens it. */
   memberCta: 'Open your map',
-  /** The card's head: what the map behind it is (`sample-palate.ts`), so nobody takes it for theirs. */
-  sampleLabel: 'A sample palate',
+  /** On the map: whose drinks those are (`sample-bar.ts`), so nobody takes the bar for a real one. */
+  sampleLabel: 'A sample menu',
   /** Under the fold of the card, pulled up: how it works, briefly, then the whole account. */
   howTitle: 'How it works',
   /** How it works in three steps, for someone deciding whether to start; the whole account (`howItWorks`) is folded beneath. */
@@ -95,7 +94,8 @@ export const howItWorks = {
       title: 'The questions',
       paragraphs: [
         'The first 4 questions are the same for everyone. After those, each question is chosen to tell us the most about where you sit, or to settle whether you avoid smoke, bitterness or anise (licorice).',
-        'The questions stop once both directions on the chart are sure enough and those three aversions are settled: never fewer than 4, never more than 8.',
+        'Over a drink menu, the first 2 are enough for a first guess at it, and it says it is one. Go on from there and your answers still count.',
+        'Otherwise the questions stop once both directions on the chart are sure enough and those three aversions are settled: never fewer than 4, never more than 8.',
         'Each answer is weighed against every point on the chart: how likely is someone sitting there to pick what you picked? Your point is where all your answers agree best. The order makes no difference.',
         'People don’t answer like machines, so the chart also estimates how steady your answers are. When answers disagree, your point stays unsure rather than settling confidently halfway between them.',
       ],
@@ -192,6 +192,8 @@ export const feedPost = {
  * read aloud where the card is shown, so it says what is drawn.
  */
 export const share = {
+  headline: 'Every palate has',
+  headlineAccent: 'a coordinate.',
   siteAlt: 'The cotidal chart: four lines from a center point, one band filled, a coordinate inside it.',
   regionAlt: (name: string) => `The cotidal chart with ${name} filled.`,
 } as const;

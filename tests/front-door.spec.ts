@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { appPath } from './app-path';
 import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 import { coldState, compass, footer, hero } from '../src/lib/copy';
-import { frontDoorHref, questionsForVenue, questionsHref } from '../src/lib/site-nav';
+import { frontDoorHref, questionsHref } from '../src/lib/site-nav';
 import { signedOutPath } from '../src/lib/atproto/paths';
 
 /**
@@ -43,15 +43,6 @@ test('Front door: the cookie follows the coordinate kept on the device', async (
   expect(await (await page.request.get('/')).text()).toContain(hero.headline);
 });
 
-test('Front door: a sample menu is one tap away, and the questions finish on it, ranked', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: hero.sampleMenu }).click();
-  await expect(page.getByTestId('menu-list').getByText('Fire Escape')).toBeVisible();
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
-  await page.getByTestId('card-foot').getByRole('link', { name: compass.atMenu.findMine }).click();
-  await finishOnTheMenu(page);
-});
-
 test('Front door: there is one address; /map is gone, and anything asked of the map is the app', async ({ request }) => {
   expect((await request.get('/map')).status()).toBe(404);
   for (const path of ['/?drink=negroni', '/?q=negroni', '/?region=deep']) {
@@ -87,7 +78,7 @@ test('Find yours: at the foot of a page for someone with no coordinate, and not 
 });
 
 test('Find yours: from a bar, the questions finish on its menu, ranked', async ({ page }) => {
-  await page.goto(questionsForVenue('174rich.test'));
+  await page.goto(`${questionsHref}?venue=174rich.test`);
   await finishOnTheMenu(page);
 });
 

@@ -91,8 +91,10 @@ test('the pages with no script open on the title, with their button at the foot'
   const tops: number[] = [];
   for (const path of ['/', '/drinks/negroni', '/v/174rich.test', '/p/deep.test', '/bars', '/nowhere-at-all']) {
     await page.goto(path);
-    await expect(page.getByTestId('card-foot').locator('.btn-primary')).toHaveCount(1);
-    await pinned(page);
+    // The front door's action is its question's plates, so it has no button.
+    const button = path !== '/';
+    await expect(page.getByTestId('card-foot').locator('.btn-primary')).toHaveCount(button ? 1 : 0);
+    if (button) await pinned(page);
     tops.push((await places(page)).top);
   }
   expect(new Set(tops).size).toBe(1);

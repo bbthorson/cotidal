@@ -17,6 +17,7 @@ import { quadrantIdFor, type QuadrantId } from '@/lib/map/coordinates';
 import { capMarks } from '@/lib/map/drawn';
 import { RESUME_PARAM } from '@/lib/atproto/paths';
 import { takeParam } from '@/lib/utils';
+import { useFirstGuess, type GuessArrival } from '@/hooks/useFirstGuess';
 import { useOpenBar } from '@/hooks/useOpenBar';
 import { useRateSheet } from '@/hooks/useRateSheet';
 import { useSearch } from '@/hooks/useSearch';
@@ -62,12 +63,15 @@ export function useExplore(
   /** The address opens on your pours (`?pours=`). */
   initialPours: PoursScreen | null = null,
   /** The brand the drink in the address opens as (`?brand=`). */
-  initialBrand: string | null = null
+  initialBrand: string | null = null,
+  /** The two questions asked over a menu, as the page brings them. */
+  initialGuess: GuessArrival | null = null
 ) {
   const [drafts, setDrafts] = useState<readonly Remembered[]>([]);
   // A chat's drinks, rated by someone who skipped the questions: the centre stands in for a coordinate until they are saved.
   const [fromCentre, setFromCentre] = useState(false);
-  const taste = useTaste(register, member, drafts, tasteExpected, fromCentre);
+  const guess = useFirstGuess(initialGuess);
+  const taste = useTaste(register, member, drafts, tasteExpected, fromCentre ? neutralProfile : guess.meanwhile);
   const { name, profile, history, ratings, terrainStart } = taste;
   const memory = useRemember(taste.remember, taste.side);
   const { remember: keep, setProfile } = taste;
@@ -109,20 +113,24 @@ export function useExplore(
   const [lastBar, setLastBar] = useState<OpenBar | null>(null);
 
   const { open: openVenue } = bar;
+  // The questions are about the menu they were asked over.
+  const { close: closeGuess } = guess;
   const openBar = useCallback(
     (next: Venue) => {
       openVenue(next);
+      closeGuess();
       setLastBar(null);
       setPoursOpen(null);
       setSelected(null);
       setQuery('');
       setUp(false);
     },
-    [openVenue, setQuery]
+    [openVenue, closeGuess, setQuery]
   );
   /** The whole map again: the bar is put away, a tap from coming back. */
   const leaveBar = () => {
     setLastBar(bar.putAway());
+    closeGuess();
     setSelected(null);
     setQuery('');
   };
@@ -179,6 +187,7 @@ export function useExplore(
     setUp(false);
     if (view.known !== known.open) (view.known ? known.start : known.leave)();
     if (view.bar === bar.barKey) return;
+    closeGuess();
     if (view.bar === null) setLastBar(bar.putAway());
     else if (bar.openAgain(view.bar)) setLastBar(null);
     // A bar's own menu that this page never had: the server draws it.
@@ -260,6 +269,13 @@ export function useExplore(
     ...search,
     ...openBarState,
     menuAsked,
+    /** The two questions over an open menu; `step` is null when none is being asked. */
+    guess: {
+      ...guess,
+      step: taste.unplaced && bar.venue ? guess.step : null,
+      answer: (option: number) => guess.answer(option, taste.place),
+      retry: () => guess.retry(taste.place),
+    },
     hover,
     setHover,
 

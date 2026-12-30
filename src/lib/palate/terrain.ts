@@ -318,8 +318,7 @@ export function rankByTerrain(t: Terrain, drinks: readonly Drink[] = drinkDataba
 
 /**
  * The ground sampled on a grid across the map, for drawing its contours: `rows[j][i]` is at x = −10 + i·step, y = −10 + j·step.
- * What is drawn is always sampled at the default, so one taste looks the same on every page; only the front door's
- * six frames are coarser, to keep that page light (`sampleFrames`).
+ * What is drawn is always sampled at the default, so one taste looks the same on every page.
  */
 export function sampleTerrain(t: Terrain, step = 0.5): { step: number; rows: Height[][] } {
   const count = Math.round(20 / step) + 1;

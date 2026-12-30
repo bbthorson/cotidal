@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { nextQuestion } from '@/lib/api-client';
 import type { ElicitationRecord } from '@/lib/atproto/elicitation-record';
 import type { UserProfile } from '@/lib/palate/profile';
 import type { GivenAnswer, QuestionStep } from '@/lib/palate/question-step';
-
-/**
- * How long the chosen plate holds its letterpress offset before the next
- * question replaces it. Long enough to see the choice land; short enough
- * that the quiz still feels like it advances on its own.
- */
-const ADVANCE_MS = 450;
+import { ADVANCE_MS, useQuestionSteps, type Asked } from './useQuestionSteps';
 
 /** Which question the browser's history is at: 0 is the first. */
 const stepNow = (): number => (window.history.state as { question?: number } | null)?.question ?? 0;
@@ -25,19 +18,11 @@ const rewind = (steps: number) =>
       })
     : Promise.resolve();
 
-/** A step on screen, and the answers that led to it. */
-interface Asked {
-  step: QuestionStep;
-  answers: readonly GivenAnswer[];
-}
-
 /**
  * The questions, one step at a time. The server picks and scores them
- * (`POST /api/questions`); this holds the answers and what a tap does. While
- * a question is up, what follows each of its options is already being
- * fetched, so a tap rarely waits, and a question read before the signal went
- * can still be answered. When the next one doesn't come, the answer is held
- * and can be sent again (`stalled`, `retry`).
+ * (`useQuestionSteps`); this holds the answers and what a tap does. When the
+ * next one doesn't come, the answer is held and can be sent again (`stalled`,
+ * `retry`).
  */
 export function useDiscoveryQuiz({
   first,
@@ -48,46 +33,31 @@ export function useDiscoveryQuiz({
   first: QuestionStep | null;
   /** Answers from earlier visits, which these add to: none on a first visit. Read once. */
   earlier: readonly GivenAnswer[];
-  /** The answers are in: where they put you, and the record that holds them all. */
-  onLanded: (profile: UserProfile, answers: ElicitationRecord | null) => void;
+  /** The answers are in: where they put you, the record that holds them all, and whether they finish placing you (`QuestionStep.result`). */
+  onLanded: (profile: UserProfile, answers: ElicitationRecord | null, first: boolean) => void;
 }) {
   const [before] = useState(earlier);
   const [asked, setAsked] = useState<readonly Asked[]>(first ? [{ step: first, answers: before }] : []);
   const [pending, setPending] = useState<readonly GivenAnswer[] | null>(null);
   const [stalled, setStalled] = useState(false);
-  const steps = useRef(new Map<string, Promise<QuestionStep | null>>());
   /** Which advance is under way: leaving abandons it. */
   const run = useRef(0);
   /** Going back over the steps ourselves, which changes no question. */
   const rewinding = useRef(false);
   /** Which question is up. Those after it are kept, for the browser's Forward. */
   const [at, setAt] = useState(0);
-  const { step, answers } = asked[at] ?? { step: null, answers: before };
+  const up = asked[at] ?? null;
+  const { step, answers } = up ?? { step: null, answers: before };
 
-  const stepAfter = useCallback((given: readonly GivenAnswer[]) => {
-    const key = JSON.stringify(given);
-    const known = steps.current.get(key);
-    if (known) return known;
-    const asking = nextQuestion(given, before.length).then((next) => {
-      // A failure is not an answer: the next ask tries again.
-      if (!next) steps.current.delete(key);
-      return next;
-    });
-    steps.current.set(key, asking);
-    return asking;
-  }, [before]);
+  const stepAfter = useQuestionSteps(up, before.length);
 
-  useEffect(() => {
-    step?.question?.options.forEach((_, option) => void stepAfter([...answers, { questionId: step.question!.id, option }]));
-  }, [step, answers, stepAfter]);
-
-  const land = useCallback(async ({ profile, answers: record }: NonNullable<QuestionStep['result']>) => {
+  const land = useCallback(async ({ profile, answers: record, first: places }: NonNullable<QuestionStep['result']>) => {
     run.current++;
     // The questions are done with: Back from where they landed leaves them, and answers none twice.
     rewinding.current = true;
     await rewind(stepNow());
     // They are finished now, not when their last step was fetched.
-    onLanded(profile, record && { ...record, createdAt: new Date().toISOString() });
+    onLanded(profile, record && { ...record, createdAt: new Date().toISOString() }, places);
   }, [onLanded]);
 
   const advance = useCallback(async (given: readonly GivenAnswer[], hold: number) => {

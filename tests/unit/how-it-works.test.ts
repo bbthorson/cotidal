@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import { howItWorks } from '../../src/lib/copy';
 import { MAX_QUESTIONS, MIN_QUESTIONS } from '../../src/lib/palate/belief-state';
+import { GUESS_QUESTIONS } from '../../src/lib/palate/question-step';
 import { MAX_POUR_STEP, applyPour, createInitialPalateState, projectTo2D } from '../../src/lib/palate/palate-state';
 import { drinkDatabase } from '../../src/lib/drinks/data';
 import { DISLIKED_AT } from '../../src/lib/palate/scoring';
@@ -19,6 +20,7 @@ const text = (section: string) =>
 test('How it works: the question counts are the selector’s', () => {
   const questions = text('questions');
   expect(questions).toContain(`The first ${MIN_QUESTIONS} questions are the same for everyone`);
+  expect(questions).toContain(`the first ${GUESS_QUESTIONS} are enough for a first guess`);
   expect(questions).toContain(`never fewer than ${MIN_QUESTIONS}, never more than ${MAX_QUESTIONS}`);
 });
 

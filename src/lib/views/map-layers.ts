@@ -6,7 +6,6 @@ import { capMarks } from '@/lib/map/drawn';
 import type { AnswersEffect } from '@/lib/palate/answers-effect';
 import type { SampledGround } from '@/lib/palate/overlays';
 import type { DrinkRating } from '@/lib/palate/ratings';
-import { sampleFrames } from '@/lib/palate/sample-palate';
 import type { MenuPin } from '@/lib/views/bar-view';
 import type { CardMode } from '@/lib/views/map-screen-view';
 import { NAMED_MOVED } from '@/lib/views/moved-view';
@@ -32,12 +31,6 @@ export interface MapLayers {
   ground?: SampledGround | null;
   /** The rating that speaks for each drink, by name: drawn as its mark, with the score. */
   ratings?: ReadonlyMap<string, DrinkRating>;
-  /**
-   * A palate told in steps, in place of `ground` and `ratings`: each frame's
-   * ground and ratings, shown in turn (`.tide-frame`), the last held for
-   * anyone who asks for less motion. The front door's sample.
-   */
-  frames?: readonly { ground: SampledGround; ratings: ReadonlyMap<string, DrinkRating> }[];
   /**
    * A second taste over the first, to compare them (`with=`): its high ground
    * as contour lines in terracotta and nothing else, so the two read apart:
@@ -122,14 +115,11 @@ export const drinkMapLayers = (drink: Drink | null, neighbours: readonly { name:
   named: neighbours.map((n) => n.name),
 });
 
-/** A bar's menu for anyone (`/v/<handle>`): its drinks on the map, once each, numbered in the menu's own order. With none, the staples. */
+/** A bar's menu for anyone (`/v/<handle>`, and the made-up bar's on the front door): its drinks on the map, once each, numbered in the menu's own order. With none, the staples. */
 export function menuMapLayers(menu: readonly (PlacedDrink | null | undefined)[]): MapLayers {
   const placed = new Map(menu.flatMap((d) => (d ? [[d.name, d] as const] : [])));
   return { pins: placed.size > 0 ? [...placed.values()].map((drink, i) => ({ drink, rank: i + 1, lead: false })) : null };
 }
-
-/** The front door: a made-up palate gaining ratings. */
-export const sampleMapLayers = (): MapLayers => ({ frames: sampleFrames() });
 
 export interface PourMoveSummary {
   drinkName: string;
