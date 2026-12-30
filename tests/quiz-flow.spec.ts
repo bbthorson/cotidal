@@ -6,7 +6,7 @@ import { quizStart, replayTrack } from '../src/lib/palate/track';
 import { appPath, openSearch } from './app-path';
 import { questionsForDrink } from '../src/lib/site-nav';
 import { questions } from '../src/lib/palate/discovery-questions';
-import { a11y, quadrants, explore, allAnswered, answered as answeredCopy, known, quiz as quizCopy, reveal as revealCopy } from '../src/lib/copy';
+import { a11y, quadrants, explore, allAnswered, answered as answeredCopy, known, quiz as quizCopy, reveal as revealCopy, tasteNotes } from '../src/lib/copy';
 
 /**
  * Questionnaire flow contract:
@@ -165,6 +165,20 @@ test('Questionnaire: on an upright phone the map is the full width, and every pl
     }
     await page.context().close();
   }
+});
+
+test('Questionnaire: a line of taste science follows the question it is about, and never comes before it', async ({ page }) => {
+  await page.goto('/questions');
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  const note = page.getByTestId('taste-note');
+  await expect(note).toHaveCount(0);
+  await page.getByRole('group', { name: a11y.answerOptions }).getByRole('button').first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(second.text);
+  await expect(note).toContainText(tasteNotes.find((n) => n.after === first.id)!.text);
+  // Back at that question, it is gone again.
+  await page.getByRole('button', { name: quizCopy.backLabel }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(first.text);
+  await expect(note).toHaveCount(0);
 });
 
 test('Questionnaire: each answer adds depth: the map draws the ground the answers so far make', async ({ page }) => {

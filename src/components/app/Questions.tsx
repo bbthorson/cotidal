@@ -164,6 +164,7 @@ function Asking({
       isNavigating={quiz.isNavigating}
       stalled={quiz.stalled}
       canGoBack={quiz.canGoBack}
+      justAnswered={quiz.justAnswered}
       onSelectOption={quiz.handleAnswer}
       onRetry={quiz.retry}
       onBack={quiz.handleBack}

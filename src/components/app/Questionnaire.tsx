@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useState } from 'react';
 import type { AskedQuestion, QuestionStep } from '@/lib/palate/question-step';
-import { a11y, quiz } from '@/lib/copy';
+import { a11y, quiz, tasteNotes } from '@/lib/copy';
 import { CardLine } from './CardScreen';
 import { Plate, platesClass, QuestionHead } from './Plate';
 import { Notice } from './ui';
@@ -12,6 +12,8 @@ interface QuestionnaireProps {
   stalled: boolean;
   onRetry: () => void;
   canGoBack: boolean;
+  /** The question before this one, which a line of taste science may follow (`tasteNotes`). */
+  justAnswered: string | null;
   onSelectOption: (index: number) => void;
   onBack: () => void;
   /** Out without finishing. */
@@ -33,12 +35,14 @@ export function Questionnaire({
   stalled,
   onRetry,
   canGoBack,
+  justAnswered,
   onSelectOption,
   onBack,
   onSkip,
   onFinish,
 }: QuestionnaireProps) {
   if (!question) return null;
+  const note = tasteNotes.find((n) => n.after === justAnswered);
 
   return (
     <div className="flex flex-col">
@@ -79,6 +83,13 @@ export function Questionnaire({
         onSelectOption={onSelectOption}
         onBack={onBack}
       />
+
+      {note && (
+        <aside aria-label={quiz.noteLabel} data-testid="taste-note" className="pb-4">
+          <p className="label-caps">{quiz.noteLabel}</p>
+          <p className="mt-1 text-ui leading-relaxed text-foreground">{note.text}</p>
+        </aside>
+      )}
 
       <p className="flex items-center gap-2 pb-2 text-meta text-muted-foreground">
         <span aria-hidden="true" className="inline-block h-3 w-5 rounded-full border border-dashed border-secondary" />

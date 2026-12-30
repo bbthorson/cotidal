@@ -1,6 +1,6 @@
 ---
-summary: The maths behind a pour — rating normalisation for satiety and meal timing, the 5D Extended Kalman Filter (state, covariance, predict/update, the hedonic measurement function) — and the background it rests on.
-read_when: Changing palate-state.ts, predictHedonic, the filter's constants, or what a pour's rating does to the state.
+summary: The maths behind a pour — rating normalisation for satiety and meal timing, the 5D Extended Kalman Filter (state, covariance, predict/update, the hedonic measurement function) — the background it rests on, and the taste science the questions tell people.
+read_when: Changing palate-state.ts, predictHedonic, the filter's constants, what a pour's rating does to the state, or a taste note.
 ---
 
 # Sensory science
@@ -82,3 +82,30 @@ nothing in the app carries a concentration. Its place is deriving a drink's
 position from the `stimulus` fields in `app.cotidal.defs.json` once they are
 populated, not the filter. Convert pH to acid concentration first, and expect
 single-compound exponents to overstate a mixture.
+
+## Taste notes
+
+One sentence of taste science follows an answer (`tasteNotes`,
+`src/lib/copy/taste-notes.ts`), shown under the next question on `/questions`.
+All of them, with their papers, are on `/how-it-works#taste-science`. The two
+questions over a menu say none.
+
+- **After the question, never before**, and only about that question, so it
+  can't lean on an answer. The same goes for the next question: a note
+  states a fact and never says what is better, or that a liking changes.
+- **One sentence, with a paper by DOI.** `tests/unit/taste-notes.test.ts` holds
+  both. Say no more than the paper found: "can", not "does".
+- **Never about the reader.** An answer about tonic water can't show anyone's
+  genes.
+- A question with no note worth its place has none.
+
+How far each goes, read from abstracts except where noted: sweet and sour
+hiding each other is from sugar and acid in water (full text read), and some
+studies found acid raising sweetness. Salt was tried on six bitter compounds
+and muted most of them, by different amounts. Vanilla was tried with aspartame.
+Cold dulled sweetness at 5–12 °C, not at 21 °C, and not for every sweetener. The
+cells that taste fizz were found in mice. None was tested in cocktails.
+
+Left out: that liking for bitterness grows with exposure (in adults we found
+bitter solutions rated less bitter after two weeks, not liked more), and the
+tongue map, which is a myth.

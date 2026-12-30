@@ -526,6 +526,8 @@ ranked on it. **Not now** puts the questions away.
 - **On the made-up bar's menu nothing is picked**, since nobody is having
   anything there: its button is **Keep building my map**, and **Use a real
   menu** is the quiet link. The questions don't lead back to it.
+- **Why a menu is hard to read** is a quiet link beside it, to the taste science on
+  How it works. The questions here say none of it.
 - **Signing in is offered once something is picked**, not before.
 
 **The picks come before the next ask.** The reveal's button, **See my taste

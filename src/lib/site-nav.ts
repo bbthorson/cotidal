@@ -18,6 +18,8 @@ export const mapHref = '/';
 export const mapMenuHref = `${mapHref}?q=`;
 /** The front door's button, and at the foot of Your pours: a menu that is hard to read, then what we do about it. */
 export const howItWorksHref = '/how-it-works';
+/** Its taste science, and the papers behind it. */
+export const tasteScienceHref = `${howItWorksHref}#taste-science`;
 export const barsHref = '/bars';
 /** The made-up bar (`sample-people.ts`). */
 export const SAMPLE_BAR_HANDLE = '174rich.test';
