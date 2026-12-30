@@ -1,120 +1,47 @@
 ---
 import MapPage from '../../layouts/MapPage.astro';
 import { PalateMap } from '../app/PalateMap';
-import { DrinkRow } from '../app/DrinkRow';
-import { Icon } from '../app/ui';
 import type { Account } from '../../lib/atproto/session';
-import { readPublicVenue } from '../../lib/atproto/venue-read';
-import { compass, explore, hero, howItWorks, nav, site } from '../../lib/copy';
-import { placedLines } from '../../lib/drinks/menu-rank';
-import { menuItemsFrom } from '../../lib/drinks/open-bar';
-import { titleOf } from '../../lib/drinks/register';
-import { loadRegister } from '../../lib/drinks/register.server';
-import { venueFromPublished } from '../../lib/map/arrival';
-import { buildBarView } from '../../lib/views/bar-view';
-import { menuMapLayers } from '../../lib/views/map-layers';
-import { frontDoorHref, mapHref, mapMenuHref, newMenuHref, SAMPLE_BAR_HANDLE, sampleGuessHref, signIn } from '../../lib/site-nav';
+import { explore, hero, nav, site } from '../../lib/copy';
+import { sampleMapLayers } from '../../lib/views/map-layers';
+import { howItWorksHref, mapHref, mapMenuHref, newMenuHref, signIn } from '../../lib/site-nav';
 
 /**
  * The front door is the map, as every page that is a place on it is
- * (docs/map-first.md, Decided): a made-up bar's menu on it as numbered pins,
- * labelled as one, and the card. The card says what this is, over that menu as
- * printed, and its button is the same menu in the app, on the first of the two
- * questions that rank it (`sampleGuessHref`). Someone with a map already gets
- * the way to it instead. Pulled up (on a phone, scrolled), it says how it works in three steps, with the whole
- * account folded beneath, and offers sign-in to someone
- * whose map is on another device.
+ * (docs/map-first.md, Decided): a sample palate gaining ratings, labelled as
+ * one, and the card. The card says what this is, and its button shows how it
+ * works on a made-up bar's menu (`/how-it-works`). Someone with a menu in hand
+ * goes straight to it. Sign in is in the app bar, for whoever is coming back,
+ * and said again under the fold.
  *
- * The pins are placed by the code that places any menu. Ships zero JavaScript: `tests/landing-static.spec.ts`
+ * The sample's frames are the real terrain code's, worked out here; the
+ * animation is CSS. Ships zero JavaScript: `tests/landing-static.spec.ts`
  * fails if it does.
  */
 interface Props {
   account: Account;
-  /** They have a map: a member, or a device that holds a coordinate (`readerHasTaste`). */
-  hasTaste: boolean;
 }
 
-const { account, hasTaste } = Astro.props;
-const register = await loadRegister();
-const sample = venueFromPublished(await readPublicVenue(SAMPLE_BAR_HANDLE));
-const items = menuItemsFrom(sample?.initialLines ?? [], register);
-// The menu as the app draws it to someone with no taste yet.
-const menu = buildBarView({ venue: sample ?? { name: null }, bar: null, items, placed: placedLines(items), tasted: false, reasonFor: () => null, likeFor: () => null, register });
-const layers = menuMapLayers(menu.pins.map((pin) => pin.drink));
+const { account } = Astro.props;
 const canSignIn = account.kind === 'guest' && account.canSignIn;
 ---
 
-<MapPage title={`${site.name} — ${hero.headline} ${hero.headlineAccent}`} currentPath={frontDoorHref} label={site.name} rest="tall" account={account} asksForCoordinate>
-  <PalateMap slot="map" label={explore.chartLabel} layers={layers} name={(n) => titleOf(register, n)}>
+<MapPage title={`${site.name} — ${hero.headline} ${hero.headlineAccent}`} currentPath={mapHref} label={site.name} rest="tall" account={account} asksForCoordinate>
+  <PalateMap slot="map" label={explore.chartLabel} layers={sampleMapLayers()}>
     <span slot="caption" class="label-caps">{hero.sampleLabel}</span>
   </PalateMap>
-  <Fragment slot="action">
-    <a href={hasTaste ? mapHref : sampleGuessHref} class="btn btn-primary w-full">{hasTaste ? hero.memberCta : compass.atMenu.findMine}</a>
-  </Fragment>
+  <a slot="action" href={howItWorksHref} class="btn btn-primary w-full">{hero.cta}</a>
 
   <section>
     <h1 class="font-serif text-title font-bold text-foreground">
       {hero.headline}{' '}
       <em class="whitespace-nowrap font-normal italic text-primary">{hero.headlineAccent}</em>
     </h1>
-    <p class="mt-1 text-ui text-muted-foreground">{hasTaste ? hero.memberBody : hero.body}</p>
-    {
-      !hasTaste && (
-        <ol class="mt-3 border-t border-foreground" data-testid="sample-menu">
-          {menu.rows.map((row) => <DrinkRow rank={row.place?.rank} title={row.title} figure={row.price ?? undefined} note={row.about ?? undefined} />)}
-        </ol>
-        <p class="flex flex-wrap gap-x-6">
-          <a href={newMenuHref} class="link-go">{hero.realMenu} &rarr;</a>
-          <a href={mapMenuHref} class="link-go">{hero.lookAround} &rarr;</a>
-        </p>
-      )
-    }
-  </section>
-
-  <!-- How it works: three steps and the trust line for someone deciding whether to start; folded beneath, the public account of the questions and the ratings (`howItWorks`), here and nowhere else. A <details> needs no script. -->
-  <section id="how-it-works" class="card-section scroll-mt-20" data-testid="how-it-works">
-    <h2 class="section-title">{hero.howTitle}</h2>
-    <ol class="mt-3 space-y-4" data-testid="how-steps">
-      {
-        hero.steps.map((step, i) => (
-          <li class="flex gap-3">
-            <span class="w-4 shrink-0 font-serif text-ui font-bold text-muted-foreground" aria-hidden="true">{i + 1}</span>
-            <div class="space-y-1">
-              <h3 class="font-serif text-ui font-bold text-foreground">{step.title}</h3>
-              <p class="text-meta leading-relaxed text-muted-foreground">{step.body}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-    <p class="mt-6 font-serif text-ui italic leading-relaxed text-foreground">{hero.noModel}</p>
-    <details id="the-whole-account" class="mt-6 border-t border-border pt-4">
-      <summary class="link-go summary-plain flex cursor-pointer justify-between gap-3">
-        {hero.wholeAccount}
-        <Icon className="summary-chevron h-4 w-4 shrink-0">
-          <path d="M6 9l6 6 6-6" />
-        </Icon>
-      </summary>
-      <p class="mt-4 font-serif text-ui italic leading-relaxed text-muted-foreground">{howItWorks.lede}</p>
-      <div class="mt-6 space-y-6">
-        {
-          howItWorks.sections.map((s) => (
-            <div id={s.id} class="scroll-mt-20 space-y-2">
-              <h3 class="font-serif text-ui font-bold text-foreground">{s.title}</h3>
-              {s.paragraphs.map((p) => (
-                <p class="text-meta leading-relaxed text-muted-foreground">{p}</p>
-              ))}
-            </div>
-          ))
-        }
-        <div class="space-y-2">
-          <h3 class="font-serif text-ui font-bold text-foreground">{howItWorks.laterTitle}</h3>
-          {howItWorks.later.map((line) => (
-            <p class="text-meta leading-relaxed text-muted-foreground">{line}</p>
-          ))}
-        </div>
-      </div>
-    </details>
+    <p class="mt-1 text-ui text-muted-foreground">{hero.body}</p>
+    <p class="mt-2 flex flex-wrap gap-x-6">
+      <a href={newMenuHref} class="link-go">{hero.realMenu} &rarr;</a>
+      <a href={mapMenuHref} class="link-go">{hero.lookAround} &rarr;</a>
+    </p>
   </section>
 
   {

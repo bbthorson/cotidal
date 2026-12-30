@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { axes, explore } from '@/lib/copy';
 import { PLANE_EDGE, PLANE_VIEWBOX, planePercent } from '@/lib/map/map-draw';
-import { markAt, placeMapLabels, viewMarks, type LabelView, type MapLabel, type MapMark, type MapPin } from '@/lib/map/map-marks';
+import { markAt, placeMapLabels, placeMarks, viewMarks, type LabelView, type MapLabel, type MapMark, type MapPin } from '@/lib/map/map-marks';
 import type { MapLayers } from '@/lib/views/map-layers';
 import type { DrinkRating } from '@/lib/palate/ratings';
 import { LIKED_AT } from '@/lib/palate/scoring';
@@ -22,7 +22,7 @@ const pct = (x: number, y: number) => {
  * The one map (docs/design-system.md, The one map). Its base is the same on
  * every screen: the paper, the axes and their words. Two things go on it:
  *
- * - **a taste**, if there is one: `ground`,
+ * - **a taste**, if there is one: `ground` (or `frames`, one told in steps),
  *   and a second one over it as lines (`against`);
  * - **the drinks this view is about**: the staples, a filter's (`focus`), or
  *   a bar's numbered pins alone, with the open one ringed. What to try next is
@@ -61,12 +61,12 @@ export function PalateMap({
   label?: string;
   /**
    * A line about what the map shows, in its lower-left corner: what your
-   * map says about you on `/`, the sample menu on the front door. It is about
+   * map says about you on `/`, the sample on the front door. It is about
    * the map, so it is drawn on it rather than taking a line of the card.
    */
   caption?: ReactNode;
 }) {
-  const { ground, ratings, against, points, pins = null, over = false, focus = null, emptyBar, selected = null, named } = layers;
+  const { ground, ratings, frames, against, points, pins = null, over = false, focus = null, emptyBar, selected = null, named } = layers;
   const box = useRef<HTMLDivElement>(null);
   const side = useSide(box);
   const measure = useTextMeasure();
@@ -89,6 +89,15 @@ export function PalateMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
     [marks, only, selected, hover, named, name, measure, side]
   );
+  const steps = useMemo(
+    () =>
+      frames?.map((f) => {
+        const rated = placeMarks(null, f.ratings, side);
+        return { ground: f.ground, marks: rated.filter((m) => m.rated), labels: placeMapLabels(rated, view) };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `view` is these
+    [frames, side, name, measure]
+  );
 
   const tap = onSelect
     ? (e: React.PointerEvent<HTMLDivElement>) => {
@@ -101,6 +110,8 @@ export function PalateMap({
 
   const ticks: number[] = [];
   for (let v = -GRATICULE_REACH; v <= GRATICULE_REACH; v += TICK) ticks.push(v);
+  const frameStyle = (i: number) => ({ animationDelay: `${i * FRAME_SECONDS}s` });
+  const lastFrame = (i: number) => (steps && i === steps.length - 1 ? true : undefined);
 
   return (
     <div
@@ -135,6 +146,11 @@ export function PalateMap({
 
         {ground && <GroundLayer ground={ground} id={maskId} />}
         {against && <Contours ground={against} tone="against" />}
+        {steps?.map((f, i) => (
+          <g key={i} className="tide-frame" data-last={lastFrame(i)} style={frameStyle(i)}>
+            <GroundLayer ground={f.ground} id={`${maskId}f${i}`} />
+          </g>
+        ))}
 
         {/* Axes and the frame. */}
         <g fill="none">
@@ -198,9 +214,21 @@ export function PalateMap({
           )}
         </span>
       ))}
+
+      {steps?.map((f, i) => (
+        <div key={i} aria-hidden="true" className="tide-frame pointer-events-none" data-last={lastFrame(i)} style={frameStyle(i)}>
+          {f.marks.map((m) => (
+            <Mark key={m.drink.name} m={m} only={null} selected={null} hover={null} name={name} listening={false} />
+          ))}
+          <Labels labels={f.labels} />
+        </div>
+      ))}
     </div>
   );
 }
+
+/** How long each of a told palate's frames holds (`.tide-frame` gives each a sixth of the cycle). */
+const FRAME_SECONDS = 5;
 
 /**
  * A rated drink's mark. A pour is drawn firmly: filled when liked, a heavy

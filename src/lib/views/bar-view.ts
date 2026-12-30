@@ -9,6 +9,8 @@ import { titleOf, type Register } from '@/lib/drinks/register';
 import { quadrantFor } from '@/lib/map/coordinates';
 import { filterDrinksByType, rankForTable, type DrinkType, type TableMember } from '@/lib/palate/overlays';
 import type { Side } from '@/lib/palate/compare';
+import { LEAN_FROM } from '@/lib/palate/terrain';
+import type { Aversions } from '@/lib/palate/taste-reading';
 import { chart, compass, explore, mcp } from '@/lib/copy';
 import { noteFrom } from './drink-note';
 import { hasCompany, rankedForLine } from './group-view';
@@ -80,6 +82,15 @@ export interface BarView {
 
 const sentence = (text: string) => (text.endsWith('.') ? text : `${text}.`);
 
+/** From here out, an axis is said to be very much so. */
+const VERY_FROM = 5;
+
+/** How a drink tastes, by where it sits: said while a taste is a first guess, when which way it lies from that says little. */
+function tastesOf({ x, y }: { x: number; y: number }): string {
+  const lean = <T extends string>(v: number, low: T, high: T) => (Math.abs(v) < LEAN_FROM ? null : { word: v < 0 ? low : high, very: Math.abs(v) >= VERY_FROM });
+  return compass.atMenu.guess.tastes(lean(x, 'rich', 'crisp'), lean(y, 'savory', 'sweet'));
+}
+
 /** How a bar's own drink got its place, in words; null for one from the library. */
 function placedBy(drink: PlacedDrink, register: Register): string | null {
   if (!drink.estimate) return null;
@@ -110,7 +121,7 @@ export function buildBarView({
   line = null,
   picked = null,
   side = null,
-  rough = false,
+  rough = null,
 }: {
   venue: Venue;
   bar: string | null;
@@ -133,8 +144,8 @@ export function buildBarView({
   picked?: string | null;
   /** Your taste, for how each drink lies from it. */
   side?: Side | null;
-  /** Your taste is a first guess: what you avoid is not settled, so every drink says what it has. */
-  rough?: boolean;
+  /** Your taste is a first guess, or the start of one, so every drink says how it tastes and what it has. True for what it leaves unsettled. */
+  rough?: Aversions | null;
 }): BarView {
   const group = tableMembers && hasCompany(tableMembers) ? [...tableMembers] : null;
   const ranked = tasted || !!group;
@@ -153,7 +164,7 @@ export function buildBarView({
   const rankOf = new Map(matched.map((drink, i) => [drink.name, i + 1]));
   const removable = (item: MenuItem) => !isBarsLine(venue, item);
   const joined = (parts: (string | null)[]) => parts.filter((part) => part !== null).join(' · ') || null;
-  const guessing = rough && tasted && !group;
+  const guessing = !!rough && tasted && !group;
   const flavoursOf = ({ item, cautions }: PlacedLine) => (guessing ? menuCautions(item, { smoke: true, bitter: true, anise: true }) : cautions).map((key) => mcp.flavours[key]);
   const clashes = (flavours: string[]) => (flavours.length > 0 ? compass.atMenu.clashes(flavours) : null);
 
@@ -179,7 +190,7 @@ export function buildBarView({
       about: item.description ?? null,
       price: item.price ?? null,
       // What you scored it, in the title, says more than where it lies.
-      note: placedLine === pickedLine ? compass.atMenu.having : joined([rating === undefined ? fromTaste(drink) : null, ...aside]),
+      note: placedLine === pickedLine ? compass.atMenu.having : joined([rating !== undefined ? null : guessing ? tastesOf(drink) : fromTaste(drink), ...aside]),
       place: {
         drink,
         key,
@@ -230,7 +241,7 @@ export function buildBarView({
     pins,
     open: openLine?.drink.name ?? null,
     action: acted && ranked ? { kind: waiting ? 'rate' : 'pick', name: acted.item.printed ?? acted.drink.name, title: acted.item.printed ?? titleOf(register, acted.drink.name) } : null,
-    guess: guessing && best ? { title: best.item.printed ?? titleOf(register, best.drink.name), has: flavoursOf(best).join(' and ') || null } : null,
+    guess: guessing && best ? { title: best.item.printed ?? titleOf(register, best.drink.name), has: menuCautions(best.item, rough).map((key) => mcp.flavours[key]).join(' and ') || null } : null,
     sample,
     published: !!venue.published,
     placeHref: venue.osmId ? osmPlaceHref(venue.osmId) : null,

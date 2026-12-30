@@ -20,9 +20,11 @@ import type { PourRecord } from '@/lib/atproto/records';
 /** More answers add to a taste: where they put you is where answering them all first, then rating the same drinks, would have. */
 
 const at = (day: number) => new Date(Date.parse('2026-11-10T20:00:00.000Z') + day * 86_400_000).toISOString();
+/** Any questions but the openers, one of which stands in for another. */
+const bank = questions.filter((q) => !q.id.startsWith('flavor_send_back') && q.id !== 'flavor_best');
 const quizOf = (count: number, createdAt: string) => {
   let belief = createInitialBelief();
-  for (const q of questions.slice(0, count)) belief = answerQuestion(belief, q, q.options[0]);
+  for (const q of bank.slice(0, count)) belief = answerQuestion(belief, q, q.options[0]);
   return { record: toElicitationRecord(belief.responses, createdAt)!, profile: beliefToProfile(belief) };
 };
 const entry = (drinkName: string, hedonic: number, deviations: PourEntry['deviations'] = []): PourEntry => ({
@@ -89,7 +91,7 @@ it('keeps counting drinks from when the first answers were given, however many v
 
 it('lets the latest answer say what you avoid, and leaves the rest as it was', () => {
   const before = quizOf(5, at(0)).record;
-  const all = quizOf(questions.length, at(1)).record;
+  const all = quizOf(bank.length, at(1)).record;
   const now = { x: 0, y: 0, aversions: { smoke: true, bitter: true, anise: true }, vibeTags: { mine: 4 } };
   const same = withAnswers(now, before, before, [], 'device');
   expect(same).toMatchObject({ aversions: now.aversions, vibeTags: now.vibeTags });

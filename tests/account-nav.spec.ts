@@ -3,6 +3,7 @@ import { appPath, poursPath } from './app-path';
 import { SIGNED_OUT_PARAM, signedOutPath, startOverPath } from '../src/lib/atproto/paths';
 import { barPublish, venuesCopy, a11y, account, coldState, explore, hero, mapPage, nav, recollection, reset } from '../src/lib/copy';
 import { guestResetHref } from '../src/lib/site-nav';
+import { OPENER_IDS } from '../src/lib/palate/question-selector';
 import { questions } from '../src/lib/palate/discovery-questions';
 
 /**
@@ -96,7 +97,7 @@ test('Reset your taste: from the foot of a guest\'s pours, to the questions', as
   await retake.locator('summary').click();
   await expect(retake.getByText(account.startOverBody)).toBeVisible();
   await retake.getByRole('link', { name: account.startOverGo }).click();
-  await expect(page.getByText(questions.find((q) => q.id === 'triad_sugar_texture')!.text)).toBeVisible();
+  await expect(page.getByText(questions.find((q) => q.id === OPENER_IDS[0])!.text)).toBeVisible();
   // The questions are in the server's HTML too, before the island clears the device: wait for it.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
 });
@@ -158,7 +159,7 @@ test('Start over: the questions clear the old coordinate and ask from the first 
   await page.goto(appPath);
   await page.evaluate((p) => localStorage.setItem('user_profile', JSON.stringify(p)), profile);
   await page.goto(startOverPath);
-  await expect(page.getByText(questions.find((q) => q.id === 'triad_sugar_texture')!.text)).toBeVisible();
+  await expect(page.getByText(questions.find((q) => q.id === OPENER_IDS[0])!.text)).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('user_profile'))).toBeNull();
 });
 
@@ -267,7 +268,7 @@ test('Your pours: a guest gets to them from the foot of the list, and to How it 
   await expect(card.getByText(mapPage.ledgerEmpty)).toBeVisible();
   await expect(card.getByRole('button', { name: reset.title })).toBeVisible();
   await card.getByRole('link', { name: nav.howItWorks }).click();
-  await expect(page).toHaveURL(/\/\?about=1#how-it-works$/);
+  await expect(page).toHaveURL(/\/how-it-works$/);
   await expect(page.getByTestId('how-it-works')).toBeVisible();
 });
 

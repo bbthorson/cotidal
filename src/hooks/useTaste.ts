@@ -4,6 +4,7 @@ import { chart, mapPage } from '@/lib/copy';
 import { titleOf, type Register } from '@/lib/drinks/register';
 import { userFromProfile, type UserProfile } from '@/lib/palate/profile';
 import { isFirstGuess } from '@/lib/palate/with-answers';
+import { openAversions } from '@/lib/palate/without-pours';
 import { lastPourByDrink } from '@/lib/pours/pour-history';
 import { clearPercentOf } from '@/lib/palate/fog';
 import { recollectionRecord, withRecollections, type Remembered } from '@/lib/pours/recollections';
@@ -45,6 +46,7 @@ export function useTaste(
     return tasteRatings(history, withRecollections(recollections, drafts.map((d) => recollectionRecord(d, now))));
   }, [history, recollections, drafts]);
   const user = useMemo(() => userFromProfile(profile), [profile]);
+  const rough = useMemo(() => (kept && quiz && isFirstGuess(quiz) && ratings.length === 0 ? openAversions(quiz) : null), [kept, quiz, ratings]);
   const { scored, menu } = useMenu(user, profile?.vibeTags, ratings, start);
   const { track, fromQuiz } = useTrack(isMember, profile, pours, start);
   const name = useCallback((n: string) => titleOf(register, n), [register]);
@@ -129,8 +131,8 @@ export function useTaste(
     cold: !profile && settledRead,
     /** No coordinate is kept, whatever stands in for one. */
     unplaced: !kept && settledRead,
-    /** All there is to go on is a first guess's answers. */
-    rough: !!kept && isFirstGuess(quiz) && ratings.length === 0,
+    /** All there is to go on is a first guess's answers: what they left unsettled. */
+    rough,
 
     // The map
     ground,

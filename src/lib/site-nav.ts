@@ -16,14 +16,8 @@ import { GUESS_PARAM, viewHref } from './map/map-url';
 export const mapHref = '/';
 /** The app outright, even for a first-time guest: Look around, on the front door. */
 export const mapMenuHref = `${mapHref}?q=`;
-/**
- * `/` is the front door for someone with nothing on the map, and the app for
- * everyone else; `?about=1` asks for the front door outright, so How it works
- * reaches it from inside the app too.
- */
-export const FRONT_DOOR_PARAM = 'about';
-export const frontDoorHref = `/?${FRONT_DOOR_PARAM}=1`;
-export const howItWorksHref = `${frontDoorHref}#how-it-works`;
+/** The front door's button, and at the foot of Your pours: a menu that is hard to read, then what we do about it. */
+export const howItWorksHref = '/how-it-works';
 export const barsHref = '/bars';
 /** The made-up bar (`sample-people.ts`). */
 export const SAMPLE_BAR_HANDLE = '174rich.test';
@@ -39,7 +33,7 @@ export const sampleMenuHref = `/v/${SAMPLE_BAR_HANDLE}`;
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** The same, asking someone with no coordinate the two questions that rank it. */
 export const venueGuessHref = (actor: { handle: string | null; did: string }) => `${venueMapHref(actor)}&${GUESS_PARAM}=1`;
-/** The front door's button: the made-up bar's menu, and the questions over it. */
+/** The button of How it works: the made-up bar's menu, and the questions over it. */
 export const sampleGuessHref = venueGuessHref({ handle: SAMPLE_BAR_HANDLE, did: '' });
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
 export const sharedPoursHref = '/bars/shared';

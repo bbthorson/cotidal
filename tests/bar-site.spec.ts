@@ -17,7 +17,7 @@ test('a bar’s site works without an account or JavaScript', async ({ browser }
     await expect(page.getByRole('heading', { level: 1, name: '174 Rich' })).toBeVisible();
     await expect(page.getByText('A made-up bar', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Winter drinks' })).toBeVisible();
-    await expect(page.getByText('Gin, dry vermouth, pepperoncini brine')).toBeVisible();
+    await expect(page.getByText('Rye, Averna, fernet, orange bitters')).toBeVisible();
     await expect(page.getByText('$16', { exact: true }).first()).toBeVisible();
     // The bar's own color, not Cotidal's.
     await expect(page.locator('header')).toHaveCSS('background-color', 'rgb(32, 56, 84)');
@@ -46,9 +46,8 @@ test('Find my drink asks a stranger the questions, and shows everyone else the m
   await expect(page.getByRole('heading', { name: '174 Rich' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Pick / })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Answer options' })).toHaveCount(0);
-  await expect(page.getByText('Beaujolais').first()).toBeVisible();
   // One of the bar's own, placed from what is in it.
-  await expect(page.getByText('Fire Escape').first()).toBeVisible();
+  await expect(page.getByText('Quiet Hours').first()).toBeVisible();
 });
 
 test('an account with no bar has no site, and the page about a bar links to its site', async ({ page }) => {
@@ -74,7 +73,7 @@ test('Find my drink: the map on top draws the bar\'s drinks before any questions
   await expect(page.locator('.map-region [data-map-control]')).toHaveCount(8);
   await expect(page.getByText('174 Rich', { exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: compass.atMenu.findMine })).toBeInViewport();
-  await expect(list.getByRole('button', { name: /Pepperoncini Martini/ })).toContainText('$16');
+  await expect(list.getByRole('button', { name: /Quiet Hours/ })).toContainText('$16');
   await expect(page.getByText(compass.atMenu.bestMatch)).toHaveCount(0);
 
   // The bar's own menu is read, not edited: something missing can be added, and only that taken off again.

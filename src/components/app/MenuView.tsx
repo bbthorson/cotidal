@@ -125,7 +125,7 @@ export function MenuView({
     <CardScreen
       place={place}
       title={view.bar ?? compass.atMenu.homeTitle}
-      line={empty ? compass.atMenu.body : (view.lede ?? undefined)}
+      line={empty ? compass.atMenu.body : asking ? undefined : (view.lede ?? undefined)}
       action={
         asking ? undefined : cold && view.pins.length > 0 ? (
           <button type="button" onClick={guess.start} className="btn btn-primary w-full">{compass.atMenu.findMine}</button>

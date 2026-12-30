@@ -20,6 +20,12 @@ export interface Moved {
 export const optionsTaken = (answers: ElicitationRecord['answers']) =>
   answers.flatMap((a) => (a.generated ? [] : (questions.find((q) => q.id === a.questionId)?.options[a.chosen] ?? [])));
 
+/** What the questions have not settled, whether you avoid it or not. */
+export function openAversions(quiz: ElicitationRecord): Aversions {
+  const settled: Partial<FilterState> = Object.assign({}, ...optionsTaken(quiz.answers).map(flagsOf));
+  return { smoke: settled.dislikesSmoke === undefined, bitter: settled.dislikesBitter === undefined, anise: settled.dislikesAnise === undefined };
+}
+
 /** What the latest questions said you avoid. */
 export function quizAversions(quiz: ElicitationRecord): Aversions {
   const set: Partial<FilterState> = Object.assign({}, ...optionsTaken(quiz.answers).map(flagsOf));

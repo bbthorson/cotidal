@@ -6,7 +6,7 @@ import { readerHasTaste } from '../lib/device-presence';
 import { readMapView, readPours, viewHref } from '../lib/map/map-url';
 import { publicMapPath } from '../lib/atproto/paths';
 import { AUTH_ERROR_PARAM } from '@bbthorson/atproto-cf-auth/client';
-import { FRONT_DOOR_PARAM, poursHref, resetHref, signIn } from '../lib/site-nav';
+import { poursHref, resetHref, signIn } from '../lib/site-nav';
 
 /**
  * The one address. `/` is the app (`AppScreen`, an island), and the
@@ -15,9 +15,6 @@ import { FRONT_DOOR_PARAM, poursHref, resetHref, signIn } from '../lib/site-nav'
  * `device-presence.ts`) and nothing asked of the map. Decided here, on the
  * server, so nothing flashes and a stranger's first page ships no JavaScript
  * (`tests/landing-static.spec.ts`, `tests/front-door.spec.ts`).
- *
- * `?about=1` (`frontDoorHref`) asks for the front door outright: How it works
- * is its card, pulled up.
  */
 export const prerender = false;
 
@@ -35,7 +32,7 @@ const account = await accountFor(Astro.request, false);
 const pours = readPours(params);
 if (account.kind === 'member' && pours) return Astro.redirect(pours === 'reset' ? resetHref : poursHref(account));
 const hasTaste = readerHasTaste(account, Astro.request.headers.get('cookie'));
-const frontDoor = params.has(FRONT_DOOR_PARAM) || (!hasTaste && params.size === 0);
+const frontDoor = !hasTaste && params.size === 0;
 ---
 
-{frontDoor ? <FrontDoor account={account} hasTaste={!!hasTaste} /> : <AppScreen account={account} hasTaste={!!hasTaste} />}
+{frontDoor ? <FrontDoor account={account} /> : <AppScreen account={account} hasTaste={!!hasTaste} />}

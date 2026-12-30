@@ -10,27 +10,30 @@ and why.
 
 ## The front door asks one thing
 
-`/` is a made-up bar's menu, labelled as a sample: its drinks as numbered pins
-on the map, and in the card, under a line saying what this is, the menu itself.
-The one button, **Find my drink**, opens the same menu in the app with the two
-questions that rank it over it ([A first guess](design-system.md#a-first-guess)). The menu
-comes before the question because "Which glass do you push away first?" means
-nothing until there is something to rank. It is not the bar's own page: a
-stranger there would take this for the bar's app. Two quiet links go elsewhere:
-a real menu (`/?menu=1`) and the map as it is.
+`/` is the map in action, a made-up palate gaining ratings and labelled as a
+sample, and a card that says what this is. Its one button is **See how it
+works**. Sign in is in the app bar, there on every page for whoever is coming
+back, and is never a second button: a stranger has nothing to keep yet. Two
+quiet links go to a real menu (`/?menu=1`) and to the map as it is.
 
-Pulled up, it says how it works (`/?about=1#how-it-works`) in three steps and
-one trust line (only your answers and ratings move your point; no AI model
-does), with the whole account folded beneath them for whoever wants the rules,
-and links to sign-in. Someone deciding whether to start wants the steps; the
-rules, and how far to trust them, are for after. The map is its one large move.
+**How it works shows the problem before the answer** (`/how-it-works`). It is a
+made-up bar's menu as a bar prints it: names, ingredients and prices, nothing of
+ours and no map. The menu is written to be hard to read (`sample-bar.ts`), since
+names and ingredients say little of taste, and that is what we are for. Its button
+opens the same menu in the app with two questions about flavor over it
+([A first guess](design-system.md#a-first-guess)), and there every drink says how
+it tastes. Reading the two one after the other is the argument.
+
+Under that menu are three steps and one trust line (only your answers and ratings
+move your point; no AI model does), with the whole account folded beneath them
+for whoever wants the rules.
 
 **There are two ways in, and they meet at a first guess.**
 
 | | From a bar's menu | From the home page |
 |---|---|---|
 | They want | A drink now | To see what this is, or to map their taste |
-| First | That bar's menu, to read; two questions are offered, never forced | A sample menu, to read; the same offer |
+| First | That bar's menu, to read; two questions are offered, never forced | The map in action, then a made-up bar's menu that is hard to read |
 | After two answers | The menu, ranked, and a pick, said to be a first guess | The same, on the sample |
 | Then | Pick it, or answer a few more | Use a real menu, or keep building the map |
 
@@ -42,8 +45,6 @@ guest whose device holds a coordinate (a presence-only cookie,
 device). Anyone else, arriving with no parameter, gets the front door; any
 parameter (`?drink=`, `?q=`) is a question for the app. The server
 decides, so nothing flashes and a stranger's page stays script-free.
-`?about=1` (`frontDoorHref`) asks for the front door outright, which is how
-How it works, at the foot of Your pours, reaches it from inside the app.
 
 Signing in keeps your taste across devices and makes your public map
 available. You can take the quiz, log on this device, and type or paste a
@@ -61,6 +62,7 @@ one earns promotion.
 |---|---|---|
 | **The map** (`/`) | Everything: your terrain, every drink, and the card (search, your menu, a bar's menu, a drink, your pours) | Header, Menu, the front door |
 | **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
+| **How it works** (`/how-it-works`) | A menu that is hard to read, then what we do about it; the whole account of how answers and ratings count | The front door's button, the foot of Your pours |
 | **The questions** (`/questions`) | Placing the coordinate; later, adding to it | A first guess, a drink's page, the foot of your list, Reset your taste |
 | **Your link** (`/p/<handle>`) | What a friend sees; comparing | Menu (Your pours), a link someone sent |
 | **Reset your taste** (`/reset`; a guest's in the card, `/?pours=reset`) | Changing or clearing what the map is drawn from ([design](design-system.md#reset-your-taste)) | The foot of Your pours |

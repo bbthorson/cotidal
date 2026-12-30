@@ -12,14 +12,9 @@ import {
   type FilterState,
 } from './belief-state';
 
-// The fixed openers, asked in this order. These four are the only fixed part
+// The fixed openers, asked in this order. These two are the only fixed part
 // of the quiz; after them every question is chosen by expected information.
-const CALIBRATION_IDS = [
-  'triad_sugar_texture',
-  'triad_bitter_botanical',
-  'triad_smoke_oak',
-  'triad_proof_tempo',
-];
+export const OPENER_IDS = ['flavor_best', 'flavor_send_back'] as const;
 
 // What resolving one open aversion is worth, in nats. isComplete waits on
 // every aversion as well as on both axes, so a question that can settle one
@@ -121,17 +116,20 @@ function bestQuestion(belief: BeliefState, pool: Question[]): Question | null {
   return best;
 }
 
-export function selectNextQuestion(
-  belief: BeliefState,
-  answeredIds: Set<string>,
-): Question | null {
-  // Cold start: serve calibration questions in order
-  if (belief.questionCount < CALIBRATION_IDS.length) {
-    const id = CALIBRATION_IDS[belief.questionCount];
-    const q = questions.find(q => q.id === id);
-    if (q && !answeredIds.has(q.id)) return q;
-  }
+/** What can still be asked after these answers: of two questions that stand in for each other, only the one that fits. */
+export function askable(belief: BeliefState): Question[] {
+  const chosen = new Map(belief.responses.map((r) => [r.questionId, r.chosen]));
+  const fits = ({ insteadOf }: Question) => !!insteadOf && chosen.get(insteadOf.after.id) === insteadOf.after.option;
+  return questions.filter((q) => {
+    if (chosen.has(q.id)) return false;
+    if (q.insteadOf) return fits(q) && !chosen.has(q.insteadOf.id);
+    return !questions.some((other) => other.insteadOf?.id === q.id && (chosen.has(other.id) || fits(other)));
+  });
+}
 
-  // After calibration: the question expected to settle the most
-  return bestQuestion(belief, questions.filter(q => !answeredIds.has(q.id)));
+export function selectNextQuestion(belief: BeliefState): Question | null {
+  const left = askable(belief);
+  const opener = OPENER_IDS[belief.questionCount];
+  // The openers in order, then the question expected to settle the most.
+  return (opener && left.find((q) => q.id === opener || q.insteadOf?.id === opener)) || bestQuestion(belief, left);
 }

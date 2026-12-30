@@ -2,13 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { drinkDatabase, type Drink } from '@/lib/drinks/data';
 import { drinksRead, needsReading, placeHouse, readingLine, SPREAD, unreadLines, withReadings } from '@/lib/drinks/house-drink';
 import { styleInName } from '@/lib/drinks/ingredient-match';
-import { addMenuLines, publishedMenuLines, rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
+import { addMenuLines, rankMenu, type MenuItem } from '@/lib/drinks/menu-rank';
 import { openBarRecord, savedMenu, venueFromSaved } from '@/lib/drinks/open-bar';
 import { buildTerrain, drinkHeight } from '@/lib/palate/terrain';
 import { buildBarView, menuMatching } from '@/lib/views/bar-view';
 import { compass } from '@/lib/copy';
-import { SAMPLE_BAR_RECORDS } from '@/lib/atproto/sample-bar';
-import { quadrantFor } from '@/lib/map/coordinates';
 
 const drink = (name: string): Drink => drinkDatabase.find((d) => d.name === name)!;
 const menu = (...lines: string[]): MenuItem[] => addMenuLines([], lines.join('\n'), {});
@@ -158,14 +156,4 @@ describe('a style said only in the description', () => {
   ])('%s — %s', (label, description, style) => {
     expect(styleInName({ label, description })?.name ?? null).toBe(style);
   });
-});
-
-test('the made-up bar has a cocktail in every region, and everything it pours is placed', () => {
-  const menu = Object.values(SAMPLE_BAR_RECORDS)[1] as { sections: { name: string; items: { drink: { name: string }; description: string }[] }[] };
-  const lines = publishedMenuLines(menu.sections.map((s) => ({ name: s.name, items: s.items.map((i) => ({ name: i.drink.name, description: i.description })) })));
-  const items = addMenuLines([], lines.join('\n'), {});
-  expect(items).toHaveLength(8);
-  const spots = items.map((item) => item.drink ?? item.house);
-  expect(spots.filter((spot) => !spot)).toEqual([]);
-  expect(new Set(spots.slice(0, 4).map((spot) => quadrantFor(spot!.x, spot!.y).id)).size).toBe(4);
 });

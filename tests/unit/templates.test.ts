@@ -21,6 +21,7 @@ describe('page templates', () => {
       'src/components/site/ConnectionsPanel.astro',
       'src/pages/bars.astro',
       'src/pages/bars/shared.astro',
+      'src/pages/how-it-works.astro',
       'src/pages/mcp.astro',
       'src/pages/oauth/authorize.astro',
       'src/pages/reset.astro',

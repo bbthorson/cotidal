@@ -33,7 +33,22 @@ export interface Question {
   options: QuestionOption[];
   primaryAxis: 'x' | 'y';
   isAIGenerated?: boolean;
+  /** Asked in place of another, by its id, after one answer to an earlier question: never both. */
+  insteadOf?: { id: string; after: { id: string; option: number } };
 }
+
+/**
+ * What some people send back, whatever else they like: smoke, bitterness and
+ * licorice are ruled out by name and say nothing of where someone sits, since
+ * a lover of dark drinks may hate smoke. Only syrupy is a place on the map.
+ */
+const SENT_BACK: readonly QuestionOption[] = [
+  { text: 'Smoky', note: 'Campfire, charred wood', dx: 0, dy: 0, filterFlag: { key: 'dislikesSmoke', value: true } },
+  { text: 'Bitter', note: 'Grapefruit pith, strong black coffee', dx: 0, dy: 0, filterFlag: { key: 'dislikesBitter', value: true } },
+  { text: 'Licorice', note: 'Fennel, black jelly beans', dx: 0, dy: 0, filterFlag: { key: 'dislikesAnise', value: true } },
+  { text: 'Syrupy', note: 'Honey, caramel, candied fruit', dx: 0, dy: -2 },
+  { text: 'None of these', dx: 0, dy: 0, filterFlags: { dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false } },
+];
 
 /**
  * `label` is shown as the question's eyebrow. "Architecture" is internal
@@ -48,6 +63,47 @@ export const QUESTION_CATEGORIES: { id: QuestionCategory; index: string; label: 
 ];
 
 export const questions: Question[] = [
+  // =========================================================================
+  // THE OPENERS: one flavor to reach for, one to send back. Over a menu they are a first guess.
+  // =========================================================================
+  {
+    // Laid out as the map is, a quarter each: sweet above savory, rich to the left of crisp.
+    id: 'flavor_best',
+    tier: 'calibration',
+    category: 'palate',
+    sectionNumber: '01',
+    text: 'Which sounds best?',
+    primaryAxis: 'x',
+    options: [
+      { text: 'Warm and creamy', note: 'Cocoa, vanilla, toasted nuts', dx: -3, dy: 3 },
+      { text: 'Bright and juicy', note: 'Citrus, ripe fruit, bubbles', dx: 3, dy: 3 },
+      { text: 'Dark and bitter', note: 'Orange peel, roots, burnt sugar', dx: -3, dy: -3, filterFlag: { key: 'dislikesBitter', value: false } },
+      { text: 'Dry and mineral', note: 'Sea salt, green herbs, cold stone', dx: 3, dy: -3 },
+    ],
+  },
+  {
+    id: 'flavor_send_back',
+    tier: 'calibration',
+    category: 'palate',
+    sectionNumber: '01',
+    text: 'Which would you send back?',
+    type: 'triad',
+    primaryAxis: 'y',
+    options: [...SENT_BACK],
+  },
+  {
+    // To someone who has just reached for bitter.
+    id: 'flavor_send_back_not_bitter',
+    tier: 'calibration',
+    category: 'palate',
+    sectionNumber: '01',
+    text: 'Which would you send back?',
+    type: 'triad',
+    primaryAxis: 'y',
+    options: SENT_BACK.filter((o) => o.text !== 'Bitter'),
+    insteadOf: { id: 'flavor_send_back', after: { id: 'flavor_best', option: 2 } },
+  },
+
   // =========================================================================
   // THE SOMMELIER TRIADS (Negative Elimination: Cold Deterministic Baseline)
   // =========================================================================

@@ -12,7 +12,7 @@ import {
 import { QUESTION_CATEGORIES, questions, type Question } from './discovery-questions';
 import { toElicitationRecord } from './elicitation';
 import type { UserProfile } from './profile';
-import { selectNextQuestion } from './question-selector';
+import { askable, selectNextQuestion } from './question-selector';
 
 /**
  * One step of the questions: given every answer so far, what to ask next, or
@@ -99,8 +99,8 @@ export function nextStep(given: readonly GivenAnswer[], earlier = 0, guess = fal
   const belief = answerQuestions(createInitialBelief(), taken);
   const adding = earlier >= MIN_QUESTIONS;
   const now = taken.length - (adding ? earlier : 0);
-  const atMost = adding ? Math.min(MORE_QUESTIONS, questions.length - earlier) : guess ? GUESS_QUESTIONS : MAX_QUESTIONS;
-  const next = (adding || guess ? now >= atMost : isComplete(belief)) ? null : selectNextQuestion(belief, answered);
+  const atMost = adding ? Math.min(MORE_QUESTIONS, now + askable(belief).length) : guess ? GUESS_QUESTIONS : MAX_QUESTIONS;
+  const next = (adding || guess ? now >= atMost : isComplete(belief)) ? null : selectNextQuestion(belief);
   return {
     question: next && shown(next),
     number: Math.min(now + 1, atMost),

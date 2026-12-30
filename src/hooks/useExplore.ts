@@ -25,6 +25,9 @@ import { useKnownDrinks } from '@/hooks/useKnownDrinks';
 import { useRemember } from '@/hooks/useRemember';
 import { useTaste } from '@/hooks/useTaste';
 
+/** With the first of two answers in: nothing they may avoid is settled. */
+const NOTHING_SETTLED = { smoke: true, bitter: true, anise: true };
+
 /** Whether this page was open before, and is again (a reload, the browser's back), not come to by a link. */
 const cameBack = () => {
   const [nav] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
@@ -266,6 +269,7 @@ export function useExplore(
   const { open: _open, openAgain: _openAgain, putAway: _putAway, restore: _restore, ...openBarState } = bar;
   return {
     ...taste,
+    rough: guess.meanwhile && taste.unplaced ? NOTHING_SETTLED : taste.rough,
     ...search,
     ...openBarState,
     menuAsked,

@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 import { appPath } from './app-path';
 import { QUADRANT_ORDER, quadrantIdFor, regionPath } from '../src/lib/map/coordinates';
 import { drinkDatabase } from '../src/lib/drinks/data';
-import { axes, compass, quadrants, drinks, explore, hero, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
+import { axes, quadrants, drinks, explore, hero, howPage, nav as nav_, notFound, publicPours, site } from '../src/lib/copy';
+import { SAMPLE_FRAMES, SAMPLE_POURS } from '../src/lib/palate/sample-palate';
 import { AUTH_ERROR_MESSAGES } from '@bbthorson/atproto-cf-auth/client';
 
 /**
@@ -160,7 +161,9 @@ test('Sign in: works without JavaScript, from its own page', async ({ browser })
   }
 
   await page.goto('/');
-  await page.getByRole('link', { name: compass.atMenu.findMine }).click();
+  await page.getByRole('link', { name: hero.cta }).click();
+  await expect(page).toHaveURL(/\/how-it-works$/);
+  await page.getByRole('link', { name: howPage.cta }).click();
   await expect(page).toHaveURL(/\?venue=174rich\.test&guess=1$/);
   await context.close();
 });
@@ -236,28 +239,32 @@ test('Landing: the map, then the one action, on the first screen of any phone; t
     await page.setViewportSize(viewport);
     await page.goto('/');
     const map = (await page.getByRole('group', { name: explore.chartLabel }).boundingBox())!;
-    const cta = (await page.getByRole('link', { name: compass.atMenu.findMine }).boundingBox())!;
-    const drink = (await page.getByTestId('sample-menu').getByRole('listitem').first().boundingBox())!;
+    const cta = (await page.getByRole('link', { name: hero.cta }).boundingBox())!;
+    const body = (await page.getByText(hero.body).boundingBox())!;
     const size = `${viewport.width}×${viewport.height}`;
     expect(map.width, size).toBeGreaterThan(250);
     expect(cta.y + cta.height, size).toBeLessThanOrEqual(viewport.height);
-    // On anything taller than the smallest iPhone, the menu has begun too.
-    if (viewport.height > 700) expect(drink.y + drink.height, size).toBeLessThanOrEqual(cta.y);
-    // How it works and the footer are in the card, under its fold.
+    // What it is, whole, above the button.
+    expect(body.y + body.height, size).toBeLessThanOrEqual(cta.y);
     const card = page.getByRole('region', { name: site.name });
-    await expect(card.getByRole('heading', { name: hero.howTitle })).toBeAttached();
     await expect(card.locator('footer')).toHaveCount(1);
   }
 });
 
-test('Landing: the map draws the sample menu, labelled as a sample, and the cost is stated', async ({ page }) => {
+test('Landing: the sample palate is the terrain code\'s, labelled as a sample, and still for less motion', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', javaScriptEnabled: false });
+  const page = await context.newPage();
   await page.goto('/');
-  await expect(page.getByTestId('map-caption')).toHaveText(hero.sampleLabel);
+  await expect(page.getByText(hero.sampleLabel)).toBeVisible();
   const map = page.getByRole('group', { name: explore.chartLabel });
-  // One of its own drinks, and one everyone knows.
-  for (const drink of ['Fire Escape', 'Dry Cider']) await expect(map.getByText(drink, { exact: true })).toBeVisible();
-  await expect(page.getByTestId('sample-menu').getByRole('listitem')).toHaveCount(8);
-  await expect(page.getByText(hero.body)).toBeVisible();
+  // One frame per pour and one for the start, the last held: every sample pour is named with its rating.
+  const frames = map.locator('div.tide-frame');
+  await expect(frames).toHaveCount(SAMPLE_FRAMES);
+  const last = map.locator('div.tide-frame[data-last]');
+  for (const p of SAMPLE_POURS) await expect(last.getByText(explore.ratedMark(p.drink, p.rating))).toBeVisible();
+  // Every other frame is out of sight.
+  await expect(frames.first()).toHaveCSS('opacity', '0');
+  await context.close();
 });
 
 test('Not found: an unknown address answers 404 with the site, not the framework', async ({ page }) => {

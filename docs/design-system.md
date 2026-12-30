@@ -187,7 +187,7 @@ JavaScript it opens, and shuts on a tap anywhere else; signed out it is one link
    the card's, beside the search (rule 7).
 2. **The logo is the way to the map**, so the menu has no row for it. For a
    stranger it opens the front door, which offers **Look around the map**
-   (`/?q=`) under its sample menu. The footer is one line: Built on AT
+   (`/?q=`) beside its one button. The footer is one line: Built on AT
    Protocol · Drink responsibly · For bars (`/bars`). There are no Drinks or
    Regions menu items, and the interactive map has no footer.
 3. **The menu** is a member's: **Your pours** (`poursHref`, their own link),
@@ -196,8 +196,8 @@ JavaScript it opens, and shuts on a tap anywhere else; signed out it is one link
    for nothing. A prerendered page (not found) can't know who is reading and
    says **Account**. A guest's pours are on this device, so the way to them is
    at the foot of the list (`/?pours=1`), and **How it works**
-   (`/?about=1#how-it-works`) is at the foot of Your pours for everyone; a
-   stranger has it on the front door. **Sign out** is a plain
+   (`/how-it-works`) is at the foot of Your pours for everyone; a
+   stranger has it as the front door's button. **Sign out** is a plain
    form post. If a finished quiz has not reached the account, it asks first
    (`/sign-out`): the device says only that there is one (`UNSAVED_COOKIE`).
 4. **Current page:** bold ink in the menu.
@@ -267,7 +267,7 @@ that is none of them:
 | **The app** (`AppScreen.astro`, one island) | `/`: anywhere, a bar, a drink, a region, your pours, rating |
 | **The questions** (`questions.astro`, one island) | `/questions` |
 | **A page on the map** (`MapPage.astro`, no script) | The front door, a drink, a person, a bar's public page, the For bars pitch, not found |
-| **A plain page** (`PlainPage.astro`, no script) | Settings and forms: Sign in, Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
+| **A plain page** (`PlainPage.astro`, no script) | Settings and forms, and How it works, whose menu is one with no map: Sign in, Connections, Reset, Chat assistants, a claimed bar's dashboard, Shared with your bar, Sign out, an assistant asking for access |
 | **A bar's site** (`BarSite.astro`) | `/bars/<handle>` |
 
 A plain page is a page on the map without the map, for when the map would say
@@ -280,7 +280,7 @@ cards and the coaster preview.
 
 - **The map** is a `PalateMap`, [the one map](#the-one-map). Its accessible
   name says what it draws. A line the drawing can't say itself ("A sample
-  menu", "Each ring is a drink") is its `caption`, lower left. Which way you lean
+  palate", "Each ring is a drink") is its `caption`, lower left. Which way you lean
   is the ground's to show, so it is in words only for a screen reader.
 - **The card** opens with the app bar, carrying the page's name; where that
   is the only title (Connections) it is the `h1` (`heading`). What follows has
@@ -409,7 +409,8 @@ its details.
 | Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
 | No coordinate yet (the cold state, a drink, a region, someone's map) | Find your coordinate |
 | A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet, and none while it asks; Keep building my map on the made-up bar's menu, after [a first guess](#a-first-guess) |
-| The front door | Find my drink; Open your map, to someone with one |
+| The front door | See how it works |
+| How it works | Answer two questions; Open your map, to someone with one |
 | A drink | Pick this |
 | Rating a pour | Log it |
 | Signing in | Sign in with Bluesky, under the line saying what is saved is public |
@@ -500,13 +501,19 @@ member's account can't be read, nothing is asked, since new answers would leave 
 Two questions, asked over an open menu, for someone with no coordinate
 (`useFirstGuess`, `FirstGuess.tsx`; `tests/first-visit.spec.ts`). The menu is there to read first, and **Find my
 drink** opens the questions above it, in the card; `?guess=1` opens them on
-arrival, which is how a bar's page (`venueGuessHref`) and the front door
+arrival, which is how a bar's page (`venueGuessHref`) and How it works
 (`sampleGuessHref`) lead here. The menu and
 its pins are ranked again after each. **Not now** puts them away.
 
+- **One flavor to reach for, one to send back** (`OPENER_IDS`), never a drink's
+  name. The first question's four plates are laid out as the map is, a quarter
+  each. The second rules out smoke, bitterness or licorice and says nothing else of
+  where someone sits; it leaves bitter out for someone who just reached for it.
+  They open the full questions too.
 - **It is said to be a guess.** The drink at the top is "A first guess, from two
-  answers", and until more is answered or rated every drink says if it has
-  smoke, bitterness or anise, since two answers may not settle what someone avoids.
+  answers", with what is in it that they may avoid and haven't settled. Until
+  more is answered or rated, every drink says how it tastes in the axes' words
+  ("Rich and very savory"), not which way it lies from a taste two answers old.
 - **The answers are kept as any first visit's are** (`place`), so the taste is
   there for the next bar. **Answer a few more** goes on from them: the questions
   start at the third, finish as a first visit does, on the reveal, and lead back to the menu.

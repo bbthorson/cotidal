@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { firstGuess, goAnywhere } from './app-path';
-import { a11y, answered, compass, hero, quiz, reveal } from '../src/lib/copy';
+import { a11y, answered, compass, hero, howPage, quiz, reveal } from '../src/lib/copy';
 import { newMenuHref } from '../src/lib/site-nav';
 
 /**
@@ -15,12 +15,13 @@ const kept = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localS
 /** A bar's menu that isn't the made-up one's. */
 const realMenu = '/?menu=1&bar=Attaboy&item=Negroni&item=Mojito&item=Paloma&item=Last+Word';
 
-test('From the home page: the sample menu is there to read, two questions rank it, and what follows is a real menu or more of the map', async ({ page }) => {
+test('From the home page: a menu that is hard to read, two questions, the same menu ranked and in words, and what follows is a real menu or more of the map', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: copy.findMine }).click();
+  await page.getByRole('link', { name: hero.cta }).click();
+  await expect(page.getByTestId('printed-menu')).toContainText('Quiet Hours');
+  await page.getByRole('link', { name: howPage.cta }).click();
   // The first question, over the same menu.
   await expect(asked(page).getByText(`1 ${quiz.countJoinerExact} 2`)).toBeVisible();
-  await expect(page.getByText(copy.guess.sampleOffer)).toBeVisible();
   await expect(list(page)).toHaveCount(8);
   await expect(page.locator('.btn-primary')).toHaveCount(0);
   await firstGuess(page);
@@ -31,6 +32,9 @@ test('From the home page: the sample menu is there to read, two questions rank i
   const title = (await guess.getByRole('heading').textContent())!;
   expect(title.startsWith(copy.guess.sampleTitle('').slice(0, -1))).toBe(true);
   expect(best).toContain(title.slice(copy.guess.sampleTitle('').length - 1, -1));
+  // Every drink says how it tastes, which its menu did not.
+  await expect(list(page).filter({ hasText: 'Quiet Hours' })).toContainText('Rich and very savory · Has bitterness');
+  await expect(guess).toContainText(copy.guess.sampleSurprise);
   // Read out as it lands.
   await expect(guess.getByRole('heading')).toBeFocused();
   // Nobody is having anything at a made-up bar.
@@ -71,7 +75,7 @@ test('From a bar’s menu: it is there to read first; two questions rank it, a d
   const plates = asked(page).getByRole('group', { name: a11y.answerOptions });
   await plates.getByRole('button').nth(1).click();
   await expect(asked(page).getByText(`2 ${quiz.countJoinerExact} 2`)).toBeVisible();
-  await expect(list(page).first().getByText(/^(much |a little )?(richer|crisper|sweeter|more savory)|right around/i)).toBeVisible();
+  await expect(list(page).first().getByText(/^(very )?(rich|crisp|sweet|savory|balanced)/i)).toBeVisible();
   await page.getByRole('button', { name: quiz.backLabel }).click();
   await expect(asked(page).getByText(`1 ${quiz.countJoinerExact} 2`)).toBeVisible();
   expect((await names())[0]).toContain('Negroni');

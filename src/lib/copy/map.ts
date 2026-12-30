@@ -151,6 +151,14 @@ export const compass = {
       sampleTitle: (drink: string) => `From this menu, you’d likely reach for ${drink}.`,
       /** What some people avoid, which two answers may not have settled. */
       has: (what: string) => `It has ${what}, if that’s one you avoid.`,
+      /** Under the made-up bar's first guess: what its menu didn't say. `tests/unit/sample-bar.test.ts` holds it true. */
+      sampleSurprise: 'Quiet Hours is bitter and savory. Small Hours is close to dessert. Their names don’t say so.',
+      /** How a drink tastes, in the axes' words, to someone who has just met them: "Rich and very savory". */
+      tastes: (x: { word: 'rich' | 'crisp'; very: boolean } | null, y: { word: 'sweet' | 'savory'; very: boolean } | null) => {
+        const words = [x, y].flatMap((lean) => (lean ? [`${lean.very ? 'very ' : ''}${taste.axis[lean.word]}`] : []));
+        const said = words.join(' and ') || taste.middle;
+        return said.charAt(0).toUpperCase() + said.slice(1);
+      },
       realMenu: 'Use a real menu',
       keepBuilding: 'Keep building my map',
       /** To a guest, once something is picked. */

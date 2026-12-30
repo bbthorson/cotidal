@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import { howItWorks } from '../../src/lib/copy';
 import { MAX_QUESTIONS, MIN_QUESTIONS } from '../../src/lib/palate/belief-state';
+import { OPENER_IDS } from '../../src/lib/palate/question-selector';
 import { GUESS_QUESTIONS } from '../../src/lib/palate/question-step';
 import { MAX_POUR_STEP, applyPour, createInitialPalateState, projectTo2D } from '../../src/lib/palate/palate-state';
 import { drinkDatabase } from '../../src/lib/drinks/data';
@@ -8,7 +9,7 @@ import { DISLIKED_AT } from '../../src/lib/palate/scoring';
 import { buildTerrain, drinkHeight, KIN_ACROSS } from '../../src/lib/palate/terrain';
 
 /**
- * How it works (the front door's card, `/?about=1#how-it-works`) explains, in public, how answers and ratings move a
+ * How it works (folded at the foot of `/how-it-works`) explains, in public, how answers and ratings move a
  * coordinate. A page like that is only worth having if it is true, so its
  * numbers are held to the code's here: change a constant and this fails
  * until the copy says the new thing.
@@ -19,8 +20,8 @@ const text = (section: string) =>
 
 test('How it works: the question counts are the selector’s', () => {
   const questions = text('questions');
-  expect(questions).toContain(`The first ${MIN_QUESTIONS} questions are the same for everyone`);
-  expect(questions).toContain(`the first ${GUESS_QUESTIONS} are enough for a first guess`);
+  expect(questions).toContain(`Everyone starts with the same ${OPENER_IDS.length} questions`);
+  expect(questions).toContain(`those ${GUESS_QUESTIONS} are enough for a first guess`);
   expect(questions).toContain(`never fewer than ${MIN_QUESTIONS}, never more than ${MAX_QUESTIONS}`);
 });
 

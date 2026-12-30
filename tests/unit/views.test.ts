@@ -104,8 +104,15 @@ describe('buildBarView', () => {
 
   it('names a first guess as one, and says what is in each drink that some avoid', () => {
     expect(buildBarView(ranked).guess).toBeNull();
-    const view = buildBarView({ ...ranked, rough: true });
+    const open = { smoke: true, bitter: true, anise: true };
+    const view = buildBarView({ ...ranked, rough: open });
     expect(view.guess!.title).toBe(view.rows[0].title);
+    // How each tastes, in the axes' words, whichever way it lies from a taste two answers old.
+    expect(view.rows.find((r) => r.item.label === 'Manhattan')!.note).toMatch(/^(Very r|R)ich and (very )?savory/);
+    // A drink is not said to have what the answers settled they like.
+    const paper = { ...ranked, placed: ranked.placed.filter((l) => l.item.label === 'Paper Tiger') };
+    expect(buildBarView({ ...paper, rough: open }).guess!.has).toBe('smoke and bitterness');
+    expect(buildBarView({ ...paper, rough: { ...open, bitter: false } }).guess!.has).toBe('smoke');
     expect(view.rows.find((r) => r.item.label === 'Paper Tiger')!.note).toContain(compass.atMenu.clashes(['smoke', 'bitterness']));
     // On the made-up bar's menu, it says so.
     const sample = { name: '174 Rich', account: { did: SAMPLE_BAR_DID } };

@@ -17,8 +17,8 @@ the server with no directive, so there is one copy of the map.
   `client:only`, so it server-renders). The front door (`FrontDoor.astro`)
   is its state for someone with nothing on the map, and ships no script: no
   session, no presence cookie (`src/lib/device-presence.ts`: the device says
-  it holds a coordinate, never what it is) and no parameter; `?about=1`
-  (`frontDoorHref`) asks for it outright. The server decides, so nothing
+  it holds a coordinate, never what it is) and no parameter. Its button is `/how-it-works`, a made-up
+  bar's menu as a bar prints it. The server decides, so nothing
   flashes (`tests/front-door.spec.ts`). There is no `/map`.
 - **No client JavaScript** on the front door, `/drinks/<slug>`,
   `/p/<handle>` and the other static pages. Never add an island to the
@@ -213,7 +213,8 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
   `useDiscoveryQuiz` and `useFirstGuess` hold the answers, and `useQuestionSteps` fetches what
   follows each option ahead of the tap; hooks and components import only types from these modules
   (ESLint). The first question comes with the page.
-- **Only the first four questions (`CALIBRATION_IDS`) are fixed.** Never
+- **Only the first two questions (`OPENER_IDS`) are fixed**, and the second drops Bitter for
+  someone who just chose it (`insteadOf`). Never
   hard-code a path through the quiz in a test.
 - Answers are kept as asked (`BeliefState.responses`) and written as one
   `app.cotidal.elicitation` per visit, never edited; the latest holds every answer in force, earlier visits' included; a guest's waits on the
@@ -221,7 +222,7 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
   the scoring model: change it when the model changes.
 - The quiz's x/y variance becomes the starting covariance, and nothing in it
   calls a model.
-- How it works (`/?about=1#how-it-works`, `howItWorks` in `copy/`) is the public
+- How it works (`/how-it-works`, `howItWorks` in `copy/`) is the public
   account of this; `tests/unit/how-it-works.test.ts` holds it to
   `GUESS_QUESTIONS`, `MIN_QUESTIONS`, `MAX_QUESTIONS`, `MAX_POUR_STEP` and the 7/3 rating
   thresholds. Change one, update the copy in the same commit.
