@@ -144,7 +144,7 @@ export function useMapScreen({
   const places = usePlaces();
   const placesOpen = places.place.open && isPlace(mode.kind);
 
-  /** The two questions have the map's place: nothing they rank is shown until both are answered. */
+  /** The two questions' answers cover the map: nothing they rank is shown until both are answered. */
   const asking = mode.kind === 'venue' && !!e.guess.step && !!barView?.pins.length;
 
   const closeRate = () => {

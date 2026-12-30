@@ -112,6 +112,9 @@ screens, shared pieces in `ui.tsx`, all server-rendered with no directive on
 static pages) and `src/components/site/` (`.astro` pieces only a page uses).
 
 - **Dot leader**: `.dot-leader` with a `.leader` spacer (`Name …… Amount`).
+- **Rules in the card**: a heavy one under the title and one over the foot, and
+  hairlines between the rows of a list. Nothing else is ruled off: a line under
+  the title, a message and a list's own links are set apart by space.
 - **Menu row**: `.menu-row`, a hairline over a line of a spec sheet (an
   ingredient), never something you open (that is `DrinkRow`). An ingredient
   with its amount or count is `SpecRow` (`ui.tsx`).
@@ -500,7 +503,7 @@ member's account can't be read, nothing is asked, since new answers would leave 
 
 Two questions, asked over an open menu, for someone with no coordinate
 (`useFirstGuess`, `FirstGuess.tsx`; `tests/first-visit.spec.ts`). The menu is there to read first, and **Find my
-drink** opens the questions in the map's place (`MapScreen`'s `asking`); `?guess=1` opens them on
+drink** opens the questions: each answer covers a quarter of the map (`GuessPlates`), and what is asked is in the card (`GuessQuestion`); `?guess=1` opens them on
 arrival, which is how a bar's page (`venueGuessHref`) and How it works
 (`sampleGuessHref`) lead here. Until both are answered
 no drink, no region's name and no menu shows, on the map or in the card, so an
@@ -508,9 +511,10 @@ answer is about a flavor and nothing else. Then the map comes back with the menu
 ranked on it. **Not now** puts the questions away.
 
 - **One flavor to reach for, one to send back** (`OPENER_IDS`), never a drink's
-  name. The first question's four plates cover the map, a quarter
-  each. The second rules out smoke, bitterness or licorice and says nothing else of
-  where someone sits; it leaves bitter out for someone who just reached for it.
+  name. The first question's four answers are where they lie on the map. The second
+  rules out smoke, bitterness or licorice and says little else of where someone
+  sits; it asks about sour in place of bitter to someone who just reached for
+  bitter. "None of these" is no place on the map, so it is a button in the card.
   They open the full questions too.
 - **It is said to be a guess.** The drink at the top is "A first guess, from two
   answers", with what is in it that they may avoid and haven't settled. Until

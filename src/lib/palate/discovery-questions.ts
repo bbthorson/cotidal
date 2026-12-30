@@ -92,7 +92,7 @@ export const questions: Question[] = [
     options: [...SENT_BACK],
   },
   {
-    // To someone who has just reached for bitter.
+    // To someone who has just reached for bitter: sour in its place, so there are always four flavors.
     id: 'flavor_send_back_not_bitter',
     tier: 'calibration',
     category: 'palate',
@@ -100,7 +100,7 @@ export const questions: Question[] = [
     text: 'Which would you send back?',
     type: 'triad',
     primaryAxis: 'y',
-    options: SENT_BACK.filter((o) => o.text !== 'Bitter'),
+    options: SENT_BACK.map((o) => (o.text === 'Bitter' ? { text: 'Sour', note: 'Lemon juice, green apple', dx: -2, dy: 0 } : o)),
     insteadOf: { id: 'flavor_send_back', after: { id: 'flavor_best', option: 2 } },
   },
 

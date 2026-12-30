@@ -110,7 +110,7 @@ export function DrinkRow({
     <div className={row}>{body}</div>
   );
   return (
-    <li className={cn('scroll-my-16 border-b border-border', foot && 'relative')} data-open={expanded ? '' : undefined}>
+    <li className={cn('scroll-my-16 border-b border-border last:border-b-0', foot && 'relative')} data-open={expanded ? '' : undefined}>
       {action ? (
         <div className="flex items-center">
           {target}

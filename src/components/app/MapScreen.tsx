@@ -41,7 +41,7 @@ export function MapScreen({
   rest?: 'standard' | 'tall' | 'quiz';
   /** No map: a page of settings or forms (`PlainPage.astro`), its card under the bar and centered from `lg`. */
   plain?: boolean;
-  /** A question has the map's place (`GuessQuestion`), and is as tall as it needs. */
+  /** A question's answers cover the map (`GuessPlates`); what it asks is in the card. */
   asking?: boolean;
   /**
    * The app bar (`AppBar.astro`), pinned to the top of the screen across mobile

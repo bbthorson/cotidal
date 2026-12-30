@@ -98,10 +98,27 @@ export function Stalled({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** Keys 1–9 pick a plate and Backspace goes back, with no hint on screen: hints crowded every plate. */
+export function usePlateKeys(count: number, pick: (index: number) => void, back: (() => void) | null) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const num = parseInt(e.key, 10);
+      if (!isNaN(num) && num >= 1 && num <= count) {
+        e.preventDefault();
+        pick(num - 1);
+      } else if (e.key === 'Backspace' && back) {
+        e.preventDefault();
+        back();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [count, pick, back]);
+}
+
 interface QuestionStageProps {
   question: AskedQuestion;
-  /** It has the map's place, over a menu: its plates fill it. */
-  onMap?: boolean;
   isNavigating: boolean;
   canGoBack: boolean;
   onSelectOption: (index: number) => void;
@@ -109,7 +126,7 @@ interface QuestionStageProps {
 }
 
 /** The question and its plates. Key it by the question, so the chosen plate resets between them. */
-export function QuestionStage({ question, onMap, isNavigating, canGoBack, onSelectOption, onBack }: QuestionStageProps) {
+export function QuestionStage({ question, isNavigating, canGoBack, onSelectOption, onBack }: QuestionStageProps) {
   const [picked, setPicked] = useState<number | null>(null);
 
   const pick = useCallback(
@@ -121,32 +138,12 @@ export function QuestionStage({ question, onMap, isNavigating, canGoBack, onSele
     [isNavigating, picked, onSelectOption]
   );
 
-  // Keys 1–9 pick a plate; Backspace goes back. Kept from the previous
-  // version, without the on-screen hints that crowded every plate.
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const num = parseInt(e.key, 10);
-      if (!isNaN(num) && num >= 1 && num <= question.options.length) {
-        e.preventDefault();
-        pick(num - 1);
-      } else if (e.key === 'Backspace' && canGoBack && !isNavigating) {
-        e.preventDefault();
-        onBack();
-      }
-    },
-    [question, pick, canGoBack, isNavigating, onBack]
-  );
-
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+  usePlateKeys(question.options.length, pick, canGoBack && !isNavigating ? onBack : null);
 
   return (
     <>
-      <QuestionHead question={question} onMap={onMap} />
-      <div className={platesClass(question, onMap)} role="group" aria-label={a11y.answerOptions}>
+      <QuestionHead question={question} />
+      <div className={platesClass(question)} role="group" aria-label={a11y.answerOptions}>
         {question.options.map((option, index) => (
           <Plate
             key={option.text}

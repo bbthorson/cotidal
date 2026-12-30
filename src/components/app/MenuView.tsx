@@ -10,7 +10,7 @@ import { useMenuCapture } from '@/hooks/useMenuCapture';
 import { QuestionsLink } from './QuestionsLink';
 import { CardScreen, type Place } from './CardScreen';
 import { DrinkRow } from './DrinkRow';
-import { FirstGuess } from './FirstGuess';
+import { FirstGuess, GuessQuestion } from './FirstGuess';
 import { MenuEditor } from './MenuEditor';
 import { Empty, Notice } from './ui';
 
@@ -19,7 +19,7 @@ import { Empty, Notice } from './ui';
  * map's pins are (`buildBarView`), one row opening at a tap for what to say of
  * it. The button picks a drink, then rates it, and the menu stays. Someone with
  * no taste yet gets the menu as printed, and a button that asks two questions
- * in the map's place and ranks it (`FirstGuess.tsx`). Putting a menu in is `MenuEditor`, out only when asked for
+ * with the answers over the map, and ranks it (`FirstGuess.tsx`). Putting a menu in is `MenuEditor`, out only when asked for
  * or when there is nothing to read.
  */
 export function MenuView({
@@ -40,7 +40,7 @@ export function MenuView({
   isMember: boolean;
   signInEnabled: boolean;
   place: Place;
-  /** The two questions are up, in the map's place: the menu waits for both. */
+  /** The two questions are up, their answers over the map: the menu waits for both. */
   asking: boolean;
   /** Opened to scan a menu: the camera opens with it. */
   scan?: boolean;
@@ -127,7 +127,7 @@ export function MenuView({
     <CardScreen
       place={place}
       title={view.bar ?? compass.atMenu.homeTitle}
-      line={empty ? compass.atMenu.body : (view.lede ?? undefined)}
+      line={empty ? compass.atMenu.body : asking ? undefined : (view.lede ?? undefined)}
       action={
         asking ? undefined : cold && view.pins.length > 0 ? (
           <button type="button" onClick={guess.start} className="btn btn-primary w-full">{compass.atMenu.findMine}</button>
@@ -146,6 +146,7 @@ export function MenuView({
         ) : undefined
       }
     >
+      {asking && <GuessQuestion guess={guess} />}
       {!asking && view.guess && <FirstGuess guess={view.guess} sample={view.sample} landed={guess.landed} />}
       {action?.kind === 'rate' && !isMember && signInEnabled && !view.sample && (
         <a href={signIn.href} className="link-go flex">{compass.atMenu.guess.keep} &rarr;</a>
@@ -182,7 +183,7 @@ export function MenuView({
       {cold && empty && <Empty>{menu.coldBody}</Empty>}
 
       {!asking && (
-        <div className="mt-4 border-t border-border pt-2">
+        <div className="pt-4">
           {!empty && (
             <button
               type="button"

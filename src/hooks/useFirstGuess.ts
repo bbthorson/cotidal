@@ -70,6 +70,8 @@ export function useFirstGuess(arrival: GuessArrival | null) {
   return {
     step: up?.step ?? null,
     isNavigating: pending !== null,
+    /** The option just chosen, held until what follows it is here. */
+    picked: pending?.at(-1)?.option ?? null,
     stalled,
     landed,
     start: () => setOpen(true),

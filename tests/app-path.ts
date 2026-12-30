@@ -42,7 +42,7 @@ export async function openPlaces(page: Page) {
 export async function firstGuess(page: Page, plate = 0) {
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   const asked = page.getByTestId('guess-question');
-  const plates = asked.getByRole('group', { name: a11y.answerOptions });
+  const plates = page.getByRole('group', { name: a11y.answerOptions });
   await expect(asked).toBeVisible();
   for (let i = 0; i < 2 && (await asked.isVisible()); i++) {
     const heading = asked.getByRole('heading');

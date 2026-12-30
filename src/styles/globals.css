@@ -720,12 +720,16 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       height: 100vw;
     }
   }
-  /* A question in the map's place, a quarter to an answer: as tall as it needs, and it scrolls away with the page. */
+  /* The answers over the map (`GuessPlates`), a quarter each. Below `lg` they are its
+     full width, and no taller than leaves the question in sight under them; taller only
+     to fit their words. They scroll away with the page. */
   .map-question {
     width: 100%;
-    min-height: 100%;
   }
   @media (width < theme(--breakpoint-lg)) {
+    .map-screen[data-asking] {
+      --card-at-rest: 16rem;
+    }
     .map-screen[data-asking] .map-region {
       position: relative;
       top: auto;
@@ -734,14 +738,6 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
       height: auto;
       min-height: min(100vw, calc(100svh - var(--card-at-rest)));
       container-type: normal;
-    }
-    .map-question {
-      min-height: auto;
-    }
-  }
-  @media (width < theme(--breakpoint-md)) and (orientation: portrait) {
-    .map-screen[data-asking] .map-region {
-      min-height: 100vw;
     }
   }
   .map-workspace > .map-card {
@@ -752,9 +748,7 @@ bsky-sign-in[data-state='error'] input[name='handle'] {
   @media (width >= theme(--breakpoint-lg)) {
     .map-question {
       width: min(100cqw, 100cqh);
-      min-height: 0;
       aspect-ratio: 1;
-      overflow-y: auto;
     }
   }
 

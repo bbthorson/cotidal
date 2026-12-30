@@ -78,7 +78,7 @@ test('From a bar’s menu: it is there to read first; two questions rank it, a d
 
   // Nothing is ranked until both are answered, and the first can be taken back.
   await page.getByRole('button', { name: copy.findMine }).click();
-  const plates = asked(page).getByRole('group', { name: a11y.answerOptions });
+  const plates = page.getByRole('group', { name: a11y.answerOptions });
   await plates.getByRole('button').nth(1).click();
   await expect(asked(page).getByText(`2 ${quiz.countJoinerExact} 2`)).toBeVisible();
   await expect(map(page)).toHaveCount(0);
@@ -100,18 +100,28 @@ test('From a bar’s menu: it is there to read first; two questions rank it, a d
   expect(await (await page.request.get('/')).text()).not.toContain(hero.body);
 });
 
-test('On any screen every answer is in sight as the question is asked', async ({ browser }) => {
-  for (const viewport of [{ width: 375, height: 553 }, { width: 390, height: 844 }, { width: 667, height: 375 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
+test('Each answer covers a quarter of the map, with the question under them in sight', async ({ browser }) => {
+  for (const viewport of [{ width: 375, height: 553 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
     const page = await (await browser.newContext({ viewport })).newPage();
     await page.goto('/?venue=174rich.test&guess=1');
     await ready(page);
-    const plates = asked(page).getByRole('group', { name: a11y.answerOptions }).getByRole('button');
-    await expect(plates).toHaveCount(4);
-    for (const plate of await plates.all()) await expect(plate).toBeInViewport({ ratio: 0.99 });
-    // Bright and juicy: the second question then has all five answers.
-    await plates.nth(1).click();
-    await expect(plates).toHaveCount(5);
-    for (const plate of await plates.all()) await expect(plate, `${viewport.width}x${viewport.height}`).toBeInViewport({ ratio: 0.99 });
+    const size = `${viewport.width}x${viewport.height}`;
+    const plates = page.getByRole('group', { name: a11y.answerOptions }).getByRole('button');
+    for (const last of [false, true]) {
+      await expect(plates, size).toHaveCount(4);
+      for (const plate of await plates.all()) await expect(plate, size).toBeInViewport({ ratio: 0.99 });
+      await expect(asked(page).getByRole('heading'), size).toBeInViewport({ ratio: 0.99 });
+      if (!last) {
+        const before = await asked(page).getByRole('heading').textContent();
+        await plates.nth(1).click();
+        await expect(asked(page).getByRole('heading')).not.toHaveText(before!);
+      }
+    }
+    // The answer that is no place on the map is under the question.
+    const none = asked(page).getByRole('button', { name: 'None of these' });
+    await expect(none, size).toBeInViewport({ ratio: 0.99 });
+    await none.click();
+    await expect(page.getByTestId('first-guess')).toBeVisible();
     await page.context().close();
   }
 });
@@ -121,7 +131,7 @@ test('With no signal the answer is held, and trying again goes on from it', asyn
   await page.route('**/api/questions', (route) => (offline ? route.abort() : route.continue()));
   await page.goto('/?venue=174rich.test&guess=1');
   await ready(page);
-  const plates = asked(page).getByRole('group', { name: a11y.answerOptions });
+  const plates = page.getByRole('group', { name: a11y.answerOptions });
   await plates.getByRole('button').first().click();
   await expect(page.getByRole('alert').filter({ hasText: quiz.stalled })).toBeVisible();
   offline = false;

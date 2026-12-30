@@ -28,7 +28,7 @@ the server with no directive, so there is one copy of the map.
   content-negotiated at `/api/auth/atproto/login`: JSON in, JSON out for
   `<bsky-sign-in>`; form-encoded in, 303 out for the plain form (including `signUp=1`).
   Don't break the second path.
-- A stranger's first two questions are asked over a menu, in the map's place (`useFirstGuess`, `?guess=1`;
+- A stranger's first two questions are asked over a menu, the answers covering the map (`useFirstGuess`, `?guess=1`;
   `docs/design-system.md`, A first guess).
   The questions are also a page (`/questions`, `Questions.tsx`, the one other React
   island): a first visit places a coordinate, a later one asks three more and adds them
@@ -213,8 +213,8 @@ speeds the hot loop; a test holds it equal to `choiceProbs`.
   `useDiscoveryQuiz` and `useFirstGuess` hold the answers, and `useQuestionSteps` fetches what
   follows each option ahead of the tap; hooks and components import only types from these modules
   (ESLint). The first question comes with the page.
-- **Only the first two questions (`OPENER_IDS`) are fixed**, and the second drops Bitter for
-  someone who just chose it (`insteadOf`). Never
+- **Only the first two questions (`OPENER_IDS`) are fixed**, and the second asks Sour in place of Bitter
+  of someone who just chose it (`insteadOf`). Never
   hard-code a path through the quiz in a test.
 - Answers are kept as asked (`BeliefState.responses`) and written as one
   `app.cotidal.elicitation` per visit, never edited; the latest holds every answer in force, earlier visits' included; a guest's waits on the

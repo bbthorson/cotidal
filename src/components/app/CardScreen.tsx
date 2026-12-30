@@ -133,7 +133,7 @@ export function CardScreen({
           </button>
         )}
       </div>
-      {line && <p className={cn('pt-2 text-ui text-muted-foreground', place ? 'border-b border-border pb-2' : 'pb-3')}>{line}</p>}
+      {line && <p className={cn('pt-2 text-ui text-muted-foreground', place ? 'pb-1' : 'pb-3')}>{line}</p>}
       {header && <div className="pb-3">{header}</div>}
       {under && !place?.open && <div className={cn('pb-4', (place || !line) && 'pt-2')}>{under}</div>}
       <div className={cn('flex grow flex-col', action && 'pb-6')}>{children}</div>

@@ -1,26 +1,60 @@
 import { useEffect, useRef } from 'react';
 import type { Explore } from '@/hooks/useExplore';
-import { answered, compass, quiz } from '@/lib/copy';
+import { a11y, answered, compass, quiz } from '@/lib/copy';
 import { newMenuHref, questionsHref } from '@/lib/site-nav';
 import type { BarView } from '@/lib/views/bar-view';
 import { CardLine } from './CardScreen';
-import { QuestionStage, Stalled } from './Questionnaire';
+import { QuarterPlate } from './Plate';
+import { Stalled, usePlateKeys } from './Questionnaire';
 
-/** One of the two questions (`useFirstGuess`), in the map's place: no drink and no region shows until both are answered. */
-export function GuessQuestion({ guess }: { guess: Explore['guess'] }) {
-  const { step } = guess;
-  const section = useRef<HTMLElement>(null);
-  const id = step?.question?.id;
+/** How many answers cover the map, a quarter each; "None of these" is no place on it, and goes under the question. */
+const QUARTERS = 4;
+
+/**
+ * The answers to one of the two questions (`useFirstGuess`), over the map, a
+ * quarter each: no drink and no region shows until both are answered. What is
+ * asked is in the card (`GuessQuestion`).
+ */
+export function GuessPlates({ guess }: { guess: Explore['guess'] }) {
+  const question = guess.step?.question;
+  usePlateKeys(question?.options.length ?? 0, guess.answer, guess.back);
+  const plates = useRef<HTMLDivElement>(null);
+  const id = question?.id;
+  // The button that asked was at the foot of a menu, which may have been scrolled up over the map.
   useEffect(() => {
     const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    if (!id) return;
-    // The button that asked, or the plate that answered, is gone: go on from the question.
-    section.current?.focus({ preventScroll: true });
-    section.current?.scrollIntoView({ block: 'nearest', behavior });
+    if (id) plates.current?.scrollIntoView({ block: 'nearest', behavior });
+  }, [id]);
+  if (!question) return null;
+  return (
+    <div ref={plates} role="group" aria-label={a11y.answerOptions} data-testid="guess-plates" className="map-question grid scroll-mt-16 grid-cols-2 grid-rows-2 gap-px border-border bg-border lg:border">
+      {question.options.slice(0, QUARTERS).map((option, index) => (
+        <QuarterPlate
+          key={option.text}
+          question={question}
+          index={index}
+          picked={guess.picked === index}
+          onClick={() => guess.answer(index)}
+          disabled={guess.isNavigating && guess.picked !== index}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** What the plates over the map answer, in the card. */
+export function GuessQuestion({ guess }: { guess: Explore['guess'] }) {
+  const { step } = guess;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const id = step?.question?.id;
+  // The button that asked, or the plate that answered, is gone: go on from the question.
+  useEffect(() => {
+    if (id) heading.current?.focus({ preventScroll: true });
   }, [id]);
   if (!step?.question) return null;
+  const { question } = step;
   return (
-    <section ref={section} tabIndex={-1} aria-label={step.question.text} data-testid="guess-question" className="map-question flex scroll-mt-16 flex-col p-4 outline-hidden">
+    <section data-testid="guess-question" className="pt-3">
       <CardLine
         back={{ label: quiz.back, describe: quiz.backLabel, onBack: () => guess.back?.(), disabled: !guess.back }}
         aside={{ label: compass.atMenu.guess.close, describe: compass.atMenu.guess.closeLabel, onSelect: guess.close }}
@@ -29,16 +63,20 @@ export function GuessQuestion({ guess }: { guess: Explore['guess'] }) {
           {step.number} <span className="font-normal text-muted-foreground">{quiz.countJoinerExact} {step.atMost}</span>
         </span>
       </CardLine>
+      <h2 ref={heading} tabIndex={-1} className="pt-2 font-serif text-subtitle font-bold text-foreground outline-hidden">{question.text}</h2>
+      {question.options.slice(QUARTERS).map((option, i) => (
+        <button
+          key={option.text}
+          type="button"
+          aria-pressed={guess.picked === QUARTERS + i}
+          disabled={guess.isNavigating}
+          onClick={() => guess.answer(QUARTERS + i)}
+          className="btn btn-outline mt-3 w-full"
+        >
+          {option.text}
+        </button>
+      ))}
       {guess.stalled && <Stalled onRetry={guess.retry} />}
-      <QuestionStage
-        key={step.question.id}
-        question={step.question}
-        onMap
-        isNavigating={guess.isNavigating}
-        canGoBack={!!guess.back}
-        onSelectOption={guess.answer}
-        onBack={() => guess.back?.()}
-      />
     </section>
   );
 }
@@ -54,7 +92,7 @@ export function FirstGuess({ guess, sample, landed }: { guess: NonNullable<BarVi
   }, [landed]);
   const copy = compass.atMenu.guess;
   return (
-    <section data-testid="first-guess" className="mb-2 border-b border-foreground py-3">
+    <section data-testid="first-guess" className="pb-2 pt-3">
       <p className="label-caps">{copy.eyebrow}</p>
       <h2 ref={heading} tabIndex={-1} className="mt-1 font-serif text-subtitle font-bold text-foreground outline-hidden">
         {sample ? copy.sampleTitle(guess.title) : guess.title}

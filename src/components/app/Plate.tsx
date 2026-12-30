@@ -11,17 +11,16 @@ const isPair = ({ type, options }: AskedQuestion) => type === 'pair' && options.
 const isQuarters = ({ options }: AskedQuestion) => options.length >= 4;
 
 /** The box a question's plates are laid out in. */
-export const platesClass = (question: AskedQuestion, onMap = false) =>
-  cn(onMap ? 'flex-1 grid-rows-2 pt-3' : 'pb-3 pt-3 lg:pb-5 lg:pt-5', isPair(question) || isQuarters(question) ? 'grid grid-cols-2 gap-2 lg:gap-3' : 'flex flex-col gap-2 lg:gap-3');
+export const platesClass = (question: AskedQuestion) =>
+  cn('pb-3 pt-3 lg:pb-5 lg:pt-5', isPair(question) || isQuarters(question) ? 'grid grid-cols-2 gap-2 lg:gap-3' : 'flex flex-col gap-2 lg:gap-3');
 
-/** A question's words. Its heading is the page's own on `/questions`, and under a menu's name on a menu. */
-export function QuestionHead({ question, onMap = false }: { question: AskedQuestion; onMap?: boolean }) {
-  const Heading = onMap ? 'h2' : 'h1';
+/** A question's words. Its heading is the page's own. */
+export function QuestionHead({ question }: { question: AskedQuestion }) {
   return (
     // On a phone the type is a size smaller and the plates tighter than from `lg`, so as much as can shows under the full-width map.
-    <div className={cn('flex flex-col gap-1.5 pt-3', !onMap && 'lg:gap-3.5 lg:pt-6')}>
-      {!onMap && <span className="label-caps">{question.label}</span>}
-      <Heading className="font-serif text-subtitle font-bold text-foreground lg:text-title">{question.text}</Heading>
+    <div className="flex flex-col gap-1.5 pt-3 lg:gap-3.5 lg:pt-6">
+      <span className="label-caps">{question.label}</span>
+      <h1 className="font-serif text-subtitle font-bold text-foreground lg:text-title">{question.text}</h1>
       {question.subtitle && <p className="text-meta text-muted-foreground lg:text-ui">{question.subtitle}</p>}
     </div>
   );
@@ -66,6 +65,27 @@ export function Plate({
         </span>
         {option.note && <span className="text-meta leading-snug text-muted-foreground">{option.note}</span>}
       </span>
+    </button>
+  );
+}
+
+/** One answer over a quarter of the map (`GuessPlates`). The whole quarter is the target. */
+export function QuarterPlate({ question, index, picked, ...button }: { question: AskedQuestion; index: number; picked: boolean } & Pick<ComponentProps<'button'>, 'onClick' | 'disabled'>) {
+  const option = question.options[index];
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      className={cn(
+        'flex flex-col items-center justify-center gap-0.5 border-2 p-3 text-center transition-colors duration-150 lg:gap-1',
+        picked ? 'border-foreground bg-accent' : 'border-card bg-card hover:border-foreground'
+      )}
+      {...button}
+    >
+      <span className={cn('font-serif text-prose font-bold text-foreground lg:text-plate', picked && question.type === 'triad' && 'line-through decoration-primary')}>
+        {option.text}
+      </span>
+      {option.note && <span className="text-meta leading-snug text-muted-foreground">{option.note}</span>}
     </button>
   );
 }
