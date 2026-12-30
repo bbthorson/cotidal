@@ -57,6 +57,7 @@ const shots: Shot[] = [
     seeded: true,
   },
   { name: 'bar-open', path: '/?venue=174rich.test' },
+  { name: 'bar-asking', path: '/?venue=174rich.test&guess=1' },
   { name: 'bar-ranked', path: '/?venue=174rich.test', seeded: true },
   { name: 'rate', path: '/?rate=negroni', seeded: true },
 ];
