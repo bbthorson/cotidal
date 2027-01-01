@@ -38,7 +38,7 @@ export interface Showing<V extends MapVenueSummary = MapVenueSummary> {
 /**
  * Resolves which screen the map's card shows, in strict priority order:
  * rating / moved reveal -> drink -> pours -> bar -> region -> waiting -> drinks you know -> cold -> home.
- * `waiting` is a coordinate still being read: neither asked for nor shown as missing.
+ * `waiting` is a coordinate still being read, or that of whoever is on the map with you: neither asked for nor shown as missing.
  */
 export function resolveCardMode<V extends MapVenueSummary>(input: Showing<V>): CardMode<V> {
   if (input.hasLastPour || input.rateRequest) {
@@ -112,6 +112,14 @@ export function cardComesUp(input: { kind: CardMode['kind']; moved: boolean; ask
   return input.asked || input.bareMenu || input.kind === 'rate' || (input.kind === 'known' && input.ledToKnown);
 }
 
+/**
+ * Whether the two questions are up, their answers over the map, for someone with
+ * no coordinate: over a bar's menu with something on it to rank, or over the
+ * list of whoever is on the map.
+ */
+export const asksOver = (input: { kind: CardMode['kind']; asked: boolean; pins: number; company: boolean }): boolean =>
+  input.asked && ((input.kind === 'venue' && input.pins > 0) || (input.kind === 'cold' && input.company));
+
 /** A menu longer than this is worth searching; a shorter one is read. */
 const LONG_MENU = 12;
 
@@ -153,7 +161,7 @@ export function resolveFind(input: {
     tools: atPlace && menu?.lines !== 0,
     searchTool,
     searching,
-    box: list && (!atPlace || (searchTool && searching)),
+    box: list && menu?.lines !== 0 && (!atPlace || (searchTool && searching)),
     // An empty menu has nothing to narrow, whatever was chosen before it.
     types: list && menu?.lines !== 0 && (input.typesOpen || input.typed),
   };

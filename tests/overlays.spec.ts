@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { drinkDatabase } from '../src/lib/drinks/data';
 import { appPath, openPlaces } from './app-path';
-import { compare, explore, overlays as copy } from '../src/lib/copy';
+import { a11y, compare, compass, explore, overlays as copy, quiz } from '../src/lib/copy';
 
 const profile = {
   x: -5,
@@ -290,4 +290,27 @@ test.describe('on a phone', () => {
       })
       .toBe(844);
   });
+});
+
+test('Overlays: with a friend on the map, More questions asks them and leads back to the two of you', async ({ page }) => {
+  await page.addInitScript(seedOnce, profile);
+  await page.goto('/?with=surf.test&type=wine');
+  await expect(page.getByTestId('overlay-table-picks')).toBeVisible();
+  await page.getByTestId('more-questions').click();
+  await expect(page).toHaveURL(/\/questions\?with=surf\.test&type=wine/);
+  await expect(page.getByRole('group', { name: a11y.answerOptions })).toBeVisible();
+  await page.getByRole('button', { name: quiz.skipLabel }).click();
+  await expect(page).toHaveURL(/\/\?with=surf\.test&type=wine/);
+});
+
+test('Overlays: with a friend on the map and no taste of your own, two questions are offered over their list, and can be put away', async ({ page }) => {
+  await page.goto('/?with=surf.test');
+  const main = page.getByTestId('card-foot').getByRole('button', { name: copy.findOne(1) });
+  await main.click();
+  await expect(page.getByTestId('guess-plates')).toBeVisible();
+  await expect(page.getByTestId('overlay-table-picks')).toHaveCount(0);
+  await expect(page.locator('#map-search')).toHaveCount(0);
+  await page.getByRole('button', { name: compass.atMenu.guess.closeLabel }).click();
+  await expect(main).toBeVisible();
+  await expect(page.getByTestId('overlay-table-picks')).toBeVisible();
 });

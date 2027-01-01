@@ -42,6 +42,8 @@ type Props = {
   initialPours: PoursScreen | null;
   /** The two questions asked over a menu: the first, and whether the address opens it (`?guess=1`). */
   initialGuess: GuessArrival;
+  /** Who the address puts on the map with them (`?with=`, `?table=`). */
+  initialPeople: readonly string[];
   /** The app bar branding and account menu are passed by the page as separate slots. */
   bar?: ReactNode;
   barAccount?: ReactNode;
@@ -60,11 +62,11 @@ export default function Explore(props: Props) {
   return <ExploreScreen {...props} />;
 }
 
-function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, initialGuess, bar, barAccount }: Props) {
+function ExploreScreen({ register, signInEnabled, member, publicFeedDrink, initialQuery, initialEntry, initialDrink, initialBrand, initialRegion, initialVenue, tasteExpected, initialPours, initialGuess, initialPeople, bar, barAccount }: Props) {
   const screen = useMapScreen({
     register,
     member,
-    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours, guess: initialGuess },
+    arrival: { query: initialQuery, drink: initialEntry?.name ?? initialDrink, brand: initialBrand, region: initialRegion?.id ?? null, venue: initialVenue, pours: initialPours, guess: initialGuess, people: initialPeople },
     tasteExpected,
   });
   const { e, overlays, reveal } = screen;

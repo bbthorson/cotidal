@@ -5,9 +5,9 @@ import { PalateMap } from '../../components/app/PalateMap';
 import { PourLog } from '../../components/app/PourLog';
 import { Notice, Readout, ScreenHeader, SectionTitle } from '../../components/app/ui';
 import { DrinkRow } from '../../components/app/DrinkRow';
-import { nav, reset, shareMap, site, publicMap, publicSafety, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
+import { nav, reset, shareMap, site, overlays, publicMap, publicSafety, assistants, explore, mapPage, taste as taste_ } from '../../lib/copy';
 import { formatCoordinate } from '../../lib/map/coordinates';
-import { howItWorksHref, mapHref, questionsHref, resetHref, signIn } from '../../lib/site-nav';
+import { howItWorksHref, mapHref, questionsHref, resetHref, signIn, togetherHref } from '../../lib/site-nav';
 import { TOP } from '../../lib/palate/overlap';
 import { compareWith } from '../../lib/palate/compare';
 import { Comparison, NoComparison } from '../../components/app/Comparison';
@@ -40,12 +40,12 @@ if (Astro.request.method === 'POST') {
 const {
   result,
   viewDrink,
-  session,
+  viewType,
   isSelf,
   subject,
   otherIsYou,
   otherGround,
-  readerHasNoMap,
+  together,
   isSample,
   subjectWho,
   otherWho,
@@ -110,8 +110,10 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
   />
 
   <Fragment slot="action">
-    {(!(result.status === 'ok' && subject && name) || readerHasNoMap) && (
+    {!(result.status === 'ok' && subject && name) ? (
       <a href={questionsHref} class="btn btn-primary w-full">{publicMap.guestCta}</a>
+    ) : together.length > 0 && (
+      <a href={togetherHref(together, viewType)} class="btn btn-primary w-full">{overlays.findOne(together.length)}</a>
     )}
   </Fragment>
   {result.status === 'ok' && subject && name ? (
@@ -174,7 +176,7 @@ const publicCard = subject && !isSample ? quadrantFor(subject.x, subject.y) : nu
         </section>
       )}
 
-      {readerHasNoMap && <NoComparison testId="public-map-cta">{session ? publicMap.memberNoPalateBody : publicMap.guestBody}</NoComparison>}
+      {together.length > 0 && !otherIsYou && <NoComparison testId="public-map-cta">{publicMap.togetherBody}</NoComparison>}
 
       {isSelf && (
         <section id="yours" class="scroll-mt-16" data-testid="self-pours">

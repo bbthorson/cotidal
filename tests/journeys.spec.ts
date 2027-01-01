@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { a11y, compass, explore, moved, pour } from '../src/lib/copy';
 import { MAX_QUESTIONS } from '../src/lib/palate/belief-state';
 import { GUESS_QUESTIONS } from '../src/lib/palate/question-step';
+import { COORDINATE_COOKIE } from '../src/lib/device-presence';
 import { appPath } from './app-path';
 
 /**
@@ -40,6 +41,12 @@ const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString(
 const having = (page: Page) => page.getByTestId('menu-list').getByText(compass.atMenu.having);
 const ownMap = (page: Page) => page.getByTestId('home-list').getByRole('listitem').first();
 const pours = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('guest_pours') ?? '[]'));
+
+/** The friend is still on the map with them, and both tastes put the list in order. */
+const stillTogether = async (page: Page) => {
+  await expect(page.getByTestId('people-count')).toHaveText('1');
+  await expect(page.getByText(/^Ranked for you and @/)).toBeVisible();
+};
 
 const journeys: Journey[] = [
   {
@@ -81,10 +88,20 @@ const journeys: Journey[] = [
   },
   {
     who: 'a stranger sent a friend’s map',
-    wants: 'a map of their own',
+    wants: 'to choose one drink for the two of them',
     from: '/p/deep.test',
-    done: ownMap,
-    within: { taps: MAX_QUESTIONS + 2, questions: MAX_QUESTIONS },
+    done: (page) => page.getByTestId('waiting-pick'),
+    kept: stillTogether,
+    within: { taps: 4, questions: GUESS_QUESTIONS },
+  },
+  {
+    who: 'someone with a taste of their own, sent a friend’s map',
+    wants: 'to choose one drink for the two of them',
+    from: '/p/surf.test',
+    has: taste,
+    done: (page) => page.getByTestId('waiting-pick'),
+    kept: stillTogether,
+    within: { taps: 2, questions: 0 },
   },
   {
     who: 'someone who picked a drink a while ago',
@@ -145,11 +162,13 @@ async function follow(page: Page, { done, score, within }: Journey) {
 }
 
 for (const journey of journeys) {
-  test(`${journey.who} wants ${journey.wants}`, async ({ page, context }) => {
+  test(`${journey.who} wants ${journey.wants}`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const asked: string[] = [];
     page.on('framenavigated', (frame) => void (new URL(frame.url()).pathname === '/sign-in' && asked.push('to sign in')));
     await context.exposeFunction('askedWhere', () => void asked.push('where they are'));
+    // A device with a taste on it tells the server so.
+    if (journey.has && 'user_profile' in journey.has) await context.addCookies([{ name: COORDINATE_COOKIE, value: '1', url: baseURL! }]);
     await context.addInitScript((has) => {
       const ask = () => void (window as unknown as { askedWhere: () => void }).askedWhere();
       Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: ask, watchPosition: ask, clearWatch: () => {} } });

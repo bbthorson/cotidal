@@ -64,7 +64,7 @@ one earns promotion.
 | **Rating** (in the card) | One pour, rated | A drink's rating row, a waiting pick, a chat's draft link |
 | **How it works** (`/how-it-works`) | A menu that is hard to read, then what we do about it; the whole account of how answers and ratings count | The front door's button, the foot of Your pours |
 | **The questions** (`/questions`) | Placing the coordinate; later, adding to it | A first guess, a drink's page, the foot of your list, Reset your taste |
-| **Your link** (`/p/<handle>`) | What a friend sees; comparing | Menu (Your pours), a link someone sent |
+| **Your link** (`/p/<handle>`) | What a friend sees; choosing a drink for both of you; comparing | Menu (Your pours), a link someone sent |
 | **Reset your taste** (`/reset`; a guest's in the card, `/?pours=reset`) | Changing or clearing what the map is drawn from ([design](design-system.md#reset-your-taste)) | The foot of Your pours |
 | **Connections** (`/connections`) | What can use the account: assistants, posting, Cotidal's own access | Menu |
 | **A drink's page** (`/drinks/<slug>`) | SEO/AEO and a link to send; not in the navigation | Search, links |
@@ -154,7 +154,9 @@ reason to sign in; *your palate is portable* is not.
 - **Compare maps, never rank palates** (`docs/data-model.md`).
 
 **Built:** `/p/<handle>` (or `/p/<did>`) works cold: a stranger sees the
-person's terrain and menu, then a way to find their own. A signed-in visitor
+person's terrain and menu. A friend's link is mostly opened to choose something
+together, so its button is **Find one for both of us**: the list for the two of
+them, after two questions if the reader has no taste yet, ending in a drink to pick. A signed-in visitor
 is compared with it (`compareTerrains`): shared top ten, where they part,
 one for both. On your own link, people you follow who have a map are listed
 to compare with. "Share to your feed" links by DID, since handles change and

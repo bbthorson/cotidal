@@ -1,6 +1,6 @@
 import { account as accountCopy, connections, explore, nav, signOut } from './copy';
 import { KNOWN_PARAM, PLACED_PARAM, POURS_PARAM, POURS_RESET, publicMapPath, QUESTIONS_PATH, RESUME_PARAM } from './atproto/paths';
-import { GUESS_PARAM, viewHref } from './map/map-url';
+import { GUESS_PARAM, VIEW_PARAMS, viewHref, type DrinkTypeParam } from './map/map-url';
 
 /**
  * Every address a page links to, and the menu (`menuFor`) or the link in its place (`signInLinkFor`). The footer is one
@@ -35,6 +35,13 @@ export const sampleMenuHref = `/v/${SAMPLE_BAR_HANDLE}`;
 export const venueMapHref = (actor: { handle: string | null; did: string }) => `${mapHref}?venue=${encodeURIComponent(actor.handle ?? actor.did)}`;
 /** The same, asking someone with no coordinate the two questions that rank it. */
 export const venueGuessHref = (actor: { handle: string | null; did: string }) => `${venueMapHref(actor)}&${GUESS_PARAM}=1`;
+/**
+ * The list for you and the people named, still of the type they were looking at:
+ * the button on someone's page. It asks the two questions of a reader with no
+ * coordinate, and nothing of anyone else.
+ */
+export const togetherHref = (people: readonly string[], type: DrinkTypeParam | null = null) =>
+  `${viewHref(mapHref, people.length > 1 ? { table: people, type } : { with: people[0], type })}&${GUESS_PARAM}=1`;
 /** The button of How it works: the made-up bar's menu, and the questions over it. */
 export const sampleGuessHref = venueGuessHref({ handle: SAMPLE_BAR_HANDLE, did: '' });
 /** Pours patrons shared with a bar, as the bar or its staff read them; `?bar=<handle>` for staff. */
@@ -60,18 +67,31 @@ export const questionsHref = QUESTIONS_PATH;
 
 /** What the questions can be on the way to: a drink, a region, a bar's published menu, the drinks a chat listed. */
 const ON_THE_WAY_TO = ['drink', 'region', 'venue', KNOWN_PARAM];
+/** Who is on the map with them, who stays there through the questions. */
+const IN_COMPANY = [VIEW_PARAMS.with, VIEW_PARAMS.table];
 function onTheWay(path: string, params: URLSearchParams): string | null {
   const kept = new URLSearchParams();
-  for (const key of ON_THE_WAY_TO) {
-    const value = params.get(key);
-    if (value) kept.set(key, value);
-  }
+  const keep = (keys: readonly string[]) => {
+    for (const key of keys) {
+      const value = params.get(key);
+      if (value) kept.set(key, value);
+    }
+  };
+  keep([...ON_THE_WAY_TO, ...IN_COMPANY]);
+  // A type narrows what they were looking at; alone it is nowhere to go back to.
+  if (kept.size > 0) keep([VIEW_PARAMS.type]);
   return kept.size > 0 ? `${path}?${kept}` : null;
 }
 /** The questions, from the map at this address: they finish back on what it is about. */
 export const questionsFrom = (params: URLSearchParams) => onTheWay(questionsHref, params) ?? questionsHref;
 /** Where the questions at this address finish, or null when they were not on the way to anything. */
 export const afterQuestions = (params: URLSearchParams) => onTheWay(mapHref, params);
+/**
+ * Whether someone who has a coordinate already goes straight on: the questions
+ * were only in the way of a drink or a menu. With people on the map and nothing
+ * else, they asked for more questions, and get them.
+ */
+export const passesQuestions = (params: URLSearchParams) => ON_THE_WAY_TO.some((key) => params.get(key));
 /** The questions, from a drink: they finish (or, with a coordinate already, go straight) on that drink on the map. */
 export const questionsForDrink = (slug: string) => viewHref(questionsHref, { drink: slug });
 /** Rating several drinks you know, in the card. */

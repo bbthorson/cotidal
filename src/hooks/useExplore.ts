@@ -269,10 +269,10 @@ export function useExplore(
     ...search,
     ...openBarState,
     menuAsked,
-    /** The two questions over an open menu; `step` is null when none is being asked. */
+    /** The two questions over an open menu, or the list of whoever is on the map (`asksOver`); `step` is null when none is being asked. */
     guess: {
       ...guess,
-      step: taste.unplaced && bar.venue ? guess.step : null,
+      step: taste.unplaced ? guess.step : null,
       answer: (option: number) => guess.answer(option, taste.place),
       retry: () => guess.retry(taste.place),
     },
@@ -300,6 +300,8 @@ export function useExplore(
     pick,
     /** Which line of the menu it is (`lineKey`). */
     picked: pickHere ? nameKey(pickHere.drink, matchDrink(pickHere.drink)?.name ?? pickHere.drink) : null,
+    /** The drink picked anywhere and not rated yet, while it may still be in hand. */
+    waitingFor: kept && !pickAge(kept.pickedAt)?.stale ? kept.drink : null,
     ratePick,
     dropPick,
     rateDrink,

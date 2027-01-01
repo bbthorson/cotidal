@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { drinkDatabase } from '@/lib/drinks/data';
 import { fetchPublicPalate } from '@/lib/api-client';
 import { overlays as copy } from '@/lib/copy';
-import { actorParam, readMapView } from '@/lib/map/map-url';
+import { actorParam, companyIn, readMapView } from '@/lib/map/map-url';
 import { compareWith, type Side } from '@/lib/palate/compare';
 import {
   filterDrinksByType,
@@ -46,15 +46,18 @@ export function useOverlays({
   myGround,
   myRated,
   myLabel,
+  arrival,
 }: {
   mySide: Side | null;
   myGround: SampledGround | null;
   myRated: ReadonlyMap<string, number>;
   myLabel: string;
+  /** Who the address puts on the map, as the server read it: known before they have been read themselves. */
+  arrival: readonly string[];
 }) {
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [drinkType, setDrinkTypeState] = useState<DrinkType | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(arrival.length > 0);
   const [error, setError] = useState<string | null>(null);
 
   const loadCompanion = useCallback(async (raw: string): Promise<Companion | null> => {
@@ -80,7 +83,7 @@ export function useOverlays({
   }, []);
 
   /** Who was asked for, which the address keeps whether or not they could be read, and which reading of them is the latest. */
-  const [people, setPeople] = useState<readonly string[]>([]);
+  const [people, setPeople] = useState<readonly string[]>(arrival);
   const run = useRef(0);
 
   /** Show what an address or a step in the history asks for: a type, and the people on the map. */
@@ -103,7 +106,7 @@ export function useOverlays({
   );
   useEffect(() => {
     const view = readMapView(new URLSearchParams(window.location.search));
-    void show(view.type, view.table.length > 0 ? view.table : view.with ? [view.with] : []);
+    void show(view.type, companyIn(view));
   }, [show]);
 
   /** Back or Forward to a step: the people already read stay as they are. */
@@ -259,6 +262,8 @@ export function useOverlays({
     addCompanion,
     removeCompanion,
     loading,
+    /** Whoever the address asks for is still being read: a list now would be yours alone. */
+    joining: loading && people.length > 0 && companions.length === 0,
     error,
     clearError: () => setError(null),
     comparison,

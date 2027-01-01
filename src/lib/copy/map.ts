@@ -146,7 +146,7 @@ export const compass = {
       /** The made-up bar's menu, ranked. */
       sampleLine: 'A made-up bar’s menu, to try this on.',
       close: 'Not now',
-      closeLabel: 'Close the question and read the menu',
+      closeLabel: 'Close the question and read the list',
       eyebrow: 'A first guess, from two answers',
       sampleTitle: (drink: string) => `From this menu, you’d likely reach for ${drink}.`,
       /** What some people avoid, which two answers may not have settled. */
@@ -573,9 +573,9 @@ export const publicMap = {
   linkLabel: 'Your link',
   permanentLink: 'Permanent link',
   permanentLinkNote: 'Use this link if you want it to keep working when your handle changes.',
-  guestBody: 'Find your coordinate, then sign in and open this link again to see where your maps overlap.',
+  /** To anyone else reading it, over the button that ranks drinks for you and them (`overlays.findOne`). */
+  togetherBody: 'See what you’d both go for. If you’re new here, it asks you two quick questions first.',
   guestCta: 'Find your coordinate',
-  memberNoPalateBody: 'Finish the questions and your map will sit over theirs here.',
   noPalateTitle: 'No coordinate here yet.',
   noPalateBody: 'This account exists, but it has not published a palate.',
   notFoundTitle: 'Nobody by that name.',
@@ -629,6 +629,12 @@ export const overlays = {
   tableNote: 'Safest bets for all of you',
   tableEmpty: 'No drink on the map clears everyone’s limits.',
   tableContrast: 'Widest contrast',
+  /** The button that ranks drinks for you and whoever is on the map: on someone's own page, and over the two questions. */
+  findOne: (others: number) => (others > 1 ? 'Find one for all of us' : 'Find one for both of us'),
+  /** With someone on the map and no taste of your own, before the questions. */
+  guessOffer: 'Two questions, and this list is ranked for you too.',
+  /** Under the title, when yours is only two answers old. */
+  rankedRoughly: (line: string) => `${line}. Yours is a first guess, from two answers.`,
   /** Under the title of any list ranked for more than you: whose tastes put it in order. */
   rankedFor: (names: readonly string[]) =>
     `Ranked for ${new Intl.ListFormat('en-US').format(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names)}`,

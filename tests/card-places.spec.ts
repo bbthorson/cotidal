@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { compass, explore, pour, publicMap, recollection } from '../src/lib/copy';
+import { compass, explore, overlays, pour, recollection } from '../src/lib/copy';
 
 const GUEST_PALATE = { x: 4, y: -2, vibeTags: {}, dislikesSmoke: false, dislikesBitter: false, dislikesAnise: false };
 
@@ -97,7 +97,7 @@ test('the pages with no script open on the title, with their button at the foot'
   }
   expect(new Set(tops).size).toBe(1);
   await page.goto('/p/deep.test');
-  await expect(page.getByTestId('card-foot')).toContainText(publicMap.guestCta);
+  await expect(page.getByTestId('card-foot')).toContainText(overlays.findOne(1));
 });
 
 test('a page of settings or forms is the card alone, under the same bar, and centered on a wide screen', async ({ page }) => {

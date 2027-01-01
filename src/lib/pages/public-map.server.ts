@@ -32,7 +32,7 @@ const FOLLOWED_HANDLES_MS = 1500;
  */
 export async function loadPublicMapPage(actorParam: string, url: URL, request: Request) {
   const result = await readPublicPalate(actorParam, { taste: true });
-  const { drink: viewDrink, with: withParam } = readMapView(url.searchParams);
+  const { drink: viewDrink, type: viewType, with: withParam } = readMapView(url.searchParams);
 
   const session = result.status === 'ok' ? await oauthSession(request) : null;
   const isSelf = !!session && result.status === 'ok' && session.did === result.actor.did;
@@ -55,7 +55,11 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
   const otherTerrain = other ? groundOf(other) : null;
   const otherGround = otherTerrain ? sampleTerrain(otherTerrain) : null;
 
-  const readerHasNoMap = !isSelf && (!session || (!withParam && !other));
+  /** Everyone on this page who is not its reader: who its button ranks drinks for, with them. None on your own link. */
+  const together =
+    isSelf || result.status !== 'ok'
+      ? []
+      : [result.actor, ...(other && !otherIsYou ? [other.actor] : [])].map((actor) => actor.handle ?? actor.did);
   const isSample = (result.status === 'ok' || result.status === 'no-palate') && result.actor.sample === true;
   const subjectWho = isSelf ? publicMap.drinkFromYou : publicMap.title(result.status === 'ok' ? (result.actor.handle ?? publicSafety.unidentified) : '');
   const otherWho = other ? (otherIsYou ? publicMap.drinkFromYou : publicMap.title(other.actor.handle ?? publicSafety.unidentified)) : '';
@@ -185,6 +189,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
   return {
     result,
     viewDrink,
+    viewType,
     withParam,
     session,
     isSelf,
@@ -192,7 +197,7 @@ export async function loadPublicMapPage(actorParam: string, url: URL, request: R
     other,
     otherIsYou,
     otherGround,
-    readerHasNoMap,
+    together,
     isSample,
     subjectWho,
     otherWho,
