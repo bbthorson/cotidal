@@ -20,7 +20,7 @@ interface Props {
 const { currentPath, account } = Astro.props;
 const link = account.kind === 'member' ? null : signInLinkFor(account.kind, currentPath);
 const row = 'flex min-h-11 w-full items-center px-3.5 text-left text-meta transition-colors hover:bg-background';
-const caps = 'font-condensed uppercase tracking-label';
+const caps = 'font-condensed label-case tracking-label';
 const quiet = 'text-muted-foreground hover:text-foreground';
 ---
 
@@ -41,7 +41,7 @@ const quiet = 'text-muted-foreground hover:text-foreground';
         id={ACCOUNT_MENU_ID}
         popover
         aria-label={a11y.mainNav}
-        class="fixed inset-auto right-4 top-app-bar mt-1 w-56 flex-col divide-y divide-border border border-foreground bg-card text-foreground shadow-mcm open:flex lg:right-5"
+        class="fixed inset-auto right-4 top-app-bar mt-1 w-56 flex-col divide-y divide-border rounded-surface border border-foreground bg-card text-foreground shadow-mcm open:flex lg:right-5"
       >
         {
           menuFor(account, currentPath).map((item) =>

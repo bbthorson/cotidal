@@ -97,7 +97,7 @@ function TypesButton({ open, active, icon, onToggle }: { open: boolean; active: 
       data-testid="map-filter-toggle"
       className={cn(
         'link-caps relative shrink-0 justify-center gap-1.5 hover:text-action',
-        icon ? 'min-w-11' : 'border border-foreground bg-card px-2.5',
+        icon ? 'min-w-11' : 'rounded-control border border-foreground bg-card px-2.5',
         open || active ? 'text-action' : 'text-foreground'
       )}
     >

@@ -73,7 +73,7 @@ const HAND_OUTLINE =
  * `.section-title`), and a title inside a callout is `text-plate`; a ruled
  * state line is `Notice`.
  */
-const HAND_CAPS = /font-condensed text-(label|meta)( font-(semibold|bold))? uppercase tracking-label/;
+const HAND_CAPS = /font-condensed text-(label|meta)( font-(semibold|bold))? (uppercase|label-case) tracking-label/;
 const HAND_INLINE_LINK = /underline decoration-muted-foreground/;
 const HAND_HEADING = /font-serif text-heading font-bold/;
 const HAND_NOTICE = /border-y border-(border|destructive) py-2\.5 text-meta/;

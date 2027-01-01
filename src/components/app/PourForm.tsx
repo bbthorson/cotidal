@@ -413,7 +413,7 @@ export function PourForm({
         )}
 
         {f.sharing.offerPublicFeed && (
-          <div className="space-y-1 border border-foreground p-3">
+          <div className="space-y-1 rounded-surface border border-foreground p-3">
             <Checkbox
               checked={f.sharing.publicFeed}
               onChange={(e) => f.setPublicFeed(e.target.checked)}

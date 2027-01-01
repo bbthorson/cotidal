@@ -111,7 +111,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
           const first = root.current?.querySelector<HTMLButtonElement>('[data-result]');
           first?.click();
         }}
-        className="flex min-h-11 items-center gap-1 border border-foreground bg-card pl-2 focus-within:ring-2 focus-within:ring-ring"
+        className="flex min-h-11 items-center gap-1 rounded-control border border-foreground bg-card pl-2 focus-within:ring-2 focus-within:ring-ring"
       >
         <label className="flex min-w-0 flex-1">
           <span className="sr-only">{compass.searchLabel}</span>
@@ -149,7 +149,7 @@ export function SearchBox({ e, signInEnabled, focus = false, onDone, open, setOp
       </form>
 
       {showResults && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-sheet overflow-y-auto border border-foreground bg-card shadow-mcm">
+        <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-sheet overflow-y-auto rounded-surface border border-foreground bg-card shadow-mcm">
           <AskedLine e={e} found={(inMenu ? menuHits : e.drinkHits).length > 0} />
           {hits === 0 && askRow}
           {inMenu ? (

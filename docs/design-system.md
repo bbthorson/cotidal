@@ -85,11 +85,14 @@ Fonts (`fonts` in `astro.config.mjs`; `Base.astro` fetches the common cuts ahead
 ### Elevation & Shadows
 | Token | Definition | Intent |
 |---|---|---|
-| `shadow-bar` | `0 1px 2px 0 hsl(var(--shade) / 0.06), 0 8px 24px -12px hsl(var(--shade-deep) / 0.18)` | A sheet lifted slightly off paper stock |
-| `shadow-mcm` | `4px 4px 0 0 hsl(var(--mark))` | Hard letterpress offset in terracotta |
+| `shadow-bar` (`--elevation-lift`) | `0 1px 2px 0 hsl(var(--shade) / 0.06), 0 8px 24px -12px hsl(var(--shade-deep) / 0.18)` | A sheet lifted slightly off paper stock |
+| `shadow-mcm` (`--elevation-stamp`) | `4px 4px 0 0 hsl(var(--mark))` | Hard letterpress offset in terracotta |
 
 ### Corners
-Radius is 0 for sheets, plates, buttons and tabs. `rounded-sm` (2px) is the one exception, for inputs. `rounded-full` stays for the dots on the map.
+Radius is 0 for sheets, plates, buttons and tabs, by name: `rounded-control` for what you press (buttons, chips, tags, segmented controls) and `rounded-surface` for what holds things (the card, plates, sheets, lists that drop down). `rounded-sm` (2px) is the one exception, for inputs. `rounded-full` stays for the dots on the map. The map's own frame is always square.
+
+### A second look
+Colours, faces, sizes, tracking, corners, shadows and the case of labels are all read from variables, so setting them again on `:root` redraws the interface with no change to a component. Cotidal has one look and ships no other; this is so another product can start from these parts. Shadows are set by `--elevation-*` and label case by `--label-case` (the `label-case` class), never `uppercase` written on a label. Copy never names a colour.
 
 ### Focus
 Drawn once, by the base `:focus-visible` rule in `globals.css`: a 2px terracotta outline, 2px off the element. Nothing needs a class to get it. An outline rather than a `ring-*` box-shadow, so focusing the chosen option plate keeps its `shadow-mcm`.

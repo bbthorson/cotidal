@@ -53,7 +53,7 @@ export function TrackFigure({ track }: { track: readonly TrackPoint[] }) {
   const now = pts[pts.length - 1];
 
   return (
-    <figure aria-label={mapPage.trackLabel(track.length - 1)} className="relative aspect-video w-full overflow-hidden border border-foreground bg-card">
+    <figure aria-label={mapPage.trackLabel(track.length - 1)} className="relative aspect-video w-full overflow-hidden rounded-surface border border-foreground bg-card">
       <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
         {zero.left > 0 && zero.left < 100 && (
           <line x1={zero.left} y1={0} x2={zero.left} y2={100} className="stroke-chart-axis" vectorEffect="non-scaling-stroke" />

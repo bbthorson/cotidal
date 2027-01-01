@@ -54,7 +54,7 @@ export function Sheet({
             ev.preventDefault();
             sheet.current?.focus();
           }}
-          className="sheet fixed inset-x-0 z-50 flex flex-col gap-5 overflow-y-auto border-t border-foreground bg-background px-6 pb-8 pt-3 text-foreground focus:outline-hidden data-open:animate-in data-open:fade-in-0 max-sm:data-open:slide-in-from-bottom sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:pt-6 sm:shadow-mcm"
+          className="sheet fixed inset-x-0 z-50 flex flex-col gap-5 overflow-y-auto rounded-t-surface border-t border-foreground bg-background px-6 pb-8 pt-3 text-foreground focus:outline-hidden data-open:animate-in data-open:fade-in-0 max-sm:data-open:slide-in-from-bottom sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-surface sm:border sm:pt-6 sm:shadow-mcm"
         >
           <div aria-hidden="true" className="h-0.75 w-10 self-center bg-border sm:hidden" />
 
