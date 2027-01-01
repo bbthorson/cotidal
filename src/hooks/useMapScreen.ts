@@ -8,7 +8,7 @@ import type { PoursScreen } from '@/lib/map/map-url';
 import { nameScores, hedonicsOf, ratedDrinkName } from '@/lib/palate/ratings';
 import { entryFromDraft } from '@/lib/pours/pick-age';
 import { resolveMapLayers } from '@/lib/views/map-layers';
-import { cardComesUp, isPlace, resolveScreens } from '@/lib/views/map-screen-view';
+import { asksOver, cardComesUp, isPlace, resolveScreens } from '@/lib/views/map-screen-view';
 import { useBarView } from './useBarView';
 import { useCardScroll } from './useCardScroll';
 import { useExplore } from './useExplore';
@@ -31,6 +31,8 @@ export interface MapArrival {
   venue: Venue | null;
   pours: PoursScreen | null;
   guess: GuessArrival;
+  /** Who is on the map with them. */
+  people: readonly string[];
 }
 
 /**
@@ -91,6 +93,7 @@ export function useMapScreen({
     myGround: e.ground,
     myRated: scores,
     myLabel: member?.handle ? `@${member.handle}` : compareCopy.you,
+    arrival: arrival.people,
   });
 
   const { home, showAll } = useHomeList(e, overlays);
@@ -105,7 +108,7 @@ export function useMapScreen({
     region: e.region,
     knownOpen: e.known.open,
     poursOpen: e.poursOpen,
-    waiting: e.waiting,
+    waiting: e.waiting || (!e.cold && overlays.joining),
     cold: e.cold,
     hasRated: e.settled.size > 0,
   };
@@ -145,7 +148,7 @@ export function useMapScreen({
   const placesOpen = places.place.open && isPlace(mode.kind);
 
   /** The two questions' answers cover the map: nothing they rank is shown until both are answered. */
-  const asking = mode.kind === 'venue' && !!e.guess.step && !!barView?.pins.length;
+  const asking = asksOver({ kind: mode.kind, asked: !!e.guess.step, pins: barView?.pins.length ?? 0, company: overlays.people.length > 0 });
 
   const closeRate = () => {
     const finished = ratePour.lastPour;

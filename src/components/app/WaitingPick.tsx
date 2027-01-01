@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { pour, waitingPick } from '@/lib/copy';
-import { clearPick, loadPick, type DrinkPick } from '@/lib/device-store';
+import { loadPick, type DrinkPick } from '@/lib/device-store';
 import { draftFromPick, entryFromPick, pickAge } from '@/lib/pours/pick-age';
 import type { PourDraft } from '@/lib/pours/pour-draft';
 import type { PourEntry } from '@/lib/pours/pour-entry';
@@ -26,6 +26,7 @@ export function WaitingPick({
   error,
   onQuickRate,
   onOpenDetail,
+  onDrop,
 }: {
   displayName: (name: string) => string;
   isMember: boolean;
@@ -37,6 +38,8 @@ export function WaitingPick({
   onQuickRate: (entry: PourEntry, opts: SubmitPourOptions) => void;
   /** Open the full rating form on the pick's draft ("What was off" / "More detail"). */
   onOpenDetail: (draft: PourDraft, openDetail?: boolean) => void;
+  /** It was not had: forget it. */
+  onDrop: () => void;
 }) {
   const [pick, setPick] = useState<DrinkPick | null>(null);
   const [another, setAnother] = useState(false);
@@ -115,8 +118,7 @@ export function WaitingPick({
           type="button"
           disabled={submitting}
           onClick={() => {
-            clearPick();
-            setPick(null);
+            onDrop();
     setAnother(false);
           }}
           className="link-quiet ml-auto"

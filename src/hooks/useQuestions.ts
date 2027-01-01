@@ -15,7 +15,7 @@ import { settledRatings, tasteRatings } from '@/lib/palate/ratings';
 import { buildTerrain, sampleTerrain, type TerrainStart } from '@/lib/palate/terrain';
 import { quizStart } from '@/lib/palate/track';
 import { sinceFor, withAnswers } from '@/lib/palate/with-answers';
-import { afterQuestions, mapHref, mapMenuHref, resumeMenuHref } from '@/lib/site-nav';
+import { afterQuestions, mapHref, mapMenuHref, passesQuestions, resumeMenuHref } from '@/lib/site-nav';
 import { takeParam } from '@/lib/utils';
 import { useMemberData } from './useMemberData';
 
@@ -47,22 +47,23 @@ export function useQuestions({ did, startOver, expected }: { did: string | null;
   const [axes, setAxes] = useState<Record<'x' | 'y', AxisBelief> | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [came, setCame] = useState<{ to: string | null; bar: boolean }>({ to: null, bar: false });
+  const [came, setCame] = useState<{ to: string | null; bar: boolean; passing: boolean }>({ to: null, bar: false, passing: false });
 
   useLayoutEffect(() => {
     if (startOver) forgetProfile();
-    const to = afterQuestions(new URLSearchParams(window.location.search));
+    const params = new URLSearchParams(window.location.search);
+    const to = afterQuestions(params);
     const kept = loadOpenBar();
     // A menu left open on the map is where they were: it opens again with the map. A made-up bar's was only for a look.
     const open = !!kept && !kept.away && !isSampleBar(kept);
-    setCame({ to: to ?? (open ? resumeMenuHref : null), bar: !!to?.includes('venue=') || (!to && open) });
+    setCame({ to: to ?? (open ? resumeMenuHref : null), bar: !!to?.includes('venue=') || (!to && open), passing: passesQuestions(params) });
     // Arrival only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const adding = held ? held === 'more' : !startOver && !!profile;
   // Someone sent here on the way to a drink or a menu, who turns out to have a coordinate, goes straight on.
-  const onward = !held && adding && came.to && came.to !== resumeMenuHref ? came.to : null;
+  const onward = !held && adding && came.passing ? came.to : null;
   useEffect(() => {
     if (onward) window.location.replace(onward);
   }, [onward]);

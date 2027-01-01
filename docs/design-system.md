@@ -368,7 +368,11 @@ places, so neither is mistaken for the other.
   because most people look alone, and it is the one way in. Alone it is only an icon and the card says
   nothing; with people it has a count, their taste is on the map, and the line
   under the title says **Ranked for you and @sam** (`rankedForLine`). Only the
-  app has it. With no taste of your own, the list is theirs.
+  app has it. With no taste of your own, the list is theirs, and its button
+  asks [two questions](#a-first-guess) to make it yours too.
+- **A list made with others ends in one drink.** Its button is **Pick** and the
+  best for everyone (`HomeListView.pick`), until one of them is picked. Adding a
+  menu is a link under the list, and where the two of you part comes after it.
 - **The drinks** are everything or one bar's menu (the card's
   [title](#a-place-is-the-title)), of every type or one (**Filter**, which holds types and
   nothing else).
@@ -412,8 +416,9 @@ its details.
 
 | Screen | Its button |
 |---|---|
-| Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions |
-| No coordinate yet (the cold state, a drink, a region, someone's map) | Find your coordinate |
+| Anywhere | Scan a menu, or for a guest Add a menu; Rate a couple of drinks, straight after the questions; with someone on the map, Pick and the best for everyone |
+| Someone's map, or their list with no taste of your own | Find one for both of us (all of us, with more) |
+| No coordinate yet (the cold state, a drink, a region) | Find your coordinate |
 | A bar | Pick and the open row's drink, or the best match with none open; Rate and the one you're having; Scan a menu while it is empty, to a member; Find my drink with no taste yet, and none while it asks; Keep building my map on the made-up bar's menu, after [a first guess](#a-first-guess) |
 | The front door | See how it works |
 | How it works | Answer two questions; Open your map, to someone with one |
@@ -512,6 +517,11 @@ arrival, which is how a bar's page (`venueGuessHref`) and How it works
 no drink, no region's name and no menu shows, on the map or in the card, so an
 answer is about a flavor and nothing else. Then the map comes back with the menu
 ranked on it. **Not now** puts the questions away.
+
+The same two questions are asked over a list made with someone else
+(`asksOver`): the button on a friend's page (`togetherHref`) leads here. Someone
+with a coordinate is asked nothing and has the list at once. The friend, and the
+type of drink if one is chosen, stay through these questions and the full ones.
 
 - **One flavor to reach for, one to send back** (`OPENER_IDS`), never a drink's
   name. The first question's four answers are where they lie on the map. The second

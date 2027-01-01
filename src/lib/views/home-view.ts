@@ -30,6 +30,8 @@ export interface HomeListView {
   empty: string;
   /** Whose tastes put them in order, under the title: null when only yours do. */
   line: string | null;
+  /** With others on the map, the drink the main button picks: the best for everyone, until one of these is picked. */
+  pick: string | null;
 }
 
 /** How many are listed before more are asked for: what a phone shows without scrolling, with the bars near you after them. */
@@ -54,6 +56,8 @@ export function buildHomeList({
   tableMembers,
   tablePicks,
   all = false,
+  rough = false,
+  picked = null,
   reasonFor,
   likeFor,
 }: {
@@ -66,6 +70,10 @@ export function buildHomeList({
   tableMembers: readonly TableMember[];
   tablePicks: readonly Drink[];
   all?: boolean;
+  /** Your taste is two answers old, which a list made with others says. */
+  rough?: boolean;
+  /** The drink picked and waiting to be rated. */
+  picked?: string | null;
   reasonFor: (drink: Drink) => string | null;
   /** The drink you liked that is nearest, by title. */
   likeFor: (drink: { x: number; y: number; name: string }) => string | null;
@@ -73,13 +81,15 @@ export function buildHomeList({
   const entry = (d: Drink, note: string | null): RankedEntry => ({ name: d.name, note, rating: settled.get(d.name)?.hedonic });
 
   if (lens !== 'self') {
+    const line = rankedForLine(tableMembers);
     return {
       kind: 'table',
       drinks: tablePicks.map((d) => entry(d, reasonFor(d))),
       pins: null,
       more: 0,
       empty: overlayCopy.tableEmpty,
-      line: rankedForLine(tableMembers),
+      line: line && rough ? overlayCopy.rankedRoughly(line) : line,
+      pick: tablePicks.some((d) => d.name === picked) ? null : (tablePicks[0]?.name ?? null),
     };
   }
 
@@ -98,5 +108,6 @@ export function buildHomeList({
     pins: listed.map(({ drink }, i) => ({ drink, rank: i + 1, lead: i === 0 })),
     empty: compass.noDrinks,
     line: null,
+    pick: null,
   };
 }

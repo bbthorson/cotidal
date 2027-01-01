@@ -3,7 +3,7 @@ import { recollectionRecord } from '@/lib/pours/recollections';
 import { describe, expect, it } from 'vitest';
 import type { PourRecord } from '@/lib/atproto/records';
 import { drinkDatabase } from '@/lib/drinks/data';
-import { chart, compass } from '@/lib/copy';
+import { chart, compass, overlays } from '@/lib/copy';
 import { addMenuLines, placedLines, rankMenu } from '@/lib/drinks/menu-rank';
 import { SAMPLE_BAR_DID } from '@/lib/atproto/sample-bar';
 import { buildTerrain } from '@/lib/palate/terrain';
@@ -13,7 +13,7 @@ import { buildBarView, menuMatching, type BarView } from '@/lib/views/bar-view';
 import { buildDrinkView } from '@/lib/views/drink-view';
 import { buildHomeList } from '@/lib/views/home-view';
 import { drinkMapLayers, menuMapLayers, personMapLayers, questionsMapLayers, resolveMapLayers } from '@/lib/views/map-layers';
-import { cardComesUp, resolveCardMode, resolveFind, resolveScreens, type Showing } from '@/lib/views/map-screen-view';
+import { asksOver, cardComesUp, resolveCardMode, resolveFind, resolveScreens, type Showing } from '@/lib/views/map-screen-view';
 import { buildPourStats } from '@/lib/views/pours-view';
 
 const negroni = drinkDatabase.find((d) => d.name === 'Negroni')!;
@@ -64,6 +64,41 @@ describe('buildHomeList', () => {
       expect(view.pins!.map((p) => p.rank)).toEqual(view.drinks.map((_, i) => i + 1));
       if (drinkType) expect(view.pins!.every((p) => p.drink.type === drinkType)).toBe(true);
     }
+  });
+});
+
+describe('buildHomeList with others on the map', () => {
+  const aversions = { smoke: false, bitter: false, anise: false };
+  const member = (id: string, label: string) => ({ id, label, terrain: buildTerrain({ x: 0, y: 0 }, []), aversions, rated: new Map() });
+  const base = {
+    scored: drinkDatabase, side: null, settled: new Map(), lens: 'with' as const, drinkType: null,
+    tableMembers: [member('self', 'you'), member('did:b', '@b.test')], tablePicks: [negroni, manhattan], reasonFor: () => null, likeFor: () => null,
+  };
+
+  it('picks the best for everyone, until one of them is picked', () => {
+    expect(buildHomeList(base).pick).toBe(negroni.name);
+    expect(buildHomeList({ ...base, picked: daiquiri.name }).pick).toBe(negroni.name);
+    expect(buildHomeList({ ...base, picked: manhattan.name }).pick).toBeNull();
+    expect(buildHomeList({ ...base, tablePicks: [] }).pick).toBeNull();
+    expect(buildHomeList({ ...base, lens: 'self' }).pick).toBeNull();
+  });
+
+  it('says so when your part of it is a first guess', () => {
+    const line = overlays.rankedFor(['you', '@b.test']);
+    expect(buildHomeList(base).line).toBe(line);
+    expect(buildHomeList({ ...base, rough: true }).line).toBe(overlays.rankedRoughly(line));
+  });
+});
+
+describe('asksOver', () => {
+  const over = { kind: 'cold' as const, asked: true, pins: 0, company: true };
+  it('asks over a menu with drinks to rank, or a list made with others, and nothing else', () => {
+    expect(asksOver(over)).toBe(true);
+    expect(asksOver({ ...over, asked: false })).toBe(false);
+    expect(asksOver({ ...over, company: false })).toBe(false);
+    expect(asksOver({ ...over, kind: 'home' })).toBe(false);
+    expect(asksOver({ ...over, kind: 'venue' })).toBe(false);
+    expect(asksOver({ ...over, kind: 'venue', pins: 3, company: false })).toBe(true);
   });
 });
 

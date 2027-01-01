@@ -76,7 +76,7 @@ change the drawing. Read and written only by `src/lib/map/map-url.ts`
 | `drink=<slug>` | That drink marked, its card open |
 | `brand=<slug>` | With `drink=`, that card opened as one of its brands (`drink=hard-seltzer&brand=white-claw`), which a rating keeps |
 | `palate=<handle or DID>` | Someone else's terrain, read-only |
-| `with=<handle or DID>` | A second taste as terracotta contours, to compare |
+| `with=<handle or DID>` | A second taste as terracotta contours, to compare, and to choose a drink together |
 | `region=<id>` | That region's drinks, named in the card |
 | `pours=1` | Yours, with a guest's pours in the card; a member goes to their own link |
 

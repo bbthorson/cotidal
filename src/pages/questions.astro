@@ -10,7 +10,7 @@ import { accountFor } from '../lib/atproto/session';
 import { readerHasTaste } from '../lib/device-presence';
 import { loadRegister } from '../lib/drinks/register.server';
 import { nextStep } from '../lib/palate/question-step';
-import { afterQuestions, questionsHref } from '../lib/site-nav';
+import { afterQuestions, passesQuestions, questionsHref } from '../lib/site-nav';
 
 /**
  * The questions, on a page of their own: they place a coordinate, and any time
@@ -25,7 +25,7 @@ const startOver = params.has(START_OVER_PARAM);
 const hasTaste = !!readerHasTaste(account, Astro.request.headers.get('cookie'));
 // On the way to a drink or a menu, with a coordinate on this device already: straight on. A member's account may have none, which the page finds out.
 const next = afterQuestions(params);
-if (next && hasTaste && !startOver && account.kind === 'guest') return Astro.redirect(next);
+if (next && passesQuestions(params) && hasTaste && !startOver && account.kind === 'guest') return Astro.redirect(next);
 
 const register = await loadRegister();
 const member = account.kind === 'member' ? { did: account.did, handle: account.handle } : null;

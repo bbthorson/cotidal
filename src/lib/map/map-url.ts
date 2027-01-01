@@ -26,8 +26,10 @@ import type { OpenView } from './map-history';
  *   names anyone, so a comparison of two other people is a link too.
  * - `venue=<handle or DID>` — a bar's published menu, drawn as numbered pins
  *   and open in the card (`venueParam`). The server reads it.
- * - `guess=1` — with `venue=`, and for someone with no coordinate: the two
- *   questions, asked over that menu as it opens (`GUESS_PARAM`).
+ * - `table=<handles or DIDs>` — several people on the map at once.
+ * - `type=<drink type>` — only drinks of that type.
+ * - `guess=1` — with `venue=`, `with=` or `table=`, and for someone with no
+ *   coordinate: the two questions, asked over that list as it opens (`GUESS_PARAM`).
  *
  * They combine: `/?palate=alice.bsky.social&drink=negroni` is where a
  * Negroni sits for Alice. Rating links (`?rate=`, `?draft=1&…`,
@@ -111,6 +113,9 @@ export function tableParam(value: string | null | undefined): string[] {
   }
   return out;
 }
+
+/** Everyone the address puts on the map with you. */
+export const companyIn = (view: Pick<MapView, 'with' | 'table'>): string[] => (view.table.length > 0 ? view.table : view.with ? [view.with] : []);
 
 /** A rating link (`?rate=`, `?draft=1&…`): its `drink=` is the pour's, not the view's. */
 const isRatingLink = (params: URLSearchParams) => params.has('rate') || params.get('draft') === '1';

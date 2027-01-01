@@ -80,7 +80,7 @@ function QuestionsScreen({ register, member, firstQuestion, startOver, tasteExpe
       />
     );
   } else if (landed) {
-    content = <MoreAnswered {...answersView(landed.effect, name)} busy={q.leaving} onMap={() => q.leave(mapHref)} onMore={() => q.leave(questionsHref)} />;
+    content = <MoreAnswered {...answersView(landed.effect, name)} busy={q.leaving} onMap={() => q.leave(q.came.passing ? mapHref : (q.came.to ?? mapHref))} onMore={() => q.leave(questionsHref)} />;
   } else if (q.state === 'trouble') {
     content = <AccountNotice issue={q.accountIssue ?? 'unavailable'} onRetry={q.retryAccountRead} />;
   } else if (q.state === 'reading') {

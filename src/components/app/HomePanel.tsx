@@ -28,9 +28,10 @@ export function TablePicks({ home, e, children }: { home: HomeListView; e: Lists
 
 /**
  * The drinks with no bar chosen, straight under the card's title: what to try
- * next, numbered as the map's pins are (`buildHomeList`), or the table's picks
- * with others on the map. Under the first few drinks, the bars near you: where
- * you might be, a tap from the menu there. Then quiet ways to `Rate drinks you
+ * next, numbered as the map's pins are (`buildHomeList`), or with others on the
+ * map the best for everyone, then where the two of you part. Under the first few
+ * drinks with nobody else, the bars near you: where you might be, a tap from the
+ * menu there. Then quiet ways to `Rate drinks you
  * know`, to more questions and, for a guest, to their pours.
  */
 export function HomePanel({
@@ -40,6 +41,7 @@ export function HomePanel({
   onMoreDrinks,
   onMoreBars,
   onPours,
+  menu,
   lead,
 }: {
   e: Lists & Pick<Explore, 'known' | 'nearby' | 'openBar'>;
@@ -50,6 +52,8 @@ export function HomePanel({
   onMoreBars: () => void;
   /** A guest's pours, which only this device has; a member's are in the menu. */
   onPours?: () => void;
+  /** With others on the map: a menu to choose from, while the main button picks from this list. */
+  menu?: ReactNode;
   /** Over the list: a pick waiting to be rated. */
   lead: ReactNode;
 }) {
@@ -59,31 +63,33 @@ export function HomePanel({
     <>
       {lead}
 
-      {overlays.lens === 'with' && overlays.comparison && overlays.companions[0] && (
-        <div data-testid="overlay-with-comparison">
-          <Comparison
-            comparison={overlays.comparison}
-            whose={compareCopy.yours}
-            who={compareCopy.you}
-            other={`@${overlays.companions[0].handle}`}
-            pair={(drink) => ({ title: e.name(drink.name) })}
-            name={e.name}
-          />
-        </div>
-      )}
-
       {home.kind === 'table' ? (
-        <TablePicks home={home} e={e}>
-          {contrast && (
-            <Readout
-              className="border-t-0"
-              cells={[
-                { label: overlayCopy.tableContrast, value: `${contrast.first} · ${contrast.second}` },
-                { label: publicMap.betweenLabel(contrast.first, contrast.second), value: publicMap.inCommon(contrast.inCommon, TOP) },
-              ]}
-            />
+        <>
+          <TablePicks home={home} e={e}>
+            {contrast && (
+              <Readout
+                className="border-t-0"
+                cells={[
+                  { label: overlayCopy.tableContrast, value: `${contrast.first} · ${contrast.second}` },
+                  { label: publicMap.betweenLabel(contrast.first, contrast.second), value: publicMap.inCommon(contrast.inCommon, TOP) },
+                ]}
+              />
+            )}
+          </TablePicks>
+          {menu}
+          {overlays.lens === 'with' && overlays.comparison && overlays.companions[0] && (
+            <div data-testid="overlay-with-comparison">
+              <Comparison
+                comparison={overlays.comparison}
+                whose={compareCopy.yours}
+                who={compareCopy.you}
+                other={`@${overlays.companions[0].handle}`}
+                pair={(drink) => ({ title: e.name(drink.name) })}
+                name={e.name}
+              />
+            </div>
           )}
-        </TablePicks>
+        </>
       ) : (
         <>
           <div data-testid="home-list">
