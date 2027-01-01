@@ -339,6 +339,10 @@ its DID when it has one (Level 1).
   server, no browser); pages and routes are Playwright in `tests/*.spec.ts`
   against the preview build. Run the suite as CI does: `npm test`. Against
   `npm run dev`, about a third fails (React 19's dev build on workerd).
+- What people come for is `tests/journeys.spec.ts`: who, what they want, and the
+  most taps and questions it may take, never the way there (it only answers what is
+  asked and presses the main button). A change that breaks one is a change to what we
+  promise (`docs/routes.md`), so decide that first; don't raise the limit to pass.
 - What someone signed in sees is `tests/practice/` (`npm run test:practice`; to
   look yourself, `npm run dev:practice`, then sign in as `deep.test` or
   `174rich.test`): the dev server with a made-up sign-in, never built
