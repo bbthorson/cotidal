@@ -41,7 +41,7 @@ export function Plate({
       type="button"
       aria-pressed={picked}
       className={cn(
-        'flex border bg-card px-3 py-2.5 text-left transition-colors duration-150 lg:p-4.5',
+        'flex rounded-surface border bg-card px-3 py-2.5 text-left transition-colors duration-150 lg:p-4.5',
         pair ? 'flex-col gap-1 lg:gap-2' : 'items-start gap-3 lg:gap-3.5',
         quarters && index === 4 && 'col-span-2',
         picked ? 'border-foreground shadow-mcm' : 'border-border hover:border-foreground'
@@ -58,7 +58,7 @@ export function Plate({
           className={cn(
             'font-serif text-prose font-bold text-foreground lg:text-plate',
             // Struck through when the question asks what to push away; "None of these" has nothing to strike.
-            picked && question.type === 'triad' && option.note && 'line-through decoration-primary'
+            picked && question.type === 'triad' && option.note && 'line-through decoration-mark'
           )}
         >
           {option.text}
@@ -82,7 +82,7 @@ export function QuarterPlate({ question, index, picked, ...button }: { question:
       )}
       {...button}
     >
-      <span className={cn('font-serif text-prose font-bold text-foreground lg:text-plate', picked && question.type === 'triad' && 'line-through decoration-primary')}>
+      <span className={cn('font-serif text-prose font-bold text-foreground lg:text-plate', picked && question.type === 'triad' && 'line-through decoration-mark')}>
         {option.text}
       </span>
       {option.note && <span className="text-meta leading-snug text-muted-foreground">{option.note}</span>}

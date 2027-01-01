@@ -70,7 +70,7 @@ export function DrinkRow({
             className={cn(
               'font-serif text-prose font-bold transition-colors',
               (href || onSelect) && 'group-hover:underline group-hover:underline-offset-4',
-              selected || lead ? 'text-primary' : 'text-foreground'
+              selected || lead ? 'text-mark' : 'text-foreground'
             )}
           >
             {title}

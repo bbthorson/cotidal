@@ -73,7 +73,7 @@ test('Questionnaire: the questions run in the card over the map, and the high gr
   await page.goto('/questions');
   const map = page.getByRole('group', { name: explore.mapLabel });
   // The lowest contour of the questions' own ground: the hill's edge.
-  const hill = map.locator('path.stroke-secondary').first();
+  const hill = map.locator('path.stroke-action').first();
   await expect(map).toBeVisible();
   await expect(hill).toBeAttached();
   const area = async () => {

@@ -134,7 +134,7 @@ export function MenuEntry({
       )}
 
       {capture.message && (
-        <p className="mt-3 text-meta text-primary" role="status">
+        <p className="mt-3 text-meta text-mark" role="status">
           {capture.message}
         </p>
       )}

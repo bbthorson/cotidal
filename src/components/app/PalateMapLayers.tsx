@@ -39,8 +39,8 @@ export function GroundLayer({ ground, id }: { ground: SampledGround; id: string 
   return (
     <g>
       <Wash id={`${id}-rise`} reach={reach} mask={masks.rise} className="fill-accent" />
-      <Wash id={`${id}-top`} reach={reach} mask={masks.top} className="fill-secondary" />
-      <Wash id={`${id}-low`} reach={reach} mask={masks.low} className="fill-primary" />
+      <Wash id={`${id}-top`} reach={reach} mask={masks.top} className="fill-action" />
+      <Wash id={`${id}-low`} reach={reach} mask={masks.low} className="fill-mark" />
       <Contours ground={ground} />
     </g>
   );
@@ -58,19 +58,19 @@ export function Contours({ ground, tone = 'own' }: { ground: SampledGround; tone
     return (
       <g fill="none" data-against="">
         {lines.high.map((d, i) => (
-          <path key={HIGH[i]} d={d} className="stroke-primary" strokeWidth={1 + i * 0.4} vectorEffect="non-scaling-stroke" />
+          <path key={HIGH[i]} d={d} className="stroke-mark" strokeWidth={1 + i * 0.4} vectorEffect="non-scaling-stroke" />
         ))}
       </g>
     );
   }
   return (
     <g fill="none">
-      <path d={lines.hollow} className="stroke-primary" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+      <path d={lines.hollow} className="stroke-mark" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
       {lines.high.map((d, i) => (
         <path
           key={HIGH[i]}
           d={d}
-          className="stroke-secondary"
+          className="stroke-action"
           strokeWidth={0.8 + i * 0.3}
           strokeDasharray={i === HIGH.length - 1 ? undefined : '4 3'}
           vectorEffect="non-scaling-stroke"

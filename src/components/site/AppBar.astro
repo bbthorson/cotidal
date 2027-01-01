@@ -26,7 +26,7 @@ interface Props {
 const { currentPath, account, title, back, heading = false, separateAccount = false } = Astro.props;
 const Title = heading ? 'h1' : 'p';
 const Bar = separateAccount ? 'div' : 'header';
-const caps = 'font-condensed uppercase tracking-label';
+const caps = 'font-condensed label-case tracking-label';
 ---
 
 <Bar class="flex min-h-app-bar items-center justify-between gap-2">
@@ -41,7 +41,7 @@ const caps = 'font-condensed uppercase tracking-label';
         <div class="flex min-w-0 items-center gap-1.5">
           <span aria-hidden="true" class="text-muted-foreground">&middot;</span>
           {back && (
-            <a href={back.href} aria-label={back.label} class:list={['flex min-h-11 shrink-0 items-center px-1 text-meta text-secondary hover:text-foreground', caps]}>
+            <a href={back.href} aria-label={back.label} class:list={['flex min-h-11 shrink-0 items-center px-1 text-meta text-action hover:text-foreground', caps]}>
               &larr;
             </a>
           )}

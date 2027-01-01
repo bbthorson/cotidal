@@ -53,7 +53,7 @@ export function TrackFigure({ track }: { track: readonly TrackPoint[] }) {
   const now = pts[pts.length - 1];
 
   return (
-    <figure aria-label={mapPage.trackLabel(track.length - 1)} className="relative aspect-video w-full overflow-hidden border border-foreground bg-card">
+    <figure aria-label={mapPage.trackLabel(track.length - 1)} className="relative aspect-video w-full overflow-hidden rounded-surface border border-foreground bg-card">
       <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
         {zero.left > 0 && zero.left < 100 && (
           <line x1={zero.left} y1={0} x2={zero.left} y2={100} className="stroke-chart-axis" vectorEffect="non-scaling-stroke" />
@@ -61,27 +61,27 @@ export function TrackFigure({ track }: { track: readonly TrackPoint[] }) {
         {zero.top > 0 && zero.top < 100 && (
           <line x1={0} y1={zero.top} x2={100} y2={zero.top} className="stroke-chart-axis" vectorEffect="non-scaling-stroke" />
         )}
-        <polyline points={line} fill="none" className="stroke-primary" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        <polyline points={line} fill="none" className="stroke-mark" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
       </svg>
 
       {/* The start: where the questions (or the centre) put you. */}
       <span
         aria-hidden="true"
-        className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 border-2 border-primary bg-card"
+        className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 border-2 border-mark bg-card"
         style={{ left: `${pts[0].left}%`, top: `${pts[0].top}%` }}
       />
       {pts.slice(1, -1).map((p, i) => (
         <span
           key={i}
           aria-hidden="true"
-          className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"
+          className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark"
           style={{ left: `${p.left}%`, top: `${p.top}%` }}
         />
       ))}
       {track.length > 1 && (
         <span
           aria-hidden="true"
-          className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary"
+          className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-mark"
           style={{ left: `${now.left}%`, top: `${now.top}%` }}
         />
       )}

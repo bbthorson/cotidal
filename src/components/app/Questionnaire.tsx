@@ -92,7 +92,7 @@ export function Questionnaire({
       )}
 
       <p className="flex items-center gap-2 pb-2 text-meta text-muted-foreground">
-        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-full border border-dashed border-secondary" />
+        <span aria-hidden="true" className="inline-block h-3 w-5 rounded-full border border-dashed border-action" />
         {adding ? quiz.adding : quiz.narrowing}
       </p>
     </div>

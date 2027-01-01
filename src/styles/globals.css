@@ -96,11 +96,11 @@
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-mark: hsl(var(--mark));
+  --color-mark-foreground: hsl(var(--mark-foreground));
 
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-action: hsl(var(--action));
+  --color-action-foreground: hsl(var(--action-foreground));
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -110,8 +110,8 @@
 
   /* A bar's own colour on its site (BarSite.astro), and the ink that reads on
      it. The page sets both when the bar chose one (`siteStyle`, venue-look.ts). */
-  --color-site: hsl(var(--secondary));
-  --color-site-foreground: hsl(var(--secondary-foreground));
+  --color-site: hsl(var(--action));
+  --color-site-foreground: hsl(var(--action-foreground));
 
   --color-reveal: hsl(var(--reveal));
   --color-reveal-foreground: hsl(var(--reveal-foreground));
@@ -130,9 +130,12 @@
   --color-border: hsl(var(--border));
   --color-ring: hsl(var(--ring));
 
-  /* Square corners (docs/design-system.md, Corners): printed matter. Every
-     named radius is 0 except `sm`, 2px and kept for inputs; `full` stays for
-     the dots on the map. */
+  /* Square corners (docs/design-system.md, Corners): printed matter. What you
+     press takes `control`, and what holds things (the card, a plate, a sheet,
+     a list that drops down) `surface`. Every named radius is 0 except `sm`,
+     2px and kept for inputs; `full` stays for the dots on the map. */
+  --radius-control: 0;
+  --radius-surface: 0;
   --radius: 0;
   --radius-sm: 2px;
   --radius-md: 0;
@@ -142,11 +145,11 @@
   --radius-3xl: 0;
 
   /* Shadows for a paper ground: a letterpress offset in terracotta, and a
-     sheet lifted a millimetre off the stock. */
-  --shadow-mcm: 4px 4px 0 0 hsl(var(--primary));
-  --shadow-bar:
-    0 1px 2px 0 hsl(var(--shade) / 0.06),
-    0 8px 24px -12px hsl(var(--shade-deep) / 0.18);
+     sheet lifted a millimetre off the stock. Each points at its value in the
+     base layer: Tailwind writes a shadow's value into the class, so one
+     written here could not be changed by setting the variable. */
+  --shadow-mcm: var(--elevation-stamp);
+  --shadow-bar: var(--elevation-lift);
 
   /* The one thing that moves on the reveal, the dot landing; and the point
      settling on the big map when the questions finish, in place. */
@@ -191,6 +194,11 @@
   }
 }
 
+/* The case labels and buttons are set in. The wordmark's capitals are its own. */
+@utility label-case {
+  text-transform: var(--label-case);
+}
+
 @layer base {
   :root {
     /* Paper. The ground is a warm off-white stock, not a dark bar — see
@@ -199,13 +207,13 @@
     --foreground: 148 20% 17%;
     /* Card: a whiter, brighter sheet laid on the paper */
     --card: 45 50% 97%;
-    /* Primary: terracotta. Reads on paper where amber did not. */
-    --primary: 8 55% 40%;
-    --primary-foreground: 45 50% 97%;
-    /* Secondary: deep forest. This is the tension brand.md asked for and did
+    /* Mark: terracotta, for what is yours. Reads on paper where amber did not. */
+    --mark: 8 55% 40%;
+    --mark-foreground: 45 50% 97%;
+    /* Action: deep forest, for acting and switching. This is the tension brand.md asked for and did
        not have — copper against amber was the same colour twice. */
-    --secondary: 140 22% 24%;
-    --secondary-foreground: 45 50% 97%;
+    --action: 140 22% 24%;
+    --action-foreground: 45 50% 97%;
     /* Muted: a tan wash of the ground */
     --muted: 41 29% 88%;
     --muted-foreground: 125 6% 39%;
@@ -235,6 +243,13 @@
     /* The shade a sheet casts on the stock (`shadow-bar`): warm grey, then deeper */
     --shade: 40 20% 40%;
     --shade-deep: 40 20% 30%;
+    --elevation-stamp: 4px 4px 0 0 hsl(var(--mark));
+    --elevation-lift:
+      0 1px 2px 0 hsl(var(--shade) / 0.06),
+      0 8px 24px -12px hsl(var(--shade-deep) / 0.18);
+
+    /* The case of a label, a button and a caps link (`label-case`) */
+    --label-case: uppercase;
 
     /* The dotted leader between a name and its figure, on paper and on the ink ground */
     --leader: var(--foreground) / 0.3;
@@ -257,7 +272,7 @@
   /* Buttons. Square, condensed caps, an ink edge. `.btn` is the shape; a
      colour class says what it is. Width and padding stay with the layout. */
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center border font-condensed text-label font-bold uppercase tracking-label transition-colors;
+    @apply inline-flex min-h-11 items-center justify-center rounded-control border font-condensed text-label font-bold label-case tracking-label transition-colors;
   }
   /* The large size: a screen's main action, usually full width. */
   .btn-lg {
@@ -266,12 +281,12 @@
   /* The primary action: forest, deepening to ink on hover. Terracotta is
      kept for what is yours, so the button does not borrow it. */
   .btn-primary {
-    @apply border-foreground bg-secondary text-secondary-foreground hover:bg-foreground disabled:bg-muted disabled:text-muted-foreground;
+    @apply border-foreground bg-action text-action-foreground hover:bg-foreground disabled:bg-muted disabled:text-muted-foreground;
   }
   /* The second action beside or below a primary one: an ink edge on the
      ground, filled forest on hover. */
   .btn-outline {
-    @apply border-foreground bg-transparent text-foreground hover:bg-secondary hover:text-secondary-foreground disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent;
+    @apply border-foreground bg-transparent text-foreground hover:bg-action hover:text-action-foreground disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent;
   }
   /* The action on a bar's own colour: its ink and ground, the other way round. */
   .btn-site {
@@ -294,10 +309,10 @@
   .link-caps,
   .link-go,
   .link-quiet {
-    @apply inline-flex min-h-11 items-center font-condensed text-label uppercase tracking-label transition-colors;
+    @apply inline-flex min-h-11 items-center font-condensed text-label label-case tracking-label transition-colors;
   }
   .link-go {
-    @apply text-secondary hover:underline hover:underline-offset-4;
+    @apply text-action hover:underline hover:underline-offset-4;
   }
   .link-quiet {
     @apply text-muted-foreground hover:text-foreground;
@@ -345,7 +360,7 @@
   /* A text field. 16px (`text-field`) so iOS does not zoom when it takes focus.
      A caller that marks an error or a stronger edge overrides the border. */
   .field {
-    @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-hidden;
+    @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-mark focus:outline-hidden;
   }
 
   /* A field with its label over it and its hint under (`Field`, ui.tsx). */
@@ -361,16 +376,16 @@
      columns, or `segmented-stack` for a column) is the caller's. Pressed is
      forest (`aria-pressed`); a radio's checked cell is terracotta, for what is yours. */
   .segmented {
-    @apply border border-foreground;
+    @apply overflow-clip rounded-control border border-foreground;
   }
   .segment {
-    @apply min-h-11 bg-card font-condensed text-label font-semibold uppercase tracking-label text-foreground transition-colors hover:bg-muted focus-ring-inset;
+    @apply min-h-11 bg-card font-condensed text-label font-semibold label-case tracking-label text-foreground transition-colors hover:bg-muted focus-ring-inset;
   }
   .segment[aria-pressed='true'] {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary;
+    @apply bg-action text-action-foreground hover:bg-action;
   }
   .segment[aria-checked='true'] {
-    @apply bg-primary text-primary-foreground hover:bg-primary;
+    @apply bg-mark text-mark-foreground hover:bg-mark;
   }
   .segmented > .segment + .segment {
     @apply border-l border-foreground;
@@ -384,19 +399,19 @@
      Sentence case in PT Sans: condensed caps are for structure — buttons,
      navigation, eyebrows, field labels — not for what a reader picks from. */
   .tag {
-    @apply border border-border px-2 py-0.5 font-body text-meta text-secondary;
+    @apply rounded-control border border-border px-2 py-0.5 font-body text-meta text-action;
   }
   .chip {
-    @apply min-h-11 border border-border px-2.5 font-body text-meta text-secondary transition-colors hover:border-foreground;
+    @apply min-h-11 rounded-control border border-border px-2.5 font-body text-meta text-action transition-colors hover:border-foreground;
   }
   .chip[aria-pressed='true'],
   .chip[data-chosen] {
-    @apply border-secondary bg-secondary text-secondary-foreground hover:border-secondary;
+    @apply border-action bg-action text-action-foreground hover:border-action;
   }
 }
 
 /* Also components, not utilities: a utility written beside one of these
-   (`label-caps text-primary`) overrides it, as it does a button. */
+   (`label-caps text-mark`) overrides it, as it does a button. */
 @layer components {
   /* Paper tooth. The same noise as before, read as grain rather than grime. */
   .bar-texture {
@@ -438,7 +453,7 @@
   /* Letterpress-style caps used for labels and column heads. 12px, 600:
      it was 10px, below what the brand allows for any running label. */
   .label-caps {
-    @apply font-condensed text-label font-semibold uppercase tracking-label text-muted-foreground;
+    @apply font-condensed text-label font-semibold label-case tracking-label text-muted-foreground;
   }
 
   /* A search field that brings its own clear button: the browser's is hidden. */
@@ -515,7 +530,7 @@ bsky-sign-in {
 }
 .bsky-sign-in__account-choose::after {
   content: '\2192';
-  @apply shrink-0 font-condensed text-label font-bold uppercase tracking-label text-secondary;
+  @apply shrink-0 font-condensed text-label font-bold uppercase tracking-label text-action;
 }
 .bsky-sign-in__account-forget {
   @apply focus-ring-inset flex min-h-11 w-11 shrink-0 items-center justify-center border-l border-border font-condensed text-heading text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
@@ -544,7 +559,7 @@ bsky-sign-in {
   @apply h-px flex-1 bg-border;
 }
 .bsky-sign-in__suggestions {
-  @apply absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto border border-foreground bg-card shadow-bar;
+  @apply absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-surface border border-foreground bg-card shadow-bar;
 }
 .bsky-sign-in__suggestion {
   @apply flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 transition-colors last:border-b-0 hover:bg-muted;

@@ -19,7 +19,7 @@ export function useSide(box: RefObject<HTMLDivElement | null>): number {
 }
 
 /**
- * The width of a label as the map sets it (PT Sans at the meta size): an
+ * The width of a label as the map sets it (`font-body` at the meta size): an
  * estimate on the server and until fonts are in, so the first page the
  * browser draws is the one the server sent, then measured.
  */
@@ -38,7 +38,7 @@ export function useTextMeasure() {
       if (!ready || typeof document === 'undefined') return text.length * 7;
       ctx.current ??= document.createElement('canvas').getContext('2d');
       if (!ctx.current) return text.length * 7;
-      ctx.current.font = `700 13px ${getComputedStyle(document.body).getPropertyValue('--font-pt-sans') || 'PT Sans'}, sans-serif`;
+      ctx.current.font = `700 13px ${getComputedStyle(document.body).getPropertyValue('--font-body') || 'sans-serif'}`;
       return ctx.current.measureText(text).width;
     },
     [ready]

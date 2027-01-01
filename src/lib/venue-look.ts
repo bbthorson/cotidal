@@ -6,7 +6,7 @@ import type { VenueColor } from './atproto/records';
  * colour a bar chooses is legible; words on paper stay Cotidal's ink.
  */
 
-/** The colour a bar that chose none gets: `--secondary` in globals.css, as a colour field takes it. */
+/** The colour a bar that chose none gets: `--action` in globals.css, as a colour field takes it. */
 export const DEFAULT_SITE_COLOR = '#304b39';
 
 const channels = ({ r, g, b }: VenueColor) => [r, g, b];

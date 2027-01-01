@@ -61,7 +61,7 @@ export function Comparison({
           { label: copy.wayLabel, value: c.words },
         ]}
       />
-      <p className="mt-3 font-serif text-ui italic text-secondary">{reach}</p>
+      <p className="mt-3 font-serif text-ui italic text-action">{reach}</p>
       {behind && <p className="mt-1 text-meta text-muted-foreground">{behind}</p>}
       {parts.length > 0 && pair && (
         <ul className="mt-4 border-t border-border">

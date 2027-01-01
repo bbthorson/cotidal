@@ -80,6 +80,8 @@ test('Leaving without saving keeps nothing, and the foot of the list leads back'
   await card.getByRole('button', { name: known.discard }).click();
   expect(await stored(page)).toEqual([]);
   await page.getByTestId('open-known').click();
+  // The list is fetched again, and says so in a status of its own until it is in.
+  await expect(rows.first()).toBeVisible();
   await expect(card.getByRole('status')).toHaveText(known.clearSoFar(0));
   await card.getByRole('button', { name: explore.backToStart }).click();
   await expect(page.getByTestId('home-list')).toBeVisible();

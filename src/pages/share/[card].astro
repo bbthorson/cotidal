@@ -42,7 +42,7 @@ const lede = region ? region.gloss.split('. ')[0] + '.' : null;
       {
         region ? (
           <div>
-            <span class="label-caps text-secondary">{region.axis}</span>
+            <span class="label-caps text-action">{region.axis}</span>
             <p class="mt-1 font-serif text-hero font-bold">{region.name}</p>
             <p class="mt-2 font-serif text-prose italic text-muted-foreground">{lede}</p>
           </div>
@@ -50,7 +50,7 @@ const lede = region ? region.gloss.split('. ')[0] + '.' : null;
           <p class="font-serif text-display font-bold">
             {share.headline}
             <br />
-            <em class="font-normal italic text-primary">{share.headlineAccent}</em>
+            <em class="font-normal italic text-mark">{share.headlineAccent}</em>
           </p>
         )
       }

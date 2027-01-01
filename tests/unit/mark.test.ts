@@ -23,7 +23,7 @@ function token(name: string): string {
 }
 
 test('Mark: the icon colours are the tokens', () => {
-  expect(MARK_COLOURS.terracotta).toBe(token('primary'));
+  expect(MARK_COLOURS.terracotta).toBe(token('mark'));
   expect(MARK_COLOURS.ink).toBe(token('foreground'));
   expect(MARK_COLOURS.paper).toBe(token('background'));
 });

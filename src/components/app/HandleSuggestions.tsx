@@ -53,7 +53,7 @@ export function HandleSuggestions({
       role="listbox"
       aria-label={label}
       onMouseDown={(e) => e.preventDefault()}
-      className="absolute inset-x-0 top-full z-10 mt-1 max-h-60 overflow-y-auto border border-foreground bg-card shadow-bar"
+      className="absolute inset-x-0 top-full z-10 mt-1 max-h-60 overflow-y-auto rounded-surface border border-foreground bg-card shadow-bar"
     >
       {suggestions.map((suggestion, index) => (
         <li

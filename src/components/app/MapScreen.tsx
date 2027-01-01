@@ -81,7 +81,7 @@ export function MapScreen({
         <section
           ref={cardRef}
           aria-label={label}
-          className={cn('map-card z-20 flex flex-col border-foreground lg:border lg:shadow-mcm', !plain && 'border-t', ground)}
+          className={cn('map-card z-20 flex flex-col rounded-t-surface border-foreground lg:overflow-clip lg:rounded-surface lg:border lg:shadow-mcm', !plain && 'border-t', ground)}
         >
           {!plain && <span aria-hidden="true" className="mx-auto mt-1.5 block h-0.75 w-10 shrink-0 bg-border lg:hidden" />}
           <div ref={bodyRef} className="card-body flex min-h-0 flex-1 flex-col lg:overflow-y-auto lg:overscroll-contain">

@@ -99,7 +99,7 @@ export function MenuView({
       >
         {place && (
           <div className="pl-8.5" data-testid="menu-open-row">
-            {place.lead && <p className="label-caps text-primary">{compass.atMenu.bestMatch}</p>}
+            {place.lead && <p className="label-caps text-mark">{compass.atMenu.bestMatch}</p>}
             {about && note && <p className="text-ui text-muted-foreground">{about}</p>}
             {place.answer && <p className="mt-1 text-ui">{place.answer}</p>}
             {picked && (

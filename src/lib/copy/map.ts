@@ -551,8 +551,8 @@ export const publicMap = {
   /** Two tastes compared (`compareTerrains`, `with=`): said in drinks, leading with where they part. */
   betweenLabel: (a: string, b: string) => `Between ${a} and ${b}`,
   inCommon: (n: number, of: number) => (n === 0 ? `None of the top ${of} in common` : `${n} of the top ${of} in common`),
-  /** How to read the map when it carries two tastes: the first as ground, the second as terracotta lines. */
-  compareKey: (b: string, isYou: boolean) => `The shaded ground is this map; the terracotta lines are ${isYou ? 'yours' : `${b}’s`}.`,
+  /** How to read the map when it carries two tastes: the first as ground, the second as lines alone. Never by color, which is the theme’s to choose. */
+  compareKey: (b: string, isYou: boolean) => `The shaded ground is this map; the unshaded lines are ${isYou ? 'yours' : `${b}’s`}.`,
   onlyLabel: (who: string, notWho: string) => `${who} would reach for, ${notWho} wouldn’t`,
   bothLabel: 'One for both',
   nearLabel: 'Close to this coordinate',
