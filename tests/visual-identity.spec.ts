@@ -20,7 +20,7 @@ test('Visual Identity: the headline accent is a different ink from the body', as
   await page.goto('/');
 
   /**
-   * Asserted as a difference rather than an exact triple: `--primary`
+   * Asserted as a difference rather than an exact triple: `--mark`
    * (`8 55% 40%`) lands on a rounding boundary in HSL→RGB, and the claim worth
    * testing is that the accent resolves to its own colour at all — a token
    * that silently fails to apply is the failure mode this suite exists for.

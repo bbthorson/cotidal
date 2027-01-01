@@ -11,7 +11,7 @@ import { markGeometry, type MarkGeometry } from './map/chart-geometry.ts';
  * tokens' colours as hex. Those are the only copies, and the test holds them.
  */
 
-/** The tokens, as hex: `--primary`, `--foreground`, `--background`. */
+/** The tokens, as hex: `--mark`, `--foreground`, `--background`. */
 export const MARK_COLOURS = {
   terracotta: '#9E3D2E',
   ink: '#23342B',

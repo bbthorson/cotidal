@@ -56,7 +56,7 @@ export function MapFind({ screen, signInEnabled, notices, children }: { screen: 
           aria-expanded={find.searching}
           aria-label={explore.search}
           data-testid="search-toggle"
-          className={cn('link-caps min-w-11 shrink-0 justify-center hover:text-secondary', find.searching ? 'text-secondary' : 'text-foreground')}
+          className={cn('link-caps min-w-11 shrink-0 justify-center hover:text-action', find.searching ? 'text-action' : 'text-foreground')}
         >
           <Icon>
             <circle cx="11" cy="11" r="6.5" />
@@ -96,9 +96,9 @@ function TypesButton({ open, active, icon, onToggle }: { open: boolean; active: 
       aria-label={copy.typeLabel}
       data-testid="map-filter-toggle"
       className={cn(
-        'link-caps relative shrink-0 justify-center gap-1.5 hover:text-secondary',
+        'link-caps relative shrink-0 justify-center gap-1.5 hover:text-action',
         icon ? 'min-w-11' : 'border border-foreground bg-card px-2.5',
-        open || active ? 'text-secondary' : 'text-foreground'
+        open || active ? 'text-action' : 'text-foreground'
       )}
     >
       <Icon>
@@ -107,7 +107,7 @@ function TypesButton({ open, active, icon, onToggle }: { open: boolean; active: 
         <line x1="10" y1="17" x2="14" y2="17" />
       </Icon>
       {!icon && copy.typeButton}
-      {active && <span aria-hidden="true" className={cn('absolute h-2 w-2 rounded-full bg-primary', icon ? 'right-1.5 top-2' : 'right-1 top-1')} />}
+      {active && <span aria-hidden="true" className={cn('absolute h-2 w-2 rounded-full bg-mark', icon ? 'right-1.5 top-2' : 'right-1 top-1')} />}
     </button>
   );
 }

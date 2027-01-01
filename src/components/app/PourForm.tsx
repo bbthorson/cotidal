@@ -115,7 +115,7 @@ export function PourForm({
     <form onSubmit={f.submit} className="flex grow flex-col">
       <div className="flex flex-col gap-6 pb-6">
         {draft && (
-          <p className="border-l-2 border-secondary pl-3 text-ui text-foreground" data-testid="pour-draft-note">
+          <p className="border-l-2 border-action pl-3 text-ui text-foreground" data-testid="pour-draft-note">
             {pour.draftNote}
           </p>
         )}
@@ -376,7 +376,7 @@ export function PourForm({
                           value={value ?? 0}
                           aria-valuetext={word}
                           onChange={(e) => f.setIntensity(quality, Number(e.target.value))}
-                          className={cn('w-full cursor-pointer accent-secondary', value === undefined && 'opacity-50')}
+                          className={cn('w-full cursor-pointer accent-action', value === undefined && 'opacity-50')}
                         />
                       </label>
                     );

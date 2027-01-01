@@ -59,7 +59,7 @@ export function Sheet({
           <div aria-hidden="true" className="h-0.75 w-10 self-center bg-border sm:hidden" />
 
           <div className="flex flex-col gap-1.5">
-            {eyebrow && <span className="label-caps text-secondary">{eyebrow}</span>}
+            {eyebrow && <span className="label-caps text-action">{eyebrow}</span>}
             <Dialog.Title className="font-serif text-title font-bold">{title}</Dialog.Title>
             <Dialog.Description className="text-ui text-muted-foreground">{line}</Dialog.Description>
           </div>

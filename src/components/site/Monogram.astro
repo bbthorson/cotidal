@@ -26,7 +26,7 @@ const m = mark('header');
 
 <span class={`inline-flex items-center justify-center ${className}`} aria-hidden="true">
   <svg viewBox={m.viewBox} class="h-full w-full" fill="none">
-    <path d={m.band} class="fill-primary" />
+    <path d={m.band} class="fill-mark" />
     <circle cx={m.cx} cy={m.cy} r={m.innerRadius} class="stroke-chart-ring" stroke-width={m.innerRingWidth} stroke-dasharray="11 9" />
     {m.lines.map((d) => <path d={d} class="stroke-foreground" stroke-width={m.lineWidth} stroke-linecap="round" />)}
     <circle cx={m.cx} cy={m.cy} r={m.radius} class="stroke-foreground" stroke-width={m.ringWidth} />

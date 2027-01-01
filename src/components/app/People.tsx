@@ -74,7 +74,7 @@ export function People({
         aria-haspopup="dialog"
         aria-label={copy.peopleButton(companions.length)}
         data-testid="people-button"
-        className="relative flex h-11 w-11 items-center justify-center text-foreground transition-colors hover:text-secondary"
+        className="relative flex h-11 w-11 items-center justify-center text-foreground transition-colors hover:text-action"
       >
         <Icon>
           <circle cx="10" cy="8" r="4" />
@@ -82,7 +82,7 @@ export function People({
           <path d="M20 8v6M17 11h6" />
         </Icon>
         {companions.length > 0 && (
-          <span aria-hidden="true" data-testid="people-count" className="absolute right-0 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary font-condensed text-label font-bold text-card">
+          <span aria-hidden="true" data-testid="people-count" className="absolute right-0 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-mark font-condensed text-label font-bold text-card">
             {companions.length}
           </span>
         )}

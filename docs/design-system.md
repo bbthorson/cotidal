@@ -17,8 +17,8 @@ and in `globals.css` (mapped to Tailwind in its `@theme` block), nowhere else.
 | `--background` | `47 39% 93%` | `#F4F1E6` | Warm paper ground stock |
 | `--card` | `45 50% 97%` | `#FAF8F2` | Brighter specimen sheet |
 | `--foreground` | `148 20% 17%` | `#23342B` | Deep forest ink (body text, dark rules) |
-| `--primary` | `8 55% 40%` | `#9E3E2F` | Terracotta (accent marks, focus, highlights) |
-| `--secondary` | `140 22% 24%` | `#30493B` | Forest green (buttons, badges, active tabs) |
+| `--mark` | `8 55% 40%` | `#9E3D2E` | Terracotta: what is yours, and the focus ring |
+| `--action` | `140 22% 24%` | `#304B39` | Forest: acting and switching (buttons, pressed chips and segments) |
 | `--accent` | `80 24% 76%` | `#C6D1B2` | Muted sage mass |
 | `--border` | `41 29% 81%` | `#D6CEBA` | Tan hairline border |
 | `--muted-foreground` | `125 6% 39%` | `#5D6A61` | Warm grey-green for metadata & glosses |
@@ -86,7 +86,7 @@ Fonts (`fonts` in `astro.config.mjs`; `Base.astro` fetches the common cuts ahead
 | Token | Definition | Intent |
 |---|---|---|
 | `shadow-bar` | `0 1px 2px 0 hsl(var(--shade) / 0.06), 0 8px 24px -12px hsl(var(--shade-deep) / 0.18)` | A sheet lifted slightly off paper stock |
-| `shadow-mcm` | `4px 4px 0 0 hsl(var(--primary))` | Hard letterpress offset in terracotta |
+| `shadow-mcm` | `4px 4px 0 0 hsl(var(--mark))` | Hard letterpress offset in terracotta |
 
 ### Corners
 Radius is 0 for sheets, plates, buttons and tabs. `rounded-sm` (2px) is the one exception, for inputs. `rounded-full` stays for the dots on the map.
@@ -95,7 +95,7 @@ Radius is 0 for sheets, plates, buttons and tabs. `rounded-sm` (2px) is the one 
 Drawn once, by the base `:focus-visible` rule in `globals.css`: a 2px terracotta outline, 2px off the element. Nothing needs a class to get it. An outline rather than a `ring-*` box-shadow, so focusing the chosen option plate keeps its `shadow-mcm`.
 - `focus-ring-inset` — cells inside a frame (segmented controls, tabs, list rows), where an outer ring would be clipped or cross a neighbour.
 - `focus-ring-reveal` — on the reveal ground, in `--reveal-mark`.
-- Text fields mark focus with their border instead (`focus:border-primary focus:outline-none`).
+- Text fields mark focus with their border instead (`focus:border-mark focus:outline-none`).
 
 ### Buttons
 `.btn` is the shape — square, ink edge, condensed bold caps, 44px tall; `.btn-lg` is the large size (52px, `text-sm`) for a screen's main action. A colour class says what it is:

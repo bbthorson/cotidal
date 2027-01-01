@@ -126,7 +126,7 @@ export function CardScreen({
         {place && <span id={hint} hidden>{places.change}</span>}
         {place && !place.open && tools}
         {back && (
-          <button type="button" onClick={back.onBack} aria-label={explore.backTo(back.label)} data-way-out className="link-caps h-13 min-w-11 shrink-0 justify-center self-start text-foreground hover:text-secondary">
+          <button type="button" onClick={back.onBack} aria-label={explore.backTo(back.label)} data-way-out className="link-caps h-13 min-w-11 shrink-0 justify-center self-start text-foreground hover:text-action">
             <Icon>
               <path d="M6 6l12 12M18 6L6 18" />
             </Icon>

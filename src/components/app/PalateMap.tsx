@@ -200,7 +200,7 @@ export function PalateMap({
           <span
             className={cn(
               'block h-4 w-4 rounded-full border-2 border-card motion-safe:animate-settle',
-              p.tone === 'yours' ? 'bg-primary' : 'bg-secondary'
+              p.tone === 'yours' ? 'bg-mark' : 'bg-action'
             )}
           />
           {p.caption && (
@@ -236,7 +236,7 @@ const FRAME_SECONDS = 5;
  * which a pour of it then fills or thickens.
  */
 const ratedMarkClass = ({ hedonic, source }: DrinkRating) =>
-  cn('h-2.5 w-2.5 border-primary', source === 'memory' ? 'border bg-card' : ['border-2', hedonic >= LIKED_AT ? 'bg-primary' : 'bg-card']);
+  cn('h-2.5 w-2.5 border-mark', source === 'memory' ? 'border bg-card' : ['border-2', hedonic >= LIKED_AT ? 'bg-mark' : 'bg-card']);
 
 /** One drink on the map: a ring, your rating of it, or a bar's numbered pin. */
 function Mark({
@@ -292,8 +292,8 @@ function Mark({
             isSel || isHover ? 'h-6 w-6' : 'h-5 w-5',
             // A drink whose place is an estimate is an open ring, dashed: about here.
             m.drink.estimate
-              ? cn('border-dashed bg-card', m.lead ? 'border-primary text-primary' : 'border-foreground text-foreground')
-              : cn('border-card text-card', m.lead ? 'bg-primary' : 'bg-foreground')
+              ? cn('border-dashed bg-card', m.lead ? 'border-mark text-mark' : 'border-foreground text-foreground')
+              : cn('border-card text-card', m.lead ? 'bg-mark' : 'bg-foreground')
           )}
         >
           {m.rank}
@@ -332,7 +332,7 @@ function Labels({ labels }: { labels: readonly MapLabel[] }) {
             ...pct(l.mark.x, l.mark.y),
             transform: l.side === 'right' ? `translate(${l.offset}px, -50%)` : `translate(calc(-100% - ${l.offset}px), -50%)`,
           }}
-          className={cn('halo-card absolute whitespace-nowrap', l.first || l.rated ? 'text-primary' : 'text-foreground', (l.pinned || l.rated === 'pour') && 'font-bold')}
+          className={cn('halo-card absolute whitespace-nowrap', l.first || l.rated ? 'text-mark' : 'text-foreground', (l.pinned || l.rated === 'pour') && 'font-bold')}
         >
           {l.text}
         </span>

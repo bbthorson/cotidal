@@ -56,7 +56,7 @@ const DEVICE_STORE_MESSAGE =
 const HAND_FOCUS = /focus-visible:(ring|outline)/;
 
 /** The primary button spelled out: forest deepening to ink on hover. */
-const HAND_PRIMARY = /bg-secondary\b.*hover:bg-foreground\b|hover:bg-foreground\b.*bg-secondary\b/;
+const HAND_PRIMARY = /bg-action\b.*hover:bg-foreground\b|hover:bg-foreground\b.*bg-action\b/;
 
 /**
  * The outline button spelled out: an ink edge that fills forest on hover.
@@ -64,7 +64,7 @@ const HAND_PRIMARY = /bg-secondary\b.*hover:bg-foreground\b|hover:bg-foreground\
  * at the header's own compact size.
  */
 const HAND_OUTLINE =
-  /(^|\s)border-foreground\b.*(^|\s)hover:bg-secondary\b|(^|\s)hover:bg-secondary\b.*(^|\s)border-foreground\b/;
+  /(^|\s)border-foreground\b.*(^|\s)hover:bg-action\b|(^|\s)hover:bg-action\b.*(^|\s)border-foreground\b/;
 
 /**
  * The one forms spelled out by hand (docs/design-system.md): condensed caps
@@ -82,7 +82,7 @@ const HAND_NOTICE = /border-y border-(border|destructive) py-2\.5 text-meta/;
  * (`hover:` colours are fine: the shape alone still needs one.)
  */
 const HAND_LINK =
-  /(^|\s)link-caps\b.*\s(text-secondary|text-muted-foreground)(\s|$)|(^|\s)(text-secondary|text-muted-foreground)\s(.*\s)?link-caps\b/;
+  /(^|\s)link-caps\b.*\s(text-action|text-muted-foreground)(\s|$)|(^|\s)(text-action|text-muted-foreground)\s(.*\s)?link-caps\b/;
 /** A field's label and control stacked by hand: `Field` (ui.tsx). A slider's reads across a dot leader and is its own. */
 const HAND_FIELD_MESSAGE =
   'Use `Field` (src/components/app/ui.tsx) for a labelled control: label, control, hint (docs/design-system.md).';

@@ -58,7 +58,7 @@ export function Plate({
           className={cn(
             'font-serif text-prose font-bold text-foreground lg:text-plate',
             // Struck through when the question asks what to push away; "None of these" has nothing to strike.
-            picked && question.type === 'triad' && option.note && 'line-through decoration-primary'
+            picked && question.type === 'triad' && option.note && 'line-through decoration-mark'
           )}
         >
           {option.text}
@@ -82,7 +82,7 @@ export function QuarterPlate({ question, index, picked, ...button }: { question:
       )}
       {...button}
     >
-      <span className={cn('font-serif text-prose font-bold text-foreground lg:text-plate', picked && question.type === 'triad' && 'line-through decoration-primary')}>
+      <span className={cn('font-serif text-prose font-bold text-foreground lg:text-plate', picked && question.type === 'triad' && 'line-through decoration-mark')}>
         {option.text}
       </span>
       {option.note && <span className="text-meta leading-snug text-muted-foreground">{option.note}</span>}

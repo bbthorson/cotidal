@@ -21,7 +21,7 @@ export function OnTheRecord({ documented, claimed, sources }: Sourced) {
           {documented.map((item) => (
             <li key={item.claim} className="menu-row py-4 first:border-t-0">
               <p className="font-serif text-ui leading-relaxed text-foreground"><Line>{item.claim}</Line></p>
-              <p className="mt-2 text-meta text-secondary">{item.source}</p>
+              <p className="mt-2 text-meta text-action">{item.source}</p>
             </li>
           ))}
         </ul>

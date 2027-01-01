@@ -22,7 +22,7 @@ describe('a bar’s color', () => {
   });
 
   it('starts from the color a site has when none is chosen', () => {
-    const [h, s, l] = /--secondary: (\d+) (\d+)% (\d+)%/.exec(readFileSync('src/styles/globals.css', 'utf8'))!.slice(1).map(Number);
+    const [h, s, l] = /--action: (\d+) (\d+)% (\d+)%/.exec(readFileSync('src/styles/globals.css', 'utf8'))!.slice(1).map(Number);
     const channel = (n: number) => {
       const k = (n + h / 30) % 12;
       return Math.round(255 * (l / 100 - (s / 100) * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));

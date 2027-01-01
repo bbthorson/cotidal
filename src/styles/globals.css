@@ -96,11 +96,11 @@
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-mark: hsl(var(--mark));
+  --color-mark-foreground: hsl(var(--mark-foreground));
 
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-action: hsl(var(--action));
+  --color-action-foreground: hsl(var(--action-foreground));
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -110,8 +110,8 @@
 
   /* A bar's own colour on its site (BarSite.astro), and the ink that reads on
      it. The page sets both when the bar chose one (`siteStyle`, venue-look.ts). */
-  --color-site: hsl(var(--secondary));
-  --color-site-foreground: hsl(var(--secondary-foreground));
+  --color-site: hsl(var(--action));
+  --color-site-foreground: hsl(var(--action-foreground));
 
   --color-reveal: hsl(var(--reveal));
   --color-reveal-foreground: hsl(var(--reveal-foreground));
@@ -143,7 +143,7 @@
 
   /* Shadows for a paper ground: a letterpress offset in terracotta, and a
      sheet lifted a millimetre off the stock. */
-  --shadow-mcm: 4px 4px 0 0 hsl(var(--primary));
+  --shadow-mcm: 4px 4px 0 0 hsl(var(--mark));
   --shadow-bar:
     0 1px 2px 0 hsl(var(--shade) / 0.06),
     0 8px 24px -12px hsl(var(--shade-deep) / 0.18);
@@ -199,13 +199,13 @@
     --foreground: 148 20% 17%;
     /* Card: a whiter, brighter sheet laid on the paper */
     --card: 45 50% 97%;
-    /* Primary: terracotta. Reads on paper where amber did not. */
-    --primary: 8 55% 40%;
-    --primary-foreground: 45 50% 97%;
-    /* Secondary: deep forest. This is the tension brand.md asked for and did
+    /* Mark: terracotta, for what is yours. Reads on paper where amber did not. */
+    --mark: 8 55% 40%;
+    --mark-foreground: 45 50% 97%;
+    /* Action: deep forest, for acting and switching. This is the tension brand.md asked for and did
        not have — copper against amber was the same colour twice. */
-    --secondary: 140 22% 24%;
-    --secondary-foreground: 45 50% 97%;
+    --action: 140 22% 24%;
+    --action-foreground: 45 50% 97%;
     /* Muted: a tan wash of the ground */
     --muted: 41 29% 88%;
     --muted-foreground: 125 6% 39%;
@@ -266,12 +266,12 @@
   /* The primary action: forest, deepening to ink on hover. Terracotta is
      kept for what is yours, so the button does not borrow it. */
   .btn-primary {
-    @apply border-foreground bg-secondary text-secondary-foreground hover:bg-foreground disabled:bg-muted disabled:text-muted-foreground;
+    @apply border-foreground bg-action text-action-foreground hover:bg-foreground disabled:bg-muted disabled:text-muted-foreground;
   }
   /* The second action beside or below a primary one: an ink edge on the
      ground, filled forest on hover. */
   .btn-outline {
-    @apply border-foreground bg-transparent text-foreground hover:bg-secondary hover:text-secondary-foreground disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent;
+    @apply border-foreground bg-transparent text-foreground hover:bg-action hover:text-action-foreground disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent;
   }
   /* The action on a bar's own colour: its ink and ground, the other way round. */
   .btn-site {
@@ -297,7 +297,7 @@
     @apply inline-flex min-h-11 items-center font-condensed text-label uppercase tracking-label transition-colors;
   }
   .link-go {
-    @apply text-secondary hover:underline hover:underline-offset-4;
+    @apply text-action hover:underline hover:underline-offset-4;
   }
   .link-quiet {
     @apply text-muted-foreground hover:text-foreground;
@@ -345,7 +345,7 @@
   /* A text field. 16px (`text-field`) so iOS does not zoom when it takes focus.
      A caller that marks an error or a stronger edge overrides the border. */
   .field {
-    @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-hidden;
+    @apply min-h-12 w-full rounded-sm border border-border bg-card px-3.5 font-body text-field text-foreground transition-colors placeholder:text-muted-foreground focus:border-mark focus:outline-hidden;
   }
 
   /* A field with its label over it and its hint under (`Field`, ui.tsx). */
@@ -367,10 +367,10 @@
     @apply min-h-11 bg-card font-condensed text-label font-semibold uppercase tracking-label text-foreground transition-colors hover:bg-muted focus-ring-inset;
   }
   .segment[aria-pressed='true'] {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary;
+    @apply bg-action text-action-foreground hover:bg-action;
   }
   .segment[aria-checked='true'] {
-    @apply bg-primary text-primary-foreground hover:bg-primary;
+    @apply bg-mark text-mark-foreground hover:bg-mark;
   }
   .segmented > .segment + .segment {
     @apply border-l border-foreground;
@@ -384,19 +384,19 @@
      Sentence case in PT Sans: condensed caps are for structure — buttons,
      navigation, eyebrows, field labels — not for what a reader picks from. */
   .tag {
-    @apply border border-border px-2 py-0.5 font-body text-meta text-secondary;
+    @apply border border-border px-2 py-0.5 font-body text-meta text-action;
   }
   .chip {
-    @apply min-h-11 border border-border px-2.5 font-body text-meta text-secondary transition-colors hover:border-foreground;
+    @apply min-h-11 border border-border px-2.5 font-body text-meta text-action transition-colors hover:border-foreground;
   }
   .chip[aria-pressed='true'],
   .chip[data-chosen] {
-    @apply border-secondary bg-secondary text-secondary-foreground hover:border-secondary;
+    @apply border-action bg-action text-action-foreground hover:border-action;
   }
 }
 
 /* Also components, not utilities: a utility written beside one of these
-   (`label-caps text-primary`) overrides it, as it does a button. */
+   (`label-caps text-mark`) overrides it, as it does a button. */
 @layer components {
   /* Paper tooth. The same noise as before, read as grain rather than grime. */
   .bar-texture {
@@ -515,7 +515,7 @@ bsky-sign-in {
 }
 .bsky-sign-in__account-choose::after {
   content: '\2192';
-  @apply shrink-0 font-condensed text-label font-bold uppercase tracking-label text-secondary;
+  @apply shrink-0 font-condensed text-label font-bold uppercase tracking-label text-action;
 }
 .bsky-sign-in__account-forget {
   @apply focus-ring-inset flex min-h-11 w-11 shrink-0 items-center justify-center border-l border-border font-condensed text-heading text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;

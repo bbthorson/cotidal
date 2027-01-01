@@ -21,7 +21,7 @@ export function Chip({ active, ...props }: { active: boolean } & Omit<ComponentP
 export function Checkbox({ children, ...props }: Omit<ComponentProps<'input'>, 'type' | 'className'>) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ui">
-      <input type="checkbox" {...props} className="h-4 w-4 shrink-0 cursor-pointer accent-secondary" />
+      <input type="checkbox" {...props} className="h-4 w-4 shrink-0 cursor-pointer accent-action" />
       <span>{children}</span>
     </label>
   );
@@ -33,7 +33,7 @@ export function SpecRow({ figure, children }: { figure: ReactNode; children: Rea
     <li className="menu-row dot-leader py-2.5 first:border-t-0">
       <span className="font-serif text-ui text-foreground">{children}</span>
       <span className="leader" aria-hidden="true" />
-      <span className="shrink-0 font-condensed text-ui tabular-nums text-secondary">{figure}</span>
+      <span className="shrink-0 font-condensed text-ui tabular-nums text-action">{figure}</span>
     </li>
   );
 }
